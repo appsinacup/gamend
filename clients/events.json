@@ -49,6 +49,18 @@
   },
   {
     "channel": "user",
+    "event": "purchase_updated",
+    "signal": "purchase_updated",
+    "message": "Purchase"
+  },
+  {
+    "channel": "user",
+    "event": "entitlement_changed",
+    "signal": "entitlement_changed",
+    "message": "Entitlement"
+  },
+  {
+    "channel": "user",
     "event": "result_started",
     "signal": "result_started",
     "message": "PlayResult"

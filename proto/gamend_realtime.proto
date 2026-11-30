@@ -259,6 +259,39 @@ message InventoryChange {
   sint64 delta = 3;
 }
 
+// ── Payments ─────────────────────────────────────────────────────────────
+
+// "purchase_updated": a purchase as the payment API answers it; a time 0 is none.
+message Purchase {
+  string id = 1;
+  string order_id = 2;
+  string provider = 3;
+  string provider_transaction_id = 4;
+  string status = 5;
+  string product_id = 6;
+  string provider_product_id = 7;
+  int64 quantity = 8;
+  string currency = 9;
+  int64 amount = 10;
+  string environment = 11;
+  int64 purchased_at_ms = 12;
+  int64 expires_at_ms = 13;
+  int64 revoked_at_ms = 14;
+}
+
+// "entitlement_changed": an entitlement as GET /api/v1/payments/entitlements lists it.
+message Entitlement {
+  string id = 1;
+  string key = 2;
+  string status = 3;
+  string product_id = 4;
+  string source_purchase_id = 5;
+  int64 starts_at_ms = 6;
+  int64 expires_at_ms = 7;
+  int64 revoked_at_ms = 8;
+  bytes metadata_json = 9;
+}
+
 // ── Moderation ───────────────────────────────────────────────────────────
 
 // "chat_muted". Named for its unit: this one is Unix *seconds*, not the

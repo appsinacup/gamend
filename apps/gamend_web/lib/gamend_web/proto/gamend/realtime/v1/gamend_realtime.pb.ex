@@ -377,6 +377,49 @@ defmodule Gamend.Realtime.V1.InventoryChange do
   field :delta, 3, type: :sint64
 end
 
+defmodule Gamend.Realtime.V1.Purchase do
+  @moduledoc false
+
+  use Protobuf,
+    full_name: "gamend.realtime.v1.Purchase",
+    protoc_gen_elixir_version: "0.17.0",
+    syntax: :proto3
+
+  field :id, 1, type: :string
+  field :order_id, 2, type: :string, json_name: "orderId"
+  field :provider, 3, type: :string
+  field :provider_transaction_id, 4, type: :string, json_name: "providerTransactionId"
+  field :status, 5, type: :string
+  field :product_id, 6, type: :string, json_name: "productId"
+  field :provider_product_id, 7, type: :string, json_name: "providerProductId"
+  field :quantity, 8, type: :int64
+  field :currency, 9, type: :string
+  field :amount, 10, type: :int64
+  field :environment, 11, type: :string
+  field :purchased_at_ms, 12, type: :int64, json_name: "purchasedAtMs"
+  field :expires_at_ms, 13, type: :int64, json_name: "expiresAtMs"
+  field :revoked_at_ms, 14, type: :int64, json_name: "revokedAtMs"
+end
+
+defmodule Gamend.Realtime.V1.Entitlement do
+  @moduledoc false
+
+  use Protobuf,
+    full_name: "gamend.realtime.v1.Entitlement",
+    protoc_gen_elixir_version: "0.17.0",
+    syntax: :proto3
+
+  field :id, 1, type: :string
+  field :key, 2, type: :string
+  field :status, 3, type: :string
+  field :product_id, 4, type: :string, json_name: "productId"
+  field :source_purchase_id, 5, type: :string, json_name: "sourcePurchaseId"
+  field :starts_at_ms, 6, type: :int64, json_name: "startsAtMs"
+  field :expires_at_ms, 7, type: :int64, json_name: "expiresAtMs"
+  field :revoked_at_ms, 8, type: :int64, json_name: "revokedAtMs"
+  field :metadata_json, 9, type: :bytes, json_name: "metadataJson"
+end
+
 defmodule Gamend.Realtime.V1.ChatMute do
   @moduledoc false
 

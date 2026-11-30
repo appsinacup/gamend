@@ -93,6 +93,8 @@ signal group_chat_message_deleted(payload: Dictionary)
 ## Quest events (achievements are quests of kind "achievement")
 signal wallet_updated(change: Dictionary)     ## currency + balance + delta
 signal inventory_updated(change: Dictionary)  ## item + quantity + delta
+signal purchase_updated(purchase: Dictionary)       ## a purchase fulfilled, revoked or restored
+signal entitlement_changed(entitlement: Dictionary) ## an entitlement granted, renewed or revoked
 signal quest_progress(progress: Dictionary)   ## a quest objective advanced
 signal quest_completed(progress: Dictionary)  ## every objective met — claim or auto-claim next
 signal quest_claimed(progress: Dictionary)    ## the quest's rewards were granted
@@ -720,6 +722,10 @@ func _handle_user_event(event: String, payload: Dictionary):
 			wallet_updated.emit(payload)
 		"inventory_updated":
 			inventory_updated.emit(payload)
+		"purchase_updated":
+			purchase_updated.emit(payload)
+		"entitlement_changed":
+			entitlement_changed.emit(payload)
 		"kv_updated":
 			kv_updated.emit(payload)
 		"kv_deleted":

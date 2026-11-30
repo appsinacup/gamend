@@ -266,6 +266,49 @@ defmodule GamendWeb.Serializers do
   end
 
   @doc """
+  A purchase as the payment API answers it, and the user channel's
+  `purchase_updated` carries it.
+  """
+  @spec serialize_purchase(Gamend.Payments.Purchase.t()) :: map()
+  def serialize_purchase(purchase) do
+    %{
+      id: purchase.id,
+      order_id: purchase.order_id || "",
+      provider: purchase.provider || "",
+      provider_transaction_id: purchase.provider_transaction_id || "",
+      status: purchase.status || "",
+      product_id: purchase.product_id,
+      provider_product_id: purchase.provider_product_id || "",
+      quantity: purchase.quantity,
+      currency: purchase.currency || "",
+      amount: purchase.amount,
+      environment: purchase.environment || "",
+      purchased_at: purchase.purchased_at,
+      expires_at: purchase.expires_at,
+      revoked_at: purchase.revoked_at
+    }
+  end
+
+  @doc """
+  An entitlement as `GET /api/v1/payments/entitlements` lists it, and the
+  user channel's `entitlement_changed` carries it.
+  """
+  @spec serialize_entitlement(Gamend.Payments.Entitlement.t()) :: map()
+  def serialize_entitlement(entitlement) do
+    %{
+      id: entitlement.id,
+      key: entitlement.key || "",
+      status: entitlement.status || "",
+      product_id: entitlement.product_id || "",
+      source_purchase_id: entitlement.source_purchase_id || "",
+      starts_at: entitlement.starts_at,
+      expires_at: entitlement.expires_at,
+      revoked_at: entitlement.revoked_at,
+      metadata: entitlement.metadata || %{}
+    }
+  end
+
+  @doc """
   A leaderboard as the player and admin APIs send it
   (`GamendWeb.Schemas.Leaderboard`), for `reader` (nil for no one): whether
   it has an all-time ranking (`Leaderboards.all_time?/1`) and where it is

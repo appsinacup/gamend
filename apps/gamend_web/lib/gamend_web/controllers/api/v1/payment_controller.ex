@@ -18,6 +18,7 @@ defmodule GamendWeb.Api.V1.PaymentController do
     StripeCheckoutResponse
   }
 
+  alias GamendWeb.Serializers
   alias OpenApiSpex.Schema
 
   require Gamend.Payments.ProviderId, as: ProviderId
@@ -247,36 +248,6 @@ defmodule GamendWeb.Api.V1.PaymentController do
     }
   end
 
-  defp serialize_purchase(purchase) do
-    %{
-      id: purchase.id,
-      order_id: purchase.order_id || "",
-      provider: purchase.provider || "",
-      provider_transaction_id: purchase.provider_transaction_id || "",
-      status: purchase.status || "",
-      product_id: purchase.product_id,
-      provider_product_id: purchase.provider_product_id || "",
-      quantity: purchase.quantity,
-      currency: purchase.currency || "",
-      amount: purchase.amount,
-      environment: purchase.environment || "",
-      purchased_at: purchase.purchased_at,
-      expires_at: purchase.expires_at,
-      revoked_at: purchase.revoked_at
-    }
-  end
-
-  defp serialize_entitlement(entitlement) do
-    %{
-      id: entitlement.id,
-      key: entitlement.key || "",
-      status: entitlement.status || "",
-      product_id: entitlement.product_id || "",
-      source_purchase_id: entitlement.source_purchase_id || "",
-      starts_at: entitlement.starts_at,
-      expires_at: entitlement.expires_at,
-      revoked_at: entitlement.revoked_at,
-      metadata: entitlement.metadata || %{}
-    }
-  end
+  defp serialize_purchase(purchase), do: Serializers.serialize_purchase(purchase)
+  defp serialize_entitlement(entitlement), do: Serializers.serialize_entitlement(entitlement)
 end

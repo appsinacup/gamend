@@ -88,6 +88,8 @@ defmodule GamendWeb.EventCodec do
   defp message_for(_, RealtimeEvent.party_invite_cancelled(), p), do: party_invite(p)
   defp message_for(_, RealtimeEvent.wallet_updated(), p), do: wallet_change(p)
   defp message_for(_, RealtimeEvent.inventory_updated(), p), do: inventory_change(p)
+  defp message_for(_, RealtimeEvent.purchase_updated(), p), do: purchase(p)
+  defp message_for(_, RealtimeEvent.entitlement_changed(), p), do: entitlement(p)
   defp message_for(_, RealtimeEvent.chat_muted(), p), do: chat_mute(p)
   defp message_for(_, RealtimeEvent.chat_unmuted(), p), do: chat_unmute(p)
   defp message_for(_, RealtimeEvent.quest_progress(), p), do: quest_progress(p)
@@ -627,6 +629,37 @@ defmodule GamendWeb.EventCodec do
       currency: id_string(get(p, :currency)),
       balance: int_value(get(p, :balance)),
       delta: int_value(get(p, :delta))
+    }
+
+  defp purchase(p),
+    do: %PB.Purchase{
+      id: id_string(get(p, :id)),
+      order_id: id_string(get(p, :order_id)),
+      provider: id_string(get(p, :provider)),
+      provider_transaction_id: id_string(get(p, :provider_transaction_id)),
+      status: id_string(get(p, :status)),
+      product_id: id_string(get(p, :product_id)),
+      provider_product_id: id_string(get(p, :provider_product_id)),
+      quantity: int_value(get(p, :quantity)),
+      currency: id_string(get(p, :currency)),
+      amount: int_value(get(p, :amount)),
+      environment: id_string(get(p, :environment)),
+      purchased_at_ms: ms(p, :purchased_at) || 0,
+      expires_at_ms: ms(p, :expires_at) || 0,
+      revoked_at_ms: ms(p, :revoked_at) || 0
+    }
+
+  defp entitlement(p),
+    do: %PB.Entitlement{
+      id: id_string(get(p, :id)),
+      key: id_string(get(p, :key)),
+      status: id_string(get(p, :status)),
+      product_id: id_string(get(p, :product_id)),
+      source_purchase_id: id_string(get(p, :source_purchase_id)),
+      starts_at_ms: ms(p, :starts_at) || 0,
+      expires_at_ms: ms(p, :expires_at) || 0,
+      revoked_at_ms: ms(p, :revoked_at) || 0,
+      metadata_json: json_bytes(p, :metadata) || ""
     }
 
   defp inventory_change(p),

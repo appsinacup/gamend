@@ -428,6 +428,24 @@ defmodule GamendWeb.UserChannel do
     {:noreply, socket}
   end
 
+  # A payment's effects as they land (`Gamend.Payments`), from whichever
+  # device, webhook or store notification made them: the rows as the REST
+  # answers them, so a client unlocks without asking again.
+  def handle_info({:purchase_updated, purchase}, socket) do
+    push_event(socket, RealtimeEvent.purchase_updated(), Serializers.serialize_purchase(purchase))
+    {:noreply, socket}
+  end
+
+  def handle_info({:entitlement_changed, entitlement}, socket) do
+    push_event(
+      socket,
+      RealtimeEvent.entitlement_changed(),
+      Serializers.serialize_entitlement(entitlement)
+    )
+
+    {:noreply, socket}
+  end
+
   # A result of the user's, as it is written (`Gamend.Results`).
   def handle_info({:result_started, result}, socket) do
     push_event(socket, RealtimeEvent.result_started(), result_payload(result))

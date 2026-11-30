@@ -5,6 +5,7 @@ defmodule GamendWeb.Api.V1.LeaderboardController do
   alias Gamend.Accounts.User
   alias Gamend.Leaderboards
   alias Gamend.Leaderboards.Leaderboard
+  alias GamendWeb.ContentText
   alias GamendWeb.Pagination
   alias GamendWeb.Schemas
 
@@ -571,7 +572,9 @@ defmodule GamendWeb.Api.V1.LeaderboardController do
   # (`GamendWeb.LeaderboardsLive`): the button beside its title (`action`,
   # `Leaderboards.host_action/2`: `{label, path}`, or null) and whether it
   # has an All time tab (`all_time`, `Leaderboards.all_time?/1`).
-  defp serialize_leaderboard(lb, reader), do: Serializers.serialize_leaderboard(lb, reader)
+  # In the caller's language, as the boards page shows it (`ContentText`).
+  defp serialize_leaderboard(lb, reader),
+    do: lb |> ContentText.translate() |> Serializers.serialize_leaderboard(reader)
 
   defp serialize_record(record, leaderboard) do
     base = %{

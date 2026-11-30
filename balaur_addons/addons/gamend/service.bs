@@ -10,6 +10,8 @@ pub class Service {
     /// The server and the hook plugin `configure` named; empty takes `[gamend]`'s.
     internal url: str,
     internal plugin: str,
+    /// The language the player reads in, sent as `accept-language`; empty sends none.
+    internal language: str,
     /// The session a sign-in opened, a map; `{}` or nil when signed out.
     internal session: any,
     /// This run's id, empty until the clock is read.

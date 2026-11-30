@@ -92,6 +92,15 @@ pub fn configure(url: str, plugin: str) -> str {
     core::point(url)
 }
 
+/// Name the language the player reads in (`es`, `pt_BR`), sent with every
+/// call as `accept-language`: the quests', boards' and tournaments' titles
+/// and descriptions come back in it, as the site shows them; empty sends
+/// none, and the server answers in its default language.
+pub fn set_language(code: str) {
+    let state = service::get();
+    state.language = code;
+}
+
 /// The server this run talks to until a script names another, and the two
 /// the project names: `{ name, url, production, local, plugin }` from
 /// `[gamend]`, `name` being `production` or `local`.

@@ -3,6 +3,7 @@ defmodule GamendWeb.Api.V1.QuestController do
   use OpenApiSpex.ControllerSpecs
 
   alias Gamend.Quests
+  alias GamendWeb.ContentText
   alias GamendWeb.Pagination
   alias GamendWeb.RateLimit
   alias GamendWeb.Schemas
@@ -352,8 +353,10 @@ defmodule GamendWeb.Api.V1.QuestController do
   # Serialization
   # ---------------------------------------------------------------------------
 
+  # In the caller's language, as the quests page shows it (`ContentText`):
+  # translated before the counter is collapsed, since the msgid holds `%{n}`.
   defp serialize_entry(%{quest: quest} = entry, reader) do
-    entry
+    %{entry | quest: ContentText.translate(quest)}
     |> serialize_quest()
     |> Map.put(:group_key, quest.group_key || "")
     |> Map.put(:group_title, quest.group_title || "")

@@ -67,6 +67,7 @@ defmodule GamendWeb.AdminLive.IndexCards do
          connections(a),
          dashboard(),
          logs(a),
+         vitals(),
          oban(a),
          geo(a),
          github(a)
@@ -570,6 +571,9 @@ defmodule GamendWeb.AdminLive.IndexCards do
       lines: [{:row, "Buffered", a.log_total_buffered, []} | levels]
     }
   end
+
+  defp vitals,
+    do: %{id: :vitals, page: "/admin/vitals", lines: ["Devices and screens by frame cost"]}
 
   defp oban(a) do
     stats = a.oban_stats

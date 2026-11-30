@@ -96,6 +96,7 @@ defmodule Gamend.Retention do
   alias Gamend.ClientLogs.Event, as: ClientEvent
   alias Gamend.ClientLogs.Session, as: ClientSession
   alias Gamend.ClientLogs.SessionLobby
+  alias Gamend.ClientLogs.Vitals
   alias Gamend.Lobbies
   alias Gamend.Lobbies.Lobby
   alias Gamend.Parties
@@ -502,10 +503,13 @@ defmodule Gamend.Retention do
       {lobby_count, _} =
         Repo.delete_all(from(l in SessionLobby, where: l.client_session_id in ^ids))
 
+      {vitals_count, _} =
+        Repo.delete_all(from(v in Vitals, where: v.client_session_id in ^ids))
+
       {session_count, _} =
         Repo.delete_all(from(s in ClientSession, where: s.client_session_id in ^ids))
 
-      lobby_count + session_count
+      lobby_count + vitals_count + session_count
     end
   end
 

@@ -69,7 +69,22 @@ defmodule GamendWeb.Auth.Tokens do
     end
   end
 
-  @doc "The `Session` fields for tokens already issued (a refresh keeps its refresh token)."
+  @doc """
+  A refresh's answer: a new access token and a new refresh token for `user`,
+  with no login side effects. The refresh token's lifetime starts again, so
+  a session in use slides as a website's remembered one does, and one unused
+  for `auth.refresh_token_ttl_days` ends. The token it replaces stays good
+  until its own expiry: revocation is the account's `token_version`.
+  """
+  @spec renew(User.t()) :: map()
+  def renew(%User{} = user) do
+    {:ok, access_token, _} = Guardian.encode_and_sign(user, %{}, token_type: TokenType.access())
+    {:ok, refresh_token, _} = Guardian.encode_and_sign(user, %{}, token_type: TokenType.refresh())
+
+    session(user, access_token, refresh_token)
+  end
+
+  @doc "The `Session` fields for tokens already issued."
   @spec session(User.t(), String.t(), String.t()) :: map()
   def session(%User{} = user, access_token, refresh_token) do
     %{

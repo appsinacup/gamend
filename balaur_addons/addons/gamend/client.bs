@@ -92,6 +92,15 @@ pub fn configure(url: str, plugin: str) -> str {
     core::point(url)
 }
 
+/// Name the language the player reads in (`es`, `pt_BR`), sent with every
+/// call as `accept-language`: the quests', boards' and tournaments' titles
+/// and descriptions come back in it, as the site shows them; empty sends
+/// none, and the server answers in its default language.
+pub fn set_language(code: str) {
+    let state = service::get();
+    state.language = code;
+}
+
 /// The server this run talks to until a script names another, and the two
 /// the project names: `{ name, url, production, local, plugin }` from
 /// `[gamend]`, `name` being `production` or `local`.
@@ -221,6 +230,23 @@ pub async fn reset_password(email: str, code: str, password: str) -> any {
 pub async fn login_with_code(email: str, code: str) -> any {
     let body: any = { core::EMAIL: email, CODE: code };
     let reply = await signed("/api/v1/login/code/confirm", body, email);
+    reply
+}
+
+/// Take the address `users::request_current_user_email_change` emailed
+/// six digits to, with them: the account's email changes, which revokes its
+/// tokens, so the session is opened again with the new ones the server
+/// answers, and kept again where it was kept. A refusal's `error` says
+/// why: `wrong_code` (wrong, spent or expired), `account_locked` (too many
+/// wrong codes; the code is void, so ask for the change again) or
+/// `validation_failed` (another account took the address meanwhile).
+pub async fn confirm_email_change(code: str) -> any {
+    let held = core::held();
+    let who = if held == nil { "" } else { held[core::USER_ID].text() };
+    let reply = await signed("/api/v1/me/email/confirm", { CODE: code }, who);
+    if reply[KIND].text() != ERROR {
+        core::rekeep();
+    }
     reply
 }
 

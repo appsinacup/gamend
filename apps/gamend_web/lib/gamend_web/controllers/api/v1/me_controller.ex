@@ -6,6 +6,7 @@ defmodule GamendWeb.Api.V1.MeController do
   alias Gamend.Accounts.DeletionReason
   alias Gamend.Accounts.Scope
   alias Gamend.Accounts.User
+  alias GamendWeb.Auth.Tokens
   alias GamendWeb.AvatarForm
   alias GamendWeb.Schemas
 
@@ -14,6 +15,7 @@ defmodule GamendWeb.Api.V1.MeController do
     AvatarIconsResponse,
     CurrentUserResponse,
     OkResponse,
+    SessionResponse,
     UploadTicketResponse
   }
 
@@ -105,6 +107,123 @@ defmodule GamendWeb.Api.V1.MeController do
       Gamend.Accounts.valid_password?(user, params["current_password"])
     end
   end
+
+  operation(:request_email_change,
+    operation_id: "request_current_user_email_change",
+    summary: "Ask to change the account's email",
+    description:
+      "The settings page's email Save for a client, a guest adding its first address too: " <>
+        "the new address is emailed the page's link and six digits " <>
+        "`confirm_current_user_email_change` takes, and the account's email changes only " <>
+        "when one of them comes back. Answers `{ok: true}` also for an address another " <>
+        "account has, which is sent nothing, and within a minute of the last ask, when " <>
+        "nothing more is sent. An account with a password sends it as `current_password`.",
+    request_body: {
+      "New email",
+      "application/json",
+      %Schema{
+        type: :object,
+        properties: %{
+          email: %Schema{type: :string, format: :email, description: "The new address"},
+          current_password: %Schema{
+            type: :string,
+            description: "Required when the account has a password."
+          }
+        },
+        required: [:email],
+        example: %{email: "new@example.com", current_password: "the password"}
+      }
+    },
+    security: [%{"authorization" => []}],
+    responses: [
+      ok: {"Sent, if there was anything to send", "application/json", OkResponse},
+      unprocessable_entity: Schemas.error("An address the account refuses, or its own"),
+      unauthorized: Schemas.error("Not authenticated, or wrong current password")
+    ]
+  )
+
+  def request_email_change(conn, %{"email" => email} = params) when is_binary(email) do
+    user = Scope.user(conn.assigns.current_scope)
+
+    if password_change_authorized?(user, params) do
+      case Accounts.request_user_email_change(
+             user,
+             %{"email" => email},
+             &url(~p"/users/settings/confirm_email/#{&1}"),
+             notifier()
+           ) do
+        :ok -> reply_ok(conn)
+        {:error, changeset} -> unprocessable(conn, changeset)
+      end
+    else
+      reply_error(
+        conn,
+        :unauthorized,
+        "invalid_current_password",
+        "current_password is required and must match your existing password"
+      )
+    end
+  end
+
+  operation(:confirm_email_change,
+    operation_id: "confirm_current_user_email_change",
+    summary: "Change the account's email with the emailed code",
+    description:
+      "The six digits `request_current_user_email_change` emailed: the account takes the " <>
+        "address they went to, and is confirmed. The change revokes the account's tokens, " <>
+        "so the answer is a new session, as a sign-in's. Spaces and a dash in the code are " <>
+        "ignored. A wrong, spent or expired code, or none asked for, answers " <>
+        "`422 wrong_code`; wrong codes count toward the new address's sign-in lockout, " <>
+        "and the one that locks it answers `429 account_locked` and voids the code.",
+    request_body: {
+      "Email change code",
+      "application/json",
+      %Schema{
+        type: :object,
+        properties: %{
+          code: %Schema{type: :string, description: "The six digits from the email"}
+        },
+        required: [:code],
+        example: %{code: "042137"}
+      }
+    },
+    security: [%{"authorization" => []}],
+    responses: [
+      ok: {"Changed: the new session", "application/json", SessionResponse},
+      unprocessable_entity:
+        Schemas.error("Wrong, spent or expired code (wrong_code), or the address taken"),
+      unauthorized: Schemas.error("Not authenticated"),
+      too_many_requests: Schemas.error("Too many wrong codes for this address (account_locked)")
+    ]
+  )
+
+  def confirm_email_change(conn, %{"code" => code}) when is_binary(code) do
+    case Accounts.update_user_email_by_code(Scope.user(conn.assigns.current_scope), code) do
+      {:ok, user} ->
+        reply_data(conn, Tokens.renew(user))
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        unprocessable(conn, changeset)
+
+      {:error, {:locked, seconds}} ->
+        conn
+        |> put_resp_header("retry-after", Integer.to_string(seconds))
+        |> reply_error(
+          :too_many_requests,
+          "account_locked",
+          "Too many wrong attempts. Ask for the change again."
+        )
+
+      # Not 401: the session is good, and a client renews on a 401.
+      {:error, :invalid_code} ->
+        reply_error(conn, :unprocessable_entity, "wrong_code", "Wrong or expired code")
+    end
+  end
+
+  # The notifier the site's sign-up and the API's codes read, so every path
+  # sends the same email.
+  defp notifier,
+    do: Application.get_env(:gamend_web, :user_notifier, Gamend.Accounts.UserNotifier)
 
   operation(:update_display_name,
     operation_id: "update_current_user_display_name",

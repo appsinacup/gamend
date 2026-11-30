@@ -227,9 +227,14 @@ defmodule Gamend.Accounts do
   @doc delegate_to: {Sessions, :login_user_by_magic_link, 1}
   defdelegate login_user_by_magic_link(token), to: Sessions
 
-  @doc delegate_to: {Sessions, :deliver_user_update_email_instructions, 3}
-  defdelegate deliver_user_update_email_instructions(user, current_email, update_email_url_fun),
-    to: Sessions
+  @doc delegate_to: {Sessions, :deliver_user_update_email_instructions, 4}
+  defdelegate deliver_user_update_email_instructions(
+                user,
+                current_email,
+                update_email_url_fun,
+                opts \\ []
+              ),
+              to: Sessions
 
   @doc delegate_to: {Sessions, :deliver_login_instructions, 2}
   defdelegate deliver_login_instructions(user, magic_link_url_fun), to: Sessions
@@ -862,8 +867,8 @@ defmodule Gamend.Accounts do
   setting(:refresh_token_ttl_days, :integer,
     default: 30,
     doc:
-      "Lifetime of API refresh tokens, in days. A refresh keeps its token, so this is how " <>
-        "long a client stays signed in without logging in again."
+      "Lifetime of API refresh tokens, in days. A refresh answers a new one, so this is how " <>
+        "long a client stays signed in without using the API."
   )
 
   setting(:session_days, :integer,
@@ -1016,30 +1021,149 @@ defmodule Gamend.Accounts do
     Gamend.AfterCommit.transact(fn ->
       with {:ok, query} <- UserToken.verify_change_email_token_query(token, context),
            %UserToken{sent_to: email} <- Repo.one(query),
-           # Bump `token_version` with the address change, so JWTs issued to the
-           # old identity stop verifying. `GamendWeb.Auth.Guardian` documents
-           # this as already happening on email change; it did not.
-           {:ok, updated_user} <-
-             user
-             |> User.email_changeset(%{email: email})
-             |> bump_token_version()
-             |> Repo.update(),
-           {_count, _result} <-
-             Repo.delete_all(
-               from(UserToken, where: [user_id: ^updated_user.id, context: ^context])
-             ) do
-        invalidate_user_cache(user)
-        invalidate_user_cache(updated_user)
-
-        Gamend.Async.run(fn ->
-          Gamend.Hooks.internal_call(:after_user_updated, [updated_user])
-        end)
-
+           {:ok, updated_user} <- change_email(user, email) do
         {:ok, updated_user}
       else
         _ -> {:error, :transaction_aborted}
       end
     end)
+  end
+
+  @doc """
+  An email change a game client asks for (`POST /api/v1/me/email`), as the
+  settings page's Save asks for one: the new address is emailed the page's
+  link and six digits `update_user_email_by_code/2` takes, and nothing
+  changes until one of them comes back. A guest adds its first address the
+  same way.
+
+  - `:ok` when the email went, and when the address belongs to another
+    account, which gets nothing: refusing would tell any account which
+    addresses have one, as the page's answer does not.
+  - `:ok` and no email within a minute of the last one asked for, so a
+    client cannot turn the call into a way to mail any address over and
+    over; the code already sent still works.
+  - `{:error, changeset}` for an address the account would refuse, or the
+    one it has.
+  """
+  @spec request_user_email_change(User.t(), map(), (String.t() -> String.t()), module()) ::
+          :ok | {:error, Ecto.Changeset.t()}
+  def request_user_email_change(
+        %User{} = user,
+        attrs,
+        update_email_url_fun,
+        notifier \\ Gamend.Accounts.UserNotifier
+      )
+      when is_function(update_email_url_fun, 1) do
+    changeset = change_user_email(user, attrs)
+
+    cond do
+      changeset.valid? ->
+        if not email_change_asked_lately?(user) do
+          Sessions.deliver_user_update_email_instructions(
+            Ecto.Changeset.apply_action!(changeset, :insert),
+            user.email,
+            update_email_url_fun,
+            code: true,
+            notifier: notifier
+          )
+        end
+
+        :ok
+
+      email_taken?(changeset) and drop_email_taken(changeset).valid? ->
+        :ok
+
+      true ->
+        {:error, changeset}
+    end
+  end
+
+  defp email_change_asked_lately?(user) do
+    Repo.exists?(
+      from(t in UserToken,
+        where: t.user_id == ^user.id and t.context == ^UserToken.change_code_context(user.email),
+        where: t.inserted_at > ago(60, "second")
+      )
+    )
+  end
+
+  @doc """
+  The code `request_user_email_change/4` emailed: the account takes the
+  address it was sent to, as the emailed link does on the settings page.
+
+  - `{:error, :invalid_code}` for a wrong, spent or expired code, or no
+    change asked for.
+  - `{:error, {:locked, seconds}}`: a wrong code counts toward the new
+    address's sign-in lockout (`Gamend.Accounts.LoginLockouts`), and the
+    failure that locks it voids the code.
+  - `{:error, changeset}` when another account took the address meanwhile.
+  """
+  @spec update_user_email_by_code(User.t(), String.t()) ::
+          {:ok, User.t()}
+          | {:error, :invalid_code | {:locked, pos_integer()} | Ecto.Changeset.t()}
+  def update_user_email_by_code(%User{id: id}, code) when is_binary(code) do
+    # Read off an email, so spaces and a dash between the digit groups pass.
+    code = String.replace(code, ~r/[\s-]/u, "")
+
+    # Straight from the table: the write bumps `token_version` from the
+    # struct it is given, which a stale cached copy would get wrong.
+    with %User{} = user <- Repo.get(User, id),
+         %UserToken{sent_to: email} = pending <-
+           Repo.one(UserToken.pending_change_code_query(user)),
+         :ok <- LoginLockouts.check(email) do
+      redeem_email_code(user, pending, code)
+    else
+      {:locked, seconds} -> {:error, {:locked, seconds}}
+      nil -> {:error, :invalid_code}
+    end
+  end
+
+  defp redeem_email_code(user, %UserToken{sent_to: email} = pending, code) do
+    if UserToken.code_matches?(pending, code) do
+      LoginLockouts.clear(email)
+      Gamend.AfterCommit.transact(fn -> change_email(user, email) end)
+    else
+      case LoginLockouts.record_failure(email) do
+        :ok ->
+          {:error, :invalid_code}
+
+        {:locked, seconds} ->
+          Repo.delete_all(from(t in UserToken, where: t.id == ^pending.id))
+          {:error, {:locked, seconds}}
+      end
+    end
+  end
+
+  # The address taken, inside the caller's transaction. Proving the inbox
+  # confirms the account, as its confirmation link would: a guest that adds
+  # an address is a confirmed account after it. `token_version` moves with
+  # the address, so JWTs issued to the old identity stop verifying, and
+  # every link and code for the old address goes.
+  defp change_email(%User{} = user, email) do
+    contexts = ["change:#{user.email}", UserToken.change_code_context(user.email)]
+
+    with {:ok, updated_user} <-
+           user
+           |> User.email_changeset(%{email: email})
+           |> Ecto.Changeset.put_change(
+             :confirmed_at,
+             user.confirmed_at || DateTime.utc_now(:second)
+           )
+           |> bump_token_version()
+           |> Repo.update() do
+      Repo.delete_all(
+        from(t in UserToken, where: t.user_id == ^updated_user.id and t.context in ^contexts)
+      )
+
+      invalidate_user_cache(user)
+      invalidate_user_cache(updated_user)
+
+      Gamend.Async.run(fn ->
+        Gamend.Hooks.internal_call(:after_user_updated, [updated_user])
+      end)
+
+      {:ok, updated_user}
+    end
   end
 
   @doc """

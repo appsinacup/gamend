@@ -174,17 +174,21 @@ defmodule Gamend.Accounts.UserNotifier do
   end
 
   @doc """
-  Deliver instructions to update a user email.
+  Deliver instructions to update a user email: the link, and with `code` the
+  six digits a game takes instead (`Gamend.Accounts.request_user_email_change/4`).
   """
-  def deliver_update_email_instructions(user, url) do
+  def deliver_update_email_instructions(user, url, code \\ nil) do
     deliver(
       SentKind.change_email(),
       user,
       "Update email instructions",
       %Message{
         title: "Change your email",
-        paragraphs: ["Press the button to use this address for your account."],
+        paragraphs:
+          ["Press the button to use this address for your account."] ++
+            if(code, do: ["Or enter this code in the game:"], else: []),
         button: {"Change email", url},
+        code: code,
         footer: ["If you didn't ask for this change, ignore this email."]
       },
       [url]

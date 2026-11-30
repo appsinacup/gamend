@@ -19,6 +19,8 @@ pub fn table() -> [[str]] {
         ["user", "kv_deleted", "kv_deleted"],
         ["user", "wallet_updated", "wallet_updated"],
         ["user", "inventory_updated", "inventory_updated"],
+        ["user", "purchase_updated", "purchase_updated"],
+        ["user", "entitlement_changed", "entitlement_changed"],
         ["user", "result_started", "result_started"],
         ["user", "result_event", "result_event"],
         ["user", "result_ended", "result_ended"],

@@ -238,13 +238,18 @@ internal fn request(method: str, path: str, body: any, authenticated: bool) -> a
     { URL: url() + path, OPTIONS: opts }
 }
 
-/// The headers every call sends: JSON accepted, the run's id, and the
+/// The headers every call sends: JSON accepted, the run's id, the
+/// player's language where `client::set_language` named one, and the
 /// session's token when `authenticated`.
 fn sent_headers(authenticated: bool) -> [http::Header] {
     let headers = [
         http::Header { name: "accept", value: JSON_TYPE },
         http::Header { name: RUN_HEADER, value: run_id() },
     ];
+    let language = service::get().language;
+    if language != "" {
+        headers.push(http::Header { name: "accept-language", value: language });
+    }
     let token = access_token();
     if authenticated && token != "" {
         headers.push(http::Header { name: AUTHORIZATION, value: "Bearer " + token });
@@ -334,11 +339,17 @@ internal fn renewed(reply: any) -> str {
     if refresh_token() == before {
         return "";
     }
+    rekeep();
+    ""
+}
+
+/// The session held kept for the next run again, where the last run kept
+/// this account's: a refresh token a renewal or an email change brought.
+internal fn rekeep() {
     let kept = save::read(SLOT);
     if kept.kind() == types::KIND_MAP && kept[USER_ID].text() == held()[USER_ID].text() {
         keep(held());
     }
-    ""
 }
 
 /// A sign-in or refresh reply, its session kept. Answers `{ kind: "login",
@@ -548,7 +559,7 @@ fn trimmed(url: str) -> str {
 /// The clock is read at the top of each tick, so in `init` it still says 0:
 /// a call made there waits a step, and its round trip and the run's id are
 /// then the clock's.
-async fn clocked() {
+internal async fn clocked() {
     while engine::unix_time() <= 0.0 {
         await task::frames(1);
     }
@@ -567,6 +578,14 @@ internal fn run_id() -> str {
     }
     state.run = "balaur-" + "{(engine::unix_time() * 1000000.0) as int}";
     state.run
+}
+
+/// A run of its own from here on, its id made again: where the server
+/// refused this one's lines as another account's.
+internal fn new_run() -> str {
+    let state = service::get();
+    state.run = "";
+    run_id()
 }
 
 // The socket's calls, each kept in the activity log: each answers an id to

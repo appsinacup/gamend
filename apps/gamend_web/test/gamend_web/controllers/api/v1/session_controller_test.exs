@@ -163,8 +163,51 @@ defmodule GamendWeb.Api.V1.SessionControllerTest do
              } = resp
 
       assert is_binary(new_access_token)
-      assert returned_refresh_token == refresh_token
+      assert returned_refresh_token != refresh_token
       assert user_id == user.id
+    end
+
+    # A session in use slides: each refresh answers a refresh token whose
+    # lifetime starts again, so a client renewing every day never reaches the
+    # first token's end.
+    test "a refresh answers a refresh token that lives a full lifetime from now", %{user: user} do
+      {:ok, old, %{"exp" => old_exp}} =
+        Guardian.encode_and_sign(user, %{}, token_type: "refresh", ttl: {1, :day})
+
+      assert %{"data" => %{"refresh_token" => renewed}} =
+               build_conn()
+               |> post("/api/v1/refresh", %{refresh_token: old})
+               |> json_response(200)
+
+      assert {:ok, %{"typ" => "refresh", "exp" => exp, "tv" => tv}} =
+               Guardian.decode_and_verify(renewed)
+
+      assert tv == user.token_version
+      assert lifetime(renewed) == 30 * 86_400
+      assert exp >= old_exp + 29 * 86_400
+
+      assert %{"data" => %{"refresh_token" => again}} =
+               build_conn()
+               |> post("/api/v1/refresh", %{refresh_token: renewed})
+               |> json_response(200)
+
+      assert again != renewed
+    end
+
+    test "a revocation ends the renewed refresh token too", %{user: user} do
+      {:ok, old, _} = Guardian.encode_and_sign(user, %{}, token_type: "refresh")
+
+      %{"data" => %{"refresh_token" => renewed}} =
+        build_conn() |> post("/api/v1/refresh", %{refresh_token: old}) |> json_response(200)
+
+      {:ok, {_user, _tokens}} = Gamend.Accounts.revoke_all_tokens(user)
+
+      for token <- [old, renewed] do
+        assert %{"error" => "invalid_refresh_token"} =
+                 build_conn()
+                 |> post("/api/v1/refresh", %{refresh_token: token})
+                 |> json_response(401)
+      end
     end
 
     test "returns 401 when using access token instead of refresh token", %{conn: conn} do
@@ -272,10 +315,16 @@ defmodule GamendWeb.Api.V1.SessionControllerTest do
 
       refreshed = post(build_conn(), "/api/v1/refresh", %{refresh_token: refresh})
 
-      assert %{"data" => %{"access_token" => new_access, "expires_in" => 120}} =
-               json_response(refreshed, 200)
+      assert %{
+               "data" => %{
+                 "access_token" => new_access,
+                 "refresh_token" => new_refresh,
+                 "expires_in" => 120
+               }
+             } = json_response(refreshed, 200)
 
       assert lifetime(new_access) == 120
+      assert lifetime(new_refresh) == 7 * 86_400
     end
 
     test "a TTL below one counts as one", %{conn: conn} do

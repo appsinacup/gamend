@@ -51,7 +51,7 @@ defmodule GamendWeb.ApiSpec do
         ```
 
         ### **1.3 Refreshing Tokens**
-        When your access token expires, use POST `/api/v1/refresh` with your refresh token to get a new access token.
+        When your access token expires, use POST `/api/v1/refresh` with your refresh token to get a new access token and a new refresh token, whose lifetime starts again. Keep the new refresh token: a session in use never runs out.
 
         ### **1.4 Banned Accounts**
         An admin or the game can ban an account for a while or for good. A banned account still signs in, refreshes and signs out, `GET /api/v1/me` answers with its `ban` (`expires_at`, null when permanent, and `reason`), and `DELETE /api/v1/me` deletes it. Every other authenticated call answers 403 `account_banned`. On the socket it joins only its own user channel, where `account_banned` and `account_unbanned` arrive, and a ban placed while it is connected closes the socket.

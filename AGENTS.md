@@ -181,7 +181,7 @@ Controllers automatically have the `current_scope` available if they use the `:b
 
 API routes use JWT tokens via Guardian for stateless authentication:
 
-- API login endpoint (`POST /api/v1/login`) returns an access token (15 minutes) and a refresh token (30 days); `POST /api/v1/refresh` exchanges a valid refresh token for a new access token
+- API login endpoint (`POST /api/v1/login`) returns an access token (15 minutes) and a refresh token (30 days); `POST /api/v1/refresh` exchanges a valid refresh token for a new access token and a new refresh token, whose 30 days start again (a session in use slides)
 - OAuth API endpoints also return JWT tokens
 - Protected API routes use the `:api_auth` pipeline which:
   - Verifies JWT tokens from `Authorization: Bearer <token>` header

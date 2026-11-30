@@ -144,6 +144,7 @@ defmodule GamendWeb.AdminLive.Pages do
       color: "amber"
     },
     %{path: "/admin/logs", title: "Logs", icon: "hero-document-text-solid", color: "orange"},
+    %{path: "/admin/vitals", title: "Vitals", icon: "hero-bolt-solid", color: "rose"},
     %{path: "/admin/oban", title: "Jobs", icon: "hero-queue-list-solid", color: "violet"},
     %{path: "/admin/system", title: "System", icon: "hero-cpu-chip-solid", color: "cyan"},
     %{path: "/admin/runtime", title: "Runtime", icon: "hero-command-line-solid", color: "indigo"},

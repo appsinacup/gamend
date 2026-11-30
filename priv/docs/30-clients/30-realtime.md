@@ -115,6 +115,8 @@ Detailed payload shapes for every event pushed from the server to the client, gr
 | ticket_cancelled | The user's matchmaking ticket left the queue with no match | {ticket_id, reason} |
 | wallet_updated | A currency balance changed | {currency, balance, delta} |
 | inventory_updated | An item count changed | {item, quantity, delta} |
+| purchase_updated | A purchase of the user's was fulfilled, revoked (a refund, a dispute) or restored, on any provider | the purchase, as `POST /api/v1/payments/validate/:provider` answers it |
+| entitlement_changed | An entitlement of the user's was granted, extended, renewed or revoked: read Pro (or any unlock) again without asking | the entitlement, as `GET /api/v1/payments/entitlements` lists it (its `status`, `expires_at`) |
 | result_started | A play of the user's began ([results](/docs/results)) | the result |
 | result_event | Something happened in a play of the user's | {result_id, event} |
 | result_ended | A play of the user's ended | the result |

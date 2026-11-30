@@ -6,6 +6,7 @@ defmodule GamendWeb.Api.V1.TournamentController do
   alias Gamend.Tournaments
   alias Gamend.Tournaments.EntryState
   alias Gamend.Tournaments.Tournament
+  alias GamendWeb.ContentText
   alias GamendWeb.Pagination
   alias GamendWeb.Schemas
 
@@ -356,7 +357,10 @@ defmodule GamendWeb.Api.V1.TournamentController do
 
   defp current_user(conn), do: Scope.user(conn.assigns[:current_scope])
 
+  # In the caller's language, as the tournaments page shows it (`ContentText`).
   defp serialize_tournament(%Tournament{} = t) do
+    t = ContentText.translate(t)
+
     %{
       id: t.id,
       slug: t.slug,

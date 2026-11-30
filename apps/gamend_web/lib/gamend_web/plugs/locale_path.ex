@@ -62,9 +62,11 @@ defmodule GamendWeb.Plugs.LocalePath do
   def init(opts), do: opts
 
   def call(%Plug.Conn{path_info: [ApiSegment.api() | _]} = conn, _opts) do
-    # API routes never use locale prefixes or sessions — skip entirely
-    GamendWeb.GettextSync.put_locale(@default_locale)
-    Plug.Conn.assign(conn, :locale, @default_locale)
+    # API routes never use locale prefixes or sessions: a client names the
+    # language its player reads in with `Accept-Language`.
+    locale = conn |> get_req_header("accept-language") |> api_locale()
+    GamendWeb.GettextSync.put_locale(locale)
+    Plug.Conn.assign(conn, :locale, locale)
   end
 
   def call(conn, _opts) do
@@ -115,6 +117,48 @@ defmodule GamendWeb.Plugs.LocalePath do
           |> serve_unprefixed()
       end
     end
+  end
+
+  @doc """
+  The language an API call answers in: the first tag of its
+  `Accept-Language` the site serves, by weight (`pt-BR`, else its base
+  `pt`), else the default.
+  """
+  @spec api_locale([String.t()]) :: String.t()
+  def api_locale(headers) when is_list(headers) do
+    headers
+    |> Enum.flat_map(&String.split(&1, ","))
+    |> Enum.with_index()
+    |> Enum.map(fn {tag, index} -> weighed(tag, index) end)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.sort_by(fn {weight, index, _tag} -> {-weight, index} end)
+    |> Enum.find_value(@default_locale, fn {_weight, _index, tag} -> served_locale(tag) end)
+  end
+
+  defp weighed(entry, index) do
+    case String.split(entry, ";") do
+      [tag | params] ->
+        weight =
+          Enum.find_value(params, 1.0, fn param ->
+            with "q=" <> q <- String.trim(param),
+                 {n, _} <- Float.parse(q),
+                 do: n,
+                 else: (_ -> nil)
+          end)
+
+        if weight > 0, do: {weight, index, String.trim(tag)}
+
+      _ ->
+        nil
+    end
+  end
+
+  defp served_locale(tag) do
+    GamendWeb.GettextSync.normalize_locale(tag) ||
+      case String.split(tag, ["_", "-"]) do
+        [base, _ | _] -> GamendWeb.GettextSync.normalize_locale(base)
+        _ -> nil
+      end
   end
 
   @doc """

@@ -15,7 +15,7 @@ hand-written `clients/balaur_template/`, copied over the top.
 
 An operation that answers a session the template opens is not emitted:
 `client::login_device`, `login_email`, `login_google`, `login_apple`,
-`login_steam`, `confirm_registration`, `reset_password`, `login_with_code` and the refresh inside `core::rest` are
+`login_steam`, `confirm_registration`, `reset_password`, `login_with_code`, `confirm_email_change` and the refresh inside `core::rest` are
 the one way to sign in, and each keeps the session the calls after it carry.
 `oauth_session_status` stays: `auth::sign_in` polls it for a provider's page.
 """
@@ -44,6 +44,7 @@ TAKEN = {
 # server's own redirect, which redeems it, so a Steam ticket is all a game holds.
 SIGN_IN = {
     "login", "device_login", "refresh_token", "confirm_registration", "reset_password", "login_with_code",
+    "confirm_current_user_email_change",
     "oauth_google_id_token", "oauth_callback_api_apple_ios", "oauth_api_callback",
 }
 
@@ -315,7 +316,7 @@ def write_readme(model: Model) -> str:
         "| `gamend::presence` | The user cache |",
         "| `gamend::service` | The client's node, made beside the scene and tagged `local`: the server, the session, the sockets and every cache |",
         "| `gamend::prefs` | The player's prefs on this device |",
-        "| `gamend::logs` | This run's log, shipped in batches; put `log_sink.bs` on a node that lives as long as the game |",
+        "| `gamend::logs` | This run's log lines (scripts', the engine's, failed calls) shipped to the client logs as the server's policy asks, a line's leading `[category]` or `[category@screen]` filing it, an error flushing at once; put `log_sink.bs` on a node that lives as long as the game; `describe`, `at_screen`, `collects` |",
         "| `gamend::commands` | Generated: one function per event a channel answers |",
         "| `gamend::core` | The server, HTTP with the session's token and its refresh (a JSON body, or bytes with `rest_bytes`), a file put where an upload ticket says (`upload`), the query string, the required-field check and the reply helpers, each call kept in the activity log |",
         "| `gamend::activity` | The calls `core` and the socket sent and what `client::route` heard, for the dock |",

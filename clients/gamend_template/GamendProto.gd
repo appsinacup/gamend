@@ -107,6 +107,35 @@ static func decode_event(topic: String, event: String, data: PackedByteArray) ->
 			return _decode(PB.InventoryChange.new(), data, func(m): return {
 				"item_code": m.get_item_code(), "quantity": m.get_quantity(), "delta": m.get_delta()
 			})
+		"purchase_updated":
+			return _decode(PB.Purchase.new(), data, func(m): return {
+				"id": m.get_id(),
+				"order_id": m.get_order_id(),
+				"provider": m.get_provider(),
+				"provider_transaction_id": m.get_provider_transaction_id(),
+				"status": m.get_status(),
+				"product_id": m.get_product_id(),
+				"provider_product_id": m.get_provider_product_id(),
+				"quantity": m.get_quantity(),
+				"currency": m.get_currency(),
+				"amount": m.get_amount(),
+				"environment": m.get_environment(),
+				"purchased_at_ms": m.get_purchased_at_ms(),
+				"expires_at_ms": m.get_expires_at_ms(),
+				"revoked_at_ms": m.get_revoked_at_ms()
+			})
+		"entitlement_changed":
+			return _decode(PB.Entitlement.new(), data, func(m): return {
+				"id": m.get_id(),
+				"key": m.get_key(),
+				"status": m.get_status(),
+				"product_id": m.get_product_id(),
+				"source_purchase_id": m.get_source_purchase_id(),
+				"starts_at_ms": m.get_starts_at_ms(),
+				"expires_at_ms": m.get_expires_at_ms(),
+				"revoked_at_ms": m.get_revoked_at_ms(),
+				"metadata": _json_bytes(m.get_metadata_json(), {})
+			})
 		"chat_muted":
 			return _decode(PB.ChatMute.new(), data, func(m): return {
 				"scope": m.get_scope(), "scope_ref_id": m.get_scope_ref_id(),

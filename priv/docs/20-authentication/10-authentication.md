@@ -77,6 +77,21 @@ by it, its password dropped and every earlier session ended, as the site's
 magic link does. Any code the server emailed the address signs in: each
 proves the same inbox.
 
+An email changed, in a game, as the settings page changes it:
+`POST /api/v1/me/email` (`email`, and `current_password` when the account
+has one) emails the new address the page's link and six digits, and
+`POST /api/v1/me/email/confirm` (`code`) takes the address. A guest adds its
+first address the same way. The first answers `{"ok": true}` also for an
+address another account has, which is sent nothing, and sends at most one
+email a minute; a bad address or the account's own is `422`. The second
+confirms the account, ends its tokens as any email change does, and answers
+a new session; a wrong, spent or expired code is `422 wrong_code` (not a
+`401`, which a client would answer by renewing), and wrong codes count
+toward the new address's lockout (`429 account_locked`, the code void).
+Either the link or the code changes the address, and the other stops
+working. The Balaur SDK confirms with `client::confirm_email_change`, which
+opens the new session.
+
 A taken email or username is `409`, and a plugin that refuses the sign-up is
 `403 registration_refused`. The first account on a server is the admin. The
 browser form confirms it as it is created and signs it in, since a fresh
@@ -107,7 +122,7 @@ account has one.
 
 Access tokens are short-lived: 15 minutes by default, set with `GAMEND_AUTH_ACCESS_TOKEN_TTL_MINUTES`. Refresh tokens last 30 days by default, set with `GAMEND_AUTH_REFRESH_TOKEN_TTL_DAYS`. Every login and refresh answers `expires_in`, the access token's lifetime in seconds; schedule the refresh from it rather than from a fixed interval. A changed setting applies to tokens issued after it. Both are signed JWTs, but each authenticated request still loads the user from the database. So a token stops working once the account is deactivated or its tokens are revoked (logout, password or email change).
 
-Refresh returns a new access token and sends back the same refresh token; it does not issue a new one. Log in again before the refresh token runs out.
+Refresh returns a new access token and a new refresh token, whose lifetime starts again: a client that renews keeps its player signed in for as long as it is used, as the website's remembered session does, and one left unused for the refresh token's lifetime signs in again. Keep the refresh token each refresh answers. The one it replaces works until its own expiry; logging out, a password or email change and `revoke_all_tokens/1` end both.
 
 Token responses wrap their fields in a `data` object (`{"data": {"access_token": "..."}}`); the diagrams leave that wrapper out.
 

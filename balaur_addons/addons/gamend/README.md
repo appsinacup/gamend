@@ -18,7 +18,7 @@ let reply = await lobbies::quick_join({ "title": "duel", "max_users": 2 });
 if e["kind"].as_str() == lobby::MEMBER_JOINED { }
 ```
 
-295 operations in 45 modules, and 101 realtime events, 15 socket commands.
+296 operations in 45 modules, and 103 realtime events, 15 socket commands.
 
 Beside the generated modules and `events.bs`, written by hand:
 
@@ -30,7 +30,7 @@ Beside the generated modules and `events.bs`, written by hand:
 | `gamend::presence` | The user cache |
 | `gamend::service` | The client's node, made beside the scene and tagged `local`: the server, the session, the sockets and every cache |
 | `gamend::prefs` | The player's prefs on this device |
-| `gamend::logs` | This run's log, shipped in batches; put `log_sink.bs` on a node that lives as long as the game |
+| `gamend::logs` | This run's log lines (scripts', the engine's, failed calls) shipped to the client logs as the server's policy asks, a line's leading `[category]` or `[category@screen]` filing it, an error flushing at once; put `log_sink.bs` on a node that lives as long as the game; `describe`, `at_screen`, `collects` |
 | `gamend::commands` | Generated: one function per event a channel answers |
 | `gamend::core` | The server, HTTP with the session's token and its refresh (a JSON body, or bytes with `rest_bytes`), a file put where an upload ticket says (`upload`), the query string, the required-field check and the reply helpers, each call kept in the activity log |
 | `gamend::activity` | The calls `core` and the socket sent and what `client::route` heard, for the dock |
@@ -638,6 +638,7 @@ Users.
 | `get_user(id)` | `GET /api/v1/users/{id}` | Get a user by id |
 | `list_avatar_icons()` | `GET /api/v1/avatar_icons` | The icons and colours an avatar is picked from |
 | `pick_current_user_avatar_icon(params)` | `POST /api/v1/me/avatar/icon` | Make one of the site's icons the avatar |
+| `request_current_user_email_change(params)` | `POST /api/v1/me/email` | Ask to change the account's email |
 | `search_users(options)` | `GET /api/v1/users` | Search users by id, username, or display_name |
 | `set_current_user_avatar(params)` | `POST /api/v1/me/avatar` | Confirm an uploaded avatar |
 | `update_current_user_display_name(params)` | `PATCH /api/v1/me/display_name` | Update current user's display name |

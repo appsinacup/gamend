@@ -93,6 +93,8 @@ signal group_chat_message_deleted(payload: Dictionary)
 ## Quest events (achievements are quests of kind "achievement")
 signal wallet_updated(change: Dictionary)     ## currency + balance + delta
 signal inventory_updated(change: Dictionary)  ## item + quantity + delta
+signal purchase_updated(purchase: Dictionary)       ## a purchase fulfilled, revoked or restored
+signal entitlement_changed(entitlement: Dictionary) ## an entitlement granted, renewed or revoked
 signal quest_progress(progress: Dictionary)   ## a quest objective advanced
 signal quest_completed(progress: Dictionary)  ## every objective met — claim or auto-claim next
 signal quest_claimed(progress: Dictionary)    ## the quest's rewards were granted
@@ -513,7 +515,7 @@ func _schedule_token_refresh() -> void:
 func _verify_login_result(method_name: String, data):
 	# Not "register": registering answers the new account, never a session.
 	# Its code does ("confirm_registration").
-	if data && method_name in ["oauth_session_status", "oauth_api_callback", "login", "device_login", "refresh_token", "oauth_callback_api_apple_ios", "oauth_google_id_token", "confirm_registration", "reset_password", "login_with_code"]:
+	if data && method_name in ["oauth_session_status", "oauth_api_callback", "login", "device_login", "refresh_token", "oauth_callback_api_apple_ios", "oauth_google_id_token", "confirm_registration", "reset_password", "login_with_code", "confirm_current_user_email_change"]:
 		# Every answer is {data: ...}; a polled OAuth sign-in carries its tokens
 		# one level further in, under data.session (null until it completes).
 		var inner = data.bzz_normalize().get("data")
@@ -720,6 +722,10 @@ func _handle_user_event(event: String, payload: Dictionary):
 			wallet_updated.emit(payload)
 		"inventory_updated":
 			inventory_updated.emit(payload)
+		"purchase_updated":
+			purchase_updated.emit(payload)
+		"entitlement_changed":
+			entitlement_changed.emit(payload)
 		"kv_updated":
 			kv_updated.emit(payload)
 		"kv_deleted":
@@ -1053,6 +1059,24 @@ func user_update_current_user_username(username: String) -> GamendResult:
 ## Update current user's password
 func user_update_current_user_password(password: String) -> GamendResult:
 	return await _call_api(UsersApi.new(_config), "update_current_user_password", [password])
+
+## Ask to change the account's email, or add a guest's first: the new address
+## is emailed a link and six digits `user_confirm_current_user_email_change`
+## takes. `current_password` when the account has one. Succeeds also for an
+## address another account has, which is sent nothing.
+func user_request_current_user_email_change(email: String, current_password: String = "") -> GamendResult:
+	var request := {"email": email}
+	if current_password != "":
+		request["current_password"] = current_password
+	return await _call_api(UsersApi.new(_config), "request_current_user_email_change", [request])
+
+## Take the new address with the code it was emailed: the change ends the
+## account's tokens, and the new session it answers is kept, as a login's.
+## Errors: `wrong_code` (wrong, spent or expired), `account_locked` (too many
+## wrong codes; the code is void, ask again).
+func user_confirm_current_user_email_change(code: String) -> GamendResult:
+	var request := {"code": code}
+	return await _call_api(UsersApi.new(_config), "confirm_current_user_email_change", [request])
 
 ## Search users by id, username, or display_name
 func users_search_users(query = "", page = 1, pageSize = 25) -> GamendResult:

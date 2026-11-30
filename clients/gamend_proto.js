@@ -152,6 +152,13 @@ const decoders = {
         defaults: true,
         longs: Number,
       }),
+    purchase_updated: (bin) =>
+      PB.Purchase.toObject(PB.Purchase.decode(bin), { defaults: true, longs: Number }),
+    entitlement_changed: (bin) =>
+      withParsedJson(
+        PB.Entitlement.toObject(PB.Entitlement.decode(bin), { defaults: true, longs: Number }),
+        [['metadata_json', 'metadata']]
+      ),
     chat_muted: (bin) =>
       PB.ChatMute.toObject(PB.ChatMute.decode(bin), { defaults: true, longs: Number }),
     chat_unmuted: (bin) => PB.ChatUnmute.toObject(PB.ChatUnmute.decode(bin), { defaults: true }),

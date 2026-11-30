@@ -67,7 +67,8 @@ defmodule Gamend.Accounts.UserToken do
         (t.context == ^TokenContext.session() and t.inserted_at < ago(^session_days, ^@day)) or
           (t.context == ^TokenContext.login() and
              t.inserted_at < ago(^magic_link_minutes, "minute")) or
-          (like(t.context, "change:%") and t.inserted_at < ago(^change_email_days, ^@day)) or
+          ((like(t.context, "change:%") or like(t.context, "change_code:%")) and
+             t.inserted_at < ago(^change_email_days, ^@day)) or
           (t.context in ^[TokenContext.confirm(), TokenContext.confirm_code()] and
              t.inserted_at < ago(^confirm_days, ^@day))
   end
@@ -240,11 +241,7 @@ defmodule Gamend.Accounts.UserToken do
   """
   @spec build_confirm_code_token(Gamend.Accounts.User.t()) :: {String.t(), t()}
   def build_confirm_code_token(user) do
-    max = Integer.pow(10, @confirm_code_digits)
-    <<n::unsigned-size(32)>> = :crypto.strong_rand_bytes(4)
-
-    code =
-      n |> rem(max) |> Integer.to_string() |> String.pad_leading(@confirm_code_digits, "0")
+    code = random_code()
 
     {code,
      %UserToken{
@@ -269,6 +266,57 @@ defmodule Gamend.Accounts.UserToken do
          ),
          where: token.user_id == ^user.id and token.sent_to == ^user.email,
          where: token.inserted_at > ago(^days, ^@day)
+  end
+
+  @doc """
+  The code of an email change a client asked for: six digits sent to the new
+  address (`user.email`, the account with the change applied) beside the
+  link. Returns `{code, user_token}`. Its context names the address the
+  account has now (`current_email`), as the link's does, so a change made
+  meanwhile voids it; only a hash is stored, as a confirmation code's.
+  """
+  @spec build_change_email_code_token(Gamend.Accounts.User.t(), String.t() | nil) ::
+          {String.t(), t()}
+  def build_change_email_code_token(user, current_email) do
+    code = random_code()
+
+    {code,
+     %UserToken{
+       token: hash_confirm_code(user.id, code),
+       context: change_code_context(current_email),
+       sent_to: user.email,
+       user_id: user.id
+     }}
+  end
+
+  @doc "The context of the email-change code for an account whose address is `email`."
+  @spec change_code_context(String.t() | nil) :: String.t()
+  def change_code_context(email), do: "change_code:#{email}"
+
+  @doc """
+  The email-change code `user` waits on: the newest for the address it has
+  now, younger than `change_email_validity_in_days/0`.
+  """
+  @spec pending_change_code_query(Gamend.Accounts.User.t()) :: Ecto.Query.t()
+  def pending_change_code_query(user) do
+    days = change_email_validity_in_days()
+
+    from token in UserToken,
+      where: token.user_id == ^user.id and token.context == ^change_code_context(user.email),
+      where: token.inserted_at > ago(^days, ^@day),
+      order_by: [desc: token.inserted_at],
+      limit: 1
+  end
+
+  @doc "Whether `code` is the one `user_token` holds the hash of."
+  @spec code_matches?(t(), String.t()) :: boolean()
+  def code_matches?(%UserToken{token: token, user_id: user_id}, code) when is_binary(code),
+    do: :crypto.hash_equals(token, hash_confirm_code(user_id, code))
+
+  defp random_code do
+    max = Integer.pow(10, @confirm_code_digits)
+    <<n::unsigned-size(32)>> = :crypto.strong_rand_bytes(4)
+    n |> rem(max) |> Integer.to_string() |> String.pad_leading(@confirm_code_digits, "0")
   end
 
   defp hash_confirm_code(user_id, code), do: :crypto.hash(@hash_algorithm, "#{user_id}:#{code}")

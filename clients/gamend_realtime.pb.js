@@ -7854,6 +7854,1109 @@ export const gamend = $root.gamend = (() => {
                 return InventoryChange;
             })();
 
+            v1.Purchase = (function() {
+
+                /**
+                 * Properties of a Purchase.
+                 * @typedef {Object} gamend.realtime.v1.Purchase.$Properties
+                 * @property {string|null} [id] Purchase id
+                 * @property {string|null} [order_id] Purchase order_id
+                 * @property {string|null} [provider] Purchase provider
+                 * @property {string|null} [provider_transaction_id] Purchase provider_transaction_id
+                 * @property {string|null} [status] Purchase status
+                 * @property {string|null} [product_id] Purchase product_id
+                 * @property {string|null} [provider_product_id] Purchase provider_product_id
+                 * @property {number|Long|null} [quantity] Purchase quantity
+                 * @property {string|null} [currency] Purchase currency
+                 * @property {number|Long|null} [amount] Purchase amount
+                 * @property {string|null} [environment] Purchase environment
+                 * @property {number|Long|null} [purchased_at_ms] Purchase purchased_at_ms
+                 * @property {number|Long|null} [expires_at_ms] Purchase expires_at_ms
+                 * @property {number|Long|null} [revoked_at_ms] Purchase revoked_at_ms
+                 * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+                 */
+
+                /**
+                 * Properties of a Purchase.
+                 * @memberof gamend.realtime.v1
+                 * @interface IPurchase
+                 * @augments gamend.realtime.v1.Purchase.$Properties
+                 * @deprecated Use gamend.realtime.v1.Purchase.$Properties instead.
+                 */
+
+                /**
+                 * Shape of a Purchase.
+                 * @typedef {gamend.realtime.v1.Purchase.$Properties} gamend.realtime.v1.Purchase.$Shape
+                 */
+
+                /**
+                 * Constructs a new Purchase.
+                 * @memberof gamend.realtime.v1
+                 * @classdesc Represents a Purchase.
+                 * @constructor
+                 * @param {gamend.realtime.v1.Purchase.$Properties=} [properties] Properties to set
+                 * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+                 */
+                const Purchase = function (properties) {
+                    if (properties)
+                        for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                            if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                                this[keys[i]] = properties[keys[i]];
+                };
+
+                /**
+                 * Purchase id.
+                 * @member {string} id
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @instance
+                 */
+                Purchase.prototype.id = "";
+
+                /**
+                 * Purchase order_id.
+                 * @member {string} order_id
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @instance
+                 */
+                Purchase.prototype.order_id = "";
+
+                /**
+                 * Purchase provider.
+                 * @member {string} provider
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @instance
+                 */
+                Purchase.prototype.provider = "";
+
+                /**
+                 * Purchase provider_transaction_id.
+                 * @member {string} provider_transaction_id
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @instance
+                 */
+                Purchase.prototype.provider_transaction_id = "";
+
+                /**
+                 * Purchase status.
+                 * @member {string} status
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @instance
+                 */
+                Purchase.prototype.status = "";
+
+                /**
+                 * Purchase product_id.
+                 * @member {string} product_id
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @instance
+                 */
+                Purchase.prototype.product_id = "";
+
+                /**
+                 * Purchase provider_product_id.
+                 * @member {string} provider_product_id
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @instance
+                 */
+                Purchase.prototype.provider_product_id = "";
+
+                /**
+                 * Purchase quantity.
+                 * @member {number|Long} quantity
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @instance
+                 */
+                Purchase.prototype.quantity = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+                /**
+                 * Purchase currency.
+                 * @member {string} currency
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @instance
+                 */
+                Purchase.prototype.currency = "";
+
+                /**
+                 * Purchase amount.
+                 * @member {number|Long} amount
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @instance
+                 */
+                Purchase.prototype.amount = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+                /**
+                 * Purchase environment.
+                 * @member {string} environment
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @instance
+                 */
+                Purchase.prototype.environment = "";
+
+                /**
+                 * Purchase purchased_at_ms.
+                 * @member {number|Long} purchased_at_ms
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @instance
+                 */
+                Purchase.prototype.purchased_at_ms = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+                /**
+                 * Purchase expires_at_ms.
+                 * @member {number|Long} expires_at_ms
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @instance
+                 */
+                Purchase.prototype.expires_at_ms = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+                /**
+                 * Purchase revoked_at_ms.
+                 * @member {number|Long} revoked_at_ms
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @instance
+                 */
+                Purchase.prototype.revoked_at_ms = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+                /**
+                 * Encodes the specified Purchase message. Does not implicitly {@link gamend.realtime.v1.Purchase.verify|verify} messages.
+                 * @function encode
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @static
+                 * @param {gamend.realtime.v1.Purchase.$Properties} message Purchase message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                Purchase.encode = function (message, writer, _depth) {
+                    if (!writer)
+                        writer = $Writer.create();
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $util.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    if (message.id != null && $Object.hasOwnProperty.call(message, "id") && message.id !== "")
+                        writer.uint32(/* id 1, wireType 2 =*/10).string(message.id);
+                    if (message.order_id != null && $Object.hasOwnProperty.call(message, "order_id") && message.order_id !== "")
+                        writer.uint32(/* id 2, wireType 2 =*/18).string(message.order_id);
+                    if (message.provider != null && $Object.hasOwnProperty.call(message, "provider") && message.provider !== "")
+                        writer.uint32(/* id 3, wireType 2 =*/26).string(message.provider);
+                    if (message.provider_transaction_id != null && $Object.hasOwnProperty.call(message, "provider_transaction_id") && message.provider_transaction_id !== "")
+                        writer.uint32(/* id 4, wireType 2 =*/34).string(message.provider_transaction_id);
+                    if (message.status != null && $Object.hasOwnProperty.call(message, "status") && message.status !== "")
+                        writer.uint32(/* id 5, wireType 2 =*/42).string(message.status);
+                    if (message.product_id != null && $Object.hasOwnProperty.call(message, "product_id") && message.product_id !== "")
+                        writer.uint32(/* id 6, wireType 2 =*/50).string(message.product_id);
+                    if (message.provider_product_id != null && $Object.hasOwnProperty.call(message, "provider_product_id") && message.provider_product_id !== "")
+                        writer.uint32(/* id 7, wireType 2 =*/58).string(message.provider_product_id);
+                    if (message.quantity != null && $Object.hasOwnProperty.call(message, "quantity") && (typeof message.quantity === "object" ? message.quantity.low || message.quantity.high : message.quantity !== 0))
+                        writer.uint32(/* id 8, wireType 0 =*/64).int64(message.quantity);
+                    if (message.currency != null && $Object.hasOwnProperty.call(message, "currency") && message.currency !== "")
+                        writer.uint32(/* id 9, wireType 2 =*/74).string(message.currency);
+                    if (message.amount != null && $Object.hasOwnProperty.call(message, "amount") && (typeof message.amount === "object" ? message.amount.low || message.amount.high : message.amount !== 0))
+                        writer.uint32(/* id 10, wireType 0 =*/80).int64(message.amount);
+                    if (message.environment != null && $Object.hasOwnProperty.call(message, "environment") && message.environment !== "")
+                        writer.uint32(/* id 11, wireType 2 =*/90).string(message.environment);
+                    if (message.purchased_at_ms != null && $Object.hasOwnProperty.call(message, "purchased_at_ms") && (typeof message.purchased_at_ms === "object" ? message.purchased_at_ms.low || message.purchased_at_ms.high : message.purchased_at_ms !== 0))
+                        writer.uint32(/* id 12, wireType 0 =*/96).int64(message.purchased_at_ms);
+                    if (message.expires_at_ms != null && $Object.hasOwnProperty.call(message, "expires_at_ms") && (typeof message.expires_at_ms === "object" ? message.expires_at_ms.low || message.expires_at_ms.high : message.expires_at_ms !== 0))
+                        writer.uint32(/* id 13, wireType 0 =*/104).int64(message.expires_at_ms);
+                    if (message.revoked_at_ms != null && $Object.hasOwnProperty.call(message, "revoked_at_ms") && (typeof message.revoked_at_ms === "object" ? message.revoked_at_ms.low || message.revoked_at_ms.high : message.revoked_at_ms !== 0))
+                        writer.uint32(/* id 14, wireType 0 =*/112).int64(message.revoked_at_ms);
+                    if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                        for (let i = 0; i < message.$unknowns.length; ++i)
+                            writer.raw(message.$unknowns[i]);
+                    return writer;
+                };
+
+                /**
+                 * Decodes a Purchase message from the specified reader or buffer.
+                 * @function decode
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @param {number} [length] Message length if known beforehand
+                 * @returns {gamend.realtime.v1.Purchase & gamend.realtime.v1.Purchase.$Shape} Purchase
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                Purchase.decode = function (reader, length, _end, _depth, _target) {
+                    if (!(reader instanceof $Reader))
+                        reader = $Reader.create(reader);
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $Reader.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    let end, message, value;
+                    if (length === $undefined)
+                        end = reader.len;
+                    else {
+                        end = reader.pos + length;
+                        if (end > reader.len)
+                            throw $RangeError("index out of range");
+                        length = reader.len;
+                        reader.len = end;
+                    }
+                    message = _target || new $root.gamend.realtime.v1.Purchase();
+                    while (reader.pos < end) {
+                        let start = reader.pos;
+                        let tag = reader.tag();
+                        if (tag === _end) {
+                            _end = $undefined;
+                            break;
+                        }
+                        let wireType = tag & 7;
+                        switch (tag >>>= 3) {
+                        case 1: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.id = value;
+                                else
+                                    delete message.id;
+                                continue;
+                            }
+                        case 2: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.order_id = value;
+                                else
+                                    delete message.order_id;
+                                continue;
+                            }
+                        case 3: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.provider = value;
+                                else
+                                    delete message.provider;
+                                continue;
+                            }
+                        case 4: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.provider_transaction_id = value;
+                                else
+                                    delete message.provider_transaction_id;
+                                continue;
+                            }
+                        case 5: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.status = value;
+                                else
+                                    delete message.status;
+                                continue;
+                            }
+                        case 6: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.product_id = value;
+                                else
+                                    delete message.product_id;
+                                continue;
+                            }
+                        case 7: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.provider_product_id = value;
+                                else
+                                    delete message.provider_product_id;
+                                continue;
+                            }
+                        case 8: {
+                                if (wireType !== 0)
+                                    break;
+                                if (typeof (value = reader.int64()) === "object" ? value.low || value.high : value !== 0)
+                                    message.quantity = value;
+                                else
+                                    delete message.quantity;
+                                continue;
+                            }
+                        case 9: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.currency = value;
+                                else
+                                    delete message.currency;
+                                continue;
+                            }
+                        case 10: {
+                                if (wireType !== 0)
+                                    break;
+                                if (typeof (value = reader.int64()) === "object" ? value.low || value.high : value !== 0)
+                                    message.amount = value;
+                                else
+                                    delete message.amount;
+                                continue;
+                            }
+                        case 11: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.environment = value;
+                                else
+                                    delete message.environment;
+                                continue;
+                            }
+                        case 12: {
+                                if (wireType !== 0)
+                                    break;
+                                if (typeof (value = reader.int64()) === "object" ? value.low || value.high : value !== 0)
+                                    message.purchased_at_ms = value;
+                                else
+                                    delete message.purchased_at_ms;
+                                continue;
+                            }
+                        case 13: {
+                                if (wireType !== 0)
+                                    break;
+                                if (typeof (value = reader.int64()) === "object" ? value.low || value.high : value !== 0)
+                                    message.expires_at_ms = value;
+                                else
+                                    delete message.expires_at_ms;
+                                continue;
+                            }
+                        case 14: {
+                                if (wireType !== 0)
+                                    break;
+                                if (typeof (value = reader.int64()) === "object" ? value.low || value.high : value !== 0)
+                                    message.revoked_at_ms = value;
+                                else
+                                    delete message.revoked_at_ms;
+                                continue;
+                            }
+                        }
+                        reader.skipType(wireType, _depth, tag);
+                        if (!reader.discardUnknown) {
+                            $util.makeProp(message, "$unknowns", false);
+                            (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                        }
+                    }
+                    if (length !== $undefined) {
+                        if (reader.pos !== end)
+                            throw $RangeError("index out of range");
+                        reader.len = length;
+                    }
+                    if (_end !== $undefined)
+                        throw $Error("missing end group");
+                    return message;
+                };
+
+                /**
+                 * Creates a Purchase message from a plain object. Also converts values to their respective internal types.
+                 * @function fromObject
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @static
+                 * @param {Object.<string,*>} object Plain object
+                 * @returns {gamend.realtime.v1.Purchase} Purchase
+                 */
+                Purchase.fromObject = function (object, _depth) {
+                    if (object instanceof $root.gamend.realtime.v1.Purchase)
+                        return object;
+                    if (!$util.isObject(object))
+                        throw $TypeError(".gamend.realtime.v1.Purchase: object expected");
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $util.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    let message = new $root.gamend.realtime.v1.Purchase();
+                    if (object.id != null)
+                        if (typeof object.id !== "string" || object.id.length)
+                            message.id = $String(object.id);
+                    if (object.order_id != null)
+                        if (typeof object.order_id !== "string" || object.order_id.length)
+                            message.order_id = $String(object.order_id);
+                    if (object.provider != null)
+                        if (typeof object.provider !== "string" || object.provider.length)
+                            message.provider = $String(object.provider);
+                    if (object.provider_transaction_id != null)
+                        if (typeof object.provider_transaction_id !== "string" || object.provider_transaction_id.length)
+                            message.provider_transaction_id = $String(object.provider_transaction_id);
+                    if (object.status != null)
+                        if (typeof object.status !== "string" || object.status.length)
+                            message.status = $String(object.status);
+                    if (object.product_id != null)
+                        if (typeof object.product_id !== "string" || object.product_id.length)
+                            message.product_id = $String(object.product_id);
+                    if (object.provider_product_id != null)
+                        if (typeof object.provider_product_id !== "string" || object.provider_product_id.length)
+                            message.provider_product_id = $String(object.provider_product_id);
+                    if (object.quantity != null)
+                        if (typeof object.quantity === "object" ? object.quantity.low || object.quantity.high : $Number(object.quantity) !== 0)
+                            if ($util.Long)
+                                message.quantity = $util.Long.fromValue(object.quantity, false);
+                            else if (typeof object.quantity === "string")
+                                message.quantity = $parseInt(object.quantity, 10);
+                            else if (typeof object.quantity === "number")
+                                message.quantity = object.quantity;
+                            else if (typeof object.quantity === "object")
+                                message.quantity = new $util.LongBits(object.quantity.low >>> 0, object.quantity.high >>> 0).toNumber();
+                    if (object.currency != null)
+                        if (typeof object.currency !== "string" || object.currency.length)
+                            message.currency = $String(object.currency);
+                    if (object.amount != null)
+                        if (typeof object.amount === "object" ? object.amount.low || object.amount.high : $Number(object.amount) !== 0)
+                            if ($util.Long)
+                                message.amount = $util.Long.fromValue(object.amount, false);
+                            else if (typeof object.amount === "string")
+                                message.amount = $parseInt(object.amount, 10);
+                            else if (typeof object.amount === "number")
+                                message.amount = object.amount;
+                            else if (typeof object.amount === "object")
+                                message.amount = new $util.LongBits(object.amount.low >>> 0, object.amount.high >>> 0).toNumber();
+                    if (object.environment != null)
+                        if (typeof object.environment !== "string" || object.environment.length)
+                            message.environment = $String(object.environment);
+                    if (object.purchased_at_ms != null)
+                        if (typeof object.purchased_at_ms === "object" ? object.purchased_at_ms.low || object.purchased_at_ms.high : $Number(object.purchased_at_ms) !== 0)
+                            if ($util.Long)
+                                message.purchased_at_ms = $util.Long.fromValue(object.purchased_at_ms, false);
+                            else if (typeof object.purchased_at_ms === "string")
+                                message.purchased_at_ms = $parseInt(object.purchased_at_ms, 10);
+                            else if (typeof object.purchased_at_ms === "number")
+                                message.purchased_at_ms = object.purchased_at_ms;
+                            else if (typeof object.purchased_at_ms === "object")
+                                message.purchased_at_ms = new $util.LongBits(object.purchased_at_ms.low >>> 0, object.purchased_at_ms.high >>> 0).toNumber();
+                    if (object.expires_at_ms != null)
+                        if (typeof object.expires_at_ms === "object" ? object.expires_at_ms.low || object.expires_at_ms.high : $Number(object.expires_at_ms) !== 0)
+                            if ($util.Long)
+                                message.expires_at_ms = $util.Long.fromValue(object.expires_at_ms, false);
+                            else if (typeof object.expires_at_ms === "string")
+                                message.expires_at_ms = $parseInt(object.expires_at_ms, 10);
+                            else if (typeof object.expires_at_ms === "number")
+                                message.expires_at_ms = object.expires_at_ms;
+                            else if (typeof object.expires_at_ms === "object")
+                                message.expires_at_ms = new $util.LongBits(object.expires_at_ms.low >>> 0, object.expires_at_ms.high >>> 0).toNumber();
+                    if (object.revoked_at_ms != null)
+                        if (typeof object.revoked_at_ms === "object" ? object.revoked_at_ms.low || object.revoked_at_ms.high : $Number(object.revoked_at_ms) !== 0)
+                            if ($util.Long)
+                                message.revoked_at_ms = $util.Long.fromValue(object.revoked_at_ms, false);
+                            else if (typeof object.revoked_at_ms === "string")
+                                message.revoked_at_ms = $parseInt(object.revoked_at_ms, 10);
+                            else if (typeof object.revoked_at_ms === "number")
+                                message.revoked_at_ms = object.revoked_at_ms;
+                            else if (typeof object.revoked_at_ms === "object")
+                                message.revoked_at_ms = new $util.LongBits(object.revoked_at_ms.low >>> 0, object.revoked_at_ms.high >>> 0).toNumber();
+                    return message;
+                };
+
+                /**
+                 * Creates a plain object from a Purchase message. Also converts values to other types if specified.
+                 * @function toObject
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @static
+                 * @param {gamend.realtime.v1.Purchase} message Purchase
+                 * @param {$protobuf.IConversionOptions} [options] Conversion options
+                 * @returns {Object.<string,*>} Plain object
+                 */
+                Purchase.toObject = function (message, options, _depth) {
+                    if (!options)
+                        options = {};
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $util.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    let object = {};
+                    if (options.defaults) {
+                        object.id = "";
+                        object.order_id = "";
+                        object.provider = "";
+                        object.provider_transaction_id = "";
+                        object.status = "";
+                        object.product_id = "";
+                        object.provider_product_id = "";
+                        if ($util.Long) {
+                            let long = new $util.Long(0, 0, false);
+                            object.quantity = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
+                        } else
+                            object.quantity = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
+                        object.currency = "";
+                        if ($util.Long) {
+                            let long = new $util.Long(0, 0, false);
+                            object.amount = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
+                        } else
+                            object.amount = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
+                        object.environment = "";
+                        if ($util.Long) {
+                            let long = new $util.Long(0, 0, false);
+                            object.purchased_at_ms = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
+                        } else
+                            object.purchased_at_ms = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
+                        if ($util.Long) {
+                            let long = new $util.Long(0, 0, false);
+                            object.expires_at_ms = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
+                        } else
+                            object.expires_at_ms = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
+                        if ($util.Long) {
+                            let long = new $util.Long(0, 0, false);
+                            object.revoked_at_ms = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
+                        } else
+                            object.revoked_at_ms = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
+                    }
+                    if (message.id != null && $Object.hasOwnProperty.call(message, "id"))
+                        object.id = message.id;
+                    if (message.order_id != null && $Object.hasOwnProperty.call(message, "order_id"))
+                        object.order_id = message.order_id;
+                    if (message.provider != null && $Object.hasOwnProperty.call(message, "provider"))
+                        object.provider = message.provider;
+                    if (message.provider_transaction_id != null && $Object.hasOwnProperty.call(message, "provider_transaction_id"))
+                        object.provider_transaction_id = message.provider_transaction_id;
+                    if (message.status != null && $Object.hasOwnProperty.call(message, "status"))
+                        object.status = message.status;
+                    if (message.product_id != null && $Object.hasOwnProperty.call(message, "product_id"))
+                        object.product_id = message.product_id;
+                    if (message.provider_product_id != null && $Object.hasOwnProperty.call(message, "provider_product_id"))
+                        object.provider_product_id = message.provider_product_id;
+                    if (message.quantity != null && $Object.hasOwnProperty.call(message, "quantity"))
+                        if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
+                            object.quantity = typeof message.quantity === "number" ? $BigInt(message.quantity) : $util.Long.fromBits(message.quantity.low >>> 0, message.quantity.high >>> 0, false).toBigInt();
+                        else if (typeof message.quantity === "number")
+                            object.quantity = options.longs === $String ? $String(message.quantity) : message.quantity;
+                        else
+                            object.quantity = options.longs === $String ? $util.Long.prototype.toString.call(message.quantity) : options.longs === $Number ? new $util.LongBits(message.quantity.low >>> 0, message.quantity.high >>> 0).toNumber() : message.quantity;
+                    if (message.currency != null && $Object.hasOwnProperty.call(message, "currency"))
+                        object.currency = message.currency;
+                    if (message.amount != null && $Object.hasOwnProperty.call(message, "amount"))
+                        if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
+                            object.amount = typeof message.amount === "number" ? $BigInt(message.amount) : $util.Long.fromBits(message.amount.low >>> 0, message.amount.high >>> 0, false).toBigInt();
+                        else if (typeof message.amount === "number")
+                            object.amount = options.longs === $String ? $String(message.amount) : message.amount;
+                        else
+                            object.amount = options.longs === $String ? $util.Long.prototype.toString.call(message.amount) : options.longs === $Number ? new $util.LongBits(message.amount.low >>> 0, message.amount.high >>> 0).toNumber() : message.amount;
+                    if (message.environment != null && $Object.hasOwnProperty.call(message, "environment"))
+                        object.environment = message.environment;
+                    if (message.purchased_at_ms != null && $Object.hasOwnProperty.call(message, "purchased_at_ms"))
+                        if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
+                            object.purchased_at_ms = typeof message.purchased_at_ms === "number" ? $BigInt(message.purchased_at_ms) : $util.Long.fromBits(message.purchased_at_ms.low >>> 0, message.purchased_at_ms.high >>> 0, false).toBigInt();
+                        else if (typeof message.purchased_at_ms === "number")
+                            object.purchased_at_ms = options.longs === $String ? $String(message.purchased_at_ms) : message.purchased_at_ms;
+                        else
+                            object.purchased_at_ms = options.longs === $String ? $util.Long.prototype.toString.call(message.purchased_at_ms) : options.longs === $Number ? new $util.LongBits(message.purchased_at_ms.low >>> 0, message.purchased_at_ms.high >>> 0).toNumber() : message.purchased_at_ms;
+                    if (message.expires_at_ms != null && $Object.hasOwnProperty.call(message, "expires_at_ms"))
+                        if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
+                            object.expires_at_ms = typeof message.expires_at_ms === "number" ? $BigInt(message.expires_at_ms) : $util.Long.fromBits(message.expires_at_ms.low >>> 0, message.expires_at_ms.high >>> 0, false).toBigInt();
+                        else if (typeof message.expires_at_ms === "number")
+                            object.expires_at_ms = options.longs === $String ? $String(message.expires_at_ms) : message.expires_at_ms;
+                        else
+                            object.expires_at_ms = options.longs === $String ? $util.Long.prototype.toString.call(message.expires_at_ms) : options.longs === $Number ? new $util.LongBits(message.expires_at_ms.low >>> 0, message.expires_at_ms.high >>> 0).toNumber() : message.expires_at_ms;
+                    if (message.revoked_at_ms != null && $Object.hasOwnProperty.call(message, "revoked_at_ms"))
+                        if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
+                            object.revoked_at_ms = typeof message.revoked_at_ms === "number" ? $BigInt(message.revoked_at_ms) : $util.Long.fromBits(message.revoked_at_ms.low >>> 0, message.revoked_at_ms.high >>> 0, false).toBigInt();
+                        else if (typeof message.revoked_at_ms === "number")
+                            object.revoked_at_ms = options.longs === $String ? $String(message.revoked_at_ms) : message.revoked_at_ms;
+                        else
+                            object.revoked_at_ms = options.longs === $String ? $util.Long.prototype.toString.call(message.revoked_at_ms) : options.longs === $Number ? new $util.LongBits(message.revoked_at_ms.low >>> 0, message.revoked_at_ms.high >>> 0).toNumber() : message.revoked_at_ms;
+                    return object;
+                };
+
+                /**
+                 * Converts this Purchase to JSON.
+                 * @function toJSON
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @instance
+                 * @returns {Object.<string,*>} JSON object
+                 */
+                Purchase.prototype.toJSON = function() {
+                    return Purchase.toObject(this, $protobuf.util.toJSONOptions);
+                };
+
+                /**
+                 * Gets the type url for Purchase
+                 * @function getTypeUrl
+                 * @memberof gamend.realtime.v1.Purchase
+                 * @static
+                 * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+                 * @returns {string} The type url
+                 */
+                Purchase.getTypeUrl = function(prefix) {
+                    if (prefix === $undefined)
+                        prefix = "type.googleapis.com";
+                    return prefix + "/gamend.realtime.v1.Purchase";
+                };
+
+                return Purchase;
+            })();
+
+            v1.Entitlement = (function() {
+
+                /**
+                 * Properties of an Entitlement.
+                 * @typedef {Object} gamend.realtime.v1.Entitlement.$Properties
+                 * @property {string|null} [id] Entitlement id
+                 * @property {string|null} [key] Entitlement key
+                 * @property {string|null} [status] Entitlement status
+                 * @property {string|null} [product_id] Entitlement product_id
+                 * @property {string|null} [source_purchase_id] Entitlement source_purchase_id
+                 * @property {number|Long|null} [starts_at_ms] Entitlement starts_at_ms
+                 * @property {number|Long|null} [expires_at_ms] Entitlement expires_at_ms
+                 * @property {number|Long|null} [revoked_at_ms] Entitlement revoked_at_ms
+                 * @property {Uint8Array|null} [metadata_json] Entitlement metadata_json
+                 * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+                 */
+
+                /**
+                 * Properties of an Entitlement.
+                 * @memberof gamend.realtime.v1
+                 * @interface IEntitlement
+                 * @augments gamend.realtime.v1.Entitlement.$Properties
+                 * @deprecated Use gamend.realtime.v1.Entitlement.$Properties instead.
+                 */
+
+                /**
+                 * Shape of an Entitlement.
+                 * @typedef {gamend.realtime.v1.Entitlement.$Properties} gamend.realtime.v1.Entitlement.$Shape
+                 */
+
+                /**
+                 * Constructs a new Entitlement.
+                 * @memberof gamend.realtime.v1
+                 * @classdesc Represents an Entitlement.
+                 * @constructor
+                 * @param {gamend.realtime.v1.Entitlement.$Properties=} [properties] Properties to set
+                 * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+                 */
+                const Entitlement = function (properties) {
+                    if (properties)
+                        for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                            if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                                this[keys[i]] = properties[keys[i]];
+                };
+
+                /**
+                 * Entitlement id.
+                 * @member {string} id
+                 * @memberof gamend.realtime.v1.Entitlement
+                 * @instance
+                 */
+                Entitlement.prototype.id = "";
+
+                /**
+                 * Entitlement key.
+                 * @member {string} key
+                 * @memberof gamend.realtime.v1.Entitlement
+                 * @instance
+                 */
+                Entitlement.prototype.key = "";
+
+                /**
+                 * Entitlement status.
+                 * @member {string} status
+                 * @memberof gamend.realtime.v1.Entitlement
+                 * @instance
+                 */
+                Entitlement.prototype.status = "";
+
+                /**
+                 * Entitlement product_id.
+                 * @member {string} product_id
+                 * @memberof gamend.realtime.v1.Entitlement
+                 * @instance
+                 */
+                Entitlement.prototype.product_id = "";
+
+                /**
+                 * Entitlement source_purchase_id.
+                 * @member {string} source_purchase_id
+                 * @memberof gamend.realtime.v1.Entitlement
+                 * @instance
+                 */
+                Entitlement.prototype.source_purchase_id = "";
+
+                /**
+                 * Entitlement starts_at_ms.
+                 * @member {number|Long} starts_at_ms
+                 * @memberof gamend.realtime.v1.Entitlement
+                 * @instance
+                 */
+                Entitlement.prototype.starts_at_ms = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+                /**
+                 * Entitlement expires_at_ms.
+                 * @member {number|Long} expires_at_ms
+                 * @memberof gamend.realtime.v1.Entitlement
+                 * @instance
+                 */
+                Entitlement.prototype.expires_at_ms = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+                /**
+                 * Entitlement revoked_at_ms.
+                 * @member {number|Long} revoked_at_ms
+                 * @memberof gamend.realtime.v1.Entitlement
+                 * @instance
+                 */
+                Entitlement.prototype.revoked_at_ms = $util.Long ? $util.Long.fromBits(0,0,false) : 0;
+
+                /**
+                 * Entitlement metadata_json.
+                 * @member {Uint8Array} metadata_json
+                 * @memberof gamend.realtime.v1.Entitlement
+                 * @instance
+                 */
+                Entitlement.prototype.metadata_json = $util.newBuffer([]);
+
+                /**
+                 * Encodes the specified Entitlement message. Does not implicitly {@link gamend.realtime.v1.Entitlement.verify|verify} messages.
+                 * @function encode
+                 * @memberof gamend.realtime.v1.Entitlement
+                 * @static
+                 * @param {gamend.realtime.v1.Entitlement.$Properties} message Entitlement message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                Entitlement.encode = function (message, writer, _depth) {
+                    if (!writer)
+                        writer = $Writer.create();
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $util.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    if (message.id != null && $Object.hasOwnProperty.call(message, "id") && message.id !== "")
+                        writer.uint32(/* id 1, wireType 2 =*/10).string(message.id);
+                    if (message.key != null && $Object.hasOwnProperty.call(message, "key") && message.key !== "")
+                        writer.uint32(/* id 2, wireType 2 =*/18).string(message.key);
+                    if (message.status != null && $Object.hasOwnProperty.call(message, "status") && message.status !== "")
+                        writer.uint32(/* id 3, wireType 2 =*/26).string(message.status);
+                    if (message.product_id != null && $Object.hasOwnProperty.call(message, "product_id") && message.product_id !== "")
+                        writer.uint32(/* id 4, wireType 2 =*/34).string(message.product_id);
+                    if (message.source_purchase_id != null && $Object.hasOwnProperty.call(message, "source_purchase_id") && message.source_purchase_id !== "")
+                        writer.uint32(/* id 5, wireType 2 =*/42).string(message.source_purchase_id);
+                    if (message.starts_at_ms != null && $Object.hasOwnProperty.call(message, "starts_at_ms") && (typeof message.starts_at_ms === "object" ? message.starts_at_ms.low || message.starts_at_ms.high : message.starts_at_ms !== 0))
+                        writer.uint32(/* id 6, wireType 0 =*/48).int64(message.starts_at_ms);
+                    if (message.expires_at_ms != null && $Object.hasOwnProperty.call(message, "expires_at_ms") && (typeof message.expires_at_ms === "object" ? message.expires_at_ms.low || message.expires_at_ms.high : message.expires_at_ms !== 0))
+                        writer.uint32(/* id 7, wireType 0 =*/56).int64(message.expires_at_ms);
+                    if (message.revoked_at_ms != null && $Object.hasOwnProperty.call(message, "revoked_at_ms") && (typeof message.revoked_at_ms === "object" ? message.revoked_at_ms.low || message.revoked_at_ms.high : message.revoked_at_ms !== 0))
+                        writer.uint32(/* id 8, wireType 0 =*/64).int64(message.revoked_at_ms);
+                    if (message.metadata_json != null && $Object.hasOwnProperty.call(message, "metadata_json") && message.metadata_json.length)
+                        writer.uint32(/* id 9, wireType 2 =*/74).bytes(message.metadata_json);
+                    if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                        for (let i = 0; i < message.$unknowns.length; ++i)
+                            writer.raw(message.$unknowns[i]);
+                    return writer;
+                };
+
+                /**
+                 * Decodes an Entitlement message from the specified reader or buffer.
+                 * @function decode
+                 * @memberof gamend.realtime.v1.Entitlement
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @param {number} [length] Message length if known beforehand
+                 * @returns {gamend.realtime.v1.Entitlement & gamend.realtime.v1.Entitlement.$Shape} Entitlement
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                Entitlement.decode = function (reader, length, _end, _depth, _target) {
+                    if (!(reader instanceof $Reader))
+                        reader = $Reader.create(reader);
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $Reader.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    let end, message, value;
+                    if (length === $undefined)
+                        end = reader.len;
+                    else {
+                        end = reader.pos + length;
+                        if (end > reader.len)
+                            throw $RangeError("index out of range");
+                        length = reader.len;
+                        reader.len = end;
+                    }
+                    message = _target || new $root.gamend.realtime.v1.Entitlement();
+                    while (reader.pos < end) {
+                        let start = reader.pos;
+                        let tag = reader.tag();
+                        if (tag === _end) {
+                            _end = $undefined;
+                            break;
+                        }
+                        let wireType = tag & 7;
+                        switch (tag >>>= 3) {
+                        case 1: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.id = value;
+                                else
+                                    delete message.id;
+                                continue;
+                            }
+                        case 2: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.key = value;
+                                else
+                                    delete message.key;
+                                continue;
+                            }
+                        case 3: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.status = value;
+                                else
+                                    delete message.status;
+                                continue;
+                            }
+                        case 4: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.product_id = value;
+                                else
+                                    delete message.product_id;
+                                continue;
+                            }
+                        case 5: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.source_purchase_id = value;
+                                else
+                                    delete message.source_purchase_id;
+                                continue;
+                            }
+                        case 6: {
+                                if (wireType !== 0)
+                                    break;
+                                if (typeof (value = reader.int64()) === "object" ? value.low || value.high : value !== 0)
+                                    message.starts_at_ms = value;
+                                else
+                                    delete message.starts_at_ms;
+                                continue;
+                            }
+                        case 7: {
+                                if (wireType !== 0)
+                                    break;
+                                if (typeof (value = reader.int64()) === "object" ? value.low || value.high : value !== 0)
+                                    message.expires_at_ms = value;
+                                else
+                                    delete message.expires_at_ms;
+                                continue;
+                            }
+                        case 8: {
+                                if (wireType !== 0)
+                                    break;
+                                if (typeof (value = reader.int64()) === "object" ? value.low || value.high : value !== 0)
+                                    message.revoked_at_ms = value;
+                                else
+                                    delete message.revoked_at_ms;
+                                continue;
+                            }
+                        case 9: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.bytes()).length)
+                                    message.metadata_json = value;
+                                else
+                                    delete message.metadata_json;
+                                continue;
+                            }
+                        }
+                        reader.skipType(wireType, _depth, tag);
+                        if (!reader.discardUnknown) {
+                            $util.makeProp(message, "$unknowns", false);
+                            (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                        }
+                    }
+                    if (length !== $undefined) {
+                        if (reader.pos !== end)
+                            throw $RangeError("index out of range");
+                        reader.len = length;
+                    }
+                    if (_end !== $undefined)
+                        throw $Error("missing end group");
+                    return message;
+                };
+
+                /**
+                 * Creates an Entitlement message from a plain object. Also converts values to their respective internal types.
+                 * @function fromObject
+                 * @memberof gamend.realtime.v1.Entitlement
+                 * @static
+                 * @param {Object.<string,*>} object Plain object
+                 * @returns {gamend.realtime.v1.Entitlement} Entitlement
+                 */
+                Entitlement.fromObject = function (object, _depth) {
+                    if (object instanceof $root.gamend.realtime.v1.Entitlement)
+                        return object;
+                    if (!$util.isObject(object))
+                        throw $TypeError(".gamend.realtime.v1.Entitlement: object expected");
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $util.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    let message = new $root.gamend.realtime.v1.Entitlement();
+                    if (object.id != null)
+                        if (typeof object.id !== "string" || object.id.length)
+                            message.id = $String(object.id);
+                    if (object.key != null)
+                        if (typeof object.key !== "string" || object.key.length)
+                            message.key = $String(object.key);
+                    if (object.status != null)
+                        if (typeof object.status !== "string" || object.status.length)
+                            message.status = $String(object.status);
+                    if (object.product_id != null)
+                        if (typeof object.product_id !== "string" || object.product_id.length)
+                            message.product_id = $String(object.product_id);
+                    if (object.source_purchase_id != null)
+                        if (typeof object.source_purchase_id !== "string" || object.source_purchase_id.length)
+                            message.source_purchase_id = $String(object.source_purchase_id);
+                    if (object.starts_at_ms != null)
+                        if (typeof object.starts_at_ms === "object" ? object.starts_at_ms.low || object.starts_at_ms.high : $Number(object.starts_at_ms) !== 0)
+                            if ($util.Long)
+                                message.starts_at_ms = $util.Long.fromValue(object.starts_at_ms, false);
+                            else if (typeof object.starts_at_ms === "string")
+                                message.starts_at_ms = $parseInt(object.starts_at_ms, 10);
+                            else if (typeof object.starts_at_ms === "number")
+                                message.starts_at_ms = object.starts_at_ms;
+                            else if (typeof object.starts_at_ms === "object")
+                                message.starts_at_ms = new $util.LongBits(object.starts_at_ms.low >>> 0, object.starts_at_ms.high >>> 0).toNumber();
+                    if (object.expires_at_ms != null)
+                        if (typeof object.expires_at_ms === "object" ? object.expires_at_ms.low || object.expires_at_ms.high : $Number(object.expires_at_ms) !== 0)
+                            if ($util.Long)
+                                message.expires_at_ms = $util.Long.fromValue(object.expires_at_ms, false);
+                            else if (typeof object.expires_at_ms === "string")
+                                message.expires_at_ms = $parseInt(object.expires_at_ms, 10);
+                            else if (typeof object.expires_at_ms === "number")
+                                message.expires_at_ms = object.expires_at_ms;
+                            else if (typeof object.expires_at_ms === "object")
+                                message.expires_at_ms = new $util.LongBits(object.expires_at_ms.low >>> 0, object.expires_at_ms.high >>> 0).toNumber();
+                    if (object.revoked_at_ms != null)
+                        if (typeof object.revoked_at_ms === "object" ? object.revoked_at_ms.low || object.revoked_at_ms.high : $Number(object.revoked_at_ms) !== 0)
+                            if ($util.Long)
+                                message.revoked_at_ms = $util.Long.fromValue(object.revoked_at_ms, false);
+                            else if (typeof object.revoked_at_ms === "string")
+                                message.revoked_at_ms = $parseInt(object.revoked_at_ms, 10);
+                            else if (typeof object.revoked_at_ms === "number")
+                                message.revoked_at_ms = object.revoked_at_ms;
+                            else if (typeof object.revoked_at_ms === "object")
+                                message.revoked_at_ms = new $util.LongBits(object.revoked_at_ms.low >>> 0, object.revoked_at_ms.high >>> 0).toNumber();
+                    if (object.metadata_json != null)
+                        if (object.metadata_json.length)
+                            if (typeof object.metadata_json === "string")
+                                $util.base64.decode(object.metadata_json, message.metadata_json = $util.newBuffer($util.base64.length(object.metadata_json)), 0);
+                            else if (object.metadata_json.length >= 0)
+                                message.metadata_json = object.metadata_json;
+                    return message;
+                };
+
+                /**
+                 * Creates a plain object from an Entitlement message. Also converts values to other types if specified.
+                 * @function toObject
+                 * @memberof gamend.realtime.v1.Entitlement
+                 * @static
+                 * @param {gamend.realtime.v1.Entitlement} message Entitlement
+                 * @param {$protobuf.IConversionOptions} [options] Conversion options
+                 * @returns {Object.<string,*>} Plain object
+                 */
+                Entitlement.toObject = function (message, options, _depth) {
+                    if (!options)
+                        options = {};
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $util.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    let object = {};
+                    if (options.defaults) {
+                        object.id = "";
+                        object.key = "";
+                        object.status = "";
+                        object.product_id = "";
+                        object.source_purchase_id = "";
+                        if ($util.Long) {
+                            let long = new $util.Long(0, 0, false);
+                            object.starts_at_ms = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
+                        } else
+                            object.starts_at_ms = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
+                        if ($util.Long) {
+                            let long = new $util.Long(0, 0, false);
+                            object.expires_at_ms = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
+                        } else
+                            object.expires_at_ms = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
+                        if ($util.Long) {
+                            let long = new $util.Long(0, 0, false);
+                            object.revoked_at_ms = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
+                        } else
+                            object.revoked_at_ms = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
+                        if (options.bytes === $String)
+                            object.metadata_json = "";
+                        else {
+                            object.metadata_json = [];
+                            if (options.bytes !== $Array)
+                                object.metadata_json = $util.newBuffer(object.metadata_json);
+                        }
+                    }
+                    if (message.id != null && $Object.hasOwnProperty.call(message, "id"))
+                        object.id = message.id;
+                    if (message.key != null && $Object.hasOwnProperty.call(message, "key"))
+                        object.key = message.key;
+                    if (message.status != null && $Object.hasOwnProperty.call(message, "status"))
+                        object.status = message.status;
+                    if (message.product_id != null && $Object.hasOwnProperty.call(message, "product_id"))
+                        object.product_id = message.product_id;
+                    if (message.source_purchase_id != null && $Object.hasOwnProperty.call(message, "source_purchase_id"))
+                        object.source_purchase_id = message.source_purchase_id;
+                    if (message.starts_at_ms != null && $Object.hasOwnProperty.call(message, "starts_at_ms"))
+                        if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
+                            object.starts_at_ms = typeof message.starts_at_ms === "number" ? $BigInt(message.starts_at_ms) : $util.Long.fromBits(message.starts_at_ms.low >>> 0, message.starts_at_ms.high >>> 0, false).toBigInt();
+                        else if (typeof message.starts_at_ms === "number")
+                            object.starts_at_ms = options.longs === $String ? $String(message.starts_at_ms) : message.starts_at_ms;
+                        else
+                            object.starts_at_ms = options.longs === $String ? $util.Long.prototype.toString.call(message.starts_at_ms) : options.longs === $Number ? new $util.LongBits(message.starts_at_ms.low >>> 0, message.starts_at_ms.high >>> 0).toNumber() : message.starts_at_ms;
+                    if (message.expires_at_ms != null && $Object.hasOwnProperty.call(message, "expires_at_ms"))
+                        if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
+                            object.expires_at_ms = typeof message.expires_at_ms === "number" ? $BigInt(message.expires_at_ms) : $util.Long.fromBits(message.expires_at_ms.low >>> 0, message.expires_at_ms.high >>> 0, false).toBigInt();
+                        else if (typeof message.expires_at_ms === "number")
+                            object.expires_at_ms = options.longs === $String ? $String(message.expires_at_ms) : message.expires_at_ms;
+                        else
+                            object.expires_at_ms = options.longs === $String ? $util.Long.prototype.toString.call(message.expires_at_ms) : options.longs === $Number ? new $util.LongBits(message.expires_at_ms.low >>> 0, message.expires_at_ms.high >>> 0).toNumber() : message.expires_at_ms;
+                    if (message.revoked_at_ms != null && $Object.hasOwnProperty.call(message, "revoked_at_ms"))
+                        if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
+                            object.revoked_at_ms = typeof message.revoked_at_ms === "number" ? $BigInt(message.revoked_at_ms) : $util.Long.fromBits(message.revoked_at_ms.low >>> 0, message.revoked_at_ms.high >>> 0, false).toBigInt();
+                        else if (typeof message.revoked_at_ms === "number")
+                            object.revoked_at_ms = options.longs === $String ? $String(message.revoked_at_ms) : message.revoked_at_ms;
+                        else
+                            object.revoked_at_ms = options.longs === $String ? $util.Long.prototype.toString.call(message.revoked_at_ms) : options.longs === $Number ? new $util.LongBits(message.revoked_at_ms.low >>> 0, message.revoked_at_ms.high >>> 0).toNumber() : message.revoked_at_ms;
+                    if (message.metadata_json != null && $Object.hasOwnProperty.call(message, "metadata_json"))
+                        object.metadata_json = options.bytes === $String ? $util.base64.encode(message.metadata_json, 0, message.metadata_json.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.metadata_json) : message.metadata_json;
+                    return object;
+                };
+
+                /**
+                 * Converts this Entitlement to JSON.
+                 * @function toJSON
+                 * @memberof gamend.realtime.v1.Entitlement
+                 * @instance
+                 * @returns {Object.<string,*>} JSON object
+                 */
+                Entitlement.prototype.toJSON = function() {
+                    return Entitlement.toObject(this, $protobuf.util.toJSONOptions);
+                };
+
+                /**
+                 * Gets the type url for Entitlement
+                 * @function getTypeUrl
+                 * @memberof gamend.realtime.v1.Entitlement
+                 * @static
+                 * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+                 * @returns {string} The type url
+                 */
+                Entitlement.getTypeUrl = function(prefix) {
+                    if (prefix === $undefined)
+                        prefix = "type.googleapis.com";
+                    return prefix + "/gamend.realtime.v1.Entitlement";
+                };
+
+                return Entitlement;
+            })();
+
             v1.ChatMute = (function() {
 
                 /**

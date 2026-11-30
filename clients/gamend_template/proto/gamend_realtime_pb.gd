@@ -3552,6 +3552,430 @@ class InventoryChange:
 			return PB_ERR.PARSE_INCOMPLETE
 		return result
 	
+class Purchase:
+	extends RefCounted
+	func _init():
+		var service
+		
+		__id = PBField.new("id", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 1, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __id
+		data[__id.tag] = service
+		
+		__order_id = PBField.new("order_id", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 2, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __order_id
+		data[__order_id.tag] = service
+		
+		__provider = PBField.new("provider", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 3, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __provider
+		data[__provider.tag] = service
+		
+		__provider_transaction_id = PBField.new("provider_transaction_id", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 4, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __provider_transaction_id
+		data[__provider_transaction_id.tag] = service
+		
+		__status = PBField.new("status", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 5, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __status
+		data[__status.tag] = service
+		
+		__product_id = PBField.new("product_id", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 6, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __product_id
+		data[__product_id.tag] = service
+		
+		__provider_product_id = PBField.new("provider_product_id", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 7, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __provider_product_id
+		data[__provider_product_id.tag] = service
+		
+		__quantity = PBField.new("quantity", PB_DATA_TYPE.INT64, PB_RULE.OPTIONAL, 8, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT64])
+		service = PBServiceField.new()
+		service.field = __quantity
+		data[__quantity.tag] = service
+		
+		__currency = PBField.new("currency", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 9, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __currency
+		data[__currency.tag] = service
+		
+		__amount = PBField.new("amount", PB_DATA_TYPE.INT64, PB_RULE.OPTIONAL, 10, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT64])
+		service = PBServiceField.new()
+		service.field = __amount
+		data[__amount.tag] = service
+		
+		__environment = PBField.new("environment", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 11, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __environment
+		data[__environment.tag] = service
+		
+		__purchased_at_ms = PBField.new("purchased_at_ms", PB_DATA_TYPE.INT64, PB_RULE.OPTIONAL, 12, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT64])
+		service = PBServiceField.new()
+		service.field = __purchased_at_ms
+		data[__purchased_at_ms.tag] = service
+		
+		__expires_at_ms = PBField.new("expires_at_ms", PB_DATA_TYPE.INT64, PB_RULE.OPTIONAL, 13, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT64])
+		service = PBServiceField.new()
+		service.field = __expires_at_ms
+		data[__expires_at_ms.tag] = service
+		
+		__revoked_at_ms = PBField.new("revoked_at_ms", PB_DATA_TYPE.INT64, PB_RULE.OPTIONAL, 14, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT64])
+		service = PBServiceField.new()
+		service.field = __revoked_at_ms
+		data[__revoked_at_ms.tag] = service
+		
+	var data = {}
+	
+	var __id: PBField
+	func has_id() -> bool:
+		return data[1].state == PB_SERVICE_STATE.FILLED
+	func get_id() -> String:
+		return __id.value
+	func clear_id() -> void:
+		data[1].state = PB_SERVICE_STATE.UNFILLED
+		__id.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_id(value : String) -> void:
+		__id.value = value
+	
+	var __order_id: PBField
+	func has_order_id() -> bool:
+		return data[2].state == PB_SERVICE_STATE.FILLED
+	func get_order_id() -> String:
+		return __order_id.value
+	func clear_order_id() -> void:
+		data[2].state = PB_SERVICE_STATE.UNFILLED
+		__order_id.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_order_id(value : String) -> void:
+		__order_id.value = value
+	
+	var __provider: PBField
+	func has_provider() -> bool:
+		return data[3].state == PB_SERVICE_STATE.FILLED
+	func get_provider() -> String:
+		return __provider.value
+	func clear_provider() -> void:
+		data[3].state = PB_SERVICE_STATE.UNFILLED
+		__provider.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_provider(value : String) -> void:
+		__provider.value = value
+	
+	var __provider_transaction_id: PBField
+	func has_provider_transaction_id() -> bool:
+		return data[4].state == PB_SERVICE_STATE.FILLED
+	func get_provider_transaction_id() -> String:
+		return __provider_transaction_id.value
+	func clear_provider_transaction_id() -> void:
+		data[4].state = PB_SERVICE_STATE.UNFILLED
+		__provider_transaction_id.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_provider_transaction_id(value : String) -> void:
+		__provider_transaction_id.value = value
+	
+	var __status: PBField
+	func has_status() -> bool:
+		return data[5].state == PB_SERVICE_STATE.FILLED
+	func get_status() -> String:
+		return __status.value
+	func clear_status() -> void:
+		data[5].state = PB_SERVICE_STATE.UNFILLED
+		__status.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_status(value : String) -> void:
+		__status.value = value
+	
+	var __product_id: PBField
+	func has_product_id() -> bool:
+		return data[6].state == PB_SERVICE_STATE.FILLED
+	func get_product_id() -> String:
+		return __product_id.value
+	func clear_product_id() -> void:
+		data[6].state = PB_SERVICE_STATE.UNFILLED
+		__product_id.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_product_id(value : String) -> void:
+		__product_id.value = value
+	
+	var __provider_product_id: PBField
+	func has_provider_product_id() -> bool:
+		return data[7].state == PB_SERVICE_STATE.FILLED
+	func get_provider_product_id() -> String:
+		return __provider_product_id.value
+	func clear_provider_product_id() -> void:
+		data[7].state = PB_SERVICE_STATE.UNFILLED
+		__provider_product_id.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_provider_product_id(value : String) -> void:
+		__provider_product_id.value = value
+	
+	var __quantity: PBField
+	func has_quantity() -> bool:
+		return data[8].state == PB_SERVICE_STATE.FILLED
+	func get_quantity() -> int:
+		return __quantity.value
+	func clear_quantity() -> void:
+		data[8].state = PB_SERVICE_STATE.UNFILLED
+		__quantity.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT64]
+	func set_quantity(value : int) -> void:
+		__quantity.value = value
+	
+	var __currency: PBField
+	func has_currency() -> bool:
+		return data[9].state == PB_SERVICE_STATE.FILLED
+	func get_currency() -> String:
+		return __currency.value
+	func clear_currency() -> void:
+		data[9].state = PB_SERVICE_STATE.UNFILLED
+		__currency.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_currency(value : String) -> void:
+		__currency.value = value
+	
+	var __amount: PBField
+	func has_amount() -> bool:
+		return data[10].state == PB_SERVICE_STATE.FILLED
+	func get_amount() -> int:
+		return __amount.value
+	func clear_amount() -> void:
+		data[10].state = PB_SERVICE_STATE.UNFILLED
+		__amount.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT64]
+	func set_amount(value : int) -> void:
+		__amount.value = value
+	
+	var __environment: PBField
+	func has_environment() -> bool:
+		return data[11].state == PB_SERVICE_STATE.FILLED
+	func get_environment() -> String:
+		return __environment.value
+	func clear_environment() -> void:
+		data[11].state = PB_SERVICE_STATE.UNFILLED
+		__environment.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_environment(value : String) -> void:
+		__environment.value = value
+	
+	var __purchased_at_ms: PBField
+	func has_purchased_at_ms() -> bool:
+		return data[12].state == PB_SERVICE_STATE.FILLED
+	func get_purchased_at_ms() -> int:
+		return __purchased_at_ms.value
+	func clear_purchased_at_ms() -> void:
+		data[12].state = PB_SERVICE_STATE.UNFILLED
+		__purchased_at_ms.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT64]
+	func set_purchased_at_ms(value : int) -> void:
+		__purchased_at_ms.value = value
+	
+	var __expires_at_ms: PBField
+	func has_expires_at_ms() -> bool:
+		return data[13].state == PB_SERVICE_STATE.FILLED
+	func get_expires_at_ms() -> int:
+		return __expires_at_ms.value
+	func clear_expires_at_ms() -> void:
+		data[13].state = PB_SERVICE_STATE.UNFILLED
+		__expires_at_ms.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT64]
+	func set_expires_at_ms(value : int) -> void:
+		__expires_at_ms.value = value
+	
+	var __revoked_at_ms: PBField
+	func has_revoked_at_ms() -> bool:
+		return data[14].state == PB_SERVICE_STATE.FILLED
+	func get_revoked_at_ms() -> int:
+		return __revoked_at_ms.value
+	func clear_revoked_at_ms() -> void:
+		data[14].state = PB_SERVICE_STATE.UNFILLED
+		__revoked_at_ms.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT64]
+	func set_revoked_at_ms(value : int) -> void:
+		__revoked_at_ms.value = value
+	
+	func _to_string() -> String:
+		return PBPacker.message_to_string(data)
+		
+	func to_bytes() -> PackedByteArray:
+		return PBPacker.pack_message(data)
+		
+	func from_bytes(bytes : PackedByteArray, offset : int = 0, limit : int = -1) -> int:
+		var cur_limit = bytes.size()
+		if limit != -1:
+			cur_limit = limit
+		var result = PBPacker.unpack_message(data, bytes, offset, cur_limit)
+		if result == cur_limit:
+			if PBPacker.check_required(data):
+				if limit == -1:
+					return PB_ERR.NO_ERRORS
+			else:
+				return PB_ERR.REQUIRED_FIELDS
+		elif limit == -1 && result > 0:
+			return PB_ERR.PARSE_INCOMPLETE
+		return result
+	
+class Entitlement:
+	extends RefCounted
+	func _init():
+		var service
+		
+		__id = PBField.new("id", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 1, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __id
+		data[__id.tag] = service
+		
+		__key = PBField.new("key", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 2, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __key
+		data[__key.tag] = service
+		
+		__status = PBField.new("status", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 3, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __status
+		data[__status.tag] = service
+		
+		__product_id = PBField.new("product_id", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 4, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __product_id
+		data[__product_id.tag] = service
+		
+		__source_purchase_id = PBField.new("source_purchase_id", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 5, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __source_purchase_id
+		data[__source_purchase_id.tag] = service
+		
+		__starts_at_ms = PBField.new("starts_at_ms", PB_DATA_TYPE.INT64, PB_RULE.OPTIONAL, 6, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT64])
+		service = PBServiceField.new()
+		service.field = __starts_at_ms
+		data[__starts_at_ms.tag] = service
+		
+		__expires_at_ms = PBField.new("expires_at_ms", PB_DATA_TYPE.INT64, PB_RULE.OPTIONAL, 7, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT64])
+		service = PBServiceField.new()
+		service.field = __expires_at_ms
+		data[__expires_at_ms.tag] = service
+		
+		__revoked_at_ms = PBField.new("revoked_at_ms", PB_DATA_TYPE.INT64, PB_RULE.OPTIONAL, 8, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT64])
+		service = PBServiceField.new()
+		service.field = __revoked_at_ms
+		data[__revoked_at_ms.tag] = service
+		
+		__metadata_json = PBField.new("metadata_json", PB_DATA_TYPE.BYTES, PB_RULE.OPTIONAL, 9, true, DEFAULT_VALUES_3[PB_DATA_TYPE.BYTES])
+		service = PBServiceField.new()
+		service.field = __metadata_json
+		data[__metadata_json.tag] = service
+		
+	var data = {}
+	
+	var __id: PBField
+	func has_id() -> bool:
+		return data[1].state == PB_SERVICE_STATE.FILLED
+	func get_id() -> String:
+		return __id.value
+	func clear_id() -> void:
+		data[1].state = PB_SERVICE_STATE.UNFILLED
+		__id.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_id(value : String) -> void:
+		__id.value = value
+	
+	var __key: PBField
+	func has_key() -> bool:
+		return data[2].state == PB_SERVICE_STATE.FILLED
+	func get_key() -> String:
+		return __key.value
+	func clear_key() -> void:
+		data[2].state = PB_SERVICE_STATE.UNFILLED
+		__key.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_key(value : String) -> void:
+		__key.value = value
+	
+	var __status: PBField
+	func has_status() -> bool:
+		return data[3].state == PB_SERVICE_STATE.FILLED
+	func get_status() -> String:
+		return __status.value
+	func clear_status() -> void:
+		data[3].state = PB_SERVICE_STATE.UNFILLED
+		__status.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_status(value : String) -> void:
+		__status.value = value
+	
+	var __product_id: PBField
+	func has_product_id() -> bool:
+		return data[4].state == PB_SERVICE_STATE.FILLED
+	func get_product_id() -> String:
+		return __product_id.value
+	func clear_product_id() -> void:
+		data[4].state = PB_SERVICE_STATE.UNFILLED
+		__product_id.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_product_id(value : String) -> void:
+		__product_id.value = value
+	
+	var __source_purchase_id: PBField
+	func has_source_purchase_id() -> bool:
+		return data[5].state == PB_SERVICE_STATE.FILLED
+	func get_source_purchase_id() -> String:
+		return __source_purchase_id.value
+	func clear_source_purchase_id() -> void:
+		data[5].state = PB_SERVICE_STATE.UNFILLED
+		__source_purchase_id.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_source_purchase_id(value : String) -> void:
+		__source_purchase_id.value = value
+	
+	var __starts_at_ms: PBField
+	func has_starts_at_ms() -> bool:
+		return data[6].state == PB_SERVICE_STATE.FILLED
+	func get_starts_at_ms() -> int:
+		return __starts_at_ms.value
+	func clear_starts_at_ms() -> void:
+		data[6].state = PB_SERVICE_STATE.UNFILLED
+		__starts_at_ms.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT64]
+	func set_starts_at_ms(value : int) -> void:
+		__starts_at_ms.value = value
+	
+	var __expires_at_ms: PBField
+	func has_expires_at_ms() -> bool:
+		return data[7].state == PB_SERVICE_STATE.FILLED
+	func get_expires_at_ms() -> int:
+		return __expires_at_ms.value
+	func clear_expires_at_ms() -> void:
+		data[7].state = PB_SERVICE_STATE.UNFILLED
+		__expires_at_ms.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT64]
+	func set_expires_at_ms(value : int) -> void:
+		__expires_at_ms.value = value
+	
+	var __revoked_at_ms: PBField
+	func has_revoked_at_ms() -> bool:
+		return data[8].state == PB_SERVICE_STATE.FILLED
+	func get_revoked_at_ms() -> int:
+		return __revoked_at_ms.value
+	func clear_revoked_at_ms() -> void:
+		data[8].state = PB_SERVICE_STATE.UNFILLED
+		__revoked_at_ms.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT64]
+	func set_revoked_at_ms(value : int) -> void:
+		__revoked_at_ms.value = value
+	
+	var __metadata_json: PBField
+	func has_metadata_json() -> bool:
+		return data[9].state == PB_SERVICE_STATE.FILLED
+	func get_metadata_json() -> PackedByteArray:
+		return __metadata_json.value
+	func clear_metadata_json() -> void:
+		data[9].state = PB_SERVICE_STATE.UNFILLED
+		__metadata_json.value = DEFAULT_VALUES_3[PB_DATA_TYPE.BYTES]
+	func set_metadata_json(value : PackedByteArray) -> void:
+		__metadata_json.value = value
+	
+	func _to_string() -> String:
+		return PBPacker.message_to_string(data)
+		
+	func to_bytes() -> PackedByteArray:
+		return PBPacker.pack_message(data)
+		
+	func from_bytes(bytes : PackedByteArray, offset : int = 0, limit : int = -1) -> int:
+		var cur_limit = bytes.size()
+		if limit != -1:
+			cur_limit = limit
+		var result = PBPacker.unpack_message(data, bytes, offset, cur_limit)
+		if result == cur_limit:
+			if PBPacker.check_required(data):
+				if limit == -1:
+					return PB_ERR.NO_ERRORS
+			else:
+				return PB_ERR.REQUIRED_FIELDS
+		elif limit == -1 && result > 0:
+			return PB_ERR.PARSE_INCOMPLETE
+		return result
+	
 class ChatMute:
 	extends RefCounted
 	func _init():

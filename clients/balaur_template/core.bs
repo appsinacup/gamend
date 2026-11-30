@@ -559,7 +559,7 @@ fn trimmed(url: str) -> str {
 /// The clock is read at the top of each tick, so in `init` it still says 0:
 /// a call made there waits a step, and its round trip and the run's id are
 /// then the clock's.
-async fn clocked() {
+internal async fn clocked() {
     while engine::unix_time() <= 0.0 {
         await task::frames(1);
     }
@@ -578,6 +578,14 @@ internal fn run_id() -> str {
     }
     state.run = "balaur-" + "{(engine::unix_time() * 1000000.0) as int}";
     state.run
+}
+
+/// A run of its own from here on, its id made again: where the server
+/// refused this one's lines as another account's.
+internal fn new_run() -> str {
+    let state = service::get();
+    state.run = "";
+    run_id()
 }
 
 // The socket's calls, each kept in the activity log: each answers an id to

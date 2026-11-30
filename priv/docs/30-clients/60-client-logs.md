@@ -69,6 +69,17 @@ The endpoint itself is language-agnostic: `POST /api/v1/client_logs` with a `ses
 
 Success is `202` with `{"data": {"accepted": 12, "dropped": 0, "errors": 1, "client_session_id": "0f1e2d3c..."}}`. A `503` means collection is disabled: back off and retry later; `403` means the session belongs to another user; `400` a malformed batch.
 
+## The Balaur SDK ships them for you
+
+A Balaur game puts the addon's `log_sink.bs` on a node that lives as long as the game. It reads every line the engine logs (a script's `log::info/warn/error`, the engine's own warnings and errors, a script call that failed) and uploads them as the policy asks. It is woken when lines are logged, never every frame:
+
+- The policy is asked at launch, on return from the background, and again after 30 s without an answer. The floor and each category's own level decide what goes; `off` drops a category.
+- A line's leading `[category]` files it under that category, and `[category@screen]` names its screen too. Any other line goes under its tag (`script`, or the engine's crate), on the screen the game last named with `logs::at_screen`.
+- An error sends what is held at once, so the session is flagged while the run is still going. Otherwise a batch goes at `flush_at` lines (50) or within `flush_every` seconds (10), and when the app is put away.
+- The run id is `core::run_id`, the `x-gamend-session` every call sends, so client and server lines share it. A `403` moves the rest to a new run (`core::new_run`); a `503` holds the lines and asks for the policy again.
+- What was not sent is kept in the `gamend_logs` save slot (the last five runs) and goes on the next launch under its own run. A run that was neither closed nor put away (a crash, a panic) also sends its log file's last 200 lines under its own id, when they hold an error.
+- `logs::describe(map)` adds the game's own facts to the session (`app_version`, `locale`, `meta`). `logs::collects(category, level)` tells a costly producer whether to bother. `logs::event(category, name, data, screen)` sends an entry with a `name` and its `data`, with the message written as `name k=v …`.
+
 ## Reading them: Admin → Logs
 
 The **Client sessions** tab of `/admin/logs` lists sessions newest-activity-first, filterable by user, lobby, platform, app version, date range, errors-only, or a text search over session and device ids. Picking a session shows its recent timeline (from the in-memory ring buffer) and hands over the exact `session=` search string to paste into the host's log store for anything older; the lobbies the session was in link to the server's own record of those runs. The **Server** tab has the inverse filters: a client-session and a user filter over the live tail.

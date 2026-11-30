@@ -882,10 +882,16 @@ defmodule Gamend.Accounts do
   """
   @spec deliver_user_update_email_instructions(
           Gamend.Accounts.User.t(),
-          String.t(),
-          (String.t() -> String.t())
+          String.t() | nil,
+          (String.t() -> String.t()),
+          keyword()
         ) :: {:ok, Swoosh.Email.t()} | {:error, term()}
-  def deliver_user_update_email_instructions(_user, _current_email, _update_email_url_fun) do
+  def deliver_user_update_email_instructions(
+        _user,
+        _current_email,
+        _update_email_url_fun,
+        _opts \\ []
+      ) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
         if reason = Application.get_env(:gamend_sdk, :stub_error),
@@ -893,7 +899,7 @@ defmodule Gamend.Accounts do
           else: {:ok, nil}
 
       _ ->
-        raise "Gamend.Accounts.deliver_user_update_email_instructions/3 is a stub - only available at runtime on Gamend"
+        raise "Gamend.Accounts.deliver_user_update_email_instructions/4 is a stub - only available at runtime on Gamend"
     end
   end
 
@@ -2352,6 +2358,40 @@ defmodule Gamend.Accounts do
   end
 
   @doc ~S"""
+    An email change a game client asks for (`POST /api/v1/me/email`), as the
+    settings page's Save asks for one: the new address is emailed the page's
+    link and six digits `update_user_email_by_code/2` takes, and nothing
+    changes until one of them comes back. A guest adds its first address the
+    same way.
+    
+    - `:ok` when the email went, and when the address belongs to another
+      account, which gets nothing: refusing would tell any account which
+      addresses have one, as the page's answer does not.
+    - `:ok` and no email within a minute of the last one asked for, so a
+      client cannot turn the call into a way to mail any address over and
+      over; the code already sent still works.
+    - `{:error, changeset}` for an address the account would refuse, or the
+      one it has.
+    
+  """
+  @spec request_user_email_change(
+          Gamend.Accounts.User.t(),
+          map(),
+          (String.t() -> String.t()),
+          module()
+        ) ::
+          :ok | {:error, Ecto.Changeset.t()}
+  def request_user_email_change(_user, _attrs, _update_email_url_fun, _notifier \\ nil) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error), do: {:error, reason}, else: :ok
+
+      _ ->
+        raise "Gamend.Accounts.request_user_email_change/4 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Whether new accounts require manual admin activation before they can log in.
     
   """
@@ -2905,6 +2945,43 @@ defmodule Gamend.Accounts do
 
       _ ->
         raise "Gamend.Accounts.update_user_email/2 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    The code `request_user_email_change/4` emailed: the account takes the
+    address it was sent to, as the emailed link does on the settings page.
+    
+    - `{:error, :invalid_code}` for a wrong, spent or expired code, or no
+      change asked for.
+    - `{:error, {:locked, seconds}}`: a wrong code counts toward the new
+      address's sign-in lockout (`Gamend.Accounts.LoginLockouts`), and the
+      failure that locks it voids the code.
+    - `{:error, changeset}` when another account took the address meanwhile.
+    
+  """
+  @spec update_user_email_by_code(Gamend.Accounts.User.t(), String.t()) ::
+          {:ok, Gamend.Accounts.User.t()}
+          | {:error, :invalid_code | {:locked, pos_integer()} | Ecto.Changeset.t()}
+  def update_user_email_by_code(_user, _code) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error),
+          do: {:error, reason},
+          else:
+            {:ok,
+             %Gamend.Accounts.User{
+               id: 0,
+               email: "",
+               display_name: nil,
+               metadata: %{},
+               is_admin: false,
+               inserted_at: ~U[1970-01-01 00:00:00Z],
+               updated_at: ~U[1970-01-01 00:00:00Z]
+             }}
+
+      _ ->
+        raise "Gamend.Accounts.update_user_email_by_code/2 is a stub - only available at runtime on Gamend"
     end
   end
 

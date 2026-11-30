@@ -683,6 +683,8 @@ defmodule GamendWeb.Router.Shared do
         get "/me/ready_check", ReadyCheckController, :show
         post "/me/ready_check", ReadyCheckController, :respond
         patch "/me/password", MeController, :update_password
+        post "/me/email", MeController, :request_email_change
+        post "/me/email/confirm", MeController, :confirm_email_change
         patch "/me/display_name", MeController, :update_display_name
         patch "/me/username", MeController, :update_username
         put "/me/preferences", PreferenceController, :update

@@ -334,11 +334,17 @@ internal fn renewed(reply: any) -> str {
     if refresh_token() == before {
         return "";
     }
+    rekeep();
+    ""
+}
+
+/// The session held kept for the next run again, where the last run kept
+/// this account's: a refresh token a renewal or an email change brought.
+internal fn rekeep() {
     let kept = save::read(SLOT);
     if kept.kind() == types::KIND_MAP && kept[USER_ID].text() == held()[USER_ID].text() {
         keep(held());
     }
-    ""
 }
 
 /// A sign-in or refresh reply, its session kept. Answers `{ kind: "login",

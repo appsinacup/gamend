@@ -638,6 +638,7 @@ Users.
 | `get_user(id)` | `GET /api/v1/users/{id}` | Get a user by id |
 | `list_avatar_icons()` | `GET /api/v1/avatar_icons` | The icons and colours an avatar is picked from |
 | `pick_current_user_avatar_icon(params)` | `POST /api/v1/me/avatar/icon` | Make one of the site's icons the avatar |
+| `request_current_user_email_change(params)` | `POST /api/v1/me/email` | Ask to change the account's email |
 | `search_users(options)` | `GET /api/v1/users` | Search users by id, username, or display_name |
 | `set_current_user_avatar(params)` | `POST /api/v1/me/avatar` | Confirm an uploaded avatar |
 | `update_current_user_display_name(params)` | `PATCH /api/v1/me/display_name` | Update current user's display name |

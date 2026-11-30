@@ -135,6 +135,9 @@ defmodule GamendWeb.ErrorStatus do
     too_many_participants: :unprocessable_entity,
     too_small: :unprocessable_entity,
     unknown_color: :unprocessable_entity,
+    # An email change's code: not `invalid_code`'s 401, which a signed-in
+    # client answers by renewing its session.
+    wrong_code: :unprocessable_entity,
     unknown_icon: :unprocessable_entity,
     chat_daily_limit: :too_many_requests,
     redeem_rate_limit: :too_many_requests,

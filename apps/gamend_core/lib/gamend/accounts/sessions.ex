@@ -137,15 +137,47 @@ defmodule Gamend.Accounts.Sessions do
   """
   @spec deliver_user_update_email_instructions(
           User.t(),
-          String.t(),
-          (String.t() -> String.t())
+          String.t() | nil,
+          (String.t() -> String.t()),
+          keyword()
         ) :: {:ok, Swoosh.Email.t()} | {:error, term()}
-  def deliver_user_update_email_instructions(%User{} = user, current_email, update_email_url_fun)
+  def deliver_user_update_email_instructions(
+        %User{} = user,
+        current_email,
+        update_email_url_fun,
+        opts \\ []
+      )
       when is_function(update_email_url_fun, 1) do
     {encoded_token, user_token} = UserToken.build_email_token(user, "change:#{current_email}")
+    notifier = Keyword.get(opts, :notifier, UserNotifier)
 
     Repo.insert!(user_token)
-    UserNotifier.deliver_update_email_instructions(user, update_email_url_fun.(encoded_token))
+    url = update_email_url_fun.(encoded_token)
+
+    if Keyword.get(opts, :code, false) do
+      notifier.deliver_update_email_instructions(user, url, change_code(user, current_email))
+    else
+      notifier.deliver_update_email_instructions(user, url)
+    end
+  end
+
+  # The six digits a client types beside the link: the one code the change
+  # waits on, any earlier one dropped with it.
+  defp change_code(user, current_email) do
+    {code, code_token} = UserToken.build_change_email_code_token(user, current_email)
+
+    {:ok, _} =
+      Gamend.AfterCommit.transact(fn ->
+        Repo.delete_all(
+          from(t in UserToken,
+            where: t.user_id == ^user.id and t.context == ^code_token.context
+          )
+        )
+
+        Repo.insert(code_token)
+      end)
+
+    code
   end
 
   @doc """

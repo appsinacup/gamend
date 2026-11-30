@@ -224,6 +224,23 @@ pub async fn login_with_code(email: str, code: str) -> any {
     reply
 }
 
+/// Take the address `users::request_current_user_email_change` emailed
+/// six digits to, with them: the account's email changes, which revokes its
+/// tokens, so the session is opened again with the new ones the server
+/// answers, and kept again where it was kept. A refusal's `error` says
+/// why: `wrong_code` (wrong, spent or expired), `account_locked` (too many
+/// wrong codes; the code is void, so ask for the change again) or
+/// `validation_failed` (another account took the address meanwhile).
+pub async fn confirm_email_change(code: str) -> any {
+    let held = core::held();
+    let who = if held == nil { "" } else { held[core::USER_ID].text() };
+    let reply = await signed("/api/v1/me/email/confirm", { CODE: code }, who);
+    if reply[KIND].text() != ERROR {
+        core::rekeep();
+    }
+    reply
+}
+
 /// Open the realtime socket, on a node of its own under `node`, and answer
 /// the id the other socket calls take. `task::wait` on it resumes with the
 /// `open` event once the session's own `user:<id>` topic is joined, so hooks

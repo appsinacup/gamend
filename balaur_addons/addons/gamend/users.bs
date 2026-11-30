@@ -73,6 +73,16 @@ pub async fn pick_current_user_avatar_icon(params: any) -> any {
     reply
 }
 
+/// Ask to change the account's email
+/// `POST /api/v1/me/email`
+pub async fn request_current_user_email_change(params: any) -> any {
+    if !core::given(params, "email") {
+        return core::missing("gamend::users::request_current_user_email_change", "email");
+    }
+    let reply = await core::rest("POST", "/api/v1/me/email", params);
+    reply
+}
+
 /// Search users by id, username, or display_name
 /// `GET /api/v1/users`
 pub async fn search_users(options: any) -> any {

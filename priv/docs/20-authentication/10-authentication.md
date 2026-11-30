@@ -77,6 +77,21 @@ by it, its password dropped and every earlier session ended, as the site's
 magic link does. Any code the server emailed the address signs in: each
 proves the same inbox.
 
+An email changed, in a game, as the settings page changes it:
+`POST /api/v1/me/email` (`email`, and `current_password` when the account
+has one) emails the new address the page's link and six digits, and
+`POST /api/v1/me/email/confirm` (`code`) takes the address. A guest adds its
+first address the same way. The first answers `{"ok": true}` also for an
+address another account has, which is sent nothing, and sends at most one
+email a minute; a bad address or the account's own is `422`. The second
+confirms the account, ends its tokens as any email change does, and answers
+a new session; a wrong, spent or expired code is `422 wrong_code` (not a
+`401`, which a client would answer by renewing), and wrong codes count
+toward the new address's lockout (`429 account_locked`, the code void).
+Either the link or the code changes the address, and the other stops
+working. The Balaur SDK confirms with `client::confirm_email_change`, which
+opens the new session.
+
 A taken email or username is `409`, and a plugin that refuses the sign-up is
 `403 registration_refused`. The first account on a server is the admin. The
 browser form confirms it as it is created and signs it in, since a fresh

@@ -75,6 +75,26 @@ The **Client sessions** tab of `/admin/logs` lists sessions newest-activity-firs
 
 A **Flag** button on the session detail exempts it from the ordinary retention window; any session that logged an error is flagged automatically.
 
+## Frame costs: Admin → Vitals
+
+A client that measures its frames sends them as lines of the category
+`vitals`, each a word and `key=value` numbers, on the screen they were
+measured on:
+
+- `frames n=… p50=… p95=… p99=… max=… over16=… over33=…`: a stretch of a
+  screen, `n` frames, the percentiles and the longest in ms, the share of
+  frames over 16.7 and 33 ms in %;
+- `open settle=…`: a screen opened, the ms from the move to the frame it
+  settled on.
+
+They stay log lines, and their numbers are also summed into one row a run
+and screen (`client_vitals`, `Gamend.ClientLogs.Vitals`), the percentiles
+weighted by the frames each stretch drew. **Admin → Vitals**
+(`/admin/vitals`) ranks devices (an install, with its platform, version and
+build) by that frame-weighted p95, and screens by how long they take to
+open, filtered by platform, version, build and the last day, week or month.
+Other lines of the category are only lines. The rows go with their session.
+
 ## Retention
 
 `GAMEND_CLIENT_LOGS_RETENTION_DAYS` (default 14; `0` keeps forever) deletes sessions after that many days without activity, measured from `last_seen_at`, so a long run does not start expiring the moment it began. Flagged sessions live under the longer `GAMEND_CLIENT_LOGS_RETENTION_FLAGGED_DAYS` (default 90, never shorter than the ordinary window). This prunes the *index*, not the lines: those live in the host's log store on its own retention, so an expired session loses findability here, not the ability to read lines whose id you already have.

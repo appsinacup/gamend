@@ -65,6 +65,7 @@ defmodule Gamend.ClientLogs do
 
   alias Gamend.ClientLogs.Session
   alias Gamend.ClientLogs.SessionLobby
+  alias Gamend.ClientLogs.Vitals
   alias Gamend.Repo
 
   require Gamend.ClientLogs.BuildKind, as: BuildKind
@@ -191,6 +192,7 @@ defmodule Gamend.ClientLogs do
         |> Enum.reject(&is_nil/1)
 
       Enum.each(entries, &emit(&1, session))
+      :ok = Vitals.record(session, entries)
 
       {:ok, record_batch(session, entries, length(raw_entries))}
     end

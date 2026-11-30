@@ -1103,6 +1103,7 @@ defmodule GamendWeb.Router.Shared do
           live "/admin/rate_limiting", AdminLive.RateLimiting, :index
           live "/admin/bans", AdminLive.Bans, :index
           live "/admin/logs", AdminLive.Logs, :index
+          live "/admin/vitals", AdminLive.Vitals, :index
           live "/admin/results", AdminLive.Results, :index
           live "/admin/results/:id", AdminLive.Results, :show
           live "/admin/geo", AdminLive.Geo, :index

@@ -862,8 +862,8 @@ defmodule Gamend.Accounts do
   setting(:refresh_token_ttl_days, :integer,
     default: 30,
     doc:
-      "Lifetime of API refresh tokens, in days. A refresh keeps its token, so this is how " <>
-        "long a client stays signed in without logging in again."
+      "Lifetime of API refresh tokens, in days. A refresh answers a new one, so this is how " <>
+        "long a client stays signed in without using the API."
   )
 
   setting(:session_days, :integer,

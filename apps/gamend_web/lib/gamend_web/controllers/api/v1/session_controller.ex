@@ -618,7 +618,7 @@ defmodule GamendWeb.Api.V1.SessionController do
   )
 
   # Sign-out revokes: a client that has "logged out" must not keep a working
-  # access token, or a refresh token valid for 30 days.
+  # access token, or a refresh token it could renew for good.
   #
   # There is no per-token denylist to revoke against, so revocation is
   # `token_version`, which is account-wide. Callers are told that plainly above.
@@ -638,7 +638,11 @@ defmodule GamendWeb.Api.V1.SessionController do
     operation_id: "refresh_token",
     summary: "Refresh access token",
     security: [],
-    description: "Exchange a valid refresh token for a new access token",
+    description:
+      "Exchange a valid refresh token for a new access token and a new refresh token, " <>
+        "whose lifetime starts again: a client that keeps renewing stays signed in, and " <>
+        "one unused for the refresh token's lifetime signs in again. Keep the refresh " <>
+        "token the answer brings.",
     request_body: {
       "Refresh token",
       "application/json",
@@ -663,10 +667,7 @@ defmodule GamendWeb.Api.V1.SessionController do
   def refresh(conn, %{"refresh_token" => refresh_token}) do
     case refresh_user(refresh_token) do
       {:ok, user} ->
-        {:ok, new_access_token, _claims} =
-          Guardian.encode_and_sign(user, %{}, token_type: TokenType.access())
-
-        reply_data(conn, Tokens.session(user, new_access_token, refresh_token))
+        reply_data(conn, Tokens.renew(user))
 
       {:error, :invalid_refresh_token} ->
         reply_error(
@@ -711,7 +712,7 @@ defmodule GamendWeb.Api.V1.SessionController do
 
   # Only real logins reach here (password, device and a registration's code;
   # registering is not one);
-  # `refresh/2` keeps its refresh token. Provider sign-ins go through the same
+  # `refresh/2` renews without the login side effects. Provider sign-ins go through the same
   # `Tokens.sign_in/1`.
   defp issue_tokens(conn, user), do: reply_data(conn, Tokens.sign_in(user))
 end

@@ -107,7 +107,7 @@ account has one.
 
 Access tokens are short-lived: 15 minutes by default, set with `GAMEND_AUTH_ACCESS_TOKEN_TTL_MINUTES`. Refresh tokens last 30 days by default, set with `GAMEND_AUTH_REFRESH_TOKEN_TTL_DAYS`. Every login and refresh answers `expires_in`, the access token's lifetime in seconds; schedule the refresh from it rather than from a fixed interval. A changed setting applies to tokens issued after it. Both are signed JWTs, but each authenticated request still loads the user from the database. So a token stops working once the account is deactivated or its tokens are revoked (logout, password or email change).
 
-Refresh returns a new access token and sends back the same refresh token; it does not issue a new one. Log in again before the refresh token runs out.
+Refresh returns a new access token and a new refresh token, whose lifetime starts again: a client that renews keeps its player signed in for as long as it is used, as the website's remembered session does, and one left unused for the refresh token's lifetime signs in again. Keep the refresh token each refresh answers. The one it replaces works until its own expiry; logging out, a password or email change and `revoke_all_tokens/1` end both.
 
 Token responses wrap their fields in a `data` object (`{"data": {"access_token": "..."}}`); the diagrams leave that wrapper out.
 

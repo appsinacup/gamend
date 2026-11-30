@@ -1783,6 +1783,7 @@ defmodule GamendWeb.HostLayoutNavigation do
   # `m:ss` of `ms` left, never below 0:00 (`nav_clock.js` draws the same).
   defp clock_text(ms) do
     seconds = max(0, div(ms + 999, 1000))
+
     "#{div(seconds, 60)}:#{seconds |> rem(60) |> Integer.to_string() |> String.pad_leading(2, "0")}"
   end
 

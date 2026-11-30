@@ -52,8 +52,9 @@ Delivers the magic link login instructions to the given user.
 ```elixir
 @spec deliver_user_update_email_instructions(
   Gamend.Accounts.User.t(),
-  String.t(),
-  (String.t() -&gt; String.t())
+  String.t() | nil,
+  (String.t() -&gt; String.t()),
+  keyword()
 ) :: {:ok, Swoosh.Email.t()} | {:error, term()}
 ```
 

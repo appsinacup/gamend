@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.5">
+    <meta name="project" content="gamend_core v1.1.1542">
+
+
+    <title>Gamend.ClientLogs.Vitals — gamend_core v1.1.1542</title>
+
+    <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
+
+    <script defer src="dist/sidebar_items-362238FC.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-LBCGAQQV.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="readme.html" class="sidebar-projectName" translate="no">
+gamend_core
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v1.1.1542
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-module" id="main" data-type="modules">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of gamend_core</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>
+      <span translate="no">Gamend.<wbr />ClientLogs.<wbr />Vitals</span> 
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1542)</small>
+
+    </h1>
+
+<a href="Gamend.ClientLogs.Vitals.md" title="Copy Markdown (hold Ctrl/Cmd and click it to open as Markdown)" class="copy-markdown icon-action" rel="help">
+  <i class="ri-markdown-line" aria-hidden="true"></i>
+  <span class="sr-only">Copy Markdown</span>
+</a>
+
+
+
+      <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs/vitals.ex#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+    <section id="moduledoc">
+<p>What a device's frames cost, read from the <code class="inline">vitals</code> lines a client sends
+through its logs, so devices and screens can be ranked by it (Admin →
+Vitals).</p><p>The lines stay log lines (<a href="Gamend.ClientLogs.html"><code class="inline">Gamend.ClientLogs</code></a> emits them like any other);
+this keeps their numbers too, one row a run and screen (<code class="inline">client_vitals</code>):</p><ul><li><code class="inline">frames n=… p50=… p95=… p99=… max=… over16=… over33=…</code> (ms, and the
+share of frames over each budget in %), a stretch of a screen;</li><li><code class="inline">open settle=…</code> (ms from the move to the frame it settled on), a
+screen opened.</li></ul><p>Percentiles cannot be merged exactly, so a run's are summed weighted by
+the frames each stretch drew, and read back as the frame-weighted mean
+(<a href="#devices/1"><code class="inline">devices/1</code></a>, <a href="#screens/1"><code class="inline">screens/1</code></a>). Other lines in the category are left as lines.
+Rows go with their session (<a href="Gamend.Retention.html"><code class="inline">Gamend.Retention</code></a>).</p>
+    </section>
+
+</div>
+
+  <section id="summary" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#summary">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Summary</span>
+    </h2>
+<div class="summary-types summary">
+  <h3>
+    <a href="#types">Types</a>
+  </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:t/0" data-no-tooltip="" translate="no">t()</a>
+
+      </div>
+
+    </div>
+
+</div>
+<div class="summary-functions summary">
+  <h3>
+    <a href="#functions">Functions</a>
+  </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#category/0" data-no-tooltip="" translate="no">category()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The log category whose lines carry vitals.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#devices/1" data-no-tooltip="" translate="no">devices(opts \\ [])</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The devices whose frames cost the most: one row an install (<code class="inline">device_id</code>,
+with its platform, version and build), frame-weighted p50, p95 and p99,
+the share of frames over 16.7 and 33 ms, the longest frame, the frames and
+the runs, slowest p95 first.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#options/0" data-no-tooltip="" translate="no">options()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The platforms, versions and builds seen, for the page's filters.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#parse/1" data-no-tooltip="" translate="no">parse(message)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The numbers of one entry's message, <code class="inline">{:frames, map}</code> or <code class="inline">{:open, map}</code>,
+or nil for a line that is neither or carries no frames.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#record/2" data-no-tooltip="" translate="no">record(session, entries)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Keep the numbers of a batch's <code class="inline">vitals</code> entries (<code class="inline">%{category, screen, message}</code> each, as <a href="Gamend.ClientLogs.html"><code class="inline">Gamend.ClientLogs</code></a> normalizes them) on their run's row
+per screen. Counts move in the database, so two nodes flushing one run's
+batches at once lose neither.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#screens/1" data-no-tooltip="" translate="no">screens(opts \\ [])</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The screens, slowest to open first: how many openings, the mean and the
+longest ms to settle, and the frame-weighted p95 and share over 16.7 ms
+of the frames drawn on them, across every device <code class="inline">opts</code> (as <a href="#devices/1"><code class="inline">devices/1</code></a>)
+lets in.</p></div>
+
+    </div>
+
+</div>
+
+  </section>
+
+
+  <section id="types" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#types">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Types</span>
+    </h2>
+
+    <div class="types-list">
+<section class="detail" id="t:t/0">
+
+  <div class="detail-header">
+    <a href="#t:t/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">t()</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs/vitals.ex#L34" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@type</span> t() :: %Gamend.ClientLogs.Vitals{
+  __meta__: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  app_version: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  build: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  client_session_id: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  device_id: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  frames: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  id: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  inserted_at: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  max_ms: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  open_ms_max: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  open_ms_sum: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  opens: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  over16_sum: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  over33_sum: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  p50_sum: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  p95_sum: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  p99_sum: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  platform: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  screen: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(),
+  updated_at: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()
+}</pre>
+
+      </div>
+
+
+  </section>
+</section>
+
+    </div>
+  </section>
+
+  <section id="functions" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#functions">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Functions</span>
+    </h2>
+
+    <div class="functions-list">
+<section class="detail" id="category/0">
+
+  <div class="detail-header">
+    <a href="#category/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">category()</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs/vitals.ex#L59" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> category() :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()</pre>
+
+      </div>
+
+<p>The log category whose lines carry vitals.</p>
+  </section>
+</section>
+<section class="detail" id="devices/1">
+
+    <span id="devices/0"></span>
+
+  <div class="detail-header">
+    <a href="#devices/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">devices(opts \\ [])</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs/vitals.ex#L224" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> devices(<a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">keyword</a>()) :: [<a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()]</pre>
+
+      </div>
+
+<p>The devices whose frames cost the most: one row an install (<code class="inline">device_id</code>,
+with its platform, version and build), frame-weighted p50, p95 and p99,
+the share of frames over 16.7 and 33 ms, the longest frame, the frames and
+the runs, slowest p95 first.</p><p><code class="inline">opts</code>: <code class="inline">:platform</code>, <code class="inline">:app_version</code>, <code class="inline">:build</code> (<code class="inline">&quot;&quot;</code> for any), <code class="inline">:since</code> (a
+<a href="https://elixir.hexdocs.pm/DateTime.html"><code class="inline">DateTime</code></a>; rows updated after it), <code class="inline">:limit</code> (default 50).</p>
+  </section>
+</section>
+<section class="detail" id="options/0">
+
+  <div class="detail-header">
+    <a href="#options/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">options()</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs/vitals.ex#L278" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> options() :: %{
+  platforms: [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()],
+  app_versions: [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()],
+  builds: [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()]
+}</pre>
+
+      </div>
+
+<p>The platforms, versions and builds seen, for the page's filters.</p>
+  </section>
+</section>
+<section class="detail" id="parse/1">
+
+  <div class="detail-header">
+    <a href="#parse/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">parse(message)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs/vitals.ex#L66" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> parse(<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) :: {:frames | :open, <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()} | nil</pre>
+
+      </div>
+
+<p>The numbers of one entry's message, <code class="inline">{:frames, map}</code> or <code class="inline">{:open, map}</code>,
+or nil for a line that is neither or carries no frames.</p>
+  </section>
+</section>
+<section class="detail" id="record/2">
+
+  <div class="detail-header">
+    <a href="#record/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">record(session, entries)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs/vitals.ex#L118" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> record(<a href="Gamend.ClientLogs.Session.html#t:t/0">Gamend.ClientLogs.Session.t</a>(), [<a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()]) :: :ok</pre>
+
+      </div>
+
+<p>Keep the numbers of a batch's <code class="inline">vitals</code> entries (<code class="inline">%{category, screen, message}</code> each, as <a href="Gamend.ClientLogs.html"><code class="inline">Gamend.ClientLogs</code></a> normalizes them) on their run's row
+per screen. Counts move in the database, so two nodes flushing one run's
+batches at once lose neither.</p>
+  </section>
+</section>
+<section class="detail" id="screens/1">
+
+    <span id="screens/0"></span>
+
+  <div class="detail-header">
+    <a href="#screens/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">screens(opts \\ [])</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs/vitals.ex#L255" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> screens(<a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">keyword</a>()) :: [<a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()]</pre>
+
+      </div>
+
+<p>The screens, slowest to open first: how many openings, the mean and the
+longest ms to settle, and the frame-weighted p95 and share over 16.7 ms
+of the frames drawn on them, across every device <code class="inline">opts</code> (as <a href="#devices/1"><code class="inline">devices/1</code></a>)
+lets in.</p>
+  </section>
+</section>
+
+    </div>
+  </section>
+
+    <footer class="footer">
+
+        <p>
+
+            <span class="line">
+              <a href="https://hex.pm/packages/gamend_core/1.1.1542">Hex Package</a>
+
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1542">Hex Preview</a>
+
+            </span>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+              <a href="llms.txt" target="_blank">
+                View llms.txt
+              </a>
+
+
+              <a href="gamend_core.epub">
+                Download ePub version
+              </a>
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.5) for the
+
+            <a href="https://elixir-lang.org" title="Elixir" target="_blank" translate="no">Elixir programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1537">
+    <meta name="project" content="gamend_core v1.1.1542">
 
 
-    <title>Gamend.Accounts.UserNotifier — gamend_core v1.1.1537</title>
+    <title>Gamend.Accounts.UserNotifier — gamend_core v1.1.1542</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-4AAC6BF2.js"></script>
+    <script defer src="dist/sidebar_items-362238FC.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1537
+          v1.1.1542
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Accounts.<wbr />UserNotifier</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1537)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1542)</small>
 
     </h1>
 
@@ -228,11 +228,12 @@ Returns the same shape as <code class="inline">deliver/3</code>.</p></div>
 
     <div class="summary-row">
       <div class="summary-signature">
-        <a href="#deliver_update_email_instructions/2" data-no-tooltip="" translate="no">deliver_update_email_instructions(user, url)</a>
+        <a href="#deliver_update_email_instructions/3" data-no-tooltip="" translate="no">deliver_update_email_instructions(user, url, code \\ nil)</a>
 
       </div>
 
-        <div class="summary-synopsis"><p>Deliver instructions to update a user email.</p></div>
+        <div class="summary-synopsis"><p>Deliver instructions to update a user email: the link, and with <code class="inline">code</code> the
+six digits a game takes instead (<a href="Gamend.Accounts.html#request_user_email_change/4"><code class="inline">Gamend.Accounts.request_user_email_change/4</code></a>).</p></div>
 
     </div>
 
@@ -260,7 +261,7 @@ Returns the same shape as <code class="inline">deliver/3</code>.</p></div>
       <h1 class="signature" translate="no">deliver_account_activated(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_notifier.ex#L290" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_notifier.ex#L294" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -285,7 +286,7 @@ Silently returns <code class="inline">{:ok, :no_email}</code> if the user has no
       <h1 class="signature" translate="no">deliver_confirmation_instructions(user, url, code \\ nil)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_notifier.ex#L224" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_notifier.ex#L228" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -333,7 +334,7 @@ sweep; signing in resets the clock, so the action the mail asks for is just
       <h1 class="signature" translate="no">deliver_login_code(user, code)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_notifier.ex#L262" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_notifier.ex#L266" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -356,7 +357,7 @@ with no page to open a link in.</p>
       <h1 class="signature" translate="no">deliver_login_instructions(user, url)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_notifier.ex#L197" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_notifier.ex#L201" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -405,7 +406,7 @@ client's own &quot;Unsubscribe&quot; button works without opening the site.</p>
       <h1 class="signature" translate="no">deliver_reset_code(user, code)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_notifier.ex#L249" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_notifier.ex#L253" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -428,7 +429,7 @@ forgotten, on a client with no page to open a link in.</p>
       <h1 class="signature" translate="no">deliver_test_email(recipient)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_notifier.ex#L276" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_notifier.ex#L280" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -442,17 +443,19 @@ to verify SMTP configuration and delivery.
 Returns the same shape as <code class="inline">deliver/3</code>.</p>
   </section>
 </section>
-<section class="detail" id="deliver_update_email_instructions/2">
+<section class="detail" id="deliver_update_email_instructions/3">
+
+    <span id="deliver_update_email_instructions/2"></span>
 
   <div class="detail-header">
-    <a href="#deliver_update_email_instructions/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+    <a href="#deliver_update_email_instructions/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
       <i class="ri-link-m" aria-hidden="true"></i>
     </a>
     <div class="heading-with-actions">
-      <h1 class="signature" translate="no">deliver_update_email_instructions(user, url)</h1>
+      <h1 class="signature" translate="no">deliver_update_email_instructions(user, url, code \\ nil)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_notifier.ex#L179" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_notifier.ex#L180" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -461,7 +464,8 @@ Returns the same shape as <code class="inline">deliver/3</code>.</p>
 
   <section class="docstring">
 
-<p>Deliver instructions to update a user email.</p>
+<p>Deliver instructions to update a user email: the link, and with <code class="inline">code</code> the
+six digits a game takes instead (<a href="Gamend.Accounts.html#request_user_email_change/4"><code class="inline">Gamend.Accounts.request_user_email_change/4</code></a>).</p>
   </section>
 </section>
 
@@ -473,9 +477,9 @@ Returns the same shape as <code class="inline">deliver/3</code>.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1537">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1542">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1537">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1542">Hex Preview</a>
 
             </span>
 

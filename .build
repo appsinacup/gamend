@@ -86,6 +86,7 @@ Gamend.ClientLogs.BuildKind.html
 Gamend.ClientLogs.LogLevel.html
 Gamend.ClientLogs.Session.html
 Gamend.ClientLogs.SessionLobby.html
+Gamend.ClientLogs.Vitals.html
 Gamend.ClientLogs.html
 Gamend.Cluster.html
 Gamend.Codegen.html
@@ -384,8 +385,8 @@ dist/lato-latin-700-normal-2XVSBPG4.woff2
 dist/lato-latin-ext-400-normal-N27NCBWW.woff2
 dist/lato-latin-ext-700-normal-Q2L5DVMW.woff2
 dist/remixicon-ZWU5GQ4X.woff2
-dist/search_data-ED1C1CE1.js
-dist/sidebar_items-4AAC6BF2.js
+dist/search_data-D1BFD14A.js
+dist/sidebar_items-362238FC.js
 index.html
 readme.html
 search.html

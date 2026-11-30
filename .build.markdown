@@ -85,6 +85,7 @@ Gamend.ClientLogs.BuildKind.md
 Gamend.ClientLogs.LogLevel.md
 Gamend.ClientLogs.Session.md
 Gamend.ClientLogs.SessionLobby.md
+Gamend.ClientLogs.Vitals.md
 Gamend.ClientLogs.md
 Gamend.Cluster.md
 Gamend.Codegen.md

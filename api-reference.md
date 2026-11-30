@@ -1,4 +1,4 @@
-# gamend_core v1.1.1537 - API Reference
+# gamend_core v1.1.1542 - API Reference
 
 ## Modules
 
@@ -70,6 +70,9 @@ database and the other app instances.
 
 - [Gamend.ClientLogs.Session](Gamend.ClientLogs.Session.md): One run of the game on one device, as seen from the server.
 - [Gamend.ClientLogs.SessionLobby](Gamend.ClientLogs.SessionLobby.md): A lobby a client session was in.
+- [Gamend.ClientLogs.Vitals](Gamend.ClientLogs.Vitals.md): What a device's frames cost, read from the `vitals` lines a client sends
+through its logs, so devices and screens can be ranked by it (Admin →
+Vitals).
 - [Gamend.Cluster](Gamend.Cluster.md): Erlang distribution, needed for multi-node deployments and the partitioned
 L2 cache.
 - [Gamend.Codegen](Gamend.Codegen.md): Support for the `mix` tasks that write generated files into the repo.

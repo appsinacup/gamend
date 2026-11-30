@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1537">
+    <meta name="project" content="gamend_core v1.1.1542">
 
 
-    <title>Gamend.Accounts.UserToken — gamend_core v1.1.1537</title>
+    <title>Gamend.Accounts.UserToken — gamend_core v1.1.1542</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-4AAC6BF2.js"></script>
+    <script defer src="dist/sidebar_items-362238FC.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1537
+          v1.1.1542
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Accounts.<wbr />UserToken</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1537)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1542)</small>
 
     </h1>
 
@@ -150,6 +150,20 @@ queries for verification and convenient builders used throughout the app.</p>
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#build_change_email_code_token/2" data-no-tooltip="" translate="no">build_change_email_code_token(user, current_email)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The code of an email change a client asked for: six digits sent to the new
+address (<code class="inline">user.email</code>, the account with the change applied) beside the
+link. Returns <code class="inline">{code, user_token}</code>. Its context names the address the
+account has now (<code class="inline">current_email</code>), as the link's does, so a change made
+meanwhile voids it; only a hash is stored, as a confirmation code's.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#build_confirm_code_token/1" data-no-tooltip="" translate="no">build_confirm_code_token(user)</a>
 
       </div>
@@ -183,11 +197,31 @@ tokens do not need to be hashed.</p></div>
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#change_code_context/1" data-no-tooltip="" translate="no">change_code_context(email)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The context of the email-change code for an account whose address is <code class="inline">email</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#change_email_validity_in_days/0" data-no-tooltip="" translate="no">change_email_validity_in_days()</a>
 
       </div>
 
         <div class="summary-synopsis"><p>How long an email-change link stays valid, in days (<code class="inline">auth.change_email_days</code>).</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#code_matches?/2" data-no-tooltip="" translate="no">code_matches?(user_token, code)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Whether <code class="inline">code</code> is the one <code class="inline">user_token</code> holds the hash of.</p></div>
 
     </div>
 
@@ -218,6 +252,17 @@ tokens do not need to be hashed.</p></div>
       </div>
 
         <div class="summary-synopsis"><p>How long a magic link stays valid, in minutes (<code class="inline">auth.magic_link_minutes</code>, at most 60).</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#pending_change_code_query/1" data-no-tooltip="" translate="no">pending_change_code_query(user)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The email-change code <code class="inline">user</code> waits on: the newest for the address it has
+now, younger than <a href="#change_email_validity_in_days/0"><code class="inline">change_email_validity_in_days/0</code></a>.</p></div>
 
     </div>
 
@@ -337,6 +382,39 @@ has now, and younger than <a href="#confirm_validity_in_days/0"><code class="inl
     </h2>
 
     <div class="functions-list">
+<section class="detail" id="build_change_email_code_token/2">
+
+  <div class="detail-header">
+    <a href="#build_change_email_code_token/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">build_change_email_code_token(user, current_email)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L280" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> build_change_email_code_token(<a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | nil) ::
+  {<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="#t:t/0">t</a>()}</pre>
+
+      </div>
+
+<p>The code of an email change a client asked for: six digits sent to the new
+address (<code class="inline">user.email</code>, the account with the change applied) beside the
+link. Returns <code class="inline">{code, user_token}</code>. Its context names the address the
+account has now (<code class="inline">current_email</code>), as the link's does, so a change made
+meanwhile voids it; only a hash is stored, as a confirmation code's.</p>
+  </section>
+</section>
 <section class="detail" id="build_confirm_code_token/1">
 
   <div class="detail-header">
@@ -347,7 +425,7 @@ has now, and younger than <a href="#confirm_validity_in_days/0"><code class="inl
       <h1 class="signature" translate="no">build_confirm_code_token(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L242" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L243" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -377,7 +455,7 @@ accounts, and the <code class="inline">[context, token]</code> index is unique.<
       <h1 class="signature" translate="no">build_email_token(user, context)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L159" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L160" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -405,7 +483,7 @@ for example, by phone numbers.</p>
       <h1 class="signature" translate="no">build_session_token(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L113" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L114" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -429,6 +507,34 @@ and devices in the UI and allow users to explicitly expire any
 session they deem invalid.</p>
   </section>
 </section>
+<section class="detail" id="change_code_context/1">
+
+  <div class="detail-header">
+    <a href="#change_code_context/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">change_code_context(email)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L294" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> change_code_context(<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | nil) :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()</pre>
+
+      </div>
+
+<p>The context of the email-change code for an account whose address is <code class="inline">email</code>.</p>
+  </section>
+</section>
 <section class="detail" id="change_email_validity_in_days/0">
 
   <div class="detail-header">
@@ -439,7 +545,7 @@ session they deem invalid.</p>
       <h1 class="signature" translate="no">change_email_validity_in_days()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L86" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L87" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -457,6 +563,34 @@ session they deem invalid.</p>
 <p>How long an email-change link stays valid, in days (<code class="inline">auth.change_email_days</code>).</p>
   </section>
 </section>
+<section class="detail" id="code_matches?/2">
+
+  <div class="detail-header">
+    <a href="#code_matches?/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">code_matches?(user_token, code)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L313" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> code_matches?(<a href="#t:t/0">t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) :: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>()</pre>
+
+      </div>
+
+<p>Whether <code class="inline">code</code> is the one <code class="inline">user_token</code> holds the hash of.</p>
+  </section>
+</section>
 <section class="detail" id="confirm_validity_in_days/0">
 
   <div class="detail-header">
@@ -467,7 +601,7 @@ session they deem invalid.</p>
       <h1 class="signature" translate="no">confirm_validity_in_days()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L90" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L91" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -527,7 +661,7 @@ guessing a single age. Contexts this module does not know are never selected.</p
       <h1 class="signature" translate="no">magic_link_validity_in_minutes()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L81" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L82" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -545,6 +679,35 @@ guessing a single age. Contexts this module does not know are never selected.</p
 <p>How long a magic link stays valid, in minutes (<code class="inline">auth.magic_link_minutes</code>, at most 60).</p>
   </section>
 </section>
+<section class="detail" id="pending_change_code_query/1">
+
+  <div class="detail-header">
+    <a href="#pending_change_code_query/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">pending_change_code_query(user)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L301" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> pending_change_code_query(<a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()) :: <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.Query.html#t:t/0">Ecto.Query.t</a>()</pre>
+
+      </div>
+
+<p>The email-change code <code class="inline">user</code> waits on: the newest for the address it has
+now, younger than <a href="#change_email_validity_in_days/0"><code class="inline">change_email_validity_in_days/0</code></a>.</p>
+  </section>
+</section>
 <section class="detail" id="session_validity_in_days/0">
 
   <div class="detail-header">
@@ -555,7 +718,7 @@ guessing a single age. Contexts this module does not know are never selected.</p
       <h1 class="signature" translate="no">session_validity_in_days()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L77" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L78" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -583,7 +746,7 @@ guessing a single age. Contexts this module does not know are never selected.</p
       <h1 class="signature" translate="no">verify_change_email_token_query(token, context)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L217" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L218" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -609,7 +772,7 @@ The context must always start with &quot;change:&quot;.</p>
       <h1 class="signature" translate="no">verify_confirm_code_query(user, code)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L263" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L260" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -639,7 +802,7 @@ has now, and younger than <a href="#confirm_validity_in_days/0"><code class="inl
       <h1 class="signature" translate="no">verify_magic_link_token_query(token)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L186" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L187" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -664,7 +827,7 @@ always &quot;login&quot;.</p>
       <h1 class="signature" translate="no">verify_session_token_query(token)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L134" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user_token.ex#L135" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -686,9 +849,9 @@ not expired (after <a href="#session_validity_in_days/0"><code class="inline">se
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1537">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1542">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1537">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1542">Hex Preview</a>
 
             </span>
 

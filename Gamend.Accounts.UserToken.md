@@ -24,6 +24,19 @@ queries for verification and convenient builders used throughout the app.
 }
 ```
 
+# `build_change_email_code_token`
+
+```elixir
+@spec build_change_email_code_token(Gamend.Accounts.User.t(), String.t() | nil) ::
+  {String.t(), t()}
+```
+
+The code of an email change a client asked for: six digits sent to the new
+address (`user.email`, the account with the change applied) beside the
+link. Returns `{code, user_token}`. Its context names the address the
+account has now (`current_email`), as the link's does, so a change made
+meanwhile voids it; only a hash is stored, as a confirmation code's.
+
 # `build_confirm_code_token`
 
 ```elixir
@@ -70,6 +83,14 @@ You could then use this information to display all valid sessions
 and devices in the UI and allow users to explicitly expire any
 session they deem invalid.
 
+# `change_code_context`
+
+```elixir
+@spec change_code_context(String.t() | nil) :: String.t()
+```
+
+The context of the email-change code for an account whose address is `email`.
+
 # `change_email_validity_in_days`
 
 ```elixir
@@ -77,6 +98,14 @@ session they deem invalid.
 ```
 
 How long an email-change link stays valid, in days (`auth.change_email_days`).
+
+# `code_matches?`
+
+```elixir
+@spec code_matches?(t(), String.t()) :: boolean()
+```
+
+Whether `code` is the one `user_token` holds the hash of.
 
 # `confirm_validity_in_days`
 
@@ -107,6 +136,15 @@ guessing a single age. Contexts this module does not know are never selected.
 ```
 
 How long a magic link stays valid, in minutes (`auth.magic_link_minutes`, at most 60).
+
+# `pending_change_code_query`
+
+```elixir
+@spec pending_change_code_query(Gamend.Accounts.User.t()) :: Ecto.Query.t()
+```
+
+The email-change code `user` waits on: the newest for the address it has
+now, younger than `change_email_validity_in_days/0`.
 
 # `session_validity_in_days`
 

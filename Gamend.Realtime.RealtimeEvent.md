@@ -44,6 +44,9 @@ Every value.
 # `disbanded`
 *macro* 
 
+# `entitlement_changed`
+*macro* 
+
 # `friend_accepted`
 *macro* 
 
@@ -162,6 +165,9 @@ Every value.
 *macro* 
 
 # `party_invite_declined`
+*macro* 
+
+# `purchase_updated`
 *macro* 
 
 # `quest_claimed`

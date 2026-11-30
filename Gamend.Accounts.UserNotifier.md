@@ -56,7 +56,8 @@ Returns the same shape as `deliver/3`.
 
 # `deliver_update_email_instructions`
 
-Deliver instructions to update a user email.
+Deliver instructions to update a user email: the link, and with `code` the
+six digits a game takes instead (`Gamend.Accounts.request_user_email_change/4`).
 
 ---
 

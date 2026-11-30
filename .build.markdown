@@ -82,6 +82,7 @@ Gamend.Chat.Report.md
 Gamend.Chat.Reports.md
 Gamend.Chat.md
 Gamend.ClientLogs.BuildKind.md
+Gamend.ClientLogs.Event.md
 Gamend.ClientLogs.LogLevel.md
 Gamend.ClientLogs.Session.md
 Gamend.ClientLogs.SessionLobby.md

@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1542">
+    <meta name="project" content="gamend_core v1.1.1545">
 
 
-    <title>Gamend.ClientLogs — gamend_core v1.1.1542</title>
+    <title>Gamend.ClientLogs — gamend_core v1.1.1545</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-362238FC.js"></script>
+    <script defer src="dist/sidebar_items-787B6BD4.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1542
+          v1.1.1545
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />ClientLogs</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1542)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1545)</small>
 
     </h1>
 
@@ -192,6 +192,29 @@ rather than showing an empty list — see <a href="#logger_level_blocks_collecti
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#event_names/0" data-no-tooltip="" translate="no">event_names()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Every event clients sent in the last 30 days or that is
+switched off, by name: how many rows, whether it is on, and whether the
+<code class="inline">events_off</code> setting holds it off (then no switch moves it).</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#events_enabled?/0" data-no-tooltip="" translate="no">events_enabled?()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Whether entries that name an event are kept as rows (<code class="inline">client_events</code>).
+Collection itself must be on too: events ride the same batches.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#get_session/1" data-no-tooltip="" translate="no">get_session(client_session_id)</a>
 
       </div>
@@ -243,11 +266,35 @@ they reach any handler.</p></div>
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#session_events/2" data-no-tooltip="" translate="no">session_events(client_session_id, opts \\ [])</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>A run's events, oldest first, at most 2000: the client's
+clock where it sent one, else the order they arrived. Option <code class="inline">:name</code> keeps
+one event's.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#session_lobby_ids/1" data-no-tooltip="" translate="no">session_lobby_ids(client_session_id)</a>
 
       </div>
 
         <div class="summary-synopsis"><p>Lobbies this session was in, oldest first.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#set_event_on/2" data-no-tooltip="" translate="no">set_event_on(name, on?)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Turn one event on or off for every client, from now on: what <code class="inline">/admin/logs</code>
+switches. Clients hear it on their next policy fetch (<code class="inline">events.off</code>); the
+server drops it at once. An event the <code class="inline">events_off</code> setting names stays off.</p></div>
 
     </div>
 
@@ -286,7 +333,7 @@ retention window.</p></div>
       <h1 class="signature" translate="no">capture_policy()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L124" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L137" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -318,7 +365,7 @@ without shipping a build. <code class="inline">&quot;off&quot;</code> for a cate
       <h1 class="signature" translate="no">count_sessions(opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L544" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L712" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -346,7 +393,7 @@ without shipping a build. <code class="inline">&quot;off&quot;</code> for a cate
       <h1 class="signature" translate="no">enabled?()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L97" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L110" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -364,6 +411,72 @@ without shipping a build. <code class="inline">&quot;off&quot;</code> for a cate
 <p>Whether ingest is currently accepting batches.</p><p>Checked before any work, so the endpoint costs one config read when off.</p>
   </section>
 </section>
+<section class="detail" id="event_names/0">
+
+  <div class="detail-header">
+    <a href="#event_names/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">event_names()</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L202" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> event_names() :: [
+  %{
+    name: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
+    count: <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">non_neg_integer</a>(),
+    on: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>(),
+    locked: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>()
+  }
+]</pre>
+
+      </div>
+
+<p>Every event clients sent in the last 30 days or that is
+switched off, by name: how many rows, whether it is on, and whether the
+<code class="inline">events_off</code> setting holds it off (then no switch moves it).</p>
+  </section>
+</section>
+<section class="detail" id="events_enabled?/0">
+
+  <div class="detail-header">
+    <a href="#events_enabled?/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">events_enabled?()</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L157" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> events_enabled?() :: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>()</pre>
+
+      </div>
+
+<p>Whether entries that name an event are kept as rows (<code class="inline">client_events</code>).
+Collection itself must be on too: events ride the same batches.</p>
+  </section>
+</section>
 <section class="detail" id="get_session/1">
 
   <div class="detail-header">
@@ -374,7 +487,7 @@ without shipping a build. <code class="inline">&quot;off&quot;</code> for a cate
       <h1 class="signature" translate="no">get_session(client_session_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L554" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L722" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -404,7 +517,7 @@ without shipping a build. <code class="inline">&quot;off&quot;</code> for a cate
       <h1 class="signature" translate="no">ingest(attrs, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L173" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L263" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -440,7 +553,7 @@ worth a 500 to a client that is probably already having a bad time.</p>
       <h1 class="signature" translate="no">list_sessions(opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L533" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L701" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -470,7 +583,7 @@ worth a 500 to a client that is probably already having a bad time.</p>
       <h1 class="signature" translate="no">logger_level_blocks_collection?()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L109" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L122" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -502,7 +615,7 @@ than leaving to be rediscovered.</p>
       <h1 class="signature" translate="no">resolved_config(key)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L732" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L938" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -521,6 +634,38 @@ than leaving to be rediscovered.</p>
 a copy of it.</p>
   </section>
 </section>
+<section class="detail" id="session_events/2">
+
+    <span id="session_events/1"></span>
+
+  <div class="detail-header">
+    <a href="#session_events/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">session_events(client_session_id, opts \\ [])</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L750" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> session_events(<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">keyword</a>()) :: [<a href="Gamend.ClientLogs.Event.html#t:t/0">Gamend.ClientLogs.Event.t</a>()]</pre>
+
+      </div>
+
+<p>A run's events, oldest first, at most 2000: the client's
+clock where it sent one, else the order they arrived. Option <code class="inline">:name</code> keeps
+one event's.</p>
+  </section>
+</section>
 <section class="detail" id="session_lobby_ids/1">
 
   <div class="detail-header">
@@ -531,7 +676,7 @@ a copy of it.</p>
       <h1 class="signature" translate="no">session_lobby_ids(client_session_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L568" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L736" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -551,6 +696,36 @@ results of plays in that lobby (<a href="Gamend.Results.html"><code class="inlin
 client-side symptom and what the server recorded are one click apart.</p>
   </section>
 </section>
+<section class="detail" id="set_event_on/2">
+
+  <div class="detail-header">
+    <a href="#set_event_on/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">set_event_on(name, on?)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L183" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> set_event_on(<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>()) :: :ok | {:error, :invalid}</pre>
+
+      </div>
+
+<p>Turn one event on or off for every client, from now on: what <code class="inline">/admin/logs</code>
+switches. Clients hear it on their next policy fetch (<code class="inline">events.off</code>); the
+server drops it at once. An event the <code class="inline">events_off</code> setting names stays off.</p>
+  </section>
+</section>
 <section class="detail" id="set_flagged/2">
 
   <div class="detail-header">
@@ -561,7 +736,7 @@ client-side symptom and what the server recorded are one click apart.</p>
       <h1 class="signature" translate="no">set_flagged(client_session_id, flagged?)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L581" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/client_logs.ex#L769" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -589,9 +764,9 @@ retention window.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1542">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1545">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1542">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1545">Hex Preview</a>
 
             </span>
 

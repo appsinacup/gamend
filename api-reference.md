@@ -1,4 +1,4 @@
-# gamend_core v1.1.1542 - API Reference
+# gamend_core v1.1.1545 - API Reference
 
 ## Modules
 
@@ -66,6 +66,12 @@ database and the other app instances.
 - [Gamend.ClientLogs](Gamend.ClientLogs.md): Logs from the game client, put where the server's own logs already are.
 - [Gamend.ClientLogs.BuildKind](Gamend.ClientLogs.BuildKind.md): The kind of build a client log came from.
 
+- [Gamend.ClientLogs.Event](Gamend.ClientLogs.Event.md): One thing a client measured or did, as a row: `name` (`"frames"`,
+`"memory"`, `"screen"`, `"tap"`), the `screen` it happened on, the client's
+`seq` and clock (`client_at`), and `data`, its fields: numbers, flags and short
+text, whatever the client sends under that name. Nothing here knows the
+names or the fields, so a client adds a measurement without a server
+change.
 - [Gamend.ClientLogs.LogLevel](Gamend.ClientLogs.LogLevel.md): The levels of a client log.
 
 - [Gamend.ClientLogs.Session](Gamend.ClientLogs.Session.md): One run of the game on one device, as seen from the server.

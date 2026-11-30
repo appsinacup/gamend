@@ -90,6 +90,32 @@ Whether ingest is currently accepting batches.
 
 Checked before any work, so the endpoint costs one config read when off.
 
+# `event_names`
+
+```elixir
+@spec event_names() :: [
+  %{
+    name: String.t(),
+    count: non_neg_integer(),
+    on: boolean(),
+    locked: boolean()
+  }
+]
+```
+
+Every event clients sent in the last 30 days or that is
+switched off, by name: how many rows, whether it is on, and whether the
+`events_off` setting holds it off (then no switch moves it).
+
+# `events_enabled?`
+
+```elixir
+@spec events_enabled?() :: boolean()
+```
+
+Whether entries that name an event are kept as rows (`client_events`).
+Collection itself must be on too: events ride the same batches.
+
 # `get_session`
 
 ```elixir
@@ -155,6 +181,16 @@ The resolved value of a config key, for tests and diagnostics.
 Exposed so resolution can be asserted against the real code path rather than
 a copy of it.
 
+# `session_events`
+
+```elixir
+@spec session_events(String.t(), keyword()) :: [Gamend.ClientLogs.Event.t()]
+```
+
+A run's events, oldest first, at most 2000: the client's
+clock where it sent one, else the order they arrived. Option `:name` keeps
+one event's.
+
 # `session_lobby_ids`
 
 ```elixir
@@ -166,6 +202,16 @@ Lobbies this session was in, oldest first.
 The link back to the server's own view of the same runs: each id finds the
 results of plays in that lobby (`Gamend.Results`, `/admin/results`), so a
 client-side symptom and what the server recorded are one click apart.
+
+# `set_event_on`
+
+```elixir
+@spec set_event_on(String.t(), boolean()) :: :ok | {:error, :invalid}
+```
+
+Turn one event on or off for every client, from now on: what `/admin/logs`
+switches. Clients hear it on their next policy fetch (`events.off`); the
+server drops it at once. An event the `events_off` setting names stays off.
 
 # `set_flagged`
 

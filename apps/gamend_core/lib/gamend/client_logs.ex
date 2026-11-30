@@ -63,6 +63,7 @@ defmodule Gamend.ClientLogs do
   require Gamend.Placeholder, as: Placeholder
   require Logger
 
+  alias Gamend.ClientLogs.Event
   alias Gamend.ClientLogs.Session
   alias Gamend.ClientLogs.SessionLobby
   alias Gamend.Repo
@@ -86,6 +87,18 @@ defmodule Gamend.ClientLogs do
   @max_message_bytes 2_000
   @max_category_bytes 64
   @max_screen_bytes 64
+  # An event's fields: how many, a key's length, a text value's.
+  @max_data_keys 48
+  @max_data_key_bytes 64
+  @max_data_text_bytes 128
+  # Rows a run's page reads back at most.
+  @max_session_events 2_000
+  @event_name ~r/\A[a-z][a-z0-9_.]{0,63}\z/
+  # Where the admin's live switches for events are kept: `%{"off" => [name]}`.
+  @events_key "gamend:client_events"
+  @off "off"
+  # How far back the admin's list of events looks.
+  @event_names_days 30
 
   @doc """
   Whether ingest is currently accepting batches.
@@ -126,8 +139,85 @@ defmodule Gamend.ClientLogs do
       level: config(:level),
       categories: category_levels(),
       batch_max: @max_entries_per_batch,
-      message_max_bytes: @max_message_bytes
+      message_max_bytes: @max_message_bytes,
+      events: %{
+        enabled: events_enabled?(),
+        off: events_off(),
+        data_max_keys: @max_data_keys
+      }
     }
+  end
+
+  @doc """
+  Whether entries that name an event are kept as rows (`client_events`).
+  Collection itself must be on too: events ride the same batches.
+  """
+  @spec events_enabled?() :: boolean()
+  def events_enabled?, do: config(:events_enabled) == true
+
+  # Event names a client should not send and the server does not keep: the
+  # setting's, and those switched off on the admin's page.
+  defp events_off do
+    config(:events_off)
+    |> List.wrap()
+    |> Enum.map(&(&1 |> to_string() |> String.trim()))
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.concat(switched_off())
+    |> Enum.uniq()
+  end
+
+  defp switched_off do
+    case Gamend.KV.get(@events_key) do
+      {:ok, %{value: %{@off => names}}} when is_list(names) -> Enum.filter(names, &is_binary/1)
+      _ -> []
+    end
+  end
+
+  @doc """
+  Turn one event on or off for every client, from now on: what `/admin/logs`
+  switches. Clients hear it on their next policy fetch (`events.off`); the
+  server drops it at once. An event the `events_off` setting names stays off.
+  """
+  @spec set_event_on(String.t(), boolean()) :: :ok | {:error, :invalid}
+  def set_event_on(name, on?) when is_binary(name) and is_boolean(on?) do
+    if event_name(name) do
+      off = switched_off()
+      names = if on?, do: List.delete(off, name), else: Enum.uniq([name | off])
+      {:ok, _} = Gamend.KV.put(@events_key, %{@off => Enum.sort(names)})
+      :ok
+    else
+      {:error, :invalid}
+    end
+  end
+
+  @doc """
+  Every event clients sent in the last #{@event_names_days} days or that is
+  switched off, by name: how many rows, whether it is on, and whether the
+  `events_off` setting holds it off (then no switch moves it).
+  """
+  @spec event_names() :: [
+          %{name: String.t(), count: non_neg_integer(), on: boolean(), locked: boolean()}
+        ]
+  def event_names do
+    since = DateTime.add(DateTime.utc_now(), -@event_names_days, :day)
+
+    seen =
+      Event
+      |> where([e], e.inserted_at >= ^since)
+      |> group_by([e], e.name)
+      |> select([e], {e.name, count(e.id)})
+      |> Repo.all()
+      |> Map.new()
+
+    locked = config(:events_off) |> List.wrap() |> Enum.map(&to_string/1)
+    off = events_off()
+
+    (Map.keys(seen) ++ off)
+    |> Enum.uniq()
+    |> Enum.sort()
+    |> Enum.map(fn name ->
+      %{name: name, count: Map.get(seen, name, 0), on: name not in off, locked: name in locked}
+    end)
   end
 
   # Configured as `perf:off,network:warn` — a flat list, because a setting has
@@ -191,6 +281,7 @@ defmodule Gamend.ClientLogs do
         |> Enum.reject(&is_nil/1)
 
       Enum.each(entries, &emit(&1, session))
+      record_events(session, entries)
 
       {:ok, record_batch(session, entries, length(raw_entries))}
     end
@@ -275,8 +366,17 @@ defmodule Gamend.ClientLogs do
 
   # ── Entries ────────────────────────────────────────────────────────────────
 
+  # An entry that names an event may leave its message out: the line the log
+  # stream gets is then the event's name and its fields.
   defp normalize_entry(entry) when is_map(entry) do
-    message = entry |> Map.get("message") |> to_message()
+    name = event_name(Map.get(entry, "name"))
+    data = if name, do: event_data(Map.get(entry, "data")), else: %{}
+
+    message =
+      case entry |> Map.get("message") |> to_message() do
+        "" when is_binary(name) -> name |> data_line(data) |> to_message()
+        text -> text
+      end
 
     if message == "" do
       nil
@@ -288,7 +388,9 @@ defmodule Gamend.ClientLogs do
         category: entry |> Map.get("category") |> clamp(@max_category_bytes, "general"),
         screen: entry |> Map.get("screen") |> clamp(@max_screen_bytes, ""),
         lobby_id: entry |> Map.get("lobby_id") |> clamp(128, ""),
-        message: message
+        message: message,
+        name: name,
+        data: data
       }
     end
   end
@@ -305,6 +407,43 @@ defmodule Gamend.ClientLogs do
   end
 
   defp to_message(_), do: ""
+
+  defp event_name(name) when is_binary(name) do
+    if Regex.match?(@event_name, name), do: name, else: nil
+  end
+
+  defp event_name(_), do: nil
+
+  # Numbers, flags and short text; anything else (a list, a map, a NaN the
+  # JSON could not carry anyway) is left out, never stored as its inspect.
+  defp event_data(data) when is_map(data) do
+    data
+    |> Enum.take(@max_data_keys)
+    |> Enum.flat_map(fn {key, value} ->
+      key = key |> to_string() |> truncate_bytes(@max_data_key_bytes) |> strip_control_chars()
+
+      case data_value(value) do
+        nil -> []
+        _value when key == "" -> []
+        value -> [{key, value}]
+      end
+    end)
+    |> Map.new()
+  end
+
+  defp event_data(_), do: %{}
+
+  defp data_value(value) when is_number(value) or is_boolean(value), do: value
+
+  defp data_value(value) when is_binary(value),
+    do: value |> truncate_bytes(@max_data_text_bytes) |> single_line() |> strip_control_chars()
+
+  defp data_value(_), do: nil
+
+  defp data_line(name, data) do
+    fields = data |> Enum.sort() |> Enum.map_join(" ", fn {key, value} -> "#{key}=#{value}" end)
+    if fields == "", do: name, else: name <> " " <> fields
+  end
 
   # The cap is named in bytes, so measure bytes. `String.slice/3` counts
   # graphemes, so a message of 4-byte codepoints was 8 KB against a 2 KB
@@ -359,10 +498,11 @@ defmodule Gamend.ClientLogs do
   # The client's clock, kept as sent. It is not trustworthy — phone clocks
   # drift and users change them — which is exactly why it is worth keeping
   # next to the server's own receive time rather than being normalized away.
+  # Microseconds, which the events' `at` column holds.
   defp at(entry) do
     case Map.get(entry, "at") do
       unix when is_number(unix) and unix > 0 ->
-        case DateTime.from_unix(round(unix * 1000), :millisecond) do
+        case DateTime.from_unix(round(unix * 1_000_000), :microsecond) do
           {:ok, dt} -> dt
           _ -> nil
         end
@@ -417,6 +557,34 @@ defmodule Gamend.ClientLogs do
   defp field(_key, nil), do: []
   defp field(_key, ""), do: []
   defp field(key, value), do: [" ", key, "=", to_string(value)]
+
+  # ── Events ───────────────────────────────────────────────────────────────
+
+  defp record_events(%Session{} = session, entries) do
+    if events_enabled?() do
+      off = events_off()
+      now = DateTime.utc_now()
+
+      rows =
+        for %{name: name} = entry <- entries, is_binary(name), name not in off do
+          %{
+            id: Gamend.UUIDv7.generate(),
+            client_session_id: session.client_session_id,
+            user_id: session.user_id,
+            name: name,
+            screen: entry.screen,
+            seq: entry.seq,
+            client_at: entry.at,
+            data: entry.data,
+            inserted_at: now
+          }
+        end
+
+      if rows != [], do: Repo.insert_all(Event, rows)
+    end
+
+    :ok
+  end
 
   # ── Counters ───────────────────────────────────────────────────────────────
 
@@ -572,6 +740,26 @@ defmodule Gamend.ClientLogs do
   end
 
   @doc """
+  A run's events, oldest first, at most #{@max_session_events}: the client's
+  clock where it sent one, else the order they arrived. Option `:name` keeps
+  one event's.
+  """
+  @spec session_events(String.t(), keyword()) :: [Event.t()]
+  def session_events(client_session_id, opts \\ []) when is_binary(client_session_id) do
+    Event
+    |> where([e], e.client_session_id == ^client_session_id)
+    |> then(fn query ->
+      case Keyword.get(opts, :name) do
+        name when is_binary(name) and name != "" -> where(query, [e], e.name == ^name)
+        _ -> query
+      end
+    end)
+    |> order_by([e], asc: e.inserted_at, asc: e.seq)
+    |> limit(@max_session_events)
+    |> Repo.all()
+  end
+
+  @doc """
   Mark a session as worth keeping (or not), exempting it from the ordinary
   retention window.
   """
@@ -713,6 +901,24 @@ defmodule Gamend.ClientLogs do
   setting(:retention_days, :integer,
     default: 14,
     doc: "Delete client sessions after N days of inactivity. 0 keeps them forever."
+  )
+
+  setting(:events_enabled, :boolean,
+    default: true,
+    doc:
+      "Keep client entries that name an event (frames, memory, screen, tap) as rows, read per run at /admin/logs. Needs collection on."
+  )
+
+  setting(:events_off, :list,
+    default: [],
+    doc:
+      "Event names clients should not send and the server does not keep, e.g. tap,net, whatever /admin/logs switches. Empty keeps every name."
+  )
+
+  setting(:events_retention_days, :integer,
+    default: 90,
+    doc:
+      "Delete client events after N days. A run's session is kept while it has events. 0 keeps them forever."
   )
 
   setting(:retention_flagged_days, :integer,

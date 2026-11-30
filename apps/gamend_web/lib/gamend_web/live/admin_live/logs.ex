@@ -280,6 +280,34 @@ defmodule GamendWeb.AdminLive.Logs do
 
       <.selected_session :if={@selected} {assigns} />
 
+      <%!-- Every event clients sent lately, each switched on or off for
+            every client from here: the server drops an off one at once,
+            clients stop sending it at their next policy fetch. --%>
+      <div
+        :if={@event_names != []}
+        id="client-events"
+        class="border rounded-lg bg-base-100 p-3 space-y-2"
+      >
+        <div class="text-xs text-muted">
+          Events (last 30 days). Off: clients stop sending it at their next policy fetch, and the server keeps none.
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            :for={event <- @event_names}
+            type="button"
+            phx-click="toggle_event"
+            phx-value-name={event.name}
+            disabled={event.locked}
+            title={if event.locked, do: "Off by GAMEND_CLIENT_LOGS_EVENTS_OFF", else: nil}
+            class={["btn btn-xs font-mono", if(event.on, do: "btn-primary", else: "btn-ghost")]}
+          >
+            {event.name}
+            <span class="opacity-70">{event.count}</span>
+            <span>{if event.on, do: "on", else: "off"}</span>
+          </button>
+        </div>
+      </div>
+
       <.form
         for={%{}}
         id="session-filters"
@@ -509,6 +537,38 @@ defmodule GamendWeb.AdminLive.Logs do
         </.link>
       </div>
 
+      <%!-- The run's events, kept as rows: one table an event name, a column
+            each field it carried, so a field a client starts sending shows
+            without a change here. --%>
+      <div :for={group <- @selected_events} class="space-y-1">
+        <div class="text-xs text-muted">
+          <span class="font-semibold font-mono">{group.name}</span>
+          &middot; {ngettext("%{count} row", "%{count} rows", length(group.rows))}
+        </div>
+        <div class="overflow-auto max-h-96 rounded bg-base-200">
+          <table class="table table-xs table-pin-rows font-mono">
+            <thead>
+              <tr>
+                <th>At</th>
+                <th>Screen</th>
+                <th :for={key <- group.keys} class="text-right">{key}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr :for={event <- group.rows}>
+                <td class="whitespace-nowrap">
+                  <.timestamp at={event.client_at || event.inserted_at} format="time" empty="—" />
+                </td>
+                <td>{event.screen}</td>
+                <td :for={key <- group.keys} class="text-right whitespace-nowrap">
+                  {event_value(Map.get(event.data, key))}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <%!-- The buffer is a ring and does not survive a restart, so what is
             missing here is not evidence that nothing happened. --%>
       <div class="space-y-1">
@@ -593,6 +653,8 @@ defmodule GamendWeb.AdminLive.Logs do
        open_session: nil,
        selected_entries: [],
        selected_lobbies: [],
+       selected_events: [],
+       event_names: [],
        session_page: 1,
        session_total_pages: 0,
        session_page_size: @session_page_size,
@@ -748,7 +810,13 @@ defmodule GamendWeb.AdminLive.Logs do
 
   def handle_event("close_session", _params, socket) do
     {:noreply,
-     assign(socket, open_session: nil, selected: nil, selected_entries: [], selected_lobbies: [])}
+     assign(socket,
+       open_session: nil,
+       selected: nil,
+       selected_entries: [],
+       selected_lobbies: [],
+       selected_events: []
+     )}
   end
 
   event("toggle_flag")
@@ -761,6 +829,16 @@ defmodule GamendWeb.AdminLive.Logs do
     :ok = ClientLogs.set_flagged(session.client_session_id, not session.flagged)
 
     {:noreply, socket |> select_session(session.client_session_id) |> load_sessions()}
+  end
+
+  event("toggle_event", name: :string)
+
+  def handle_event("toggle_event", %{"name" => name}, socket) do
+    on? = Enum.any?(socket.assigns.event_names, &(&1.name == name and not &1.on))
+    _ = ClientLogs.set_event_on(name, on?)
+
+    {:noreply,
+     assign(socket, event_names: ClientLogs.event_names(), policy: ClientLogs.capture_policy())}
   end
 
   # ── Loading ─────────────────────────────────────────────────────────────────
@@ -849,6 +927,7 @@ defmodule GamendWeb.AdminLive.Logs do
 
     assign(socket,
       sessions: ClientLogs.list_sessions(opts),
+      event_names: ClientLogs.event_names(),
       session_total: total,
       session_total_pages: LiveHelpers.total_pages(total, @session_page_size)
     )
@@ -859,8 +938,16 @@ defmodule GamendWeb.AdminLive.Logs do
     socket = socket |> refresh_logs() |> load_sessions()
 
     case socket.assigns.open_session do
-      nil -> assign(socket, selected: nil, selected_entries: [], selected_lobbies: [])
-      id -> select_session(socket, id)
+      nil ->
+        assign(socket,
+          selected: nil,
+          selected_entries: [],
+          selected_lobbies: [],
+          selected_events: []
+        )
+
+      id ->
+        select_session(socket, id)
     end
   end
 
@@ -871,7 +958,8 @@ defmodule GamendWeb.AdminLive.Logs do
           open_session: nil,
           selected: nil,
           selected_entries: [],
-          selected_lobbies: []
+          selected_lobbies: [],
+          selected_events: []
         )
 
       session ->
@@ -879,10 +967,27 @@ defmodule GamendWeb.AdminLive.Logs do
           selected: session,
           # Newest first, matching what live arrivals prepend.
           selected_entries: safe(fn -> Enum.reverse(AdminLogBuffer.session_entries(id)) end, []),
-          selected_lobbies: ClientLogs.session_lobby_ids(id)
+          selected_lobbies: ClientLogs.session_lobby_ids(id),
+          selected_events: event_groups(ClientLogs.session_events(id))
         )
     end
   end
+
+  # One table an event name, in the order each name first came; its columns
+  # every field any of its rows carried.
+  defp event_groups(events) do
+    events
+    |> Enum.group_by(& &1.name)
+    |> Enum.map(fn {name, rows} ->
+      keys = rows |> Enum.flat_map(&Map.keys(&1.data)) |> Enum.uniq() |> Enum.sort()
+      %{name: name, rows: rows, keys: keys, first: hd(rows).inserted_at}
+    end)
+    |> Enum.sort_by(& &1.first, DateTime)
+  end
+
+  defp event_value(nil), do: ""
+  defp event_value(value) when is_float(value), do: :erlang.float_to_binary(value, decimals: 1)
+  defp event_value(value), do: to_string(value)
 
   defp session_opts(filters, page) do
     [page: page, page_size: @session_page_size]

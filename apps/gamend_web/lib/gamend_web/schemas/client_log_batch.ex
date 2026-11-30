@@ -8,6 +8,7 @@ defmodule GamendWeb.Schemas.ClientLogEntry do
   the disagreement is the diagnostic.
   """
   require OpenApiSpex
+  alias GamendWeb.Schemas.FreeForm
   alias OpenApiSpex.Schema
 
   require Gamend.ClientLogs.LogLevel, as: LogLevel
@@ -41,7 +42,24 @@ defmodule GamendWeb.Schemas.ClientLogEntry do
         description: "Free-form subsystem tag owned by the game, e.g. game, network, perf.",
         example: @game
       },
-      message: %Schema{type: :string, description: "The line itself.", example: "Game starting"},
+      message: %Schema{
+        type: :string,
+        description:
+          "The line itself. May be left out when the entry names an event: the line is then its name and fields.",
+        example: "Game starting"
+      },
+      name: %Schema{
+        type: :string,
+        pattern: "^[a-z][a-z0-9_.]{0,63}$",
+        description:
+          "The event this entry is, e.g. frames, memory, screen, tap. Kept as a row of the run's events (see the policy's events), with data as its fields.",
+        example: "frames"
+      },
+      data:
+        FreeForm.object("the event's fields, whatever the client measures under its name",
+          description:
+            "The event's fields: numbers, booleans and short strings (128 bytes), at most the policy's data_max_keys. Anything else is left out."
+        ),
       lobby_id: %Schema{
         type: :string,
         description:
@@ -54,7 +72,7 @@ defmodule GamendWeb.Schemas.ClientLogEntry do
         example: "world_map"
       }
     },
-    required: [:message]
+    required: []
   })
 end
 
@@ -206,9 +224,20 @@ defmodule GamendWeb.Schemas.ClientLogPolicy do
         type: :integer,
         description: "Longer messages are truncated server-side.",
         example: 2000
+      },
+      events: %Schema{
+        type: :object,
+        description:
+          "Entries that name an event: whether they are kept as rows, the names not wanted, and the most fields an event keeps.",
+        properties: %{
+          enabled: %Schema{type: :boolean, example: true},
+          off: %Schema{type: :array, items: %Schema{type: :string}, example: []},
+          data_max_keys: %Schema{type: :integer, example: 48}
+        },
+        required: [:enabled, :off, :data_max_keys]
       }
     },
-    required: [:enabled, :level, :categories, :batch_max, :message_max_bytes]
+    required: [:enabled, :level, :categories, :batch_max, :message_max_bytes, :events]
   })
 end
 

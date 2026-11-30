@@ -93,6 +93,7 @@ defmodule Gamend.Retention do
   alias Gamend.Accounts
   alias Gamend.Accounts.{ApiTokens, LoginLockouts, User, UserToken}
   alias Gamend.ClientLogs
+  alias Gamend.ClientLogs.Event, as: ClientEvent
   alias Gamend.ClientLogs.Session, as: ClientSession
   alias Gamend.ClientLogs.SessionLobby
   alias Gamend.Lobbies
@@ -387,6 +388,7 @@ defmodule Gamend.Retention do
       scheduled_deletions: &delete_due_accounts/0,
       dead_api_tokens: &prune_dead_api_tokens/0,
       results: &prune_results/0,
+      client_events: &prune_client_events/0,
       client_sessions: &prune_client_sessions/0,
       offline_lobby_memberships: &release_offline_lobby_memberships/0,
       offline_party_memberships: &release_offline_party_memberships/0,
@@ -460,8 +462,29 @@ defmodule Gamend.Retention do
     end
   end
 
+  # A run's events, on their own window; the run's session stays while any
+  # are left (see `prune_client_sessions_before/2`).
+  defp prune_client_events do
+    days = ClientLogs.resolved_config(:events_retention_days)
+
+    if is_integer(days) and days > 0 do
+      cutoff = cutoff(days)
+      {count, _} = Repo.delete_all(from(e in ClientEvent, where: e.inserted_at < ^cutoff))
+      count
+    else
+      0
+    end
+  end
+
   defp prune_client_sessions_before(cutoff, scope) do
-    query = from(s in ClientSession, where: s.last_seen_at < ^cutoff)
+    # A run whose events are still kept keeps its session: its device facts
+    # head the events' table.
+    with_events = from(e in ClientEvent, select: e.client_session_id)
+
+    query =
+      from(s in ClientSession,
+        where: s.last_seen_at < ^cutoff and s.client_session_id not in subquery(with_events)
+      )
 
     query =
       case scope do

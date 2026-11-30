@@ -7,7 +7,7 @@ generated: by `mix gamend.settings.guide` - do not edit by hand; edit the
 # Settings
 
 Every setting the server has, with the environment variable that sets it.
-333 settings across 31 groups.
+336 settings across 31 groups.
 
 A setting is declared in the module that owns it, so this page and
 `.env.example` are generated from the same source the server reads. The
@@ -145,6 +145,9 @@ That declares `GAMEND_UGC_MAX_UPLOADS`, read with
 |---|---|---|---|
 | `GAMEND_CLIENT_LOGS_CATEGORY_LEVELS` | list | - | Per-category level overrides as category:level pairs, e.g. perf:off,network:warn. Overrides the floor for that category only; off drops it entirely. |
 | `GAMEND_CLIENT_LOGS_ENABLED` | boolean | `false` | Accept log batches from game clients and re-emit them into the server's own logs, indexed at /admin/logs. |
+| `GAMEND_CLIENT_LOGS_EVENTS_ENABLED` | boolean | `true` | Keep client entries that name an event (frames, memory, screen, tap) as rows, read per run at /admin/logs. Needs collection on. |
+| `GAMEND_CLIENT_LOGS_EVENTS_OFF` | list | - | Event names clients should not send and the server does not keep, e.g. tap,net, whatever /admin/logs switches. Empty keeps every name. |
+| `GAMEND_CLIENT_LOGS_EVENTS_RETENTION_DAYS` | integer | `90` | Delete client events after N days. A run's session is kept while it has events. 0 keeps them forever. |
 | `GAMEND_CLIENT_LOGS_LEVEL` | string | `"info"` | Lowest client level to collect: trace, debug, info, warn or error. Clients gate their own uploads on this. |
 | `GAMEND_CLIENT_LOGS_RETENTION_DAYS` | integer | `14` | Delete client sessions after N days of inactivity. 0 keeps them forever. |
 | `GAMEND_CLIENT_LOGS_RETENTION_FLAGGED_DAYS` | integer | `90` | Retention for sessions marked flagged (any session that logged an error). |

@@ -34,7 +34,8 @@ Collection is off by default, and the server decides what is collected: clients 
 
 ```json
 {"data": {"enabled": true, "level": "info", "categories": {"perf": "off"},
-          "batch_max": 200, "message_max_bytes": 2000}}
+          "batch_max": 200, "message_max_bytes": 2000,
+          "events": {"enabled": true, "off": [], "data_max_keys": 48}}}
 ```
 
 An upload answers `202` with `{"data": {"accepted", "dropped", "errors", "client_session_id"}}`. A refusal is `invalid_batch` (400), `session_forbidden` (403, the run belongs to another user) or `collection_disabled` (503: back off and retry later).
@@ -67,19 +68,33 @@ The endpoint itself is language-agnostic: `POST /api/v1/client_logs` with a `ses
 - `level` is `trace`, `debug`, `info`, `warn` or `error`; `at` is unix seconds by the client's clock, kept as sent.
 - Messages are clamped to 2000 bytes, folded onto one line, and unmistakable secrets (JWTs, `token=...` assignments) are redacted on arrival.
 
+## Events: measurements and moves as rows
+
+An entry may name an event instead of, or beside, its message: `name` (lowercase, `[a-z][a-z0-9_.]*`, up to 64) and `data`, its fields. The server keeps it as a row of the run's events (`client_events`) as well as writing the line, which is then the name and its fields when no message came:
+
+```json
+{"seq": 7, "at": 1756200000.5, "level": "info", "category": "vitals",
+ "screen": "home", "name": "frames", "data": {"fps": 59.8, "p95": 9.4, "n": 3600}}
+```
+
+- `data` holds numbers, booleans and strings up to 128 bytes, at most `data_max_keys` (48) of them; anything else is left out.
+- The server knows no event and no field: a client adds a measurement (a screen's frames, memory, a tap, a request's time) and it shows on the run's page, a table per name with a column per field, with no server change.
+- Each event is switched on or off for every client on `/admin/logs` (Client sessions, Events: every name sent in the last 30 days, with its count), live: the server drops an off one at once, and clients hear it in the policy's `events.off` at their next fetch. `GAMEND_CLIENT_LOGS_EVENTS_OFF` (`tap,net`) holds names off for good, past the page's switches; `GAMEND_CLIENT_LOGS_EVENTS_ENABLED` (default on) keeps rows at all.
+- Read back with `Gamend.ClientLogs.session_events/2`, or with SQL: `client_events` has `client_session_id`, `user_id`, `name`, `screen`, `seq`, `client_at` (the client's clock) and `data` (JSON).
+
 Success is `202` with `{"data": {"accepted": 12, "dropped": 0, "errors": 1, "client_session_id": "0f1e2d3c..."}}`. A `503` means collection is disabled: back off and retry later; `403` means the session belongs to another user; `400` a malformed batch.
 
 ## Reading them: Admin → Logs
 
-The **Client sessions** tab of `/admin/logs` lists sessions newest-activity-first, filterable by user, lobby, platform, app version, date range, errors-only, or a text search over session and device ids. Picking a session shows its recent timeline (from the in-memory ring buffer) and hands over the exact `session=` search string to paste into the host's log store for anything older; the lobbies the session was in link to the server's own record of those runs. The **Server** tab has the inverse filters: a client-session and a user filter over the live tail.
+The **Client sessions** tab of `/admin/logs` lists sessions newest-activity-first, filterable by user, lobby, platform, app version, date range, errors-only, or a text search over session and device ids. Picking a session shows its device facts, its events as tables (one for each event name, a row each, a column for each field), its recent timeline (from the in-memory ring buffer) and hands over the exact `session=` search string to paste into the host's log store for anything older; the lobbies the session was in link to the server's own record of those runs. The **Server** tab has the inverse filters: a client-session and a user filter over the live tail.
 
 A **Flag** button on the session detail exempts it from the ordinary retention window; any session that logged an error is flagged automatically.
 
 ## Retention
 
-`GAMEND_CLIENT_LOGS_RETENTION_DAYS` (default 14; `0` keeps forever) deletes sessions after that many days without activity, measured from `last_seen_at`, so a long run does not start expiring the moment it began. Flagged sessions live under the longer `GAMEND_CLIENT_LOGS_RETENTION_FLAGGED_DAYS` (default 90, never shorter than the ordinary window). This prunes the *index*, not the lines: those live in the host's log store on its own retention, so an expired session loses findability here, not the ability to read lines whose id you already have.
+`GAMEND_CLIENT_LOGS_RETENTION_DAYS` (default 14; `0` keeps forever) deletes sessions after that many days without activity, measured from `last_seen_at`, so a long run does not start expiring the moment it began. Flagged sessions live under the longer `GAMEND_CLIENT_LOGS_RETENTION_FLAGGED_DAYS` (default 90, never shorter than the ordinary window). Events live under their own `GAMEND_CLIENT_LOGS_EVENTS_RETENTION_DAYS` (default 90), and a session is kept while it has events. Session pruning removes the *index*, not the lines: those live in the host's log store on its own retention, so an expired session loses findability here, not the ability to read lines whose id you already have.
 
 ## Reference
 
 - **HTTP API:** [/api/docs](/api/docs) - the Client logs endpoints (policy and upload), generated from the spec.
-- **Elixir API:** [`Gamend.ClientLogs`](https://docs.gamend.org/Gamend.ClientLogs.html) - ingest, session queries, flagging and the capture policy.
+- **Elixir API:** [`Gamend.ClientLogs`](https://docs.gamend.org/Gamend.ClientLogs.html) - ingest, session and event queries, flagging and the capture policy.

@@ -14,16 +14,30 @@ std::once_flag net_ready;
 
 class IxWebSocketTransport final : public WebSocketTransport {
  public:
-  IxWebSocketTransport() {
+  explicit IxWebSocketTransport(std::string ca_bundle_path) {
     // Winsock on Windows; nothing elsewhere.
     std::call_once(net_ready, [] { ix::initNetSystem(); });
     socket_.disableAutomaticReconnection();
+    if (!ca_bundle_path.empty()) {
+      // IXWebSocket reserves these values for TLS modes. Here they are paths.
+      if (ca_bundle_path == "NONE" || ca_bundle_path == "SYSTEM") ca_bundle_path.insert(0, "./");
+      tls_options_.caFile = std::move(ca_bundle_path);
+      socket_.setTLSOptions(tls_options_);
+    }
   }
 
   ~IxWebSocketTransport() override { socket_.stop(); }
 
   void open(const std::string& url, WebSocketHandlers handlers) override {
     socket_.stop();
+#if defined(IXWEBSOCKET_USE_SECURE_TRANSPORT)
+    if (!tls_options_.isUsingSystemDefaults()) {
+      if (handlers.on_error) {
+        handlers.on_error("IXWebSocket Secure Transport does not support custom CA bundles");
+      }
+      return;
+    }
+#endif
     socket_.setUrl(url);
     socket_.setOnMessageCallback(
         [handlers = std::move(handlers)](const ix::WebSocketMessagePtr& message) {
@@ -58,13 +72,18 @@ class IxWebSocketTransport final : public WebSocketTransport {
   void close() override { socket_.stop(); }
 
  private:
+  ix::SocketTLSOptions tls_options_;
   ix::WebSocket socket_;
 };
 
 }  // namespace
 
 std::unique_ptr<WebSocketTransport> make_ix_websocket_transport() {
-  return std::make_unique<IxWebSocketTransport>();
+  return make_ix_websocket_transport({});
+}
+
+std::unique_ptr<WebSocketTransport> make_ix_websocket_transport(std::string ca_bundle_path) {
+  return std::make_unique<IxWebSocketTransport>(std::move(ca_bundle_path));
 }
 
 }  // namespace gamend

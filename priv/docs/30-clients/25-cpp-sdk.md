@@ -83,6 +83,28 @@ for the code and a password and calls `confirm_registration(email, code,
 password)`, which signs in; `resend_confirmation(email)` sends a new code. A
 player who opens the link instead sets the password on the website.
 
+### Private CA bundles
+
+For a self-hosted server using a private CA, pass the path to a PEM file
+containing the trusted CA certificates to both transport factories.
+
+```cpp
+const std::string ca_bundle_path = "/path/to/rootCA.pem";
+config.http = gamend::make_curl_transport(ca_bundle_path);
+config.websocket = gamend::make_ix_websocket_transport(ca_bundle_path);
+```
+
+Set these before moving `config` into the client. Keep the bundle available
+for requests and reconnects. Both transports still verify the server
+certificate and hostname. With no path, HTTP uses libcurl's default trust
+configuration and WebSocket uses IXWebSocket's system trust configuration.
+
+On macOS, the SDK builds IXWebSocket with Network.framework by default
+when targeting macOS 10.15 or later. For a build that previously selected
+Secure Transport, reconfigure with `-DUSE_NETWORK_FRAMEWORK=ON`. If you
+supply your own IXWebSocket build, use a backend that supports CA files,
+such as Network.framework, OpenSSL or mbedTLS.
+
 ## Calls and replies
 
 Each method takes the path's parameters, then the request body, then the

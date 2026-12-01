@@ -4,6 +4,7 @@
 #pragma once
 
 #include <memory>
+#include <string>
 
 #include "gamend/export.hpp"
 #include "gamend/transport.hpp"
@@ -11,5 +12,9 @@
 namespace gamend {
 
 GAMEND_EXPORT std::unique_ptr<HttpTransport> make_curl_transport();
+
+/// Verify HTTPS using the certificates in a PEM file at ca_bundle_path.
+/// An empty path uses libcurl's default trust configuration.
+GAMEND_EXPORT std::unique_ptr<HttpTransport> make_curl_transport(std::string ca_bundle_path);
 
 }  // namespace gamend

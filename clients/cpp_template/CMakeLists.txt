@@ -132,11 +132,18 @@ if(GAMEND_WITH_IXWEBSOCKET)
     set(USE_ZLIB OFF CACHE BOOL "" FORCE)
     set(IXWEBSOCKET_INSTALL ${GAMEND_INSTALL} CACHE BOOL "" FORCE)
 
-    # IXWebSocket speaks TLS through OpenSSL, mbedTLS or (on Apple) Secure
-    # Transport, never Schannel: on Windows it asks for mbedTLS, which Windows
-    # does not ship, and the build stops at `Could NOT find MbedTLS`. Take
-    # OpenSSL when this build has one, and otherwise build mbedTLS here, so
-    # `wss://` works with nothing installed by hand.
+    # Both Apple backends use system trust by default. Only Network.framework
+    # accepts a custom CA bundle.
+    if(GAMEND_IXWEBSOCKET_TLS AND CMAKE_SYSTEM_NAME STREQUAL "Darwin"
+        AND NOT DEFINED USE_NETWORK_FRAMEWORK AND NOT USE_OPEN_SSL
+        AND NOT USE_LIBRE_SSL AND NOT USE_MBED_TLS AND NOT USE_SECURE_TRANSPORT)
+      if(NOT CMAKE_OSX_DEPLOYMENT_TARGET OR CMAKE_OSX_DEPLOYMENT_TARGET VERSION_GREATER_EQUAL 10.15)
+        set(USE_NETWORK_FRAMEWORK ON)
+      endif()
+    endif()
+
+    # On Windows, IXWebSocket uses OpenSSL when available, otherwise mbedTLS.
+    # Fetch mbedTLS when needed so `wss://` works on a clean Windows build.
     if(GAMEND_IXWEBSOCKET_TLS AND NOT USE_OPEN_SSL AND NOT USE_SECURE_TRANSPORT)
       if(NOT USE_MBED_TLS AND WIN32)
         find_package(OpenSSL QUIET)

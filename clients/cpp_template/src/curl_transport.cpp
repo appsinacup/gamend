@@ -35,7 +35,7 @@ size_t collect(char* data, size_t size, size_t count, void* user) {
 
 class CurlTransport final : public HttpTransport {
  public:
-  CurlTransport() {
+  explicit CurlTransport(std::string ca_bundle_path) : ca_bundle_path_(std::move(ca_bundle_path)) {
     std::call_once(curl_ready, [] { curl_global_init(CURL_GLOBAL_DEFAULT); });
     multi_ = curl_multi_init();
     worker_ = std::thread([this] { run(); });
@@ -75,12 +75,12 @@ class CurlTransport final : public HttpTransport {
         fresh.swap(queue_);
       }
       for (auto& transfer : fresh) {
-        if (begin(*transfer)) {
-          active.push_back(std::move(transfer));
-        } else {
+        if (const char* error = start_error(*transfer)) {
           HttpResponse reply;
-          reply.error = "could not start the request";
+          reply.error = error;
           transfer->done(std::move(reply));
+        } else {
+          active.push_back(std::move(transfer));
         }
       }
 
@@ -107,11 +107,15 @@ class CurlTransport final : public HttpTransport {
     for (auto& transfer : active) curl_multi_remove_handle(multi_, transfer->easy);
   }
 
-  bool begin(Transfer& transfer) {
+  const char* start_error(Transfer& transfer) {
     transfer.easy = curl_easy_init();
-    if (transfer.easy == nullptr) return false;
+    if (transfer.easy == nullptr) return "could not start the request";
     const HttpRequest& request = transfer.request;
     CURL* easy = transfer.easy;
+    if (!ca_bundle_path_.empty()) {
+      const auto result = curl_easy_setopt(easy, CURLOPT_CAINFO, ca_bundle_path_.c_str());
+      if (result != CURLE_OK) return curl_easy_strerror(result);
+    }
     curl_easy_setopt(easy, CURLOPT_URL, request.url.c_str());
     curl_easy_setopt(easy, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(easy, CURLOPT_TIMEOUT_MS, static_cast<long>(request.timeout.count()));
@@ -137,7 +141,8 @@ class CurlTransport final : public HttpTransport {
       curl_easy_setopt(easy, CURLOPT_POSTFIELDS, request.body.data());
     }
     curl_easy_setopt(easy, CURLOPT_PRIVATE, &transfer);
-    return curl_multi_add_handle(multi_, easy) == CURLM_OK;
+    if (curl_multi_add_handle(multi_, easy) != CURLM_OK) return "could not start the request";
+    return nullptr;
   }
 
   static void complete(Transfer& transfer, CURLcode result) {
@@ -153,6 +158,7 @@ class CurlTransport final : public HttpTransport {
     transfer.done(std::move(reply));
   }
 
+  const std::string ca_bundle_path_;
   CURLM* multi_ = nullptr;
   std::thread worker_;
   std::mutex mutex_;
@@ -162,6 +168,10 @@ class CurlTransport final : public HttpTransport {
 
 }  // namespace
 
-std::unique_ptr<HttpTransport> make_curl_transport() { return std::make_unique<CurlTransport>(); }
+std::unique_ptr<HttpTransport> make_curl_transport() { return make_curl_transport({}); }
+
+std::unique_ptr<HttpTransport> make_curl_transport(std::string ca_bundle_path) {
+  return std::make_unique<CurlTransport>(std::move(ca_bundle_path));
+}
 
 }  // namespace gamend

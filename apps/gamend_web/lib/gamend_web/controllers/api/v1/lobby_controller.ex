@@ -79,6 +79,40 @@ defmodule GamendWeb.Api.V1.LobbyController do
     ]
   )
 
+  @lobby_create_schema %Schema{
+    type: :object,
+    properties: %{
+      title: %Schema{type: :string, description: "Display title for the lobby"},
+      max_users: %Schema{
+        type: :integer,
+        description: "Maximum users allowed (default: 8)",
+        default: 8
+      },
+      is_hidden: %Schema{
+        type: :boolean,
+        description: "Hide from public listings",
+        default: false
+      },
+      is_locked: %Schema{type: :boolean, description: "Lock the lobby", default: false},
+      password: %Schema{
+        type: :string,
+        description: "Optional password to protect the lobby"
+      },
+      metadata: FreeForm.metadata(description: "Arbitrary metadata"),
+      slowdown: %Schema{
+        type: :integer,
+        description: "Chat slowdown in seconds (0 = disabled, max 3600)"
+      }
+    },
+    example: %{
+      title: "My Game Lobby",
+      max_users: 4,
+      is_hidden: false
+    }
+  }
+
+  @lobby_create_fields Enum.map(Map.keys(@lobby_create_schema.properties), &Atom.to_string/1)
+
   operation(:create,
     operation_id: "create_lobby",
     summary: "Create a lobby",
@@ -88,37 +122,7 @@ defmodule GamendWeb.Api.V1.LobbyController do
     request_body: {
       "Lobby creation parameters",
       "application/json",
-      %Schema{
-        type: :object,
-        properties: %{
-          title: %Schema{type: :string, description: "Display title for the lobby"},
-          max_users: %Schema{
-            type: :integer,
-            description: "Maximum users allowed (default: 8)",
-            default: 8
-          },
-          is_hidden: %Schema{
-            type: :boolean,
-            description: "Hide from public listings",
-            default: false
-          },
-          is_locked: %Schema{type: :boolean, description: "Lock the lobby", default: false},
-          password: %Schema{
-            type: :string,
-            description: "Optional password to protect the lobby"
-          },
-          metadata: FreeForm.metadata(description: "Arbitrary metadata"),
-          slowdown: %Schema{
-            type: :integer,
-            description: "Chat slowdown in seconds (0 = disabled, max 3600)"
-          }
-        },
-        example: %{
-          title: "My Game Lobby",
-          max_users: 4,
-          is_hidden: false
-        }
-      }
+      @lobby_create_schema
     },
     responses: [
       created: {"Lobby created", "application/json", LobbyResponse},
@@ -132,6 +136,67 @@ defmodule GamendWeb.Api.V1.LobbyController do
         ),
       unauthorized: Schemas.error("Not authenticated"),
       unprocessable_entity: Schemas.error("Validation failed (validation_failed)")
+    ]
+  )
+
+  operation(:replace,
+    operation_id: "replace_lobby",
+    summary: "Replace a lobby (host only)",
+    description:
+      "Delete the named lobby and create a fresh one in a single transaction. The current " <>
+        "player host takes the first seat and other members are detached. If replacement " <>
+        "fails, the old lobby remains. A retry using the old ID cannot replace the new lobby.",
+    security: [%{"authorization" => []}],
+    parameters: [
+      id: [
+        in: :path,
+        schema: %Schema{type: :string, format: :uuid},
+        description: "ID of the lobby to replace",
+        required: true
+      ]
+    ],
+    request_body: {"Replacement lobby parameters", "application/json", @lobby_create_schema},
+    responses: [
+      created: {"Replacement lobby created", "application/json", LobbyResponse},
+      conflict: Schemas.error("Host is already seated in another lobby (already_in_lobby)"),
+      forbidden:
+        Schemas.error("Not the current host (not_host), or a game hook refused it (rejected)"),
+      not_found: Schemas.error("Lobby not found or hidden"),
+      unauthorized: Schemas.error("Not authenticated"),
+      unprocessable_entity: Schemas.error("Validation failed (validation_failed)")
+    ]
+  )
+
+  operation(:move,
+    operation_id: "move_lobby",
+    summary: "Move between lobbies",
+    description: "Atomically move a solo player from the named source to the destination.",
+    security: [%{"authorization" => []}],
+    parameters: [
+      id: [
+        in: :path,
+        schema: %Schema{type: :string, format: :uuid},
+        description: "Destination lobby ID",
+        required: true
+      ]
+    ],
+    request_body:
+      {"Move parameters", "application/json",
+       %Schema{
+         type: :object,
+         properties: %{
+           from_lobby_id: %Schema{type: :string, format: :uuid},
+           password: %Schema{type: :string}
+         },
+         required: [:from_lobby_id]
+       }, required: true},
+    responses: [
+      ok: {"Destination lobby", "application/json", LobbyResponse},
+      not_found: Schemas.error("Source or destination lobby unavailable"),
+      forbidden: Schemas.error("The join rules or a game hook refused the move"),
+      conflict: Schemas.error("Lobby membership or settings changed"),
+      unauthorized: Schemas.error("Not authenticated"),
+      unprocessable_entity: Schemas.error("Validation failed")
     ]
   )
 
@@ -535,6 +600,48 @@ defmodule GamendWeb.Api.V1.LobbyController do
       {:error, reason} ->
         reply_reason(conn, reason)
     end
+  end
+
+  def replace(conn, %{"id" => id}) do
+    attrs = Map.take(conn.body_params, @lobby_create_fields)
+
+    with_target_lobby(conn, %{"lobby_id" => id}, fn user, lobby ->
+      case Lobbies.replace_lobby_by_host(user, lobby, attrs) do
+        {:ok, replacement} ->
+          reply_data(conn, :created, serialize_lobby(replacement))
+
+        {:error, %Ecto.Changeset{} = changeset} ->
+          unprocessable(conn, changeset)
+
+        {:error, reason} ->
+          reply_reason(conn, reason)
+      end
+    end)
+  end
+
+  def move(conn, %{"id" => id}) do
+    case conn.body_params do
+      %{"from_lobby_id" => source_id} = body when is_binary(source_id) ->
+        move_to_lobby(conn, id, source_id, Map.get(body, "password"))
+
+      _ ->
+        unprocessable(conn, %{"from_lobby_id" => ["is required"]})
+    end
+  end
+
+  defp move_to_lobby(conn, id, source_id, password) do
+    with_target_lobby(conn, %{"lobby_id" => id}, fn user, lobby ->
+      case Lobbies.move_lobby(user, source_id, lobby, %{password: password}) do
+        {:ok, _user} ->
+          case Lobbies.get_lobby(lobby.id) do
+            %Lobbies.Lobby{} = destination -> reply_data(conn, serialize_lobby(destination))
+            nil -> reply_reason(conn, :not_found)
+          end
+
+        {:error, reason} ->
+          reply_reason(conn, reason)
+      end
+    end)
   end
 
   def join(conn, %{"id" => id} = params) do

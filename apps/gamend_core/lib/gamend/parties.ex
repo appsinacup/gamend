@@ -156,9 +156,9 @@ defmodule Gamend.Parties do
 
       user_ids = pending |> Enum.flat_map(fn {s, r} -> [s, r] end) |> Enum.uniq()
 
-      for uid <- user_ids do
-        invalidate_party_invite_cache(uid)
-      end
+      Gamend.AfterCommit.defer(fn ->
+        Enum.each(user_ids, &invalidate_party_invite_cache/1)
+      end)
     end
 
     :ok
@@ -313,15 +313,48 @@ defmodule Gamend.Parties do
   """
   @spec create_party(User.t(), map()) :: {:ok, Party.t()} | {:error, term()}
   def create_party(%User{} = user, attrs \\ %{}) do
-    attrs =
-      attrs
-      |> normalize_params()
-      |> Map.put("leader_id", user.id)
+    with {:ok, attrs} <- prepare_party_create(user, attrs) do
+      do_create_party(user, attrs)
+    end
+  end
+
+  defp prepare_party_create(user, attrs) do
+    attrs = attrs |> normalize_params() |> Map.put("leader_id", user.id)
 
     case Gamend.Hooks.internal_call(:before_party_create, [user, attrs]) do
-      {:ok, attrs} -> do_create_party(user, attrs)
+      {:ok, attrs} -> {:ok, attrs}
       {:error, reason} -> {:error, {:hook_rejected, reason}}
     end
+  end
+
+  @doc "Disbands the named party and seats its current leader in a fresh party atomically."
+  @spec replace_party(User.t(), Party.t(), map()) :: {:ok, Party.t()} | {:error, term()}
+  def replace_party(%User{} = user, %Party{} = old, attrs) do
+    with :ok <- check_is_leader(old, user),
+         {:ok, attrs} <- prepare_party_create(user, attrs) do
+      Lock.serialize(:party, old.id, fn ->
+        with %Party{} = current <- Repo.get(Party, old.id),
+             :ok <- check_is_leader(current, user),
+             {:ok, members} <- delete_party_rows(current),
+             {:ok, {party, leader}} <- insert_party(user, attrs) do
+          announce_party_replacement(current, members, party, leader)
+          party
+        else
+          nil -> Repo.rollback(:not_found)
+          {:error, reason} -> Repo.rollback(reason)
+        end
+      end)
+    end
+  end
+
+  defp announce_party_replacement(old, members, party, leader) do
+    Gamend.AfterCommit.defer(fn ->
+      _ = tap_bump_party({:ok, party})
+      announce_disband(old, members, leader.id)
+      announce_party_created(party, leader)
+      Accounts.broadcast_user_update(leader)
+      Accounts.broadcast_member_update(leader)
+    end)
   end
 
   defp do_create_party(user, attrs) do
@@ -340,32 +373,36 @@ defmodule Gamend.Parties do
         Repo.rollback(:already_in_party)
       end
 
-      case %Party{} |> Party.changeset(attrs) |> Repo.insert() |> tap_bump_party() do
-        {:ok, party} ->
-          case claim_party_seat(user.id, party.id) do
-            {:ok, updated_user} -> {party, updated_user}
-            {:error, reason} -> Repo.rollback(reason)
-          end
-
-        {:error, changeset} ->
-          Repo.rollback(changeset)
+      case insert_party(user, attrs) do
+        {:ok, pair} -> pair
+        {:error, reason} -> Repo.rollback(reason)
       end
     end)
+    |> tap_bump_party()
     |> case do
       {:ok, {party, updated_user}} ->
-        # Write the correct value to cache to prevent stale concurrent puts.
-        Accounts.cache_user(updated_user)
-        broadcast_parties({:party_created, party.id})
-
-        Gamend.Async.run(fn ->
-          Gamend.Hooks.internal_call(:after_party_create, [party])
-        end)
-
+        announce_party_created(party, updated_user)
         {:ok, party}
 
       {:error, reason} ->
         {:error, reason}
     end
+  end
+
+  defp insert_party(user, attrs) do
+    with {:ok, party} <- %Party{} |> Party.changeset(attrs) |> Repo.insert(),
+         {:ok, updated_user} <- claim_party_seat(user.id, party.id) do
+      {:ok, {party, updated_user}}
+    end
+  end
+
+  defp announce_party_created(party, user) do
+    invalidate_user_cache(user.id)
+    broadcast_parties({:party_created, party.id})
+
+    Gamend.Async.run(fn ->
+      Gamend.Hooks.internal_call(:after_party_create, [party])
+    end)
   end
 
   # ---------------------------------------------------------------------------
@@ -1815,50 +1852,57 @@ defmodule Gamend.Parties do
     Lock.serialize(:party, party.id, fn ->
       if not still_leads?(party.id, leader_id), do: Repo.rollback(:not_leader)
 
-      members = get_party_members(party.id)
-
-      # Bulk-clear party_id for all members in a single query
-      from(u in User, where: u.party_id == ^party.id)
-      |> Repo.update_all(set: [party_id: nil])
-
-      # Cancel all pending invites for this party
-      cancel_pending_invites_for_party(party.id)
-
-      # Delete the party
-      Repo.delete!(party)
-      members
+      case delete_party_rows(party) do
+        {:ok, members} -> members
+        {:error, reason} -> Repo.rollback(reason)
+      end
     end)
     |> tap_bump_party()
     |> case do
       {:ok, members} ->
-        # Invalidate caches and broadcast outside the transaction
-        Enum.each(members, fn member ->
-          invalidate_user_cache(member.id)
-        end)
+        announce_disband(party, members, nil)
+        {:ok, :disbanded}
 
-        Gamend.Async.run(fn -> Gamend.Chat.cleanup_chat(ChatType.party(), party.id) end)
-
-        Enum.each(members, fn member ->
-          _ = Accounts.broadcast_user_update(%{member | party_id: nil})
-          _ = Accounts.broadcast_member_update(%{member | party_id: nil})
-        end)
-
-        broadcast_party(party.id, {:party_disbanded, party.id})
-        broadcast_parties({:party_deleted, party.id})
-
-        Gamend.Async.run(fn ->
-          Gamend.Hooks.internal_call(:after_party_disband, [party])
-        end)
-
+      {:error, :not_found} ->
         {:ok, :disbanded}
 
       {:error, reason} ->
         {:error, reason}
     end
-  rescue
-    Ecto.StaleEntryError ->
-      # Race condition: party was concurrently disbanded by another operation
-      {:ok, :disbanded}
+  end
+
+  defp delete_party_rows(party) do
+    # race-safe: callers hold the party lock across reads and deletion.
+    members = get_party_members(party.id)
+
+    from(u in User, where: u.party_id == ^party.id)
+    |> Repo.update_all(set: [party_id: nil])
+
+    cancel_pending_invites_for_party(party.id)
+
+    with {:ok, _} <- Repo.rescue_stale(:not_found, fn -> Repo.delete(party) end) do
+      {:ok, members}
+    end
+  end
+
+  defp announce_disband(party, members, replacement_leader_id) do
+    Enum.each(members, fn member -> invalidate_user_cache(member.id) end)
+
+    Gamend.Async.run(fn -> Gamend.Chat.cleanup_chat(ChatType.party(), party.id) end)
+
+    Enum.each(members, fn member ->
+      if member.id != replacement_leader_id do
+        Accounts.broadcast_user_update(%{member | party_id: nil})
+        Accounts.broadcast_member_update(%{member | party_id: nil})
+      end
+    end)
+
+    broadcast_party(party.id, {:party_disbanded, party.id})
+    broadcast_parties({:party_deleted, party.id})
+
+    Gamend.Async.run(fn ->
+      Gamend.Hooks.internal_call(:after_party_disband, [party])
+    end)
   end
 
   # Read under the party's lock. A party already gone is what a disband asks

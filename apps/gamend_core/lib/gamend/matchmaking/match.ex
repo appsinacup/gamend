@@ -247,29 +247,15 @@ defmodule Gamend.Matchmaking.Match do
   defp move(user_id, lobby) do
     user = Repo.get(User, user_id)
 
-    with :ok <- room_left(lobby),
-         :ok <- leave_own(user, lobby.id) do
-      Lobbies.join_lobby(user, lobby, @seat_opts)
-    end
-  end
+    case user do
+      %User{lobby_id: nil} ->
+        Lobbies.join_lobby(user, lobby, @seat_opts)
 
-  # Asked before the player leaves their own lobby, which cannot be undone. A
-  # refusal only: the seat is decided by `join_lobby/3`, under the lobby's lock.
-  defp room_left(lobby) do
-    seated = Repo.aggregate(from(u in User, where: u.lobby_id == ^lobby.id), :count)
-    if seated < lobby.max_users, do: :ok, else: {:error, :full}
-  end
+      %User{lobby_id: source} ->
+        Lobbies.move_lobby(user, source, lobby, Map.put(@seat_opts, :alone_only, true))
 
-  defp leave_own(nil, _lobby_id), do: {:error, :not_found}
-  defp leave_own(%User{lobby_id: nil}, _lobby_id), do: :ok
-
-  defp leave_own(%User{lobby_id: own} = user, _lobby_id) do
-    alone? = not Repo.exists?(from(u in User, where: u.lobby_id == ^own and u.id != ^user.id))
-
-    if alone? do
-      with {:ok, _} <- Lobbies.leave_lobby(user), do: :ok
-    else
-      {:error, :already_in_lobby}
+      nil ->
+        {:error, :not_found}
     end
   end
 

@@ -33,6 +33,28 @@ defmodule Gamend.LobbyScopedKvTest do
     end
   end
 
+  test "a replacement whose host cannot take a seat rolls back deletion and scoped data" do
+    {lobby, [host, member]} = lobby_with_members(2)
+    assert {:ok, _} = ready!(member, lobby, true)
+    other_host = AccountsFixtures.unconfirmed_user_fixture()
+    {:ok, other_lobby} = Lobbies.create_lobby(%{host_id: other_host.id})
+
+    Lobbies.subscribe_lobbies()
+    Phoenix.PubSub.subscribe(Gamend.PubSub, "user:#{host.id}")
+
+    assert {:error, :already_in_lobby} =
+             Lobbies.replace_lobby(lobby, %{title: "replacement", host_id: other_host.id})
+
+    assert Lobbies.get_lobby(lobby.id)
+    assert Repo.reload(host).lobby_id == lobby.id
+    assert Repo.reload(member).lobby_id == lobby.id
+    assert Repo.reload(other_host).lobby_id == other_lobby.id
+    assert ready(member, lobby) == %{"value" => true}
+    refute_receive {:lobby_deleted, _}
+    refute_received {:lobby_created, _}
+    refute_received %Phoenix.Socket.Broadcast{event: "updated"}
+  end
+
   test "leaving a lobby clears that member's lobby-scoped entries" do
     {lobby, [user | _]} = lobby_with_members(2)
     ready!(user, lobby, true)

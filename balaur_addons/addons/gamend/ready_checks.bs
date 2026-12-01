@@ -50,6 +50,32 @@ pub async fn open_party_ready_check(params: any) -> any {
     reply
 }
 
+/// Replace the named lobby ready check
+/// `POST /api/v1/lobbies/{id}/ready_check/{check_id}/replace`
+pub async fn replace_lobby_ready_check(id: str, check_id: str, params: any) -> any {
+    if id == "" {
+        return core::missing("gamend::ready_checks::replace_lobby_ready_check", "id");
+    }
+    if check_id == "" {
+        return core::missing("gamend::ready_checks::replace_lobby_ready_check", "check_id");
+    }
+    let reply = await core::rest("POST", "/api/v1/lobbies/{id}/ready_check/{check_id}/replace", params);
+    reply
+}
+
+/// Replace the named party ready check
+/// `POST /api/v1/parties/{id}/ready_check/{check_id}/replace`
+pub async fn replace_party_ready_check(id: str, check_id: str, params: any) -> any {
+    if id == "" {
+        return core::missing("gamend::ready_checks::replace_party_ready_check", "id");
+    }
+    if check_id == "" {
+        return core::missing("gamend::ready_checks::replace_party_ready_check", "check_id");
+    }
+    let reply = await core::rest("POST", "/api/v1/parties/{id}/ready_check/{check_id}/replace", params);
+    reply
+}
+
 /// Answer one of the caller's open ready checks
 /// `POST /api/v1/me/ready_check`
 pub async fn respond_ready_check(params: any) -> any {

@@ -583,6 +583,7 @@ defmodule GamendWeb.Router.Shared do
         pipe_through [:api, :api_auth]
 
         post "/matchmaking/tickets", MatchmakingController, :create
+        post "/matchmaking/tickets/:id/replace", MatchmakingController, :replace
         delete "/matchmaking/tickets", MatchmakingController, :delete
         get "/matchmaking/tickets/me", MatchmakingController, :me
       end
@@ -673,6 +674,13 @@ defmodule GamendWeb.Router.Shared do
         patch "/lobbies", LobbyController, :update
         post "/lobbies/state", LobbyController, :set_state
         post "/lobbies/:id/join", LobbyController, :join
+        post "/lobbies/:id/replace", LobbyController, :replace
+        post "/lobbies/:id/move", LobbyController, :move
+
+        post "/lobbies/:id/ready_check/:check_id/replace",
+             ReadyCheckController,
+             :replace_lobby_check
+
         post "/lobbies/leave", LobbyController, :leave
         post "/lobbies/disband", LobbyController, :disband
         post "/lobbies/kick", LobbyController, :kick
@@ -804,6 +812,12 @@ defmodule GamendWeb.Router.Shared do
         get "/leaderboards/:id/records/me", LeaderboardController, :me
         get "/parties/me", PartyController, :show
         post "/parties", PartyController, :create
+        post "/parties/:id/replace", PartyController, :replace
+
+        post "/parties/:id/ready_check/:check_id/replace",
+             ReadyCheckController,
+             :replace_party_check
+
         patch "/parties", PartyController, :update
         post "/parties/leave", PartyController, :leave
         post "/parties/disband", PartyController, :disband

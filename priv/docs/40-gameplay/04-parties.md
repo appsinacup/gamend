@@ -6,6 +6,10 @@ icon: hero-user-group-solid
 
 A party is the group a player brings with them: a pre-lobby unit that outlives any single match. Membership is a single column - `users.party_id`, one party per player - and the leader is the only member who can steer it: invite, kick, update, enter lobbies, queue. A lobby is the room a match happens in ([/docs/lobbies](/docs/lobbies)); a party is who you enter rooms with, and it stays intact while lobbies come and go.
 
+## Replacing a party
+
+`POST /parties/:id/replace` takes the same fields as party creation. The current leader gets a fresh party and its first seat. Other players are detached and invites to the old party are cancelled. Failure preserves the original party. Retry with the old ID to avoid affecting its successor.
+
 ## Lifecycle
 
 ```text

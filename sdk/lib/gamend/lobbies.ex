@@ -865,6 +865,42 @@ defmodule Gamend.Lobbies do
   end
 
   @doc ~S"""
+    Moves a solo player from a named source lobby into a different lobby.
+    
+    The old seat survives a refused join. Server callers may pass the same
+    bypass options as `join_lobby/3` and `alone_only: true` for matchmaking.
+    
+  """
+  @spec move_lobby(
+          Gamend.Accounts.User.t(),
+          Ecto.UUID.t(),
+          Gamend.Lobbies.Lobby.t(),
+          map() | keyword()
+        ) ::
+          {:ok, Gamend.Accounts.User.t()} | {:error, term()}
+  def move_lobby(_user, _source_id, _target, _opts \\ %{}) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error),
+          do: {:error, reason},
+          else:
+            {:ok,
+             %Gamend.Accounts.User{
+               id: 0,
+               email: "",
+               display_name: nil,
+               metadata: %{},
+               is_admin: false,
+               inserted_at: ~U[1970-01-01 00:00:00Z],
+               updated_at: ~U[1970-01-01 00:00:00Z]
+             }}
+
+      _ ->
+        raise "Gamend.Lobbies.move_lobby/4 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Attempt to find an open lobby matching the given criteria and join it, or
     create a new lobby if none matches.
     
@@ -1017,6 +1053,79 @@ defmodule Gamend.Lobbies do
 
       _ ->
         raise "Gamend.Lobbies.quick_join/4 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    Deletes the given lobby and creates a fresh one in the same transaction.
+    
+    The old lobby's host is seated in the replacement by default. Pass
+    `host_id` to choose another host, or `nil` for no host. Other members are
+    detached, and the new lobby starts with the normal creation defaults.
+    
+    Both creation and deletion hooks apply. A failed replacement leaves the
+    original lobby, members and scoped data intact. Reusing the old lobby
+    after a successful replacement returns `{:error, :not_found}`.
+    
+  """
+  @spec replace_lobby(Gamend.Lobbies.Lobby.t(), Gamend.Types.lobby_create_attrs()) ::
+          {:ok, Gamend.Lobbies.Lobby.t()} | {:error, term()}
+  def replace_lobby(_lobby, _attrs) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error),
+          do: {:error, reason},
+          else:
+            {:ok,
+             %Gamend.Lobbies.Lobby{
+               id: 0,
+               title: "",
+               host_id: nil,
+               hostless: false,
+               max_users: 0,
+               is_hidden: false,
+               is_locked: false,
+               metadata: %{},
+               inserted_at: ~U[1970-01-01 00:00:00Z],
+               updated_at: ~U[1970-01-01 00:00:00Z]
+             }}
+
+      _ ->
+        raise "Gamend.Lobbies.replace_lobby/2 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    Replaces a player-hosted lobby as its current host.
+    
+  """
+  @spec replace_lobby_by_host(
+          Gamend.Accounts.User.t(),
+          Gamend.Lobbies.Lobby.t(),
+          Gamend.Types.lobby_create_attrs()
+        ) :: {:ok, Gamend.Lobbies.Lobby.t()} | {:error, term()}
+  def replace_lobby_by_host(_user, _lobby, _attrs) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error),
+          do: {:error, reason},
+          else:
+            {:ok,
+             %Gamend.Lobbies.Lobby{
+               id: 0,
+               title: "",
+               host_id: nil,
+               hostless: false,
+               max_users: 0,
+               is_hidden: false,
+               is_locked: false,
+               metadata: %{},
+               inserted_at: ~U[1970-01-01 00:00:00Z],
+               updated_at: ~U[1970-01-01 00:00:00Z]
+             }}
+
+      _ ->
+        raise "Gamend.Lobbies.replace_lobby_by_host/3 is a stub - only available at runtime on Gamend"
     end
   end
 

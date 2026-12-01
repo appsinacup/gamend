@@ -49,8 +49,10 @@ defmodule Gamend.ReadyChecks do
 
   alias Gamend.Accounts.User
   alias Gamend.Limits
+  alias Gamend.Lobbies
   alias Gamend.Lobbies.Lobby
   alias Gamend.Matchmaking.Match
+  alias Gamend.Parties
   alias Gamend.Parties.Party
   alias Gamend.ReadyChecks.Check
   alias Gamend.ReadyChecks.ExpiryWorker
@@ -97,18 +99,38 @@ defmodule Gamend.ReadyChecks do
   @spec open(subject(), [Ecto.UUID.t()] | :members, keyword()) ::
           {:ok, Check.t()} | {:error, term()}
   def open(subject, user_ids, opts \\ []) do
+    open_check(subject, user_ids, opts, :open)
+  end
+
+  defp open_check(subject, user_ids, opts, mode) do
     roster = roster(subject, user_ids)
 
-    with :ok <- validate_participants(roster),
-         :ok <- ensure_none_pending(subject, roster),
-         {:ok, attrs} <- run_open_hook(subject, roster, opts),
-         {:ok, check} <- insert_check(subject, user_ids, roster, attrs, opts) do
+    with :ok <- check_authority(subject, Keyword.get(opts, :authority)),
+         :ok <- validate_participants(roster),
+         :ok <- precheck_pending(mode, subject, roster),
+         {:ok, _} <- run_open_hook(subject, roster, opts),
+         {:ok, check} <- insert_check(subject, user_ids, roster, mode, opts) do
       check = Repo.preload(check, :participants)
-      broadcast(check, RealtimeEvent.ready_check_started())
-      schedule_expiry(check)
+
+      Gamend.AfterCommit.defer(fn ->
+        broadcast(check, RealtimeEvent.ready_check_started())
+        schedule_expiry(check)
+      end)
+
       {:ok, check}
     end
   end
+
+  defp precheck_pending(:open, subject, roster), do: ensure_none_pending(subject, roster)
+
+  defp precheck_pending({:replace, id}, subject, _roster) do
+    case pending_for_subject(subject) do
+      %Check{id: ^id} -> :ok
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp precheck_pending(_mode, _subject, _roster), do: :ok
 
   @doc """
   Resets the subject's board: quietly cancels its pending check (no failed
@@ -123,27 +145,50 @@ defmodule Gamend.ReadyChecks do
   @spec reset(subject(), [Ecto.UUID.t()] | :members, keyword()) ::
           {:ok, Check.t()} | {:error, term()}
   def reset(subject, user_ids, opts \\ []) do
-    case pending_for_subject(subject) do
-      nil -> :ok
-      check -> quiet_cancel(check)
-    end
-
-    open(subject, user_ids, opts)
+    open_check(subject, user_ids, opts, :reset)
   end
 
-  # Resolves a pending check as cancelled/"reset" without running effects.
-  # Deliberately no broadcast and no `after_ready_check_failed`: a reset is not
-  # a failure, and the caller immediately opens the replacement.
-  defp quiet_cancel(check) do
-    result =
+  @doc """
+  Replaces the pending check identified by `check_id`. If it has resolved
+  or been replaced, the request fails and leaves the current board alone.
+  """
+  @spec replace(Lobby.t() | Party.t(), Ecto.UUID.t(), [Ecto.UUID.t()] | :members, keyword()) ::
+          {:ok, Check.t()} | {:error, term()}
+  def replace(subject, check_id, user_ids, opts) do
+    open_check(subject, user_ids, opts, {:replace, check_id})
+  end
+
+  defp prepare_board(:open, subject), do: ensure_subject_free(subject)
+  defp prepare_board(:reset, subject), do: quiet_cancel(pending_for_subject(subject), :reset)
+
+  defp prepare_board({:replace, check_id}, subject) do
+    case pending_for_subject(subject) do
+      %Check{id: ^check_id} = check -> quiet_cancel(check, :replace)
+      _ -> {:error, :not_found}
+    end
+  end
+
+  # The subject lock is already held. Answers and expiry take the check lock
+  # alone, so reload under that lock before retiring the old board.
+  defp quiet_cancel(nil, :reset), do: :ok
+
+  defp quiet_cancel(check, mode) do
+    {:ok, result} =
       Gamend.Lock.serialize(:ready_check, check.id, fn ->
         case reload_pending(check) do
-          {:ok, check} -> resolve(check, CheckStatus.cancelled(), CheckReason.reset())
-          {:error, reason} -> Repo.rollback(reason)
+          {:ok, check} ->
+            resolve(check, CheckStatus.cancelled(), CheckReason.reset())
+            :ok
+
+          {:error, _reason} when mode == :reset ->
+            :ok
+
+          {:error, _reason} ->
+            {:error, :not_found}
         end
       end)
 
-    with {:ok, _} <- result, do: :ok
+    result
   end
 
   defp validate_participants([]), do: {:error, :no_participants}
@@ -201,7 +246,7 @@ defmodule Gamend.ReadyChecks do
   defp member_ids(%Party{id: id}),
     do: Repo.all(from(u in User, where: u.party_id == ^id, order_by: u.inserted_at, select: u.id))
 
-  defp insert_check(subject, requested, roster, _attrs, opts) do
+  defp insert_check(subject, requested, roster, mode, opts) do
     kind = Keyword.get(opts, :kind, default_kind(subject))
     opened_by = Keyword.get(opts, :opened_by)
     tickets = Keyword.get(opts, :tickets, %{})
@@ -226,8 +271,9 @@ defmodule Gamend.ReadyChecks do
       within_subject(subject, fn ->
         roster = if requested == :members, do: member_ids(subject), else: roster
 
-        with :ok <- validate_participants(roster),
-             :ok <- ensure_subject_free(subject),
+        with :ok <- check_authority(subject, Keyword.get(opts, :authority)),
+             :ok <- validate_participants(roster),
+             :ok <- prepare_board(mode, subject),
              :ok <- ensure_none_pending(subject, roster),
              {:ok, check} <- %Check{} |> Check.changeset(check_attrs) |> Repo.insert(),
              :ok <- insert_participants(check, roster, pre_ready, tickets) do
@@ -249,6 +295,22 @@ defmodule Gamend.ReadyChecks do
   defp within_subject(%Lobby{id: id}, fun), do: Gamend.Lock.serialize(:lobby, id, fun)
   defp within_subject(%Party{id: id}, fun), do: Gamend.Lock.serialize(:party, id, fun)
   defp within_subject(:matchmaking, fun), do: Gamend.AfterCommit.transaction(fun)
+
+  defp check_authority(_subject, nil), do: :ok
+
+  defp check_authority(%Lobby{id: id}, user) do
+    case Repo.get(Lobby, id) do
+      nil -> {:error, :not_found}
+      lobby -> if Lobbies.can_manage_lobby?(user, lobby), do: :ok, else: {:error, :not_host}
+    end
+  end
+
+  defp check_authority(%Party{id: id}, user) do
+    case Repo.get(Party, id) do
+      nil -> {:error, :not_found}
+      party -> if Parties.can_manage_party?(user, party), do: :ok, else: {:error, :not_leader}
+    end
+  end
 
   defp ensure_subject_free(subject) do
     if pending_for_subject(subject), do: {:error, :already_pending}, else: :ok
@@ -579,8 +641,8 @@ defmodule Gamend.ReadyChecks do
               _ -> evaluate(check)
             end
 
-          {:error, reason} ->
-            Repo.rollback(reason)
+          {:error, _reason} ->
+            nil
         end
       end)
 

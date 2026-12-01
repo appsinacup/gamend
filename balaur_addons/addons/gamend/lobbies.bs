@@ -81,10 +81,33 @@ pub async fn lobby_stats() -> any {
     reply
 }
 
+/// Move between lobbies
+/// `POST /api/v1/lobbies/{id}/move`
+pub async fn move_lobby(id: str, params: any) -> any {
+    if id == "" {
+        return core::missing("gamend::lobbies::move_lobby", "id");
+    }
+    if !core::given(params, "from_lobby_id") {
+        return core::missing("gamend::lobbies::move_lobby", "from_lobby_id");
+    }
+    let reply = await core::rest("POST", "/api/v1/lobbies/{id}/move", params);
+    reply
+}
+
 /// Quick-join or create a lobby
 /// `POST /api/v1/lobbies/quick_join`
 pub async fn quick_join(params: any) -> any {
     let reply = await core::rest("POST", "/api/v1/lobbies/quick_join", params);
+    reply
+}
+
+/// Replace a lobby (host only)
+/// `POST /api/v1/lobbies/{id}/replace`
+pub async fn replace_lobby(id: str, params: any) -> any {
+    if id == "" {
+        return core::missing("gamend::lobbies::replace_lobby", "id");
+    }
+    let reply = await core::rest("POST", "/api/v1/lobbies/{id}/replace", params);
     reply
 }
 

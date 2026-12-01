@@ -498,6 +498,44 @@ defmodule Gamend.ReadyChecks do
   end
 
   @doc ~S"""
+    Replaces the pending check identified by `check_id`. If it has resolved
+    or been replaced, the request fails and leaves the current board alone.
+    
+  """
+  @spec replace(
+          Gamend.Lobbies.Lobby.t() | Gamend.Parties.Party.t(),
+          Ecto.UUID.t(),
+          [Ecto.UUID.t()] | :members,
+          keyword()
+        ) :: {:ok, Gamend.ReadyChecks.Check.t()} | {:error, term()}
+  def replace(_subject, _check_id, _user_ids, _opts) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error),
+          do: {:error, reason},
+          else:
+            {:ok,
+             %Gamend.ReadyChecks.Check{
+               id: "",
+               kind: "ready",
+               status: "pending",
+               lobby_id: nil,
+               deadline_at: nil,
+               opened_by: nil,
+               reason: nil,
+               resolved_at: nil,
+               metadata: %{},
+               participants: [],
+               inserted_at: ~U[1970-01-01 00:00:00Z],
+               updated_at: ~U[1970-01-01 00:00:00Z]
+             }}
+
+      _ ->
+        raise "Gamend.ReadyChecks.replace/4 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Resets the subject's board: quietly cancels its pending check (no failed
     event, no hook — the fresh `ready_check_started` replaces it on clients) and
     opens a new one over `user_ids`.

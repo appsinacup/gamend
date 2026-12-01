@@ -16,6 +16,21 @@ defmodule GamendWeb.Api.V1.MatchmakingController do
 
   tags(["Matchmaking"])
 
+  @ticket_request_schema %Schema{
+    type: :object,
+    properties: %{
+      match_params: %Schema{
+        type: :object,
+        description: "Key/value pairs; only identical params match together",
+        additionalProperties: %Schema{
+          oneOf: [%Schema{type: :string}, %Schema{type: :number}, %Schema{type: :boolean}]
+        }
+      },
+      min_players: %Schema{type: :integer},
+      max_players: %Schema{type: :integer}
+    }
+  }
+
   operation(:create,
     operation_id: "matchmaking_join",
     summary: "Join the matchmaking queue",
@@ -40,22 +55,7 @@ defmodule GamendWeb.Api.V1.MatchmakingController do
     the server requires an account to queue.
     """,
     security: [%{"authorization" => []}],
-    request_body:
-      {"Ticket", "application/json",
-       %Schema{
-         type: :object,
-         properties: %{
-           match_params: %Schema{
-             type: :object,
-             description: "Key/value pairs; only identical params match together",
-             additionalProperties: %Schema{
-               oneOf: [%Schema{type: :string}, %Schema{type: :number}, %Schema{type: :boolean}]
-             }
-           },
-           min_players: %Schema{type: :integer},
-           max_players: %Schema{type: :integer}
-         }
-       }},
+    request_body: {"Ticket", "application/json", @ticket_request_schema},
     responses: [
       created: {"Ticket", "application/json", MatchmakingTicketResponse},
       bad_request: Schemas.error("The party cannot fit in max_players"),
@@ -84,6 +84,50 @@ defmodule GamendWeb.Api.V1.MatchmakingController do
 
       {:error, changeset} ->
         unprocessable(conn, changeset)
+    end
+  end
+
+  operation(:replace,
+    operation_id: "replace_matchmaking_ticket",
+    summary: "Replace a queued matchmaking ticket",
+    description:
+      "Change a solo or party search atomically. The replacement starts at the back of the queue.",
+    security: [%{"authorization" => []}],
+    parameters: [
+      id: [
+        in: :path,
+        schema: %Schema{type: :string, format: :uuid},
+        description: "Caller ticket ID to replace",
+        required: true
+      ]
+    ],
+    request_body: {"Replacement ticket", "application/json", @ticket_request_schema},
+    responses: [
+      created: {"Replacement ticket", "application/json", MatchmakingTicketResponse},
+      not_found: Schemas.error("Ticket not found"),
+      bad_request: Schemas.error("The party cannot fit in max_players"),
+      forbidden: Schemas.error("Party or account rules or a game hook refused"),
+      conflict:
+        Schemas.error("Ticket was already claimed, cancelled or replaced, or the party changed"),
+      unauthorized: Schemas.error("Not authenticated"),
+      unprocessable_entity: Schemas.error("Validation failed")
+    ]
+  )
+
+  def replace(conn, %{"id" => id}) do
+    user = Scope.user(conn.assigns.current_scope)
+    params = conn.body_params
+
+    case Matchmaking.replace_ticket(
+           user,
+           id,
+           Map.get(params, "match_params", %{}),
+           parse_optional_int(Map.get(params, "min_players")),
+           parse_optional_int(Map.get(params, "max_players"))
+         ) do
+      {:ok, ticket} -> reply_data(conn, :created, serialize(ticket))
+      {:error, %Ecto.Changeset{} = changeset} -> unprocessable(conn, changeset)
+      {:error, reason} -> reply_reason(conn, reason)
     end
   end
 

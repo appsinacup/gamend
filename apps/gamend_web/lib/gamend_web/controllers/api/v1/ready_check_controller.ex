@@ -113,6 +113,17 @@ defmodule GamendWeb.Api.V1.ReadyCheckController do
     end
   end
 
+  @ready_options_schema %Schema{
+    type: :object,
+    properties: %{
+      timeout_ms: %Schema{
+        type: :integer,
+        description: "Answering window; omit for the configured default"
+      },
+      metadata: FreeForm.metadata(description: "Echoed to clients")
+    }
+  }
+
   operation(:open,
     operation_id: "open_lobby_ready_check",
     summary: "Open (or reset) the ready board in the caller's lobby (host only)",
@@ -127,16 +138,7 @@ defmodule GamendWeb.Api.V1.ReadyCheckController do
     request_body: {
       "Options",
       "application/json",
-      %Schema{
-        type: :object,
-        properties: %{
-          timeout_ms: %Schema{
-            type: :integer,
-            description: "Answering window; omit for the configured default"
-          },
-          metadata: FreeForm.metadata(description: "Echoed to clients")
-        }
-      }
+      @ready_options_schema
     },
     responses: [
       created: {"The open check", "application/json", ReadyCheckStateResponse},
@@ -167,20 +169,7 @@ defmodule GamendWeb.Api.V1.ReadyCheckController do
         "call serves 'ready up!', 'force ready' (with timeout_ms) and " <>
         "'start over'. The party board is independent of any lobby check.",
     security: [%{"authorization" => []}],
-    request_body: {
-      "Options",
-      "application/json",
-      %Schema{
-        type: :object,
-        properties: %{
-          timeout_ms: %Schema{
-            type: :integer,
-            description: "Answering window; omit for the configured default"
-          },
-          metadata: FreeForm.metadata(description: "Echoed to clients")
-        }
-      }
-    },
+    request_body: {"Options", "application/json", @ready_options_schema},
     responses: [
       created: {"The open check", "application/json", ReadyCheckStateResponse},
       not_found: Schemas.error("Not in a party (not_in_party), or it went away (not_found)"),
@@ -209,17 +198,120 @@ defmodule GamendWeb.Api.V1.ReadyCheckController do
     end)
   end
 
+  operation(:replace_lobby_check,
+    operation_id: "replace_lobby_ready_check",
+    summary: "Replace the named lobby ready check",
+    description:
+      "Start a fresh check for current members. Failure leaves the previous check and its answers intact.",
+    security: [%{"authorization" => []}],
+    parameters: [
+      id: [
+        in: :path,
+        schema: %Schema{type: :string, format: :uuid},
+        description: "Lobby ID",
+        required: true
+      ],
+      check_id: [
+        in: :path,
+        schema: %Schema{type: :string, format: :uuid},
+        description: "Pending check ID",
+        required: true
+      ]
+    ],
+    request_body: {"Replacement check options", "application/json", @ready_options_schema},
+    responses: [
+      created: {"Fresh check", "application/json", ReadyCheckStateResponse},
+      not_found: Schemas.error("The named pending check or its subject is gone"),
+      forbidden: Schemas.error("The caller lacks authority or a game hook refused"),
+      conflict: Schemas.error("A member is locked in another check"),
+      unprocessable_entity:
+        Schemas.error("No participants, too many participants, or invalid options"),
+      unauthorized: Schemas.error("Not authenticated")
+    ]
+  )
+
+  def replace_lobby_check(conn, %{"id" => id, "check_id" => check_id}) do
+    id = String.downcase(id)
+    check_id = String.downcase(check_id)
+
+    with_lobby(conn, fn
+      user, %{id: ^id} = subject ->
+        do_reset(conn, user, subject, conn.body_params, :subject_default, check_id)
+
+      _user, _subject ->
+        reply_reason(conn, :not_found)
+    end)
+  end
+
+  operation(:replace_party_check,
+    operation_id: "replace_party_ready_check",
+    summary: "Replace the named party ready check",
+    description:
+      "Start a fresh check for current members. Failure leaves the previous check and its answers intact.",
+    security: [%{"authorization" => []}],
+    parameters: [
+      id: [
+        in: :path,
+        schema: %Schema{type: :string, format: :uuid},
+        description: "Party ID",
+        required: true
+      ],
+      check_id: [
+        in: :path,
+        schema: %Schema{type: :string, format: :uuid},
+        description: "Pending check ID",
+        required: true
+      ]
+    ],
+    request_body: {"Replacement check options", "application/json", @ready_options_schema},
+    responses: [
+      created: {"Fresh check", "application/json", ReadyCheckStateResponse},
+      not_found: Schemas.error("The named pending check or its subject is gone"),
+      forbidden: Schemas.error("The caller lacks authority or a game hook refused"),
+      conflict: Schemas.error("A member is locked in another check"),
+      unprocessable_entity:
+        Schemas.error("No participants, too many participants, or invalid options"),
+      unauthorized: Schemas.error("Not authenticated")
+    ]
+  )
+
+  def replace_party_check(conn, %{"id" => id, "check_id" => check_id}) do
+    id = String.downcase(id)
+    check_id = String.downcase(check_id)
+
+    with_party(conn, fn
+      user, %{id: ^id} = subject ->
+        do_reset(conn, user, subject, conn.body_params, nil, check_id)
+
+      _user, _subject ->
+        reply_reason(conn, :not_found)
+    end)
+  end
+
   # Every member, read again under the subject's lock as the board is written
   # (`:members`): read here, a member who left before the write stayed on it.
-  defp do_reset(conn, user, subject, params, default_timeout_ms \\ :subject_default) do
+  defp do_reset(
+         conn,
+         user,
+         subject,
+         params,
+         default_timeout_ms \\ :subject_default,
+         check_id \\ nil
+       ) do
     opts =
-      [opened_by: user.id, metadata: Map.get(params, "metadata", %{})]
+      [opened_by: user.id, authority: user, metadata: Map.get(params, "metadata", %{})]
       |> maybe_timeout(Map.get(params, "timeout_ms"), default_timeout_ms)
 
     # `already_pending` is 409, `no_participants` and `too_many_participants`
     # 422, a game hook's veto 403 `rejected`, and a subject deleted since it
     # was read 404 `not_found`.
-    case ReadyChecks.reset(subject, :members, opts) do
+    result =
+      case check_id do
+        nil -> ReadyChecks.reset(subject, :members, opts)
+        id -> ReadyChecks.replace(subject, id, :members, opts)
+      end
+
+    case result do
       {:ok, check} -> reply_data(conn, :created, serialize(check, user))
       {:error, reason} -> reply_reason(conn, reason)
     end

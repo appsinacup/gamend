@@ -42,3 +42,13 @@ pub async fn stats() -> any {
     let reply = await core::rest("GET", "/api/v1/matchmaking/stats");
     reply
 }
+
+/// Replace a queued matchmaking ticket
+/// `POST /api/v1/matchmaking/tickets/{id}/replace`
+pub async fn replace_matchmaking_ticket(id: str, params: any) -> any {
+    if id == "" {
+        return core::missing("gamend::matchmaking::replace_matchmaking_ticket", "id");
+    }
+    let reply = await core::rest("POST", "/api/v1/matchmaking/tickets/{id}/replace", params);
+    reply
+}

@@ -368,6 +368,15 @@ atomically.
 
 Returns `{:ok, lobby}` on success.
 
+# `replace_party`
+
+```elixir
+@spec replace_party(Gamend.Accounts.User.t(), Gamend.Parties.Party.t(), map()) ::
+  {:ok, Gamend.Parties.Party.t()} | {:error, term()}
+```
+
+Disbands the named party and seats its current leader in a fresh party atomically.
+
 # `stats`
 
 ```elixir

@@ -344,6 +344,23 @@ Top-level only: a nested map is replaced, not merged into. Deep merge has no
 obvious answer for deleting a key or combining a list, and a rule nobody can
 predict is worse than one they can.
 
+# `move_lobby`
+
+```elixir
+@spec move_lobby(
+  Gamend.Accounts.User.t(),
+  Ecto.UUID.t(),
+  Gamend.Lobbies.Lobby.t(),
+  map() | keyword()
+) ::
+  {:ok, Gamend.Accounts.User.t()} | {:error, term()}
+```
+
+Moves a solo player from a named source lobby into a different lobby.
+
+The old seat survives a refused join. Server callers may pass the same
+bypass options as `join_lobby/3` and `alone_only: true` for matchmaking.
+
 # `quick_join`
 
 ```elixir
@@ -360,6 +377,35 @@ Signature: quick_join(user, title \ nil, max_users \ nil, metadata \ %{})
 - If the user is already in a lobby returns {:error, :already_in_lobby}
 - On successful join or creation returns {:ok, lobby}
 - Propagates errors from join or create flows
+
+# `replace_lobby`
+
+```elixir
+@spec replace_lobby(Gamend.Lobbies.Lobby.t(), Gamend.Types.lobby_create_attrs()) ::
+  {:ok, Gamend.Lobbies.Lobby.t()} | {:error, term()}
+```
+
+Deletes the given lobby and creates a fresh one in the same transaction.
+
+The old lobby's host is seated in the replacement by default. Pass
+`host_id` to choose another host, or `nil` for no host. Other members are
+detached, and the new lobby starts with the normal creation defaults.
+
+Both creation and deletion hooks apply. A failed replacement leaves the
+original lobby, members and scoped data intact. Reusing the old lobby
+after a successful replacement returns `{:error, :not_found}`.
+
+# `replace_lobby_by_host`
+
+```elixir
+@spec replace_lobby_by_host(
+  Gamend.Accounts.User.t(),
+  Gamend.Lobbies.Lobby.t(),
+  Gamend.Types.lobby_create_attrs()
+) :: {:ok, Gamend.Lobbies.Lobby.t()} | {:error, term()}
+```
+
+Replaces a player-hosted lobby as its current host.
 
 # `spectatable?`
 

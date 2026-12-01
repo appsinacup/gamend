@@ -276,6 +276,20 @@ answered is a legitimate way to pass a check.
 
 Drops a member from the party's open check and re-evaluates it.
 
+# `replace`
+
+```elixir
+@spec replace(
+  Gamend.Lobbies.Lobby.t() | Gamend.Parties.Party.t(),
+  Ecto.UUID.t(),
+  [Ecto.UUID.t()] | :members,
+  keyword()
+) :: {:ok, Gamend.ReadyChecks.Check.t()} | {:error, term()}
+```
+
+Replaces the pending check identified by `check_id`. If it has resolved
+or been replaced, the request fails and leaves the current board alone.
+
 # `reset`
 
 ```elixir

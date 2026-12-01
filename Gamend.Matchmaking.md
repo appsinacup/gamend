@@ -227,6 +227,20 @@ A party is matched as a unit, so it is pruned as one: if any member times
 out, the whole party leaves the queue. Returns how many tickets were
 cancelled.
 
+# `replace_ticket`
+
+```elixir
+@spec replace_ticket(
+  Gamend.Accounts.User.t(),
+  Ecto.UUID.t(),
+  map(),
+  pos_integer() | nil,
+  pos_integer() | nil
+) :: {:ok, Gamend.Matchmaking.Ticket.t()} | {:error, term()}
+```
+
+Replaces the caller's queued ticket and its party's tickets as one transaction.
+
 # `requeue`
 
 ```elixir

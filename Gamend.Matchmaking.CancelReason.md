@@ -26,6 +26,9 @@ Every value.
 # `offline`
 *macro* 
 
+# `replaced`
+*macro* 
+
 ---
 
 *Consult [api-reference.md](api-reference.md) for complete listing*

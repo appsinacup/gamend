@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1550">
+    <meta name="project" content="gamend_core v1.1.1552">
 
 
-    <title>Gamend.Lobbies — gamend_core v1.1.1550</title>
+    <title>Gamend.Lobbies — gamend_core v1.1.1552</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-04354E30.js"></script>
+    <script defer src="dist/sidebar_items-E764BE37.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1550
+          v1.1.1552
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Lobbies</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1550)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1552)</small>
 
     </h1>
 
@@ -396,12 +396,42 @@ not mention.</p></div>
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#move_lobby/4" data-no-tooltip="" translate="no">move_lobby(user, source_id, target, opts \\ %{})</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Moves a solo player from a named source lobby into a different lobby.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#quick_join/4" data-no-tooltip="" translate="no">quick_join(user, title \\ nil, max_users \\ nil, metadata \\ %{})</a>
 
       </div>
 
         <div class="summary-synopsis"><p>Attempt to find an open lobby matching the given criteria and join it, or
 create a new lobby if none matches.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#replace_lobby/2" data-no-tooltip="" translate="no">replace_lobby(lobby, attrs)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Deletes the given lobby and creates a fresh one in the same transaction.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#replace_lobby_by_host/3" data-no-tooltip="" translate="no">replace_lobby_by_host(user, lobby, attrs)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Replaces a player-hosted lobby as its current host.</p></div>
 
     </div>
 
@@ -567,7 +597,7 @@ create a new lobby if none matches.</p></div>
       <h1 class="signature" translate="no">can_manage_lobby?(arg1, lobby)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1621" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1770" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -607,7 +637,7 @@ is about who relays packets, not who commands the lobby.</p></li></ul>
       <h1 class="signature" translate="no">can_view_lobby?(user, lobby)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1639" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1788" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -642,7 +672,7 @@ that are not hidden.</p>
       <h1 class="signature" translate="no">change_lobby(lobby, attrs \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1203" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1355" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -844,7 +874,7 @@ that are not hidden.</p>
       <h1 class="signature" translate="no">create_lobby(attrs \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L757" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L866" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -873,7 +903,7 @@ that are not hidden.</p>
       <h1 class="signature" translate="no">create_membership(attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1250" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1402" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -903,7 +933,7 @@ that are not hidden.</p>
       <h1 class="signature" translate="no">delete_lobby(lobby)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1141" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1294" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -933,7 +963,7 @@ that are not hidden.</p>
       <h1 class="signature" translate="no">delete_membership(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1282" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1431" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1018,7 +1048,7 @@ that are not hidden.</p>
       <h1 class="signature" translate="no">get_lobby_members(lobby_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L737" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L846" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1093,7 +1123,7 @@ reason is one of <code class="inline">:already_in_lobby</code>, <code class="inl
       <h1 class="signature" translate="no">kick_user(host, lobby, arg3)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1496" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1645" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1127,7 +1157,7 @@ reason is one of <code class="inline">:already_in_lobby</code>, <code class="inl
       <h1 class="signature" translate="no">leave_lobby(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1303" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1452" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1270,7 +1300,7 @@ Includes the user's own lobby even if it's hidden.</p>
       <h1 class="signature" translate="no">list_memberships_for_lobby(lobby_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1766" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1915" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1298,7 +1328,7 @@ Includes the user's own lobby even if it's hidden.</p>
       <h1 class="signature" translate="no">merge_metadata(lobby, patch)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L923" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1012" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1323,6 +1353,43 @@ obvious answer for deleting a key or combining a list, and a rule nobody can
 predict is worse than one they can.</p>
   </section>
 </section>
+<section class="detail" id="move_lobby/4">
+
+    <span id="move_lobby/3"></span>
+
+  <div class="detail-header">
+    <a href="#move_lobby/4" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">move_lobby(user, source_id, target, opts \\ %{})</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L612" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> move_lobby(
+  <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>(),
+  <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(),
+  <a href="Gamend.Lobbies.Lobby.html#t:t/0">Gamend.Lobbies.Lobby.t</a>(),
+  <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>() | <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">keyword</a>()
+) ::
+  {:ok, <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()} | {:error, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}</pre>
+
+      </div>
+
+<p>Moves a solo player from a named source lobby into a different lobby.</p><p>The old seat survives a refused join. Server callers may pass the same
+bypass options as <a href="#join_lobby/3"><code class="inline">join_lobby/3</code></a> and <code class="inline">alone_only: true</code> for matchmaking.</p>
+  </section>
+</section>
 <section class="detail" id="quick_join/4">
 
     <span id="quick_join/1"></span>
@@ -1339,7 +1406,7 @@ predict is worse than one they can.</p>
       <h1 class="signature" translate="no">quick_join(user, title \\ nil, max_users \\ nil, metadata \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1789" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1938" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1360,6 +1427,71 @@ predict is worse than one they can.</p>
 create a new lobby if none matches.</p><p>Signature: quick_join(user, title \ nil, max_users \ nil, metadata \ %{})</p><ul><li>If the user is already in a lobby returns {:error, :already_in_lobby}</li><li>On successful join or creation returns {:ok, lobby}</li><li>Propagates errors from join or create flows</li></ul>
   </section>
 </section>
+<section class="detail" id="replace_lobby/2">
+
+  <div class="detail-header">
+    <a href="#replace_lobby/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">replace_lobby(lobby, attrs)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1242" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> replace_lobby(<a href="Gamend.Lobbies.Lobby.html#t:t/0">Gamend.Lobbies.Lobby.t</a>(), <a href="Gamend.Types.html#t:lobby_create_attrs/0">Gamend.Types.lobby_create_attrs</a>()) ::
+  {:ok, <a href="Gamend.Lobbies.Lobby.html#t:t/0">Gamend.Lobbies.Lobby.t</a>()} | {:error, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}</pre>
+
+      </div>
+
+<p>Deletes the given lobby and creates a fresh one in the same transaction.</p><p>The old lobby's host is seated in the replacement by default. Pass
+<code class="inline">host_id</code> to choose another host, or <code class="inline">nil</code> for no host. Other members are
+detached, and the new lobby starts with the normal creation defaults.</p><p>Both creation and deletion hooks apply. A failed replacement leaves the
+original lobby, members and scoped data intact. Reusing the old lobby
+after a successful replacement returns <code class="inline">{:error, :not_found}</code>.</p>
+  </section>
+</section>
+<section class="detail" id="replace_lobby_by_host/3">
+
+  <div class="detail-header">
+    <a href="#replace_lobby_by_host/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">replace_lobby_by_host(user, lobby, attrs)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1253" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> replace_lobby_by_host(
+  <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>(),
+  <a href="Gamend.Lobbies.Lobby.html#t:t/0">Gamend.Lobbies.Lobby.t</a>(),
+  <a href="Gamend.Types.html#t:lobby_create_attrs/0">Gamend.Types.lobby_create_attrs</a>()
+) :: {:ok, <a href="Gamend.Lobbies.Lobby.html#t:t/0">Gamend.Lobbies.Lobby.t</a>()} | {:error, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}</pre>
+
+      </div>
+
+<p>Replaces a player-hosted lobby as its current host.</p>
+  </section>
+</section>
 <section class="detail" id="spectatable?/1">
 
   <div class="detail-header">
@@ -1370,7 +1502,7 @@ create a new lobby if none matches.</p><p>Signature: quick_join(user, title \ ni
       <h1 class="signature" translate="no">spectatable?(lobby)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1659" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1808" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1496,7 +1628,7 @@ inside the cached snapshot rather than being computed per request.</p>
       <h1 class="signature" translate="no">transition_state(lobby, state, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1072" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1162" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1539,7 +1671,7 @@ state it has left), or <code class="inline">{:error, :not_found}</code> when it 
       <h1 class="signature" translate="no">transition_state_by_host(user, lobby, state)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1043" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1133" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1605,7 +1737,7 @@ hooks instead.</p>
       <h1 class="signature" translate="no">update_lobby(lobby, attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L971" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1060" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1634,7 +1766,7 @@ hooks instead.</p>
       <h1 class="signature" translate="no">update_lobby_by_host(user, lobby, attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1675" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L1824" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1700,7 +1832,7 @@ uses <a href="#update_lobby/2"><code class="inline">update_lobby/2</code></a> in
       <h1 class="signature" translate="no">write_webrtc_config(lobby, changes)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L883" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lobbies.ex#L972" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1729,9 +1861,9 @@ Go through <a href="Gamend.Signaling.html#configure/2"><code class="inline">Game
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1550">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1552">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1550">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1552">Hex Preview</a>
 
             </span>
 

@@ -99,7 +99,7 @@ defmodule Gamend.Cache do
   defp sync_local_counter(key, opts) do
     meta = Nebulex.Adapter.lookup_meta(get_dynamic_cache())
 
-    if MultilevelAdapter.redis_backed?(meta) do
+    if MultilevelAdapter.shared_l2?(meta) do
       _ = MultilevelAdapter.evict_local(meta, key)
     else
       _ = L1.incr(key, 1, opts)
@@ -159,8 +159,8 @@ defmodule Gamend.Cache do
   other app instance updates its local view (see `Gamend.Cache.Sync`).
 
   Version-keyed caches embed the counter in their data keys, so any change to
-  the counter forces a fresh recompute on the next read. Remote nodes using Redis
-  evict their L1 copy and reload the shared count. Other topologies bump L1
+  the counter forces a fresh recompute on the next read. Remote nodes with a shared L2
+  evict their L1 copy and reload the shared count. Single-level caches bump L1
   locally to keep the counter moving forward.
   """
   @spec bump_version(term()) :: :ok

@@ -6,7 +6,8 @@ icon: hero-archive-box-solid
 
 ## Defaults
 
-By default, production runs a single-level local cache (fastest for a single instance).
+By default, production runs a single-level cache. Nebulex Local stores entries
+in Erlang ETS tables in the app node's memory. Each node has its own tables.
 
 ```bash
 GAMEND_CACHE_ENABLED=true
@@ -39,7 +40,13 @@ GAMEND_CACHE_REDIS_URL="redis://:password@host:6379/0"
 GAMEND_CACHE_L2=partitioned
 ```
 
-Redis is shared across nodes. Partitioned requires Erlang clustering between nodes.
+Redis stores entries in a shared Redis server. Partitioned L2 shards entries
+across the app nodes' ETS tables and uses Erlang distribution to reach each
+key's owner.
+
+With either shared L2, `incr`, `decr`, `put_new`, and `replace` use the shared
+entry and evict the local copy. The next local read refills from L2. Nodes that
+receive a version or generation invalidation reload the shared count.
 
 Give the cache its own Redis database. Clearing the entire cache, including when
 seeding demo data, clears that Redis database. If you also use Redis rate limiting,
@@ -55,10 +62,7 @@ eviction keeps its integer type. Decimal strings stored as cache values keep
 their string type on new writes. A canonical decimal string written as raw bytes
 by an earlier release can be read as an integer until the entry is rewritten.
 
-With Redis L2, `incr`, `decr`, `put_new`, and `replace` use the shared Redis
-entry and evict the local copy. The next local read refills from Redis. Counter
-updates are atomic in Redis, including initialization on a miss. Nodes that
-receive a version or generation invalidation reload the shared count.
+Counter updates are atomic in Redis, including initialization on a miss.
 
 ## Partitioned cache setup (Erlang cluster for partitioned L2)
 

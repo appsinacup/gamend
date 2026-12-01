@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1545">
+    <meta name="project" content="gamend_core v1.1.1550">
 
 
-    <title>Gamend.ReadyChecks — gamend_core v1.1.1545</title>
+    <title>Gamend.ReadyChecks — gamend_core v1.1.1550</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-787B6BD4.js"></script>
+    <script defer src="dist/sidebar_items-04354E30.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1545
+          v1.1.1550
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />ReadyChecks</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1545)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1550)</small>
 
     </h1>
 
@@ -534,7 +534,7 @@ numbers on the admin page.</p></div>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> add_member(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: :ok</pre>
+          <pre translate="no"><span class="attribute">@spec</span> add_member(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: :ok</pre>
 
       </div>
 
@@ -564,7 +564,7 @@ seat before it counts the next answer, or passed before the seat existed.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> add_party_member(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: :ok</pre>
+          <pre translate="no"><span class="attribute">@spec</span> add_party_member(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: :ok</pre>
 
       </div>
 
@@ -592,7 +592,7 @@ seat before it counts the next answer, or passed before the seat existed.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> answer_for(<a href="Gamend.ReadyChecks.Check.html#t:t/0">Gamend.ReadyChecks.Check.t</a>(), <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="#t:answer/0">answer</a>()) ::
+          <pre translate="no"><span class="attribute">@spec</span> answer_for(<a href="Gamend.ReadyChecks.Check.html#t:t/0">Gamend.ReadyChecks.Check.t</a>(), <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="#t:answer/0">answer</a>()) ::
   {:ok, <a href="Gamend.ReadyChecks.Check.html#t:t/0">Gamend.ReadyChecks.Check.t</a>()} | {:error, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}</pre>
 
       </div>
@@ -655,7 +655,7 @@ over RPC and mark someone else ready.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> cancel_for_lobby(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) ::
+          <pre translate="no"><span class="attribute">@spec</span> cancel_for_lobby(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) ::
   :ok | {:error, :already_resolved | :no_open_check}</pre>
 
       </div>
@@ -686,7 +686,7 @@ read pending, and the cancel did not happen.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> cancel_for_party(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) ::
+          <pre translate="no"><span class="attribute">@spec</span> cancel_for_party(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) ::
   :ok | {:error, :already_resolved | :no_open_check}</pre>
 
       </div>
@@ -807,7 +807,7 @@ matchmaking sweep's backstop can both run it.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> for_user(<a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>() | <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="#t:scope/0">scope</a>() | :any) ::
+          <pre translate="no"><span class="attribute">@spec</span> for_user(<a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>() | <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="#t:scope/0">scope</a>() | :any) ::
   <a href="Gamend.ReadyChecks.Check.html#t:t/0">Gamend.ReadyChecks.Check.t</a>() | nil</pre>
 
       </div>
@@ -838,7 +838,7 @@ API's.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> get_check(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: <a href="Gamend.ReadyChecks.Check.html#t:t/0">Gamend.ReadyChecks.Check.t</a>() | nil</pre>
+          <pre translate="no"><span class="attribute">@spec</span> get_check(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: <a href="Gamend.ReadyChecks.Check.html#t:t/0">Gamend.ReadyChecks.Check.t</a>() | nil</pre>
 
       </div>
 
@@ -928,7 +928,7 @@ API's.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> open(<a href="#t:subject/0">subject</a>(), [<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()] | :members, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">keyword</a>()) ::
+          <pre translate="no"><span class="attribute">@spec</span> open(<a href="#t:subject/0">subject</a>(), [<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()] | :members, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">keyword</a>()) ::
   {:ok, <a href="Gamend.ReadyChecks.Check.html#t:t/0">Gamend.ReadyChecks.Check.t</a>()} | {:error, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}</pre>
 
       </div>
@@ -967,7 +967,7 @@ and <code class="inline">{:error, :too_many_participants}</code> past <code clas
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> passed?(<a href="Gamend.Lobbies.Lobby.html#t:t/0">Gamend.Lobbies.Lobby.t</a>() | <a href="Gamend.Parties.Party.html#t:t/0">Gamend.Parties.Party.t</a>() | <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) ::
+          <pre translate="no"><span class="attribute">@spec</span> passed?(<a href="Gamend.Lobbies.Lobby.html#t:t/0">Gamend.Lobbies.Lobby.t</a>() | <a href="Gamend.Parties.Party.html#t:t/0">Gamend.Parties.Party.t</a>() | <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) ::
   <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>()</pre>
 
       </div>
@@ -998,7 +998,7 @@ rematch cannot ride the previous match's pass.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> pending_for_lobby(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: <a href="Gamend.ReadyChecks.Check.html#t:t/0">Gamend.ReadyChecks.Check.t</a>() | nil</pre>
+          <pre translate="no"><span class="attribute">@spec</span> pending_for_lobby(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: <a href="Gamend.ReadyChecks.Check.html#t:t/0">Gamend.ReadyChecks.Check.t</a>() | nil</pre>
 
       </div>
 
@@ -1026,7 +1026,7 @@ rematch cannot ride the previous match's pass.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> pending_for_party(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: <a href="Gamend.ReadyChecks.Check.html#t:t/0">Gamend.ReadyChecks.Check.t</a>() | nil</pre>
+          <pre translate="no"><span class="attribute">@spec</span> pending_for_party(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: <a href="Gamend.ReadyChecks.Check.html#t:t/0">Gamend.ReadyChecks.Check.t</a>() | nil</pre>
 
       </div>
 
@@ -1054,7 +1054,7 @@ rematch cannot ride the previous match's pass.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> remove_member(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: :ok</pre>
+          <pre translate="no"><span class="attribute">@spec</span> remove_member(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: :ok</pre>
 
       </div>
 
@@ -1083,7 +1083,7 @@ answered is a legitimate way to pass a check.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> remove_party_member(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: :ok</pre>
+          <pre translate="no"><span class="attribute">@spec</span> remove_party_member(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: :ok</pre>
 
       </div>
 
@@ -1113,7 +1113,7 @@ answered is a legitimate way to pass a check.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> reset(<a href="#t:subject/0">subject</a>(), [<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()] | :members, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">keyword</a>()) ::
+          <pre translate="no"><span class="attribute">@spec</span> reset(<a href="#t:subject/0">subject</a>(), [<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()] | :members, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">keyword</a>()) ::
   {:ok, <a href="Gamend.ReadyChecks.Check.html#t:t/0">Gamend.ReadyChecks.Check.t</a>()} | {:error, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}</pre>
 
       </div>
@@ -1149,7 +1149,7 @@ re-confirm on a deadline_at (&quot;force ready&quot;). Same options as <a href="
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> respond(<a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>() | <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="#t:answer/0">answer</a>(), <a href="#t:scope/0">scope</a>()) ::
+          <pre translate="no"><span class="attribute">@spec</span> respond(<a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>() | <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="#t:answer/0">answer</a>(), <a href="#t:scope/0">scope</a>()) ::
   {:ok, <a href="Gamend.ReadyChecks.Check.html#t:t/0">Gamend.ReadyChecks.Check.t</a>()} | {:error, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}</pre>
 
       </div>
@@ -1208,9 +1208,9 @@ numbers on the admin page.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1545">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1550">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1545">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1550">Hex Preview</a>
 
             </span>
 

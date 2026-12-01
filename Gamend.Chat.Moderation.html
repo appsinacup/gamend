@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1545">
+    <meta name="project" content="gamend_core v1.1.1550">
 
 
-    <title>Gamend.Chat.Moderation — gamend_core v1.1.1545</title>
+    <title>Gamend.Chat.Moderation — gamend_core v1.1.1550</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-787B6BD4.js"></script>
+    <script defer src="dist/sidebar_items-04354E30.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1545
+          v1.1.1550
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Chat.<wbr />Moderation</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1545)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1550)</small>
 
     </h1>
 
@@ -469,7 +469,7 @@ covers) it is blocked rather than sent through half-masked.</p>
 
           <pre translate="no"><span class="attribute">@spec</span> create_filter_word(<a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()) ::
   {:ok, <a href="Gamend.Chat.FilterWord.html#t:t/0">Gamend.Chat.FilterWord.t</a>()}
-  | {:error, :too_many_filter_words | <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
+  | {:error, :too_many_filter_words | <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
 
       </div>
 
@@ -499,7 +499,7 @@ covers) it is blocked rather than sent through half-masked.</p>
       <div class="specs">
 
           <pre translate="no"><span class="attribute">@spec</span> delete_filter_word(<a href="Gamend.Chat.FilterWord.html#t:t/0">Gamend.Chat.FilterWord.t</a>()) ::
-  {:ok, <a href="Gamend.Chat.FilterWord.html#t:t/0">Gamend.Chat.FilterWord.t</a>()} | {:error, <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
+  {:ok, <a href="Gamend.Chat.FilterWord.html#t:t/0">Gamend.Chat.FilterWord.t</a>()} | {:error, <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
 
       </div>
 
@@ -555,7 +555,7 @@ covers) it is blocked rather than sent through half-masked.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> get_filter_word(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: <a href="Gamend.Chat.FilterWord.html#t:t/0">Gamend.Chat.FilterWord.t</a>() | nil</pre>
+          <pre translate="no"><span class="attribute">@spec</span> get_filter_word(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: <a href="Gamend.Chat.FilterWord.html#t:t/0">Gamend.Chat.FilterWord.t</a>() | nil</pre>
 
       </div>
 
@@ -583,7 +583,7 @@ covers) it is blocked rather than sent through half-masked.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> get_mute(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: <a href="Gamend.Bans.Ban.html#t:t/0">Gamend.Bans.Ban.t</a>() | nil</pre>
+          <pre translate="no"><span class="attribute">@spec</span> get_mute(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: <a href="Gamend.Bans.Ban.html#t:t/0">Gamend.Bans.Ban.t</a>() | nil</pre>
 
       </div>
 
@@ -742,8 +742,8 @@ when the list cannot be read.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> mute_user(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>() | nil, <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()) ::
-  {:ok, <a href="Gamend.Bans.Ban.html#t:t/0">Gamend.Bans.Ban.t</a>()} | {:error, <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
+          <pre translate="no"><span class="attribute">@spec</span> mute_user(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>() | nil, <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()) ::
+  {:ok, <a href="Gamend.Bans.Ban.html#t:t/0">Gamend.Bans.Ban.t</a>()} | {:error, <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
 
       </div>
 
@@ -776,7 +776,7 @@ can extend or shorten one without unmuting first.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> muted?(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>() | nil) :: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> muted?(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>() | nil) :: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>()</pre>
 
       </div>
 
@@ -808,7 +808,7 @@ can extend or shorten one without unmuting first.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> unmute_user(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>() | nil, <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>() | nil) ::
+          <pre translate="no"><span class="attribute">@spec</span> unmute_user(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>() | nil, <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>() | nil) ::
   {:ok, <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">non_neg_integer</a>()}</pre>
 
       </div>
@@ -838,7 +838,7 @@ can extend or shorten one without unmuting first.</p>
       <div class="specs">
 
           <pre translate="no"><span class="attribute">@spec</span> update_filter_word(<a href="Gamend.Chat.FilterWord.html#t:t/0">Gamend.Chat.FilterWord.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()) ::
-  {:ok, <a href="Gamend.Chat.FilterWord.html#t:t/0">Gamend.Chat.FilterWord.t</a>()} | {:error, <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
+  {:ok, <a href="Gamend.Chat.FilterWord.html#t:t/0">Gamend.Chat.FilterWord.t</a>()} | {:error, <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
 
       </div>
 
@@ -854,9 +854,9 @@ can extend or shorten one without unmuting first.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1545">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1550">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1545">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1550">Hex Preview</a>
 
             </span>
 

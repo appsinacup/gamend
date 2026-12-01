@@ -1,11 +1,11 @@
-# gamend_core v1.1.1545 - Table of Contents
+# gamend_core v1.1.1550 - Table of Contents
 
 > Core functionality for Gamend, including user management, authentication, friends, matchmaking, and more.
 
 ## Pages
 
 - [Gamend Core](readme.md)
-- [November 2026](changelog.md)
+- [December 2026](changelog.md)
 
 ## Modules
 

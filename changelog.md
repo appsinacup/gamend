@@ -1,3 +1,10 @@
+# December 2026
+
+- [added] **The C++ SDK can connect to servers that use a private CA.** Pass a PEM bundle path to `make_curl_transport()` and `make_ix_websocket_transport()` for HTTPS and WSS ([C++ SDK](/docs/cpp-sdk#private-ca-bundles)).
+- [fixed] **Cache counters remain integers when restored from Redis.** Increments work on stored integers and apply the default only on a miss.
+- [fixed] **The shared cache decides conditional writes and counter updates even after L1 eviction.** With either Redis or partitioned L2, `put_new`, `replace`, and increments use the shared entry and refresh the local copy on the next read.
+- [fixed] **Redis cache connections support TLS and ACL credentials.** Rejected bulk inserts preserve existing expirations, and the multi-instance Compose setup keeps rate-limit counters in a separate Redis database.
+
 # November 2026
 
 - [added] **A client's measurements and moves as rows.** A client log entry may name an event (`name`) with its fields (`data`: numbers, booleans, short strings); each is kept in `client_events` as well as logged, and a run's page on `/admin/logs` shows a table per event name with a column per field. No event or field is known to the server, so a client adds one with no server change. Each event is switched on or off for every client on `/admin/logs`, live (`ClientLogs.set_event_on/2`), sent to clients as the policy's `events.off`. `GAMEND_CLIENT_LOGS_EVENTS_ENABLED` (on), `GAMEND_CLIENT_LOGS_EVENTS_OFF` (names held off for good), `GAMEND_CLIENT_LOGS_EVENTS_RETENTION_DAYS` (90; a session stays while it has events) ([Client logs](/docs/client-logs#events-measurements-and-moves-as-rows)).

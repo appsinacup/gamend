@@ -17,13 +17,12 @@ This cache uses a 2-level (near-cache) topology via
 ```
 
 Increments the version counter at `key` and broadcasts the bump so every
-other app instance increments its local copy too (see `Gamend.Cache.Sync`).
+other app instance updates its local view (see `Gamend.Cache.Sync`).
 
 Version-keyed caches embed the counter in their data keys, so any change to
-the counter forces a fresh recompute on the next read. Remote nodes apply a
-bump rather than a delete: a delete would re-seed their counter at 1, which
-can collide with version values whose data entries are still inside a TTL,
-while a bump is monotonic per node.
+the counter forces a fresh recompute on the next read. Remote nodes with a shared L2
+evict their L1 copy and reload the shared count. Single-level caches bump L1
+locally to keep the counter moving forward.
 
 # `cached`
 

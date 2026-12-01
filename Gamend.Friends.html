@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1545">
+    <meta name="project" content="gamend_core v1.1.1550">
 
 
-    <title>Gamend.Friends — gamend_core v1.1.1545</title>
+    <title>Gamend.Friends — gamend_core v1.1.1550</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-787B6BD4.js"></script>
+    <script defer src="dist/sidebar_items-04354E30.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1545
+          v1.1.1550
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Friends</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1545)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1550)</small>
 
     </h1>
 
@@ -634,7 +634,7 @@ already, or a friend list at its cap.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@type</span> user_id() :: <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()</pre>
+          <pre translate="no"><span class="attribute">@type</span> user_id() :: <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()</pre>
 
       </div>
 
@@ -675,7 +675,7 @@ already, or a friend list at its cap.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> accept_friend_request(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()) ::
+          <pre translate="no"><span class="attribute">@spec</span> accept_friend_request(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()) ::
   {:ok, <a href="Gamend.Friends.Friendship.html#t:t/0">Gamend.Friends.Friendship.t</a>()} | {:error, <a href="#t:accept_error/0">accept_error</a>()}</pre>
 
       </div>
@@ -767,7 +767,7 @@ query.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> block_friend_request(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()) ::
+          <pre translate="no"><span class="attribute">@spec</span> block_friend_request(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()) ::
   {:ok, <a href="Gamend.Friends.Friendship.html#t:t/0">Gamend.Friends.Friendship.t</a>()}
   | {:error, :not_found | :not_authorized | :not_pending}</pre>
 
@@ -801,7 +801,7 @@ it was accepted (or blocked) first.</p>
 
           <pre translate="no"><span class="attribute">@spec</span> block_user(<a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>(), <a href="#t:user_id/0">user_id</a>()) ::
   {:ok, <a href="Gamend.Friends.Friendship.html#t:t/0">Gamend.Friends.Friendship.t</a>()}
-  | {:error, :cannot_block_self | :not_found | <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
+  | {:error, :cannot_block_self | :not_found | <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
 
       </div>
 
@@ -893,7 +893,7 @@ which is what makes per-pair filtering cheap in matchmaking.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> cancel_request(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()) ::
+          <pre translate="no"><span class="attribute">@spec</span> cancel_request(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()) ::
   {:ok, :cancelled} | {:error, :not_found | :not_authorized | :not_pending}</pre>
 
       </div>
@@ -1131,7 +1131,7 @@ which is what makes per-pair filtering cheap in matchmaking.</p>
      | :blocked
      | :too_many_pending_requests
      | <a href="#t:accept_error/0">accept_error</a>()
-     | <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
+     | <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
 
       </div>
 
@@ -1164,7 +1164,7 @@ which is what makes per-pair filtering cheap in matchmaking.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> delete_block(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: {:ok, :unblocked} | {:error, :not_found}</pre>
+          <pre translate="no"><span class="attribute">@spec</span> delete_block(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: {:ok, :unblocked} | {:error, :not_found}</pre>
 
       </div>
 
@@ -1193,7 +1193,7 @@ blocker lift their own block.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> delete_friendship(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: {:ok, :removed} | {:error, :not_found}</pre>
+          <pre translate="no"><span class="attribute">@spec</span> delete_friendship(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: {:ok, :removed} | {:error, :not_found}</pre>
 
       </div>
 
@@ -1308,7 +1308,7 @@ and does <em>not</em> paginate – it returns all friend IDs.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> get_friendship(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: <a href="Gamend.Friends.Friendship.html#t:t/0">Gamend.Friends.Friendship.t</a>() | nil</pre>
+          <pre translate="no"><span class="attribute">@spec</span> get_friendship(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: <a href="Gamend.Friends.Friendship.html#t:t/0">Gamend.Friends.Friendship.t</a>() | nil</pre>
 
       </div>
 
@@ -1336,7 +1336,7 @@ and does <em>not</em> paginate – it returns all friend IDs.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> get_friendship!(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: <a href="Gamend.Friends.Friendship.html#t:t/0">Gamend.Friends.Friendship.t</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> get_friendship!(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: <a href="Gamend.Friends.Friendship.html#t:t/0">Gamend.Friends.Friendship.t</a>()</pre>
 
       </div>
 
@@ -1492,7 +1492,7 @@ underlying friendship rows.</p><p>See <a href="Gamend.Types.html#t:pagination_op
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> list_friends_for_user(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Types.html#t:pagination_opts/0">Gamend.Types.pagination_opts</a>()) :: [
+          <pre translate="no"><span class="attribute">@spec</span> list_friends_for_user(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Types.html#t:pagination_opts/0">Gamend.Types.pagination_opts</a>()) :: [
   <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()
 ]</pre>
 
@@ -1524,8 +1524,8 @@ underlying friendship rows.</p><p>See <a href="Gamend.Types.html#t:pagination_op
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> list_friends_with_friendship(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Types.html#t:pagination_opts/0">Gamend.Types.pagination_opts</a>()) :: [
-  %{friendship_id: <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), user: <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()}
+          <pre translate="no"><span class="attribute">@spec</span> list_friends_with_friendship(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Types.html#t:pagination_opts/0">Gamend.Types.pagination_opts</a>()) :: [
+  %{friendship_id: <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), user: <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()}
 ]</pre>
 
       </div>
@@ -1556,7 +1556,7 @@ underlying friendship rows.</p><p>See <a href="Gamend.Types.html#t:pagination_op
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> list_incoming_requests(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Types.html#t:pagination_opts/0">Gamend.Types.pagination_opts</a>()) :: [
+          <pre translate="no"><span class="attribute">@spec</span> list_incoming_requests(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Types.html#t:pagination_opts/0">Gamend.Types.pagination_opts</a>()) :: [
   <a href="Gamend.Friends.Friendship.html#t:t/0">Gamend.Friends.Friendship.t</a>()
 ]</pre>
 
@@ -1588,7 +1588,7 @@ underlying friendship rows.</p><p>See <a href="Gamend.Types.html#t:pagination_op
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> list_outgoing_requests(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Types.html#t:pagination_opts/0">Gamend.Types.pagination_opts</a>()) :: [
+          <pre translate="no"><span class="attribute">@spec</span> list_outgoing_requests(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Types.html#t:pagination_opts/0">Gamend.Types.pagination_opts</a>()) :: [
   <a href="Gamend.Friends.Friendship.html#t:t/0">Gamend.Friends.Friendship.t</a>()
 ]</pre>
 
@@ -1646,7 +1646,7 @@ underlying friendship rows.</p><p>See <a href="Gamend.Types.html#t:pagination_op
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> reject_friend_request(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()) ::
+          <pre translate="no"><span class="attribute">@spec</span> reject_friend_request(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()) ::
   {:ok, <a href="Gamend.Friends.Friendship.html#t:t/0">Gamend.Friends.Friendship.t</a>()}
   | {:error, :not_found | :not_authorized | :not_pending}</pre>
 
@@ -1677,7 +1677,7 @@ underlying friendship rows.</p><p>See <a href="Gamend.Types.html#t:pagination_op
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> remove_friend(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) ::
+          <pre translate="no"><span class="attribute">@spec</span> remove_friend(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) ::
   {:ok, <a href="Gamend.Friends.Friendship.html#t:t/0">Gamend.Friends.Friendship.t</a>()} | {:error, :not_found | :not_pending}</pre>
 
       </div>
@@ -1736,7 +1736,7 @@ a block placed since included.</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> unblock_friendship(<a href="https://ecto.hexdocs.pm/3.14.3/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()) ::
+          <pre translate="no"><span class="attribute">@spec</span> unblock_friendship(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()) ::
   {:ok, :unblocked} | {:error, :not_found | :not_authorized}</pre>
 
       </div>
@@ -1810,9 +1810,9 @@ a block placed since included.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1545">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1550">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1545">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1550">Hex Preview</a>
 
             </span>
 

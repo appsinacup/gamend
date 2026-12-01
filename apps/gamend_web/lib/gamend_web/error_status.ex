@@ -45,6 +45,7 @@ defmodule GamendWeb.ErrorStatus do
     last_provider: :bad_request,
     missing_recipient: :bad_request,
     own_message: :bad_request,
+    party_too_large: :bad_request,
     too_many_tokens: :bad_request,
 
     # 401: the credentials are wrong.
@@ -60,6 +61,7 @@ defmodule GamendWeb.ErrorStatus do
     email_not_confirmed: :forbidden,
     forbidden: :forbidden,
     full: :forbidden,
+    in_party: :forbidden,
     insufficient_funds: :forbidden,
     insufficient_items: :forbidden,
     invalid_password: :forbidden,
@@ -89,6 +91,7 @@ defmodule GamendWeb.ErrorStatus do
     not_private: :forbidden,
     not_public: :forbidden,
     party_full: :forbidden,
+    party_has_blocked_pair: :forbidden,
     password_required: :forbidden,
     quest_limit_reached: :forbidden,
     ticket_expired: :forbidden,

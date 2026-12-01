@@ -1301,6 +1301,14 @@ func lobbies_update_lobby(update_request: GamendUpdateLobbyRequest) -> GamendRes
 func lobbies_create_lobby(create_request: GamendCreateLobbyRequest) -> GamendResult:
 	return await _call_api(LobbiesApi.new(_config), "create_lobby", [create_request])
 
+## Replace a lobby atomically (host only)
+func lobbies_replace_lobby(id: String, replace_request: GamendReplaceLobbyRequest) -> GamendResult:
+	return await _call_api(LobbiesApi.new(_config), "replace_lobby", [id, replace_request])
+
+## Move from a named source lobby to the destination
+func lobbies_move_lobby(id: String, request: GamendMoveLobbyRequest) -> GamendResult:
+	return await _call_api(LobbiesApi.new(_config), "move_lobby", [id, request])
+
 ## Kick a user from the lobby (host only)
 func lobbies_kick_user(kick_request: GamendKickUserRequest) -> GamendResult:
 	return await _call_api(LobbiesApi.new(_config), "kick_user", [kick_request])
@@ -1795,6 +1803,10 @@ func ready_checks_respond(ready: bool, scope: String = "lobby") -> GamendResult:
 func ready_checks_open_lobby(request: GamendOpenLobbyReadyCheckRequest = null) -> GamendResult:
 	return await _call_api(ReadyChecksApi.new(_config), "open_lobby_ready_check", [request])
 
+## Replace the named lobby board — host only
+func ready_checks_replace_lobby(id: String, check_id: String, request: GamendReplaceLobbyReadyCheckRequest = null) -> GamendResult:
+	return await _call_api(ReadyChecksApi.new(_config), "replace_lobby_ready_check", [id, check_id, request])
+
 ## Call off the lobby board — host only
 func ready_checks_cancel_lobby() -> GamendResult:
 	return await _call_api(ReadyChecksApi.new(_config), "cancel_lobby_ready_check", [])
@@ -1804,11 +1816,19 @@ func ready_checks_cancel_lobby() -> GamendResult:
 func ready_checks_open_party(request: GamendOpenPartyReadyCheckRequest = null) -> GamendResult:
 	return await _call_api(ReadyChecksApi.new(_config), "open_party_ready_check", [request])
 
+## Replace the named party board — leader only
+func ready_checks_replace_party(id: String, check_id: String, request: GamendReplacePartyReadyCheckRequest = null) -> GamendResult:
+	return await _call_api(ReadyChecksApi.new(_config), "replace_party_ready_check", [id, check_id, request])
+
 ## Call off the party board — leader only
 func ready_checks_cancel_party() -> GamendResult:
 	return await _call_api(ReadyChecksApi.new(_config), "cancel_party_ready_check", [])
 
 ## PARTIES
+
+## Replace the named party
+func parties_replace_party(id: String, request: GamendReplacePartyRequest = null) -> GamendResult:
+	return await _call_api(PartiesApi.new(_config), "replace_party", [id, request])
 
 ## Create a party
 func parties_create_party(createPartyRequest: GamendCreatePartyRequest) -> GamendResult:
@@ -2145,6 +2165,10 @@ func matchmaking_join(match_params: Dictionary = {}, min_players = null, max_pla
 	if max_players != null:
 		request.max_players = max_players
 	return await _call_api(MatchmakingApi.new(_config), "matchmaking_join", [request])
+
+## Replace a queued search as a unit
+func matchmaking_replace_ticket(id: String, request: GamendReplaceMatchmakingTicketRequest = null) -> GamendResult:
+	return await _call_api(MatchmakingApi.new(_config), "replace_matchmaking_ticket", [id, request])
 
 ## Cancel all of the current user's queued tickets
 func matchmaking_cancel() -> GamendResult:

@@ -115,11 +115,7 @@ defmodule Gamend.Matchmaking do
   @spec join(User.t(), map(), pos_integer() | nil, pos_integer() | nil) ::
           {:ok, Ticket.t()} | {:error, Ecto.Changeset.t() | atom()}
   def join(%User{} = user, match_params, min_players \\ nil, max_players \\ nil) do
-    proposed = %{
-      "match_params" => normalize_params(match_params),
-      "min_players" => min_players || default_min_players(),
-      "max_players" => max_players || default_max_players()
-    }
+    proposed = queue_proposal(match_params, min_players, max_players)
 
     # The client proposes; the game decides. A hook may rewrite the params
     # (stamping a server-computed skill band) or refuse the join outright.
@@ -139,6 +135,106 @@ defmodule Gamend.Matchmaking do
           result
       end
     end
+  end
+
+  @doc "Replaces the caller's queued ticket and its party's tickets as one transaction."
+  @spec replace_ticket(User.t(), Ecto.UUID.t(), map(), pos_integer() | nil, pos_integer() | nil) ::
+          {:ok, Ticket.t()} | {:error, term()}
+  def replace_ticket(%User{id: user_id}, ticket_id, match_params, min_players, max_players) do
+    proposed = queue_proposal(match_params, min_players, max_players)
+
+    with %Ticket{user_id: ^user_id} = old <- Repo.get_uuid(Ticket, ticket_id),
+         :ok <- require_queued(old),
+         %User{party_id: party_id} = caller <- Repo.get(User, user_id),
+         :ok <- same_party(old.party_id, party_id),
+         {:ok, members} <- resolve_queue_group(caller, proposed),
+         :ok <- accounts_allowed(members),
+         {:ok, attrs} <- run_replace_hook(caller, proposed) do
+      replace_queued_group(old, caller, members, attrs)
+    else
+      {:error, reason} -> {:error, reason}
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp run_replace_hook(caller, proposed) do
+    case run_join_hook(caller, proposed) do
+      {:ok, attrs} -> {:ok, attrs}
+      {:error, reason} -> {:error, {:hook_rejected, reason}}
+    end
+  end
+
+  defp require_queued(%Ticket{status: status}) do
+    if status == Constants.status_queued(), do: :ok, else: {:error, :state_changed}
+  end
+
+  defp same_party(id, id), do: :ok
+  defp same_party(_, _), do: {:error, :state_changed}
+
+  defp replace_queued_group(old, caller, members, attrs) do
+    ids = Enum.map(members, & &1.id)
+
+    Gamend.Lock.serialize(:party, old.party_id || caller.id, fn ->
+      with :ok <- verify_ticket_roster(caller, ids),
+           {:ok, cancelled} <- cancel_replaced_tickets(old, ids),
+           :ok <- ensure_none_queued(members) do
+        inserted = insert_member_tickets(members, ticket_attrs(caller, members, attrs))
+
+        Gamend.AfterCommit.defer(fn ->
+          Broadcast.ticket_cancelled(cancelled, CancelReason.replaced())
+          announce_queued(inserted)
+        end)
+
+        caller_ticket(inserted, caller.id)
+      else
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
+  defp verify_ticket_roster(%User{id: id, party_id: nil}, _ids) do
+    case Repo.one(Repo.lock_rows(from(u in User, where: u.id == ^id), :no_key_update)) do
+      %User{party_id: nil} -> :ok
+      _ -> {:error, :state_changed}
+    end
+  end
+
+  defp verify_ticket_roster(%User{party_id: party_id} = caller, ids) do
+    party = Repo.get(Gamend.Parties.Party, party_id)
+    current_ids = Enum.map(Gamend.Parties.get_party_members(party_id), & &1.id)
+
+    if Gamend.Parties.can_manage_party?(caller, party) and
+         MapSet.equal?(MapSet.new(ids), MapSet.new(current_ids)),
+       do: :ok,
+       else: {:error, :state_changed}
+  end
+
+  defp cancel_replaced_tickets(old, ids) do
+    # Match claims also update only queued rows. Pin the original cohort
+    # so a stale request cannot cancel a later search for these same players.
+    query = queued() |> where([t], t.user_id in ^ids and t.queued_at == ^old.queued_at)
+
+    query =
+      if old.party_id,
+        do: where(query, [t], t.party_id == ^old.party_id),
+        else: where(query, [t], t.id == ^old.id)
+
+    {count, cancelled} =
+      query
+      |> select([t], map(t, [:id, :user_id]))
+      |> Repo.update_all(set: cancelled_fields())
+
+    if count == length(ids) and Enum.any?(cancelled, &(&1.id == old.id)),
+      do: {:ok, cancelled},
+      else: {:error, :state_changed}
+  end
+
+  defp queue_proposal(match_params, min_players, max_players) do
+    %{
+      "match_params" => normalize_params(match_params),
+      "min_players" => min_players || default_min_players(),
+      "max_players" => max_players || default_max_players()
+    }
   end
 
   # A ticket that leaves its size out gets the server's
@@ -246,43 +342,46 @@ defmodule Gamend.Matchmaking do
   end
 
   defp insert_tickets(%User{} = caller, members, attrs) do
-    now = DateTime.utc_now()
+    base = ticket_attrs(caller, members, attrs)
 
-    base = %{
-      status: Constants.status_queued(),
-      match_params: normalize_params(Map.get(attrs, "match_params", %{})),
-      min_players: Map.get(attrs, "min_players") || default_min_players(),
-      max_players: Map.get(attrs, "max_players") || default_max_players(),
-      timeout_ms: Limits.get(:matchmaking_timeout_ms),
-      queued_at: now,
-      party_id: caller.party_id,
-      lobby_id: backfill_lobby_id(caller, members, attrs)
-    }
-
-    # The caller's party was read before this; disbanded since, a ticket would
-    # point at nothing, and the database refuses it.
     result =
       Repo.rescue_foreign_key(:not_found, fn ->
         Gamend.AfterCommit.transaction(fn -> insert_member_tickets(members, base) end)
       end)
 
     with {:ok, inserted} <- result do
-      Broadcast.ticket_queued(Enum.map(inserted, &elem(&1, 1)), false)
-
-      # Hooks fire outside the transaction — never dispatch inside one.
-      Enum.each(inserted, fn {member, ticket} ->
-        Gamend.Async.run(fn ->
-          Gamend.Hooks.internal_call(:after_matchmaking_join, [member, ticket])
-        end)
-      end)
-
-      # This ticket may be the one that completes a bucket, so ask for a sweep
-      # instead of waiting out the tick. The worker coalesces and runs it in its
-      # own process; nothing here blocks on matching.
-      Worker.nudge()
-
-      {:ok, Enum.find_value(inserted, fn {m, t} -> if m.id == caller.id, do: t end)}
+      Gamend.AfterCommit.defer(fn -> announce_queued(inserted) end)
+      {:ok, caller_ticket(inserted, caller.id)}
     end
+  end
+
+  defp ticket_attrs(caller, members, attrs) do
+    %{
+      status: Constants.status_queued(),
+      match_params: normalize_params(Map.get(attrs, "match_params", %{})),
+      min_players: Map.get(attrs, "min_players") || default_min_players(),
+      max_players: Map.get(attrs, "max_players") || default_max_players(),
+      timeout_ms: Limits.get(:matchmaking_timeout_ms),
+      queued_at: DateTime.utc_now(),
+      party_id: caller.party_id,
+      lobby_id: backfill_lobby_id(caller, members, attrs)
+    }
+  end
+
+  defp caller_ticket(inserted, caller_id) do
+    Enum.find_value(inserted, fn {member, ticket} -> if member.id == caller_id, do: ticket end)
+  end
+
+  defp announce_queued(inserted) do
+    Broadcast.ticket_queued(Enum.map(inserted, &elem(&1, 1)), false)
+
+    Enum.each(inserted, fn {member, ticket} ->
+      Gamend.Async.run(fn ->
+        Gamend.Hooks.internal_call(:after_matchmaking_join, [member, ticket])
+      end)
+    end)
+
+    Worker.nudge()
   end
 
   # The lobby a ticket fills: the caller's, when they queue alone as its host,

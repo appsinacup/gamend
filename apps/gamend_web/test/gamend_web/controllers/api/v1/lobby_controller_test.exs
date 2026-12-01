@@ -803,6 +803,103 @@ defmodule GamendWeb.Api.V1.LobbyControllerTest do
     end
   end
 
+  describe "POST /api/v1/lobbies/:id/replace" do
+    setup do
+      host = AccountsFixtures.user_fixture()
+      member = AccountsFixtures.user_fixture()
+      {:ok, lobby} = Lobbies.create_lobby(%{host_id: host.id})
+      {:ok, _} = Lobbies.join_lobby(member, lobby)
+      %{host: host, member: member, lobby: lobby, path: "/api/v1/lobbies/#{lobby.id}/replace"}
+    end
+
+    test "moves the host to a fresh lobby and rejects a retry against the old ID", %{
+      conn: conn,
+      host: host,
+      member: member,
+      lobby: lobby,
+      path: path
+    } do
+      Lobbies.subscribe_lobbies()
+      Phoenix.PubSub.subscribe(Gamend.PubSub, "user:#{host.id}")
+
+      request = %{"title" => "Fresh round", "host_id" => member.id, "hostless" => true}
+      response = conn |> as(host) |> post(path, request)
+
+      assert %{"id" => id, "title" => "Fresh round", "host_id" => host_id} =
+               json_response(response, 201)["data"]
+
+      assert id != lobby.id
+      assert host_id == host.id
+      assert Gamend.Accounts.get_user(host.id).lobby_id == id
+      assert Gamend.Accounts.get_user(member.id).lobby_id == nil
+
+      assert_receive %Phoenix.Socket.Broadcast{event: "updated", payload: %{lobby_id: ^id}}
+      refute_received %Phoenix.Socket.Broadcast{event: "updated", payload: %{lobby_id: ""}}
+      assert_receive {:lobby_deleted, old_id}
+      assert old_id == lobby.id
+      assert_receive {:lobby_created, %{id: ^id}}
+
+      retry = conn |> as(host) |> post(path, request)
+      assert json_response(retry, 404)["error"] == "not_found"
+      assert Lobbies.get_lobby(id)
+    end
+
+    test "requires authentication and current host authority", %{
+      conn: conn,
+      member: member,
+      lobby: lobby,
+      path: path
+    } do
+      assert conn |> post(path, %{}) |> json_response(401)
+      denied = conn |> as(member) |> post(path, %{})
+      assert json_response(denied, 403)["error"] == "not_host"
+      assert Lobbies.get_lobby(lobby.id)
+    end
+
+    test "refuses to reseat a host who is in a different lobby", %{conn: conn, host: host} do
+      {:ok, unseated_lobby} = Lobbies.create_lobby()
+      {:ok, _} = Lobbies.update_lobby(unseated_lobby, %{host_id: host.id})
+
+      rejected = conn |> as(host) |> post("/api/v1/lobbies/#{unseated_lobby.id}/replace", %{})
+      assert json_response(rejected, 409)["error"] == "already_in_lobby"
+      assert Lobbies.get_lobby(unseated_lobby.id)
+    end
+
+    test "keeps the original and its members when creation fails validation", %{
+      conn: conn,
+      host: host,
+      member: member,
+      lobby: lobby,
+      path: path
+    } do
+      rejected = conn |> as(host) |> post(path, %{max_users: 0})
+      assert json_response(rejected, 422)["error"] == "validation_failed"
+      assert Lobbies.get_lobby(lobby.id)
+      assert Gamend.Repo.get(User, host.id).lobby_id == lobby.id
+      assert Gamend.Repo.get(User, member.id).lobby_id == lobby.id
+    end
+
+    test "keeps the original when either lifecycle hook rejects replacement", %{
+      conn: conn,
+      host: host,
+      lobby: lobby,
+      path: path
+    } do
+      previous = Application.get_env(:gamend_core, :hooks_module)
+      on_exit(fn -> Application.put_env(:gamend_core, :hooks_module, previous) end)
+
+      for hook <- [
+            GamendWeb.LobbyControllerTest.VetoCreate,
+            GamendWeb.LobbyControllerTest.VetoDisband
+          ] do
+        Application.put_env(:gamend_core, :hooks_module, hook)
+        response = conn |> as(host) |> post(path, %{})
+        assert json_response(response, 403)["error"] == "rejected"
+        assert Lobbies.get_lobby(lobby.id)
+      end
+    end
+  end
+
   test "POST /api/v1/lobbies/disband ends the lobby for everyone", %{conn: conn} do
     host = AccountsFixtures.user_fixture()
     member = AccountsFixtures.user_fixture()

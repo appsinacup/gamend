@@ -75,6 +75,7 @@ defmodule GamendWeb.ApiSpec do
         Lobbies provide matchmaking / room management primitives. Highlights:
 
         - **Create / list / update / delete** lobbies with rich metadata (mode, region, tags)
+        - **Atomic replacement** of an existing lobby by its host, and atomic transfers between lobbies for solo players
         - **Host-managed or hostless** modes (hostless allowed internally, not creatable via public API)
         - **Membership management**: join, leave, kick users, and automatic host transfer
         - **Controls & protection**: max users, hidden/locked states, and optional password protection
@@ -119,7 +120,7 @@ defmodule GamendWeb.ApiSpec do
         - **Invite visibility**: leader can list sent invites (`GET /parties/invitations/sent`); recipient can list received invites (`GET /parties/invitations`)
         - **Connection requirement**: invites can only be sent to users who are friends or share at least one group with the leader
         - **One party at a time**: a user can only be in one party; accepting an invite while already in a party is rejected
-        - **Leader management**: the creator is the leader; leadership can be transferred
+        - **Leader management**: the creator is the leader; leadership can be transferred, and the leader can replace the party with a fresh one
         - **Lobby integration**: parties can create or join lobbies as a group
         - **Party chat**: integrated via the Chat API with `chat_type: "party"`
         - **Real-time events** via the party WebSocket channel
@@ -178,6 +179,7 @@ defmodule GamendWeb.ApiSpec do
         Ticket-based queueing that turns waiting players into hidden, locked lobbies:
 
         - **Join over HTTP** (`POST /matchmaking/tickets` with a `match_params` string map); only tickets with identical params match together — encode mode/map/skill band as parameter values
+        - **Change a queued search atomically** with `POST /matchmaking/tickets/:id/replace` for a player or party
         - **A match forms** when a group reaches `max_players`, or has at least `min_players` and the oldest ticket outwaited the timeout; the server creates a hidden lobby, seats everyone and locks it, unless the game's server hook seats the match elsewhere or asks its players to accept first
         - **The result is a push, not a poll**: matched players receive `match_found` (`lobby_id`, `match_params`) on their user channel, and `ticket_queued` / `ticket_cancelled` as their ticket goes in or out of the queue; closing your last socket cancels your tickets
         - **Inspect**: `GET /matchmaking/tickets/me` for your ticket, `GET /matchmaking/stats` for queue depths
@@ -189,6 +191,7 @@ defmodule GamendWeb.ApiSpec do
         - **A player holds at most one check per lane** — the match lane (lobby ready-up or matchmaking accept) and the party lane (the party's standing board) — so answering needs no id: `GET /me/ready_check` returns `{"lobby": …, "party": …}` (each null when none) and `POST /me/ready_check` with `{"ready": true|false, "scope": "lobby"|"party"}` answers one (scope defaults to `lobby`)
         - **Two kinds.** `ready` (lobby/party board) is a toggle — a "no" just leaves the check open, and it lists every participant. `accept` (match confirmation) is final — one decline fails it for everyone — and returns counts plus your own state, so a pending match does not reveal who you were paired with
         - **Hosts open one** with `POST /lobbies/ready_check` (host-managed lobbies only; hostless matchmaking lobbies belong to the server), **party leaders** with `POST /parties/ready_check`; either call is a **reset** — it quietly replaces an already-open board with a fresh one over the current members, so the same endpoint serves "ready check!", "force ready" (with `timeout_ms`) and "start over". Call it off with `DELETE /lobbies/ready_check` / `DELETE /parties/ready_check`. The opener is pre-marked ready — clicking the button is their answer
+        - **Targeted replacement** uses `POST /lobbies/:id/ready_check/:check_id/replace` or the party equivalent. Failed resets preserve the old board.
         - **Failure does nothing on its own**: a declined or timed-out check kicks nobody, starts nothing, and moves no lobby state. It reports who did not answer, and the game (or the host, with the kick they already have) decides
         - **Live**: `ready_check_started` / `ready_check_updated` / `ready_check_passed` / `ready_check_failed` on the lobby channel, the party channel for a party board, or the user channel for an accept check
         - **Admin management** over HTTP: list/filter checks, force-cancel, and 24h outcome stats under `/api/v1/admin/ready_checks`

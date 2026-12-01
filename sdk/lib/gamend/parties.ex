@@ -631,6 +631,23 @@ defmodule Gamend.Parties do
   end
 
   @doc ~S"""
+    Disbands the named party and seats its current leader in a fresh party atomically.
+  """
+  @spec replace_party(Gamend.Accounts.User.t(), Gamend.Parties.Party.t(), map()) ::
+          {:ok, Gamend.Parties.Party.t()} | {:error, term()}
+  def replace_party(_user, _old, _attrs) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error),
+          do: {:error, reason},
+          else: {:ok, nil}
+
+      _ ->
+        raise "Gamend.Parties.replace_party/3 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Aggregate party counts for the public stats endpoint.
     
     Membership is a user column (`users.party_id`, indexed), so both numbers are

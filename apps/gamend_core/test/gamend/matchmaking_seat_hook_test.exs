@@ -5,6 +5,7 @@ defmodule Gamend.MatchmakingSeatHookTest do
   """
   use Gamend.DataCase
 
+  alias Gamend.Accounts.PasswordHash
   alias Gamend.AccountsFixtures
   alias Gamend.Lobbies
   alias Gamend.Matchmaking
@@ -157,6 +158,21 @@ defmodule Gamend.MatchmakingSeatHookTest do
 
       assert seat_of(newcomer) == own.id
       assert status(ticket) == "queued"
+    end
+
+    test "a destination join refusal leaves the player in their original lobby" do
+      target = room(3, [user()])
+      password_hash = PasswordHash.hash("match-password")
+      {:ok, _} = Lobbies.update_lobby(target, %{password_hash: password_hash})
+      answer(fn _ -> MatchSeating.in_lobby(target.id) end)
+
+      player = user()
+      {:ok, own} = Lobbies.create_lobby(%{host_id: player.id})
+      ticket!(Repo.reload!(player))
+
+      assert Worker.sweep() == 0
+      assert seat_of(player) == own.id
+      assert Lobbies.get_lobby(own.id)
     end
 
     test "a lobby that is gone keeps the player in the queue" do

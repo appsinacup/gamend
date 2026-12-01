@@ -6,6 +6,10 @@ icon: hero-users-solid
 
 Ticket-based queueing that turns waiting players into hidden, locked lobbies. A player joins the queue with a set of match parameters; the server groups tickets whose parameters are identical, and when a group is big enough it creates the lobby, seats everyone, and tells each player where to go.
 
+## Changing an active search
+
+`POST /matchmaking/tickets/:id/replace` takes the same fields as joining the queue. A solo player or party leader submits their own queued ticket ID. The replacement starts at the back of the new queue. A failed request keeps the old search and its place. Already claimed or stale tickets return `409 state_changed`.
+
 ## How a match forms
 
 ```text
@@ -137,7 +141,7 @@ After joining, keep the user channel connected and wait for `match_found` on
 `user:{user_id}`, carrying `{lobby_id, match_params}`. The ticket's own
 changes come there too: `ticket_queued` (`{ticket_id, match_params,
 queued_at_ms, requeued}`: joined, or put back in its old place after a failed
-accept) and `ticket_cancelled` (`{ticket_id, reason}`: `left`, `declined`,
+accept) and `ticket_cancelled` (`{ticket_id, reason}`: `left`, `replaced`, `declined`,
 `timeout`, `offline`, `admin` or `unseated`), so every device a player has
 open knows where their ticket stands. Closing your last socket
 cancels your tickets (a reload or a second tab does not), and a periodic sweep also cancels tickets for users the server no

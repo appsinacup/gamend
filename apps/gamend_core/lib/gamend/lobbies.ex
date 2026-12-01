@@ -48,10 +48,10 @@ defmodule Gamend.Lobbies do
   require Logger
 
   alias Bcrypt
-  alias Ecto.Multi
   alias Gamend.Accounts
   alias Gamend.Accounts.PasswordHash
   alias Gamend.Accounts.User
+  alias Gamend.AfterCommit
   alias Gamend.Friends
   alias Gamend.KV
   alias Gamend.Lobbies.Lobby
@@ -601,6 +601,115 @@ defmodule Gamend.Lobbies do
 
   def join_lobby(_user, _lobby, _opts), do: {:error, :invalid}
 
+  @doc """
+  Moves a solo player from a named source lobby into a different lobby.
+
+  The old seat survives a refused join. Server callers may pass the same
+  bypass options as `join_lobby/3` and `alone_only: true` for matchmaking.
+  """
+  @spec move_lobby(User.t(), Ecto.UUID.t(), Lobby.t(), map() | keyword()) ::
+          {:ok, User.t()} | {:error, term()}
+  def move_lobby(%User{id: user_id}, source_id, %Lobby{} = target, opts \\ %{}) do
+    with %Lobby{} = source <- Repo.get_uuid(Lobby, source_id),
+         :ok <- different_lobbies(source.id, target.id),
+         {:ok, user} <- movable_user(user_id, source.id),
+         :ok <- check_move_destination(target, user, opts),
+         :ok <- check_move_source(source.id, user.id, opts),
+         :ok <- run_before_join(user, target, opts),
+         :ok <- check_password(target, opt(opts, :password)) do
+      move_seat(source, target, user, opts)
+    else
+      nil -> {:error, :not_in_lobby}
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  defp different_lobbies(id, id), do: {:error, :already_in_lobby}
+  defp different_lobbies(_, _), do: :ok
+
+  defp movable_user(user_id, source_id) do
+    case Repo.get(User, user_id) do
+      %User{lobby_id: ^source_id, party_id: nil} = user -> {:ok, user}
+      %User{lobby_id: ^source_id} -> {:error, :in_party}
+      _ -> {:error, :not_in_lobby}
+    end
+  end
+
+  defp check_move_destination(target, user, opts) do
+    cond do
+      target.is_hidden and not opt(opts, :bypass_hidden, false) -> {:error, :not_found}
+      target.is_locked and not opt(opts, :bypass_lock, false) -> {:error, :locked}
+      true -> check_seat(target, user.id)
+    end
+  end
+
+  defp move_seat(source, target, user, opts) do
+    # Opposite-direction moves must take the same two locks in the same order.
+    [first, second] = Enum.sort([source.id, target.id])
+
+    Lock.serialize(:lobby, first, fn ->
+      {:ok, result} =
+        Lock.serialize(:lobby, second, fn ->
+          write_lobby_move(source, target, user, opts)
+        end)
+
+      case result do
+        {:ok, moved} -> moved
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
+  defp write_lobby_move(source, target, user, opts) do
+    target_row = from l in Lobby, where: l.id == ^target.id
+
+    with %Lobby{} = current <- Repo.one(Repo.lock_rows(target_row, :no_key_update)),
+         :ok <- check_move_destination(current, user, opts),
+         :ok <- same_lobby_password(current, target),
+         :ok <- check_move_source(source.id, user.id, opts),
+         {:ok, moved} <- swap_lobby_seat(user.id, source.id, current.id) do
+      leave = handle_host_transfer(Repo.get(Lobby, source.id), user.id, user.id)
+      _ = Gamend.ReadyChecks.remove_member(source.id, user.id)
+      _ = Gamend.ReadyChecks.add_member(current.id, user.id)
+
+      AfterCommit.defer(fn ->
+        run_before_lobby_leave(user.id, source)
+        clear_lobby_scoped_kv(user.id, source.id)
+        broadcast_leave_result({:ok, leave}, source.id, user.id)
+        maybe_run_after_lobby_leave({:ok, leave}, user.id, source)
+        announce_join(moved, current, current.id)
+      end)
+
+      {:ok, moved}
+    else
+      nil -> {:error, :not_found}
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  defp same_lobby_password(%Lobby{password_hash: hash}, %Lobby{password_hash: hash}), do: :ok
+  defp same_lobby_password(_, _), do: {:error, :state_changed}
+
+  defp check_move_source(source_id, user_id, opts) do
+    others = from u in User, where: u.lobby_id == ^source_id and u.id != ^user_id
+
+    if opt(opts, :alone_only, false) and Repo.exists?(others),
+      do: {:error, :already_in_lobby},
+      else: :ok
+  end
+
+  defp swap_lobby_seat(user_id, source_id, target_id) do
+    query =
+      from u in User, where: u.id == ^user_id and u.lobby_id == ^source_id and is_nil(u.party_id)
+
+    case Repo.compare_and_set(query,
+           set: [lobby_id: target_id, updated_at: DateTime.utc_now(:second)]
+         ) do
+      {:ok, user} -> {:ok, user}
+      {:error, :precondition_failed} -> {:error, :state_changed}
+    end
+  end
+
   defp do_join(user_id, lobby, opts) do
     # Use Repo.get directly instead of cached Accounts.get_user/1.
     # The cached version would store the current lobby_id state which,
@@ -755,12 +864,19 @@ defmodule Gamend.Lobbies do
   @spec create_lobby(Types.lobby_create_attrs()) ::
           {:ok, Lobby.t()} | {:error, Ecto.Changeset.t() | term()}
   def create_lobby(attrs \\ %{}) do
-    attrs = normalize_changeset_params(attrs)
-    attrs = maybe_hash_password(attrs)
-    do_create_lobby(attrs)
+    with {:ok, attrs} <- prepare_lobby_create(attrs) do
+      AfterCommit.transact(fn ->
+        with {:ok, {lobby, host}} <- insert_lobby(attrs) do
+          announce_lobby_created(lobby, host)
+          {:ok, lobby}
+        end
+      end)
+    end
   end
 
-  defp do_create_lobby(attrs) do
+  defp prepare_lobby_create(attrs) do
+    attrs = attrs |> normalize_changeset_params() |> maybe_hash_password()
+
     # A title is a display name and never unique: two lobbies may share one,
     # and a caller's title is kept as given. With none (a key that is absent,
     # nil or blank), the lobby gets a generated `lobby-<n>`.
@@ -791,54 +907,37 @@ defmodule Gamend.Lobbies do
 
     case Gamend.Hooks.internal_call(:before_lobby_create, [attrs]) do
       {:ok, attrs} ->
-        attrs = normalize_changeset_params(attrs)
-
-        # A host already seated elsewhere is refused by the seat itself, which
-        # rolls the insert back: a check before the insert was a read, and two
-        # creates for one player both passed it and left a lobby behind.
-        Multi.new()
-        |> Multi.insert(:lobby, new_lobby_changeset(attrs))
-        |> maybe_seat_host(Map.get(attrs, "host_id") || Map.get(attrs, :host_id))
-        |> Gamend.AfterCommit.transaction()
+        {:ok, normalize_changeset_params(attrs)}
 
       {:error, reason} ->
         {:error, {:hook_rejected, reason}}
     end
-    |> case do
-      {:ok, %{lobby: lobby} = multi_result} ->
-        lobby = normalize_hostless_lobby(lobby)
+  end
 
-        # Post-commit user cache handling for host membership.
-        # The cache invalidation inside maybe_add_host_membership fires before
-        # the Multi transaction commits, so a concurrent Accounts.get_user
-        # call can re-poison the cache with stale (lobby_id=nil) data.
-        # Writing the correct value here closes that race.
-        case multi_result do
-          %{membership: updated_user} ->
-            _ = invalidate_accounts_user_cache(updated_user.id)
-            Accounts.cache_user(updated_user)
-
-          _ ->
-            :ok
-        end
-
-        Gamend.Async.run(fn ->
-          Gamend.Hooks.internal_call(:after_lobby_create, [lobby])
-        end)
-
-        # Invalidate after normalize_hostless_lobby to avoid race
-        # where cache is re-populated with pre-normalization state.
-        _ = invalidate_lobby_cache(lobby.id)
-        broadcast_lobbies({:lobby_created, lobby})
-
-        {:ok, lobby}
-
-      {:error, _op, changeset, _} ->
-        {:error, changeset}
-
-      other ->
-        other
+  defp insert_lobby(attrs) do
+    # The seat write refuses a host already seated elsewhere and rolls back
+    # the insert with the rest of the transaction.
+    with {:ok, lobby} <- Repo.insert(new_lobby_changeset(attrs)),
+         {:ok, host} <-
+           maybe_seat_host(lobby, Map.get(attrs, "host_id") || Map.get(attrs, :host_id)) do
+      {:ok, {normalize_hostless_lobby(lobby), host}}
     end
+  end
+
+  defp announce_lobby_created(lobby, host) do
+    AfterCommit.defer(fn ->
+      if host do
+        _ = invalidate_accounts_user_cache(host.id)
+        _ = Accounts.broadcast_user_update(host)
+      end
+
+      _ = invalidate_lobby_cache(lobby.id)
+      broadcast_lobbies({:lobby_created, lobby})
+
+      Gamend.Async.run(fn ->
+        Gamend.Hooks.internal_call(:after_lobby_create, [lobby])
+      end)
+    end)
   end
 
   defp normalize_hostless_lobby(%Lobby{hostless: true, host_id: host_id} = lobby)
@@ -854,18 +953,8 @@ defmodule Gamend.Lobbies do
 
   defp normalize_hostless_lobby(%Lobby{} = lobby), do: lobby
 
-  @spec maybe_seat_host(Ecto.Multi.t(), Ecto.UUID.t() | nil) :: Ecto.Multi.t()
-  defp maybe_seat_host(multi, nil), do: multi
-
-  defp maybe_seat_host(multi, host_id) do
-    Multi.run(multi, :membership, fn _repo, %{lobby: lobby} ->
-      with {:ok, updated} <- claim_seat(host_id, lobby.id) do
-        _ = invalidate_accounts_user_cache(updated.id)
-        _ = Accounts.broadcast_user_update(updated)
-        {:ok, updated}
-      end
-    end)
-  end
+  defp maybe_seat_host(_lobby, nil), do: {:ok, nil}
+  defp maybe_seat_host(lobby, host_id), do: claim_seat(host_id, lobby.id)
 
   defp unique_title_candidate(base) when is_binary(base) do
     suffix = :erlang.unique_integer([:positive]) |> Integer.to_string()
@@ -1025,6 +1114,7 @@ defmodule Gamend.Lobbies do
   defp new_lobby_changeset(attrs) do
     %Lobby{}
     |> Lobby.changeset(attrs)
+    |> Ecto.Changeset.foreign_key_constraint(:host_id)
     |> Ecto.Changeset.put_change(:state, States.initial())
     |> Ecto.Changeset.put_change(:state_changed_at, DateTime.utc_now(:second))
   end
@@ -1136,65 +1226,127 @@ defmodule Gamend.Lobbies do
   defp where_state(query, nil), do: where(query, [l], is_nil(l.state))
   defp where_state(query, state), do: where(query, [l], l.state == ^state)
 
-  @spec delete_lobby(Lobby.t()) ::
-          {:ok, Lobby.t()} | {:error, :not_found | {:hook_rejected, term()}}
-  def delete_lobby(%Lobby{} = lobby) do
-    case Gamend.Hooks.internal_call(:before_lobby_delete, [lobby]) do
-      {:ok, _} ->
-        case do_delete_lobby(lobby) do
-          {:ok, {deleted, members}} ->
-            Gamend.Async.run(fn ->
-              Gamend.Chat.cleanup_chat(ChatType.lobby(), deleted.id)
-              Gamend.Hooks.internal_call(:after_lobby_deleted, [deleted])
-            end)
+  @doc """
+  Deletes the given lobby and creates a fresh one in the same transaction.
 
-            # Detaching the members is one bulk update, so each of them has to
-            # be told separately — the `lobby_deleted` broadcast below goes to
-            # the lobby LIST topic, which a seated player has no reason to be
-            # listening on. Without this a member whose lobby was deleted around
-            # them (the abandoned-lobby sweep, a finished game, matchmaking
-            # giving up, an admin) went on believing they were seated: the
-            # client kept its cached lobby_id, skipped creating a lobby for the
-            # next game, and the server refused the start it had no lobby for.
-            # Parties announce a disband to each member the same way.
-            Enum.each(members, fn member ->
-              invalidate_accounts_user_cache(member.id)
-              _ = Accounts.broadcast_user_update(%{member | lobby_id: nil})
-            end)
+  The old lobby's host is seated in the replacement by default. Pass
+  `host_id` to choose another host, or `nil` for no host. Other members are
+  detached, and the new lobby starts with the normal creation defaults.
 
-            _ = invalidate_lobby_cache(deleted.id)
-            broadcast_lobbies({:lobby_deleted, deleted.id})
-            {:ok, deleted}
+  Both creation and deletion hooks apply. A failed replacement leaves the
+  original lobby, members and scoped data intact. Reusing the old lobby
+  after a successful replacement returns `{:error, :not_found}`.
+  """
+  @spec replace_lobby(Lobby.t(), Types.lobby_create_attrs()) ::
+          {:ok, Lobby.t()} | {:error, term()}
+  def replace_lobby(%Lobby{} = lobby, attrs) do
+    attrs = normalize_changeset_params(attrs)
+    host_key = if prefer_string_keys?(attrs), do: "host_id", else: :host_id
+    do_replace_lobby(lobby, Map.put_new(attrs, host_key, lobby.host_id), nil)
+  end
 
-          other ->
-            other
+  @doc """
+  Replaces a player-hosted lobby as its current host.
+  """
+  @spec replace_lobby_by_host(User.t(), Lobby.t(), Types.lobby_create_attrs()) ::
+          {:ok, Lobby.t()} | {:error, term()}
+  def replace_lobby_by_host(%User{id: host_id}, %Lobby{} = lobby, attrs)
+      when is_binary(host_id) do
+    attrs =
+      attrs
+      |> Map.drop([:hostless, :host_id, "hostless", "host_id"])
+      |> Map.put(:host_id, host_id)
+
+    do_replace_lobby(lobby, attrs, host_id)
+  end
+
+  defp do_replace_lobby(lobby, attrs, host_id) do
+    with :ok <- authorize_replacement(lobby, host_id),
+         :ok <- before_lobby_delete(lobby),
+         {:ok, attrs} <- prepare_lobby_create(attrs) do
+      Lock.serialize(:lobby, lobby.id, fn ->
+        # Re-read the exact lobby after taking its lock. A retry or a second
+        # replacement cannot operate on its successor, and a concurrent leave
+        # may already have handed this lobby to a different host.
+        query = from l in Lobby, where: l.id == ^lobby.id
+
+        with %Lobby{} = current <- Repo.one(Repo.lock_rows(query, :no_key_update)),
+             :ok <- authorize_replacement(current, host_id),
+             {:ok, {deleted, members}} <- delete_lobby_rows(current),
+             {:ok, {replacement, host}} <- insert_lobby(attrs) do
+          announce_lobby_deleted(deleted, members, host)
+          announce_lobby_created(replacement, host)
+          replacement
+        else
+          nil -> Repo.rollback(:not_found)
+          {:error, reason} -> Repo.rollback(reason)
         end
-
-      {:error, reason} ->
-        {:error, {:hook_rejected, reason}}
+      end)
     end
   end
 
-  defp do_delete_lobby(%Lobby{id: lobby_id} = lobby) when is_binary(lobby_id) do
-    Lock.serialize(:lobby, lobby_id, fn ->
-      # Whole structs rather than ids: delete_lobby/1 announces the detachment
-      # to each of them afterwards, and this is the last moment they are
-      # readable as members of this lobby.
-      members = Repo.all(from u in User, where: u.lobby_id == ^lobby_id)
+  defp authorize_replacement(_lobby, nil), do: :ok
+  defp authorize_replacement(%Lobby{hostless: false, host_id: host_id}, host_id), do: :ok
+  defp authorize_replacement(_lobby, _host_id), do: {:error, :not_host}
 
-      _ =
-        Repo.update_all(
-          from(u in User, where: u.lobby_id == ^lobby_id),
-          set: [lobby_id: nil]
-        )
+  @spec delete_lobby(Lobby.t()) ::
+          {:ok, Lobby.t()} | {:error, :not_found | {:hook_rejected, term()}}
+  def delete_lobby(%Lobby{} = lobby) do
+    with :ok <- before_lobby_delete(lobby) do
+      Lock.serialize(:lobby, lobby.id, fn ->
+        case delete_lobby_rows(lobby) do
+          {:ok, {deleted, members}} ->
+            announce_lobby_deleted(deleted, members, nil)
+            deleted
 
-      _ = KV.delete_lobby_entries(lobby_id)
+          {:error, reason} ->
+            Repo.rollback(reason)
+        end
+      end)
+    end
+  end
 
-      # Deleted since it was read: by a second disband, an admin or retention.
-      case Repo.rescue_stale(:not_found, fn -> Repo.delete(lobby) end) do
-        {:ok, deleted} -> {deleted, members}
-        {:error, reason} -> Repo.rollback(reason)
-      end
+  defp before_lobby_delete(lobby) do
+    case Gamend.Hooks.internal_call(:before_lobby_delete, [lobby]) do
+      {:ok, _} -> :ok
+      {:error, reason} -> {:error, {:hook_rejected, reason}}
+    end
+  end
+
+  defp delete_lobby_rows(%Lobby{id: lobby_id} = lobby) do
+    members = Repo.all(from u in User, where: u.lobby_id == ^lobby_id)
+
+    _ =
+      Repo.update_all(
+        from(u in User, where: u.lobby_id == ^lobby_id),
+        set: [lobby_id: nil]
+      )
+
+    _ = KV.delete_lobby_entries(lobby_id)
+
+    with {:ok, deleted} <- Repo.rescue_stale(:not_found, fn -> Repo.delete(lobby) end) do
+      {:ok, {deleted, members}}
+    end
+  end
+
+  defp announce_lobby_deleted(deleted, members, replacement_host) do
+    AfterCommit.defer(fn ->
+      Enum.each(members, &invalidate_accounts_user_cache(&1.id))
+
+      Enum.each(members, fn member ->
+        # The replacement's creation announces the new seat for this user.
+        unless replacement_host && member.id == replacement_host.id do
+          _ = Accounts.broadcast_user_update(%{member | lobby_id: nil})
+        end
+      end)
+
+      _ = invalidate_lobby_cache(deleted.id)
+      broadcast_lobbies({:lobby_deleted, deleted.id})
+
+      Gamend.Async.run(fn ->
+        Gamend.Chat.cleanup_chat(ChatType.lobby(), deleted.id)
+        Gamend.Hooks.internal_call(:after_lobby_deleted, [deleted])
+      end)
     end)
   end
 
@@ -1252,22 +1404,19 @@ defmodule Gamend.Lobbies do
       _ = invalidate_accounts_user_cache(updated_user.id)
       _ = Accounts.broadcast_user_update(updated_user)
       _ = Accounts.broadcast_member_update(updated_user)
-      broadcast_lobby(lobby_id, {:user_joined, lobby_id, user_id})
-      broadcast_lobbies({:lobby_membership_changed, lobby_id})
-
-      # Fetch the lobby before starting the background task so the task
-      # does not need to check out a DB connection from the sandbox.
-      # Using Repo.get/2 avoids raising if the lobby disappears (tests
-      # shouldn't crash because of a background DB lookup).
-      lobby = get_lobby(lobby_id)
-
-      Gamend.Async.run(fn ->
-        Gamend.Hooks.internal_call(:after_lobby_join, [updated_user, lobby])
-        report_join_quest_event(updated_user.id, lobby)
-      end)
-
+      announce_join(updated_user, get_lobby(lobby_id), lobby_id)
       {:ok, updated_user}
     end
+  end
+
+  defp announce_join(user, lobby, lobby_id) do
+    broadcast_lobby(lobby_id, {:user_joined, lobby_id, user.id})
+    broadcast_lobbies({:lobby_membership_changed, lobby_id})
+
+    Gamend.Async.run(fn ->
+      Gamend.Hooks.internal_call(:after_lobby_join, [user, lobby])
+      report_join_quest_event(user.id, lobby)
+    end)
   end
 
   defp report_join_quest_event(_user_id, nil), do: :ok

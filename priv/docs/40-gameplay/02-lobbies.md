@@ -35,6 +35,20 @@ disband ──► host deletes the lobby outright; every member is detached
 
 Authority over a lobby - editing it, moving its state, kicking, disbanding, opening ready checks, moderating its chat - belongs to the host of a host-managed lobby, or to the pinned WebRTC host the game designates through `Gamend.Signaling.configure/2`. A hostless lobby with no pinned host belongs to the server, and no member may manage it.
 
+## Replacing a lobby
+
+`POST /lobbies/:id/replace` takes the same fields as lobby creation. The current host gets a fresh lobby ID and its first seat. Other players are detached and any party stays intact. A failed request keeps the old lobby, its members and its scoped data. Pass the original lobby ID on retries so they cannot replace the newly created lobby.
+
+Replacement runs the normal create and delete hooks. The lobby list receives `lobby_deleted` and `lobby_created` after the transaction commits. The host's user update contains the new lobby ID.
+
+## Moving between lobbies
+
+`POST /lobbies/:id/move` moves a solo player to the destination `:id`. Send `from_lobby_id` and an optional destination `password`. The usual join rules apply. If the destination refuses the player, they keep their source seat. Matchmaking uses the same atomic move when it seats a solo player in a different lobby.
+
+## Replacing a ready check
+
+The existing `POST /lobbies/ready_check` and `POST /parties/ready_check` open or reset the current board. For a retryable replacement, call `POST /lobbies/:id/ready_check/:check_id/replace` or `POST /parties/:id/ready_check/:check_id/replace`. A resolved or superseded check returns `404`. A refused reset keeps the active check and its answers.
+
 ## The `state` field
 
 `state` is the lobby's lifecycle word: `created` on creation, then whatever the game says. Core does not model a state machine - it documents `created`, `starting`, `playing` and `ended`, but accepts any non-empty string up to 64 bytes, and any state may follow any other. A game that wants a vocabulary or an ordering enforces both in its before_lobby_state_change hook.
@@ -77,7 +91,8 @@ Members and spectators listen on `lobby:{lobby_id}`: `updated`, `user_joined`, `
 {:ok, lobby} = Gamend.Lobbies.merge_metadata(lobby, %{"round" => 2})
 
 members = Gamend.Lobbies.get_lobby_members(lobby)
-{:ok, _} = Gamend.Lobbies.delete_lobby(lobby)
+{:ok, fresh_lobby} = Gamend.Lobbies.replace_lobby(lobby, %{title: "next arena"})
+{:ok, _} = Gamend.Lobbies.delete_lobby(fresh_lobby)
 ```
 
 Hooks fire around every step: before/after each of create, join, leave, kick, update, state change and delete, plus after_lobby_host_change when the host migrates.

@@ -126,6 +126,16 @@ pub async fn party_stats() -> any {
     reply
 }
 
+/// Replace a party (leader only)
+/// `POST /api/v1/parties/{id}/replace`
+pub async fn replace_party(id: str, params: any) -> any {
+    if id == "" {
+        return core::missing("gamend::parties::replace_party", "id");
+    }
+    let reply = await core::rest("POST", "/api/v1/parties/{id}/replace", params);
+    reply
+}
+
 /// Get current party
 /// `GET /api/v1/parties/me`
 pub async fn show_party() -> any {

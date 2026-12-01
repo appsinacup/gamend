@@ -35,6 +35,19 @@ defmodule GamendWeb.Api.V1.PartyController do
     ]
   )
 
+  @party_create_schema %Schema{
+    type: :object,
+    properties: %{
+      max_size: %Schema{
+        type: :integer,
+        description: "Maximum members allowed (default: 4, min: 2, max: 32)",
+        default: 4
+      },
+      metadata: FreeForm.metadata(description: "Arbitrary metadata")
+    },
+    example: %{max_size: 4}
+  }
+
   operation(:create,
     operation_id: "create_party",
     summary: "Create a party",
@@ -44,18 +57,7 @@ defmodule GamendWeb.Api.V1.PartyController do
     request_body: {
       "Party creation parameters",
       "application/json",
-      %Schema{
-        type: :object,
-        properties: %{
-          max_size: %Schema{
-            type: :integer,
-            description: "Maximum members allowed (default: 4, min: 2, max: 32)",
-            default: 4
-          },
-          metadata: FreeForm.metadata(description: "Arbitrary metadata")
-        },
-        example: %{max_size: 4}
-      }
+      @party_create_schema
     },
     responses: [
       created: {"Party created", "application/json", PartyResponse},
@@ -63,6 +65,31 @@ defmodule GamendWeb.Api.V1.PartyController do
       forbidden: Schemas.error("A game hook refused it (rejected)"),
       unauthorized: Schemas.error("Not authenticated"),
       unprocessable_entity: Schemas.error("Validation failed (validation_failed)")
+    ]
+  )
+
+  operation(:replace,
+    operation_id: "replace_party",
+    summary: "Replace a party (leader only)",
+    description:
+      "Create a fresh party and seat the current leader. Failure preserves the original.",
+    security: [%{"authorization" => []}],
+    parameters: [
+      id: [
+        in: :path,
+        schema: %Schema{type: :string, format: :uuid},
+        description: "Party ID to replace",
+        required: true
+      ]
+    ],
+    request_body: {"Replacement party parameters", "application/json", @party_create_schema},
+    responses: [
+      created: {"Party created", "application/json", PartyResponse},
+      not_found: Schemas.error("Party no longer exists or the caller is not a member"),
+      conflict: Schemas.error("Already in another party"),
+      forbidden: Schemas.error("Not the current leader or a game hook refused"),
+      unauthorized: Schemas.error("Not authenticated"),
+      unprocessable_entity: Schemas.error("Validation failed")
     ]
   )
 
@@ -454,6 +481,22 @@ defmodule GamendWeb.Api.V1.PartyController do
 
       _ ->
         reply_error(conn, :unauthorized, "not_authenticated")
+    end
+  end
+
+  def replace(conn, %{"id" => id}) do
+    id = String.downcase(id)
+    user = Scope.user(conn.assigns.current_scope)
+
+    with %User{party_id: ^id} <- user,
+         %Parties.Party{} = old <- Parties.get_party(id) do
+      case Parties.replace_party(user, old, Map.take(conn.body_params, ~w(max_size metadata))) do
+        {:ok, party} -> reply_data(conn, :created, serialize_party(party))
+        {:error, %Ecto.Changeset{} = changeset} -> unprocessable(conn, changeset)
+        {:error, reason} -> reply_reason(conn, reason)
+      end
+    else
+      _ -> reply_reason(conn, :not_found)
     end
   end
 

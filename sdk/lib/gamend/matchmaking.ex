@@ -316,6 +316,28 @@ defmodule Gamend.Matchmaking do
   end
 
   @doc ~S"""
+    Replaces the caller's queued ticket and its party's tickets as one transaction.
+  """
+  @spec replace_ticket(
+          Gamend.Accounts.User.t(),
+          Ecto.UUID.t(),
+          map(),
+          pos_integer() | nil,
+          pos_integer() | nil
+        ) :: {:ok, Gamend.Matchmaking.Ticket.t()} | {:error, term()}
+  def replace_ticket(_user, _ticket_id, _match_params, _min_players, _max_players) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error),
+          do: {:error, reason},
+          else: {:ok, nil}
+
+      _ ->
+        raise "Gamend.Matchmaking.replace_ticket/5 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Returns claimed tickets to the queue (lobby creation failed).
   """
   @spec requeue([Gamend.Matchmaking.Ticket.t()], boolean()) :: :ok

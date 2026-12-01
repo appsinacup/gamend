@@ -18,7 +18,7 @@ let reply = await lobbies::quick_join({ "title": "duel", "max_users": 2 });
 if e["kind"].as_str() == lobby::MEMBER_JOINED { }
 ```
 
-296 operations in 45 modules, and 103 realtime events, 15 socket commands.
+302 operations in 45 modules, and 103 realtime events, 15 socket commands.
 
 Beside the generated modules and `events.bs`, written by hand:
 
@@ -452,7 +452,9 @@ Lobbies.
 | `leave_lobby()` | `POST /api/v1/lobbies/leave` | Leave the current lobby |
 | `list_lobbies(options)` | `GET /api/v1/lobbies` | List lobbies |
 | `lobby_stats()` | `GET /api/v1/lobbies/stats` | Lobby counts |
+| `move_lobby(id, params)` | `POST /api/v1/lobbies/{id}/move` | Move between lobbies |
 | `quick_join(params)` | `POST /api/v1/lobbies/quick_join` | Quick-join or create a lobby |
+| `replace_lobby(id, params)` | `POST /api/v1/lobbies/{id}/replace` | Replace a lobby (host only) |
 | `set_lobby_state(params)` | `POST /api/v1/lobbies/state` | Set lobby state (host or pinned WebRTC host) |
 | `update_lobby(params)` | `PATCH /api/v1/lobbies` | Update lobby (host or pinned WebRTC host) |
 
@@ -466,6 +468,7 @@ Matchmaking.
 | `join(params)` | `POST /api/v1/matchmaking/tickets` | Join the matchmaking queue |
 | `my_ticket()` | `GET /api/v1/matchmaking/tickets/me` | Get my current ticket |
 | `stats()` | `GET /api/v1/matchmaking/stats` | Queue statistics |
+| `replace_matchmaking_ticket(id, params)` | `POST /api/v1/matchmaking/tickets/{id}/replace` | Replace a queued matchmaking ticket |
 
 ## notifications
 
@@ -502,6 +505,7 @@ Parties.
 | `party_create_lobby(params)` | `POST /api/v1/parties/create_lobby` | Create a lobby with the party (leader only) |
 | `party_join_lobby(id, params)` | `POST /api/v1/parties/join_lobby/{id}` | Join a lobby with the party (leader only) |
 | `party_stats()` | `GET /api/v1/parties/stats` | Party counts |
+| `replace_party(id, params)` | `POST /api/v1/parties/{id}/replace` | Replace a party (leader only) |
 | `show_party()` | `GET /api/v1/parties/me` | Get current party |
 | `update_party(params)` | `PATCH /api/v1/parties` | Update party settings (leader only) |
 
@@ -556,6 +560,8 @@ Ready checks.
 | `get_my_ready_check()` | `GET /api/v1/me/ready_check` | Get the caller's open ready checks |
 | `open_lobby_ready_check(params)` | `POST /api/v1/lobbies/ready_check` | Open (or reset) the ready board in the caller's lobby (host only) |
 | `open_party_ready_check(params)` | `POST /api/v1/parties/ready_check` | Open (or reset) the ready board in the caller's party (leader only) |
+| `replace_lobby_ready_check(id, check_id, params)` | `POST /api/v1/lobbies/{id}/ready_check/{check_id}/replace` | Replace the named lobby ready check |
+| `replace_party_ready_check(id, check_id, params)` | `POST /api/v1/parties/{id}/ready_check/{check_id}/replace` | Replace the named party ready check |
 | `respond_ready_check(params)` | `POST /api/v1/me/ready_check` | Answer one of the caller's open ready checks |
 
 ## reports

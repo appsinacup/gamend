@@ -12,9 +12,10 @@ defmodule Gamend.Cache do
 
   use Nebulex.Cache,
     otp_app: :gamend_core,
-    adapter: Nebulex.Adapters.Multilevel
+    adapter: Gamend.Cache.MultilevelAdapter
 
   alias Gamend.Cache.L1
+  alias Gamend.Cache.MultilevelAdapter
 
   @doc """
   How long a cached entity is kept, in milliseconds (`cache.ttl_ms`). Every
@@ -89,7 +90,21 @@ defmodule Gamend.Cache do
   # Kept well past any fill in flight; one that outlives it reads 0, which
   # differs from the count it started with unless that was 0 too.
   def bump_generation_local(key) do
-    _ = L1.incr(generation_key(key), 1, default: 0, ttl: ttl() * 2)
+    sync_local_counter(generation_key(key), default: 0, ttl: ttl() * 2)
+  end
+
+  @doc false
+  def bump_version_local(key), do: sync_local_counter(key, default: 1)
+
+  defp sync_local_counter(key, opts) do
+    meta = Nebulex.Adapter.lookup_meta(get_dynamic_cache())
+
+    if MultilevelAdapter.redis_backed?(meta) do
+      _ = MultilevelAdapter.evict_local(meta, key)
+    else
+      _ = L1.incr(key, 1, opts)
+    end
+
     :ok
   end
 
@@ -141,13 +156,12 @@ defmodule Gamend.Cache do
 
   @doc """
   Increments the version counter at `key` and broadcasts the bump so every
-  other app instance increments its local copy too (see `Gamend.Cache.Sync`).
+  other app instance updates its local view (see `Gamend.Cache.Sync`).
 
   Version-keyed caches embed the counter in their data keys, so any change to
-  the counter forces a fresh recompute on the next read. Remote nodes apply a
-  bump rather than a delete: a delete would re-seed their counter at 1, which
-  can collide with version values whose data entries are still inside a TTL,
-  while a bump is monotonic per node.
+  the counter forces a fresh recompute on the next read. Remote nodes using Redis
+  evict their L1 copy and reload the shared count. Other topologies bump L1
+  locally to keep the counter moving forward.
   """
   @spec bump_version(term()) :: :ok
   def bump_version(key) do

@@ -91,6 +91,123 @@ defmodule Gamend.CacheRedisTest do
     assert {:ok, false} = Redis.has_key?(:integer)
   end
 
+  test "a conditional insert uses Redis existence when L1 is empty" do
+    assert :ok = Redis.put(:existing, "original")
+
+    assert {:ok, false} = Cache.put_new(:existing, "rejected")
+    assert Cache.get!(:existing) == "original"
+    assert Redis.get!(:existing) == "original"
+
+    assert {:ok, true} = Cache.put_new(:missing, "inserted")
+    assert Cache.get!(:missing) == "inserted"
+  end
+
+  test "a conditional replace uses Redis existence and keeps its TTL after an L1 miss" do
+    assert :ok = Redis.put(:existing, "original", ttl: 30_000)
+
+    assert {:ok, true} = Cache.replace(:existing, "replacement")
+    assert Cache.get!(:existing) == "replacement"
+    assert Redis.get!(:existing) == "replacement"
+    assert {:ok, ttl} = Redis.ttl(:existing)
+    assert ttl in 1..30_000
+
+    assert :ok = Cache.put(:l1_only, "local", level: 1)
+    assert {:ok, false} = Cache.replace(:l1_only, "rejected")
+    assert Cache.get!(:l1_only) == nil
+  end
+
+  test "an in-flight L2 refill cannot restore a value after a replace" do
+    assert :ok = Redis.put(:refill, "old")
+    handler = {__MODULE__, :refill}
+
+    :ok =
+      :telemetry.attach(
+        handler,
+        [:gamend, :cache, :command, :stop],
+        &__MODULE__.pause_refill/4,
+        self()
+      )
+
+    on_exit(fn -> :telemetry.detach(handler) end)
+    reader = Task.async(fn -> Cache.fetch(__MODULE__, :refill, []) end)
+    assert_receive {:refill_paused, pid}, 1_000
+
+    parent = self()
+
+    writer =
+      Task.async(fn ->
+        send(parent, :replace_started)
+        Cache.replace(__MODULE__, :refill, "new", [])
+      end)
+
+    assert_receive :replace_started
+    pending = Task.yield(writer, 50)
+    send(pid, :resume_refill)
+
+    assert pending == nil
+    assert Task.await(reader) == {:ok, "old"}
+    assert Task.await(writer) == {:ok, true}
+    assert Cache.get!(:refill) == "new"
+  end
+
+  @doc false
+  def pause_refill(
+        _event,
+        _measurements,
+        %{
+          adapter_meta: %{name: __MODULE__.L2},
+          command: :fetch,
+          args: [:refill | _],
+          result: {:ok, "old"}
+        },
+        test
+      ) do
+    send(test, {:refill_paused, self()})
+
+    receive do
+      :resume_refill -> :ok
+    end
+  end
+
+  def pause_refill(_event, _measurements, _metadata, _test), do: :ok
+
+  test "an increment on an L2-only counter returns the Redis count and refills L1" do
+    assert {:ok, 7} = Redis.incr(:counter, 7)
+    assert {:ok, 8} = Cache.incr(:counter, 1, default: 10)
+    assert Cache.get!(:counter) == 8
+    assert Cache.get!(:counter, nil, level: 1) == 8
+    assert Redis.get!(:counter) == 8
+
+    results =
+      1..16
+      |> Task.async_stream(fn _ -> Cache.incr!(__MODULE__, :counter, 1, []) end)
+      |> Enum.map(fn {:ok, count} -> count end)
+
+    assert Enum.sort(results) == Enum.to_list(9..24)
+    assert Cache.get!(:counter) == 24
+    assert Redis.get!(:counter) == 24
+  end
+
+  test "remote invalidations reload shared counters without applying another bump" do
+    key = :entity
+    generation = {Cache, :generation, key}
+    assert {:ok, 7} = Redis.incr(generation, 7)
+    assert {:ok, 7} = Redis.incr(:version, 7)
+    assert Cache.generation(key) == 7
+    assert Cache.get!(:version) == 7
+
+    assert {:ok, 8} = Redis.incr(generation)
+    assert {:ok, 8} = Redis.incr(:version)
+    assert :ok = Cache.bump_generation_local(key)
+    assert :ok = Cache.bump_version_local(:version)
+    assert :ok = Cache.bump_version_local(:version)
+
+    assert Cache.generation(key) == 8
+    assert Cache.get!(:version) == 8
+    assert Redis.get!(generation) == 8
+    assert Redis.get!(:version) == 8
+  end
+
   test "increments an existing counter without reapplying a nonzero default" do
     assert {:ok, 0} = Redis.incr(:zero, 0)
     assert {:ok, 1} = Redis.incr(:zero, 1, default: 10)

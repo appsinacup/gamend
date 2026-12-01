@@ -130,8 +130,8 @@ defmodule Gamend.Cache do
   Increment an integer counter.
 
   Returns `{:ok, count}` on success. A cache entry created by the increment
-  starts at `:default + amount`. With a multi-level cache, the result comes
-  from the first level, and the increment applies to each level.
+  starts at `:default + amount`. With Redis L2, the result is the shared
+  Redis count. With other backends, the result comes from the first level.
 
   ## Options
 

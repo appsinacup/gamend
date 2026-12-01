@@ -55,11 +55,10 @@ eviction keeps its integer type. Decimal strings stored as cache values keep
 their string type on new writes. A canonical decimal string written as raw bytes
 by an earlier release can be read as an integer until the entry is rewritten.
 
-An increment and its initial value are applied atomically in Redis. The
-multi-level cache still operates on each level independently. If a key exists
-only in L2, a multi-level `incr` can start from its default in L1 while incrementing
-the existing counter in L2. On the same L1 miss, `put_new` can leave its rejected
-value in L1, and `replace` can return `false` after updating L2.
+With Redis L2, `incr`, `decr`, `put_new`, and `replace` use the shared Redis
+entry and evict the local copy. The next local read refills from Redis. Counter
+updates are atomic in Redis, including initialization on a miss. Nodes that
+receive a version or generation invalidation reload the shared count.
 
 ## Partitioned cache setup (Erlang cluster for partitioned L2)
 

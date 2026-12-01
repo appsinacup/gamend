@@ -76,6 +76,7 @@ services:
       GAMEND_CACHE_REDIS_URL: redis://redis:6379/0
       # Shared rate limiting across app instances
       GAMEND_RATELIMIT_BACKEND: redis
+      GAMEND_RATELIMIT_REDIS_URL: redis://redis:6379/1
       # ── HTTPS (uncomment to enable) ──
       # GAMEND_TLS_CERTFILE: /etc/letsencrypt/live/${GAMEND_HTTP_HOST:-localhost}/fullchain.pem
       # GAMEND_TLS_KEYFILE: /etc/letsencrypt/live/${GAMEND_HTTP_HOST:-localhost}/privkey.pem

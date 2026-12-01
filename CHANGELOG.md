@@ -1,6 +1,8 @@
 # December 2026
 
 - [added] **The C++ SDK can connect to servers that use a private CA.** Pass a PEM bundle path to `make_curl_transport()` and `make_ix_websocket_transport()` for HTTPS and WSS ([C++ SDK](/docs/cpp-sdk#private-ca-bundles)).
+- [fixed] **Cache counters remain integers when restored from Redis.** Increments work on stored integers and apply the default only on a miss.
+- [fixed] **Redis cache connections support TLS and ACL credentials.** Rejected bulk inserts preserve existing expirations, and the multi-instance Compose setup keeps rate-limit counters in a separate Redis database.
 
 # November 2026
 

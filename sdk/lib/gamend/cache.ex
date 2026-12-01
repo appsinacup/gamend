@@ -1,6 +1,6 @@
 defmodule Gamend.Cache do
   @moduledoc ~S"""
-  In-memory cache backed by Nebulex (2-level near-cache topology).
+  Server cache backed by Nebulex, with local storage and an optional shared L2.
 
   Plugins can use this to cache expensive computations (e.g. API calls,
   PDF generation, data transformations) so that repeated hook calls return
@@ -21,18 +21,6 @@ defmodule Gamend.Cache do
         end
       end
 
-  Equivalent to:
-
-      case Gamend.Cache.get(key) do
-        nil ->
-          result = fun.()
-          Gamend.Cache.put(key, result, opts)
-          result
-
-        cached ->
-          cached
-      end
-
   ## Manual get/put
 
   For more control (conditional caching, partial updates, etc.):
@@ -41,13 +29,14 @@ defmodule Gamend.Cache do
         cache_key = {:my_plugin, :data, lang}
 
         case Gamend.Cache.get(cache_key) do
-          nil ->
+          {:ok, nil} ->
             result = expensive_work(lang)
-            Gamend.Cache.put(cache_key, result, ttl: :timer.minutes(10))
-            {:ok, result}
+            with :ok <- Gamend.Cache.put(cache_key, result, ttl: :timer.minutes(10)) do
+              {:ok, result}
+            end
 
-          cached ->
-            {:ok, cached}
+          reply ->
+            reply
         end
       end
 
@@ -60,8 +49,7 @@ defmodule Gamend.Cache do
   ## Options
 
   - **`:ttl`** — time-to-live in milliseconds. After this time the entry is
-    automatically evicted. If omitted, the entry lives until explicitly deleted
-    or the cache is full (LRU eviction).
+    eligible for eviction. Cache entries can also be evicted before their TTL.
 
   ## Version-based invalidation
 
@@ -69,31 +57,23 @@ defmodule Gamend.Cache do
   version counter in the cache key. When data changes, increment the version
   so the next read produces a cache miss:
 
-      defp my_version(entity_id) do
-        Gamend.Cache.get({:my_plugin, :version, entity_id}) || 1
-      end
-
       defp invalidate(entity_id) do
         Gamend.Cache.incr({:my_plugin, :version, entity_id}, 1, default: 1)
       end
 
       def get_data(entity_id) do
-        vsn = my_version(entity_id)
-        cache_key = {:my_plugin, :data, vsn, entity_id}
-
-        case Gamend.Cache.get(cache_key) do
-          nil ->
-            data = fetch_from_db(entity_id)
-            Gamend.Cache.put(cache_key, data, ttl: :timer.minutes(5))
-            {:ok, data}
-
-          cached ->
-            {:ok, cached}
+        with {:ok, version} <- Gamend.Cache.get({:my_plugin, :version, entity_id}) do
+          {:ok,
+           Gamend.Cache.cached(
+             {:my_plugin, :data, version || 1, entity_id},
+             ttl: :timer.minutes(5),
+             fn -> fetch_from_db(entity_id) end
+           )}
         end
       end
 
-  **Note:** This is an SDK stub. The actual implementation uses Nebulex on
-  the Gamend.
+  At runtime, plugins call the server's Nebulex-backed implementation. See
+  the Cache Setup guide for how Redis L2 behaves when a key is missing in L1.
   """
 
   @doc """
@@ -116,8 +96,8 @@ defmodule Gamend.Cache do
     stub!("cached/3")
   end
 
-  @doc "Get a cached value by key. Returns `nil` on cache miss."
-  @spec get(term()) :: term() | nil
+  @doc "Get a cached value by key. Returns `{:ok, nil}` on cache miss."
+  @spec get(term()) :: {:ok, term()} | {:error, term()}
   def get(_key) do
     stub!("get/1")
   end
@@ -129,34 +109,35 @@ defmodule Gamend.Cache do
 
   - `:ttl` — time-to-live in milliseconds (e.g. `ttl: :timer.minutes(10)`)
   """
-  @spec put(term(), term(), keyword()) :: term()
+  @spec put(term(), term(), keyword()) :: :ok | {:error, term()}
   def put(_key, _value, _opts \\ []) do
     stub!("put/3")
   end
 
   @doc "Delete a cache entry by key."
-  @spec delete(term()) :: :ok
+  @spec delete(term()) :: :ok | {:error, term()}
   def delete(_key) do
     stub!("delete/1")
   end
 
   @doc "Check whether a key exists in the cache."
-  @spec has_key?(term()) :: boolean()
+  @spec has_key?(term()) :: {:ok, boolean()} | {:error, term()}
   def has_key?(_key) do
     stub!("has_key?/1")
   end
 
   @doc """
-  Atomically increment a numeric counter.
+  Increment an integer counter.
 
-  Returns the new value. Creates the counter with the `:default` value if it
-  doesn't exist.
+  Returns `{:ok, count}` on success. A cache entry created by the increment
+  starts at `:default + amount`. With a multi-level cache, the result comes
+  from the first level, and the increment applies to each level.
 
   ## Options
 
   - `:default` — initial value if key doesn't exist (default: `0`)
   """
-  @spec incr(term(), integer(), keyword()) :: integer()
+  @spec incr(term(), integer(), keyword()) :: {:ok, integer()} | {:error, term()}
   def incr(_key, _amount \\ 1, _opts \\ []) do
     stub!("incr/3")
   end

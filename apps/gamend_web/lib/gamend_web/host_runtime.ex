@@ -303,13 +303,6 @@ defmodule GamendWeb.HostRuntime do
     cache_mode = setting.(Gamend.Cache.Settings, :mode)
     cache_l2 = setting.(Gamend.Cache.Settings, :l2)
 
-    redis_conn_opts =
-      case setting.(Gamend.Cache.Settings, :redis_url) ||
-             setting.(Gamend.Cluster, :redis_url) do
-        nil -> []
-        url -> redis_conn_opts_from_url(url)
-      end
-
     local_opts = [
       # Create new generation every 12 hours
       gc_interval: :timer.hours(12),
@@ -330,11 +323,16 @@ defmodule GamendWeb.HostRuntime do
               :redis ->
                 pool_size = setting.(Gamend.Cache.Settings, :redis_pool_size)
 
-                if redis_conn_opts == [] do
-                  raise "GAMEND_CACHE_MODE=multi with GAMEND_CACHE_L2=redis requires GAMEND_CACHE_REDIS_URL or REDIS_URL"
+                redis_url =
+                  setting.(Gamend.Cache.Settings, :redis_url) ||
+                    setting.(Gamend.Cluster, :redis_url)
+
+                if redis_url in [nil, ""] do
+                  raise "GAMEND_CACHE_MODE=multi with GAMEND_CACHE_L2=redis requires GAMEND_CACHE_REDIS_URL or GAMEND_CLUSTER_REDIS_URL"
                 end
 
-                {Gamend.Cache.L2.Redis, pool_size: pool_size, conn_opts: redis_conn_opts}
+                {Gamend.Cache.L2.Redis,
+                 pool_size: pool_size, conn_opts: Redix.URI.to_start_options(redis_url)}
 
               _ ->
                 # Partitioned uses a local primary storage on each node.
@@ -348,37 +346,6 @@ defmodule GamendWeb.HostRuntime do
       {:gamend_core, Gamend.Cache,
        [bypass_mode: not cache_enabled, inclusion_policy: :inclusive, levels: levels]}
     ]
-  end
-
-  defp redis_conn_opts_from_url(url) do
-    uri = URI.parse(url)
-
-    host = uri.host || "127.0.0.1"
-    port = uri.port || 6379
-
-    password =
-      case uri.userinfo do
-        nil -> nil
-        userinfo -> userinfo |> String.split(":", parts: 2) |> List.last()
-      end
-
-    database =
-      case uri.path do
-        "/" <> db_str when db_str != "" ->
-          case Integer.parse(db_str) do
-            {db, _} -> db
-            :error -> nil
-          end
-
-        _ ->
-          nil
-      end
-
-    [host: host, port: port]
-    |> then(fn opts -> if password, do: Keyword.put(opts, :password, password), else: opts end)
-    |> then(fn opts ->
-      if database != nil, do: Keyword.put(opts, :database, database), else: opts
-    end)
   end
 
   defp repo_entries(setting, host_root) do

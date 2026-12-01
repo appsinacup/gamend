@@ -41,6 +41,26 @@ GAMEND_CACHE_L2=partitioned
 
 Redis is shared across nodes. Partitioned requires Erlang clustering between nodes.
 
+Give the cache its own Redis database. Clearing the entire cache, including when
+seeding demo data, clears that Redis database. If you also use Redis rate limiting,
+set `GAMEND_RATELIMIT_REDIS_URL` to a different database, for example
+`redis://:password@host:6379/1` when the cache uses `/0`.
+If Redis ACLs restrict commands, allow `EVAL` for counter updates and
+conditional bulk writes.
+
+### Redis counters and L1 eviction
+
+Redis counters use signed 64-bit integers. A counter read from Redis after L1
+eviction keeps its integer type. Decimal strings stored as cache values keep
+their string type on new writes. A canonical decimal string written as raw bytes
+by an earlier release can be read as an integer until the entry is rewritten.
+
+An increment and its initial value are applied atomically in Redis. The
+multi-level cache still operates on each level independently. If a key exists
+only in L2, a multi-level `incr` can start from its default in L1 while incrementing
+the existing counter in L2. On the same L1 miss, `put_new` can leave its rejected
+value in L1, and `replace` can return `false` after updating L2.
+
 ## Partitioned cache setup (Erlang cluster for partitioned L2)
 
 If you use `GAMEND_CACHE_L2=partitioned`, nodes must be able to connect to each other via Erlang distribution.

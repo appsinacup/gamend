@@ -7,5 +7,10 @@ defmodule Gamend.Cache.L2.Redis do
 
   use Nebulex.Cache,
     otp_app: :gamend_core,
-    adapter: Nebulex.Adapters.Redis
+    adapter: Gamend.Cache.L2.RedisAdapter
+
+  alias Gamend.Cache.L2.RedisSerializer
+
+  @impl true
+  def init(opts), do: {:ok, Keyword.put_new(opts, :serializer, RedisSerializer)}
 end

@@ -97,6 +97,22 @@ defmodule Gamend.RuntimeConfigTest do
       assert redis_opts[:conn_opts][:password] == "secret"
     end
 
+    @tag env:
+           Map.put(
+             @full_env,
+             "GAMEND_CACHE_REDIS_URL",
+             "rediss://cache%2Duser:p%40ss%3Aword@localhost:6380/3"
+           )
+    test "Redis cache connection passes TLS and decodes ACL credentials", %{config: config} do
+      assert [_, {Gamend.Cache.L2.Redis, redis_opts}] =
+               config[:gamend_core][Gamend.Cache][:levels]
+
+      assert redis_opts[:conn_opts][:ssl]
+      assert redis_opts[:conn_opts][:username] == "cache-user"
+      assert redis_opts[:conn_opts][:password] == "p@ss:word"
+      assert redis_opts[:conn_opts][:database] == 3
+    end
+
     # The second crash: `:single` never matched `"single"`, so the default
     # single-instance deployment silently got a partitioned multi-node cache.
     @tag env: %{"GAMEND_AUTH_SECRET_KEY_BASE" => String.duplicate("a", 64)}

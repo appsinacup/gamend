@@ -413,10 +413,13 @@ pub fn settle(sink: &mut Sink, node: Node, reply: any) -> bool {
         sink.session = description(sink);
         sink.registered = false;
         hold_back(sink, batch);
+        let pending = sink.pending;
+        sink.pending = [];
         sink.seq = 0;
-        for i in 0..sink.pending.len() {
+        for line in pending {
             sink.seq += 1;
-            sink.pending[i].seq = sink.seq;
+            line.seq = sink.seq;
+            sink.pending.push(line);
         }
         sink.last_flush = "{status} · the run was another account's: a new run";
     } else if status == DISABLED {

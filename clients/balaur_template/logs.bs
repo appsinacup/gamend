@@ -793,23 +793,27 @@ fn send(sink: Sink, node: Node, session: any, entries: any) -> int {
 fn rendered(lines: [Line]) -> [any] {
     let list: [any] = [];
     for line in lines {
-        let message = if line.repeat > 1 { "{line.message}  (x{line.repeat})" } else { line.message };
-        let entry: any = {
-            SEQ: line.seq,
-            AT: line.at,
-            LEVEL: line.level,
-            CATEGORY: line.category,
-            core::MESSAGE: message,
-            LOBBY_ID: line.lobby_id,
-            SCREEN: line.screen,
-        };
-        if line.name != "" {
-            entry[NAME] = line.name;
-            entry[DATA] = line.data;
-        }
-        list.push(entry);
+        list.push(rendered_line(line));
     }
     list
+}
+
+fn rendered_line(line: Line) -> any {
+    let message = if line.repeat > 1 { "{line.message}  (x{line.repeat})" } else { line.message };
+    let entry: any = {
+        SEQ: line.seq,
+        AT: line.at,
+        LEVEL: line.level,
+        CATEGORY: line.category,
+        core::MESSAGE: message,
+        LOBBY_ID: line.lobby_id,
+        SCREEN: line.screen,
+    };
+    if line.name != "" {
+        entry[NAME] = line.name;
+        entry[DATA] = line.data;
+    }
+    entry
 }
 
 /// The run as the server keeps it: the engine's facts, and the game's
@@ -897,7 +901,7 @@ fn earlier_runs(now: float) -> [any] {
                 seq += 1;
                 line.seq = seq;
                 line.at = now;
-                entries.push(rendered([line])[0]);
+                entries.push(rendered_line(line));
             }
             batch = { SESSION: batch[SESSION], ENTRIES: entries, SEQ: seq, ENDED: true };
         }

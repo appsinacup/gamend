@@ -213,7 +213,9 @@ def write_events(model: Model) -> dict[str, str]:
             + body + "\n"
         )
     rows = ",\n".join(
-        f'        ["{row["channel"]}", "{row["event"]}", "{row["signal"]}"]' for row in model.table
+        f'        SocketEvent {{ channel: "{row["channel"]}", name: "{row["event"]}", '
+        f'signal: "{row["signal"]}" }}'
+        for row in model.table
     )
     out["events.bs"] = (
         BANNER
@@ -221,9 +223,21 @@ def write_events(model: Model) -> dict[str, str]:
         "// message. OpenAPI does not describe the socket, so this comes from\n"
         "// `clients/events.json`. An event the table does not name still\n"
         "// arrives, as `message`.\n\n"
+        "struct SocketEvent {\n"
+        "    channel: str,\n"
+        "    name: str,\n"
+        "    signal: str,\n"
+        "}\n\n"
+        f"fn names() -> [SocketEvent] {{\n    [\n{rows},\n    ]\n}}\n\n"
         "/// Every row of the table: the channel a topic belongs to, the event the\n"
         "/// server sends, and what this client calls it.\n"
-        f"pub fn table() -> [[str]] {{\n    [\n{rows},\n    ]\n}}\n\n"
+        "pub fn table() -> [[str]] {\n"
+        "    let rows: [[str]] = [];\n"
+        "    for row in names() {\n"
+        "        rows.push([row.channel, row.name, row.signal]);\n"
+        "    }\n"
+        "    rows\n"
+        "}\n\n"
         "/// The channel a topic names: `lobby:12` is `lobby`, `lobbies` is itself.\n"
         "pub fn channel_of(topic: str) -> str {\n"
         '    topic.split(":")[0]\n'
@@ -234,9 +248,9 @@ def write_events(model: Model) -> dict[str, str]:
         "pub fn decode(topic: str, event: str, payload: any) -> any {\n"
         "    let channel = channel_of(topic);\n"
         '    let named = "message";\n'
-        "    for row in table() {\n"
-        "        if row[0] == channel && row[1] == event {\n"
-        "            named = row[2];\n"
+        "    for row in names() {\n"
+        "        if row.channel == channel && row.name == event {\n"
+        "            named = row.signal;\n"
         "            break;\n"
         "        }\n"
         "    }\n"

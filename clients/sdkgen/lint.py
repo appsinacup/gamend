@@ -346,7 +346,7 @@ def server_events(report: Report, model: Model) -> None:
         surface,
         "Balaur",
         [row["event"] for row in model.table],
-        lambda e: f', "{e}", ' in table,
+        lambda e: f'name: "{e}", signal: ' in table,
     )
 
 

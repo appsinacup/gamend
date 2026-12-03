@@ -19,6 +19,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import balaur
+import balaur_models
 import cpp
 import csharp
 import rust
@@ -305,7 +306,14 @@ def schemas(report: Report, model: Model, generated: bool) -> None:
     report.need(surface, "C#", player, lambda s: is_envelope(player[s]) or s in classes_cs)
     types_rs = set(re.findall(r"pub (?:struct|type) (\w+)", rust_file(model, "models.rs")))
     report.need(surface, "Rust", player, lambda s: is_envelope(player[s]) or s in types_rs)
-    report.label(surface, "Balaur", "untyped")
+    models, _ = balaur_models.write_models(model, balaur.BANNER, balaur.MODEL_RESERVED)
+    records = [name for name, schema in every.items() if schema.get("properties")]
+    report.need(
+        surface,
+        "Balaur",
+        records,
+        lambda name: f"models/{balaur_models.module_name(name)}.bs" in models,
+    )
 
 
 def server_events(report: Report, model: Model) -> None:

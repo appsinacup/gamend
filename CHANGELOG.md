@@ -1,5 +1,6 @@
 # December 2026
 
+- [added] **Balaur REST models come from OpenAPI.** Import a model from `addons::gamend::models` and use Balaur's `types::decode` to validate the reply and read typed fields.
 - [added] **Balaur socket messages have typed fields.** `events::decode_message` validates the frame's topic and event name before giving scripts its kind, topic, event and payload.
 - [added] **A host can replace a lobby atomically.** `POST /api/v1/lobbies/:id/replace` and `Gamend.Lobbies.replace_lobby/2` create a fresh lobby while preserving the original if replacement fails. Client SDKs expose the new operation ([Lobbies](/docs/lobbies#replacing-a-lobby)).
 - [added] **Atomic party, ready-check and matchmaking ticket replacement, plus lobby transfers.** Existing methods remain available, and ready-check reset and matchmaking lobby transfers preserve the original state on failure.

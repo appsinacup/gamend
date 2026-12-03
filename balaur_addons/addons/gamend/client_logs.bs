@@ -1,6 +1,8 @@
 // Written by clients/sdkgen (balaur) from the OpenAPI document.
 // Do not edit; edit the generator or the spec and run
 // clients/generate_balaur.sh.
+use addons::gamend::models::client_log_policy_response;
+use addons::gamend::models::client_log_result_response;
 
 // Client logs: one function per operation, `client_logs::<name>` once a
 // script says `use addons::gamend::client_logs;`.
@@ -19,6 +21,10 @@ use core;
 /// `GET /api/v1/client_logs/policy`
 pub async fn get_client_log_policy() -> any {
     let reply = await core::rest("GET", "/api/v1/client_logs/policy");
+    if core::response_is(reply, 200) {
+        let result = types::decode(client_log_policy_response::ClientLogPolicyResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }
 
@@ -32,5 +38,9 @@ pub async fn upload_client_logs(params: any) -> any {
         return core::missing("gamend::client_logs::upload_client_logs", "entries");
     }
     let reply = await core::rest("POST", "/api/v1/client_logs", params);
+    if core::response_is(reply, 202) {
+        let result = types::decode(client_log_result_response::ClientLogResultResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }

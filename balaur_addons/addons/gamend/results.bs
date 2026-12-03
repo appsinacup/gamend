@@ -1,6 +1,9 @@
 // Written by clients/sdkgen (balaur) from the OpenAPI document.
 // Do not edit; edit the generator or the spec and run
 // clients/generate_balaur.sh.
+use addons::gamend::models::play_result_events_response;
+use addons::gamend::models::play_result_page;
+use addons::gamend::models::play_result_response;
 
 // Results: one function per operation, `results::<name>` once a
 // script says `use addons::gamend::results;`.
@@ -22,6 +25,10 @@ pub async fn get_result(id: str) -> any {
         return core::missing("gamend::results::get_result", "id");
     }
     let reply = await core::rest("GET", "/api/v1/results/{id}");
+    if core::response_is(reply, 200) {
+        let result = types::decode(play_result_response::PlayResultResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }
 
@@ -33,6 +40,10 @@ pub async fn list_result_events(id: str, options: any) -> any {
     }
     let query = core::query(options, ["after", "limit"]);
     let reply = await core::rest("GET", "/api/v1/results/{id}/events{query}");
+    if core::response_is(reply, 200) {
+        let result = types::decode(play_result_events_response::PlayResultEventsResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }
 
@@ -41,5 +52,9 @@ pub async fn list_result_events(id: str, options: any) -> any {
 pub async fn list_results(options: any) -> any {
     let query = core::query(options, ["kind", "status", "page", "page_size"]);
     let reply = await core::rest("GET", "/api/v1/results{query}");
+    if core::response_is(reply, 200) {
+        let result = types::decode(play_result_page::PlayResultPage, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }

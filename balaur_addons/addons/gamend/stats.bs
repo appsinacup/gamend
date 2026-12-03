@@ -1,6 +1,7 @@
 // Written by clients/sdkgen (balaur) from the OpenAPI document.
 // Do not edit; edit the generator or the spec and run
 // clients/generate_balaur.sh.
+use addons::gamend::models::server_stats_response;
 
 // Stats: one function per operation, `stats::<name>` once a
 // script says `use addons::gamend::stats;`.
@@ -19,5 +20,9 @@ use core;
 /// `GET /api/v1/stats`
 pub async fn get_stats() -> any {
     let reply = await core::rest("GET", "/api/v1/stats");
+    if core::response_is(reply, 200) {
+        let result = types::decode(server_stats_response::ServerStatsResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }

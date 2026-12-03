@@ -23,7 +23,7 @@ the one way to sign in, and each keeps the session the calls after it carry.
 import json
 import re
 
-from balaur_models import write_models
+from balaur_models import REF, module_name, write_models
 from model import CLIENTS, ROOT, Model, body_kind, resolve, snake, wrap
 
 TEMPLATE = CLIENTS / "balaur_template"
@@ -97,7 +97,21 @@ def short_name(op: dict, file: str) -> str:
     return safe(name)
 
 
-def emit_function(model: Model, op: dict, file: str, name: str) -> str:
+def response_records(model: Model, op: dict, models: dict[str, str]) -> list[tuple[int, str]]:
+    response = model.spec["paths"][op["path"]][op["method"].lower()]["responses"]
+    records = []
+    for status, body in sorted(response.items()):
+        schema = (body.get("content") or {}).get("application/json", {}).get("schema", {})
+        ref = schema.get("$ref", "")
+        if status.isdecimal() and 200 <= int(status) < 300 and ref.startswith(REF):
+            name = ref[len(REF):]
+            if f"models/{module_name(name)}.bs" in models:
+                records.append((int(status), name))
+    return records
+
+
+def emit_function(model: Model, op: dict, file: str, name: str,
+                  responses: list[tuple[int, str]]) -> str:
     """One operation as an async function over `core::rest`, answering its
     reply. Path parameters are `str`, as they are in a path; a JSON body and
     the query are maps, so `any`; a body of bytes is the bytes and the
@@ -140,6 +154,14 @@ def emit_function(model: Model, op: dict, file: str, name: str) -> str:
         # A left-out body is nil, so a call with none writes none.
         body = ", params" if kind == "json" else ""
         out.append(f'    let reply = await core::rest("{op["method"]}", {path}{body});')
+    for status, record in responses:
+        ty = f"{module_name(record)}::{record}"
+        out += [
+            f"    if core::response_is(reply, {status}) {{",
+            f"        let result = types::decode({ty}, core::body(reply));",
+            "        return core::checked_reply(reply, result.errors);",
+            "    }",
+        ]
     out.append("    reply")
     out.append("}")
     return "\n".join(out)
@@ -162,7 +184,7 @@ def by_file(model: Model) -> dict[str, list[tuple[str, dict]]]:
     return files
 
 
-def write_tags(model: Model) -> dict[str, str]:
+def write_tags(model: Model, models: dict[str, str]) -> dict[str, str]:
     out = {}
     for file, ops in by_file(model).items():
         tag = ops[0][1]["tag"]
@@ -181,7 +203,11 @@ def write_tags(model: Model) -> dict[str, str]:
             "// nothing and logs which, and answers an `error` naming it.\n"
             "\nuse core;",
         ]
-        chunks += [emit_function(model, op, file, name) for name, op in ops]
+        responses = {name: response_records(model, op, models) for name, op in ops}
+        modules = {module_name(record) for records in responses.values() for _, record in records}
+        if modules:
+            chunks[0] += "".join(f"\nuse addons::gamend::models::{name};" for name in sorted(modules))
+        chunks += [emit_function(model, op, file, name, responses[name]) for name, op in ops]
         out[f"{file}.bs"] = "\n\n".join(chunks) + "\n"
     return out
 
@@ -225,9 +251,7 @@ def write_events(model: Model) -> dict[str, str]:
         "// message. OpenAPI does not describe the socket, so this comes from\n"
         "// `clients/events.json`. An event the table does not name still\n"
         "// arrives, as `message`.\n\n"
-        'const TOPIC: str = "topic";\n'
-        'const EVENT: str = "event";\n'
-        'const PAYLOAD: str = "payload";\n\n'
+        "struct IncomingMessage { topic: str, event: str, payload: any }\n\n"
         "struct SocketEvent {\n"
         "    channel: str,\n"
         "    name: str,\n"
@@ -261,17 +285,15 @@ def write_events(model: Model) -> dict[str, str]:
         "}\n\n"
         "/// A socket frame with a topic and event name, or nil if either is invalid.\n"
         "pub fn decode_message(frame: any) -> Message? {\n"
-        "    let topic = frame[TOPIC];\n"
-        "    let event = frame[EVENT];\n"
-        "    if topic.kind() != types::KIND_STRING || event.kind() != types::KIND_STRING {\n"
+        "    let incoming = types::decode(IncomingMessage, frame).value;\n"
+        "    if incoming == nil {\n"
         "        return nil;\n"
         "    }\n"
-        "    let topic = topic.as_str();\n"
-        "    let event = event.as_str();\n"
-        '    if topic == "" || event == "" {\n'
+        "    let message = incoming.unwrap();\n"
+        '    if message.topic == "" || message.event == "" {\n'
         "        return nil;\n"
         "    }\n"
-        "    named_message(topic, event, frame[PAYLOAD])\n"
+        "    named_message(message.topic, message.event, message.payload)\n"
         "}\n\n"
         "fn named_message(topic: str, event: str, payload: any) -> Message {\n"
         "    let channel = channel_of(topic);\n"
@@ -369,16 +391,22 @@ def write_readme(model: Model, models: dict[str, str], omitted: list[str]) -> st
         "## Typed REST data",
         "",
         f"OpenAPI generates {len(models)} value structs under [models/](models/). "
-        "Use `types::decode` on a successful reply with a Balaur version that supports checked decoding.",
+        "Generated calls check successful JSON replies against their OpenAPI record. "
+        "`core::ok(reply)` is false for an invalid reply, and `reply.errors` holds its field diagnostics.",
+        "",
+        "Use a Balaur build that supports checked decoding. Assign a successful generated "
+        "reply's body to its model type to read typed fields.",
         "",
         "```rust",
         "use addons::gamend::core;",
         "use addons::gamend::models::server_time_response;",
+        "use addons::gamend::time;",
         "",
-        "fn read_clock(reply: any) -> int? {",
+        "async fn read_clock() -> int? {",
+        "    let reply = await time::get_server_time();",
         "    if !core::ok(reply) { return nil; }",
-        "    let clock = types::decode(server_time_response::ServerTimeResponse, core::body(reply)).value;",
-        "    if clock != nil { clock.unwrap().data.server_now } else { nil }",
+        "    let clock: server_time_response::ServerTimeResponse = core::body(reply);",
+        "    clock.data.server_now",
         "}",
         "```",
         "",
@@ -423,7 +451,7 @@ def write_readme(model: Model, models: dict[str, str], omitted: list[str]) -> st
 def emit(model: Model) -> dict[str, str]:
     models, omitted = write_models(model, BANNER, MODEL_RESERVED)
     return {
-        **write_tags(model),
+        **write_tags(model, models),
         **write_events(model),
         **models,
         "commands.bs": write_commands(model),

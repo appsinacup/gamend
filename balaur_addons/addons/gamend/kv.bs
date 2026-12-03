@@ -1,6 +1,7 @@
 // Written by clients/sdkgen (balaur) from the OpenAPI document.
 // Do not edit; edit the generator or the spec and run
 // clients/generate_balaur.sh.
+use addons::gamend::models::kv_entry_response;
 
 // KV: one function per operation, `kv::<name>` once a
 // script says `use addons::gamend::kv;`.
@@ -23,5 +24,9 @@ pub async fn get_kv(key: str, options: any) -> any {
     }
     let query = core::query(options, ["user_id", "lobby_id"]);
     let reply = await core::rest("GET", "/api/v1/kv/{key}{query}");
+    if core::response_is(reply, 200) {
+        let result = types::decode(kv_entry_response::KvEntryResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }

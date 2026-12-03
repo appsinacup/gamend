@@ -1,6 +1,7 @@
 // Written by clients/sdkgen (balaur) from the OpenAPI document.
 // Do not edit; edit the generator or the spec and run
 // clients/generate_balaur.sh.
+use addons::gamend::models::ok_response;
 
 // Storage: one function per operation, `storage::<name>` once a
 // script says `use addons::gamend::storage;`.
@@ -23,5 +24,9 @@ pub async fn upload(bytes: [int], content_type: str, options: any) -> any {
     }
     let query = core::query(options, ["token", "key"]);
     let reply = await core::rest_bytes("PUT", "/api/v1/storage/upload{query}", bytes, content_type);
+    if core::response_is(reply, 200) {
+        let result = types::decode(ok_response::OkResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }

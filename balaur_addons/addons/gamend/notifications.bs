@@ -1,6 +1,12 @@
 // Written by clients/sdkgen (balaur) from the OpenAPI document.
 // Do not edit; edit the generator or the spec and run
 // clients/generate_balaur.sh.
+use addons::gamend::models::deleted_count_response;
+use addons::gamend::models::notification_page;
+use addons::gamend::models::notification_response;
+use addons::gamend::models::notification_settings_response;
+use addons::gamend::models::notifications_read_response;
+use addons::gamend::models::unread_count_response;
 
 // Notifications: one function per operation, `notifications::<name>` once a
 // script says `use addons::gamend::notifications;`.
@@ -19,6 +25,10 @@ use core;
 /// `GET /api/v1/notifications/unread_count`
 pub async fn count_unread_notifications() -> any {
     let reply = await core::rest("GET", "/api/v1/notifications/unread_count");
+    if core::response_is(reply, 200) {
+        let result = types::decode(unread_count_response::UnreadCountResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }
 
@@ -26,6 +36,10 @@ pub async fn count_unread_notifications() -> any {
 /// `DELETE /api/v1/notifications/all`
 pub async fn delete_all_notifications() -> any {
     let reply = await core::rest("DELETE", "/api/v1/notifications/all");
+    if core::response_is(reply, 200) {
+        let result = types::decode(deleted_count_response::DeletedCountResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }
 
@@ -36,6 +50,10 @@ pub async fn delete_notifications(params: any) -> any {
         return core::missing("gamend::notifications::delete_notifications", "ids");
     }
     let reply = await core::rest("DELETE", "/api/v1/notifications", params);
+    if core::response_is(reply, 200) {
+        let result = types::decode(deleted_count_response::DeletedCountResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }
 
@@ -43,6 +61,10 @@ pub async fn delete_notifications(params: any) -> any {
 /// `GET /api/v1/me/notification_settings`
 pub async fn get_notification_settings() -> any {
     let reply = await core::rest("GET", "/api/v1/me/notification_settings");
+    if core::response_is(reply, 200) {
+        let result = types::decode(notification_settings_response::NotificationSettingsResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }
 
@@ -51,6 +73,10 @@ pub async fn get_notification_settings() -> any {
 pub async fn list_notifications(options: any) -> any {
     let query = core::query(options, ["page", "page_size", "sort_by"]);
     let reply = await core::rest("GET", "/api/v1/notifications{query}");
+    if core::response_is(reply, 200) {
+        let result = types::decode(notification_page::NotificationPage, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }
 
@@ -58,6 +84,10 @@ pub async fn list_notifications(options: any) -> any {
 /// `POST /api/v1/notifications/read_all`
 pub async fn mark_all_notifications_read() -> any {
     let reply = await core::rest("POST", "/api/v1/notifications/read_all");
+    if core::response_is(reply, 200) {
+        let result = types::decode(notifications_read_response::NotificationsReadResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }
 
@@ -68,6 +98,10 @@ pub async fn mark_notifications_read(params: any) -> any {
         return core::missing("gamend::notifications::mark_notifications_read", "ids");
     }
     let reply = await core::rest("POST", "/api/v1/notifications/read", params);
+    if core::response_is(reply, 200) {
+        let result = types::decode(notifications_read_response::NotificationsReadResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }
 
@@ -81,6 +115,10 @@ pub async fn send_notification(params: any) -> any {
         return core::missing("gamend::notifications::send_notification", "title");
     }
     let reply = await core::rest("POST", "/api/v1/notifications", params);
+    if core::response_is(reply, 201) {
+        let result = types::decode(notification_response::NotificationResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }
 
@@ -88,5 +126,9 @@ pub async fn send_notification(params: any) -> any {
 /// `PUT /api/v1/me/notification_settings`
 pub async fn update_notification_settings(params: any) -> any {
     let reply = await core::rest("PUT", "/api/v1/me/notification_settings", params);
+    if core::response_is(reply, 200) {
+        let result = types::decode(notification_settings_response::NotificationSettingsResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }

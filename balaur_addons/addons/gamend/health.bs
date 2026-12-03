@@ -1,6 +1,7 @@
 // Written by clients/sdkgen (balaur) from the OpenAPI document.
 // Do not edit; edit the generator or the spec and run
 // clients/generate_balaur.sh.
+use addons::gamend::models::health_response;
 
 // Health: one function per operation, `health::<name>` once a
 // script says `use addons::gamend::health;`.
@@ -19,5 +20,9 @@ use core;
 /// `GET /api/v1/health`
 pub async fn index() -> any {
     let reply = await core::rest("GET", "/api/v1/health");
+    if core::response_is(reply, 200) {
+        let result = types::decode(health_response::HealthResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
     reply
 }

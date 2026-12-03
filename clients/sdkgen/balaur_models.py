@@ -60,7 +60,7 @@ def write_models(model: Model, banner: str, reserved: set[str]) -> tuple[dict[st
                         raise Unsupported
                     item = (field_type(extra, imports, stack, inline, name_hint + "Value")
                             if isinstance(extra, dict) else "any")
-                    ty = "{str: " + item + "}"
+                    ty = "{ str: " + item + " }"
                 case kind if kind in PRIMITIVES:
                     ty = PRIMITIVES[kind]
                 case None if not spec or "x-free-form" in spec:

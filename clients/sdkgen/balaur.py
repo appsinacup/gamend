@@ -382,7 +382,7 @@ def write_readme(model: Model, models: dict[str, str], omitted: list[str]) -> st
         "}",
         "```",
         "",
-        "Read `.error` for the failing path, expected type and received kind.",
+        "Read `.errors` for each failing path, expected type and received kind.",
         "",
         "Fields use their wire names. The decoder checks structure and primitive kinds. "
         "OpenAPI formats, enum values and other value constraints still belong to the server. "

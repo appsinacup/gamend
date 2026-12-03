@@ -1,5 +1,6 @@
 # December 2026
 
+- [added] **Balaur socket messages have typed fields.** `events::decode_message` validates the frame's topic and event name before giving scripts its kind, topic, event and payload.
 - [added] **A host can replace a lobby atomically.** `POST /api/v1/lobbies/:id/replace` and `Gamend.Lobbies.replace_lobby/2` create a fresh lobby while preserving the original if replacement fails. Client SDKs expose the new operation ([Lobbies](/docs/lobbies#replacing-a-lobby)).
 - [added] **Atomic party, ready-check and matchmaking ticket replacement, plus lobby transfers.** Existing methods remain available, and ready-check reset and matchmaking lobby transfers preserve the original state on failure.
 - [added] **The C++ SDK can connect to servers that use a private CA.** Pass a PEM bundle path to `make_curl_transport()` and `make_ix_websocket_transport()` for HTTPS and WSS ([C++ SDK](/docs/cpp-sdk#private-ca-bundles)).

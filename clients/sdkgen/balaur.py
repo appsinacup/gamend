@@ -223,10 +223,19 @@ def write_events(model: Model) -> dict[str, str]:
         "// message. OpenAPI does not describe the socket, so this comes from\n"
         "// `clients/events.json`. An event the table does not name still\n"
         "// arrives, as `message`.\n\n"
+        'const TOPIC: str = "topic";\n'
+        'const EVENT: str = "event";\n'
+        'const PAYLOAD: str = "payload";\n\n'
         "struct SocketEvent {\n"
         "    channel: str,\n"
         "    name: str,\n"
         "    signal: str,\n"
+        "}\n\n"
+        "pub struct Message {\n"
+        "    pub kind: str,\n"
+        "    pub topic: str,\n"
+        "    pub event: str,\n"
+        "    pub payload: any,\n"
         "}\n\n"
         f"fn names() -> [SocketEvent] {{\n    [\n{rows},\n    ]\n}}\n\n"
         "/// Every row of the table: the channel a topic belongs to, the event the\n"
@@ -246,6 +255,23 @@ def write_events(model: Model) -> dict[str, str]:
         "/// channels' constants, or `message`), `topic`, `event`, and the\n"
         "/// server's `payload` as it came.\n"
         "pub fn decode(topic: str, event: str, payload: any) -> any {\n"
+        "    named_message(topic, event, payload)\n"
+        "}\n\n"
+        "/// A socket frame with a topic and event name, or nil if either is invalid.\n"
+        "pub fn decode_message(frame: any) -> Message? {\n"
+        "    let topic = frame[TOPIC];\n"
+        "    let event = frame[EVENT];\n"
+        "    if topic.kind() != types::KIND_STRING || event.kind() != types::KIND_STRING {\n"
+        "        return nil;\n"
+        "    }\n"
+        "    let topic = topic.as_str();\n"
+        "    let event = event.as_str();\n"
+        '    if topic == "" || event == "" {\n'
+        "        return nil;\n"
+        "    }\n"
+        "    named_message(topic, event, frame[PAYLOAD])\n"
+        "}\n\n"
+        "fn named_message(topic: str, event: str, payload: any) -> Message {\n"
         "    let channel = channel_of(topic);\n"
         '    let named = "message";\n'
         "    for row in names() {\n"
@@ -254,7 +280,7 @@ def write_events(model: Model) -> dict[str, str]:
         "            break;\n"
         "        }\n"
         "    }\n"
-        '    { "kind": named, "topic": topic, "event": event, "payload": payload }\n'
+        "    Message { kind: named, topic: topic, event: event, payload: payload }\n"
         "}\n"
     )
     return out

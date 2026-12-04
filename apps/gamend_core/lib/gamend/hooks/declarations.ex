@@ -3,7 +3,7 @@ defmodule Gamend.Hooks.Declarations do
   Registry of what a plugin *declares* it contributes, for observability and
   validation.
 
-  Three optional callbacks, registered the same convention-based way as
+  Optional callbacks, registered the same convention-based way as
   `Gamend.Hooks.KvSchemas` — export them from the plugin's hooks module and
   they are picked up at load:
 
@@ -13,6 +13,10 @@ defmodule Gamend.Hooks.Declarations do
 
       def realtime_events do
         %{"quest_progress" => "Objective counter moved"}
+      end
+
+      def realtime_schemas do
+        %{"quest_progress" => MyGame.QuestProgress}
       end
 
       def env_vars do
@@ -30,12 +34,13 @@ defmodule Gamend.Hooks.Declarations do
   require Logger
 
   @pt_key {__MODULE__, :declarations}
-  @empty %{notification_types: %{}, realtime_events: %{}, env_vars: []}
+  @empty %{notification_types: %{}, realtime_events: %{}, realtime_schemas: %{}, env_vars: []}
 
-  @doc "The merged registry: `%{notification_types:, realtime_events:, env_vars:}`."
+  @doc "The merged plugin declarations."
   @spec all() :: %{
           notification_types: %{String.t() => String.t()},
           realtime_events: %{String.t() => String.t()},
+          realtime_schemas: %{String.t() => module()},
           env_vars: [map()]
         }
   def all, do: :persistent_term.get(@pt_key, @empty)
@@ -47,6 +52,10 @@ defmodule Gamend.Hooks.Declarations do
   @doc "Realtime event names declared by plugins, mapped to their description."
   @spec realtime_events() :: %{String.t() => String.t()}
   def realtime_events, do: all().realtime_events
+
+  @doc "Protobuf modules for realtime events declared by the same plugin."
+  @spec realtime_schemas() :: %{String.t() => module()}
+  def realtime_schemas, do: all().realtime_schemas
 
   @doc """
   Env vars declared by plugins, each `%{name:, default:, type:, description:,
@@ -63,12 +72,35 @@ defmodule Gamend.Hooks.Declarations do
     registry = %{
       notification_types: collect_map(loaded, :notification_types),
       realtime_events: collect_map(loaded, :realtime_events),
+      realtime_schemas: collect_realtime_schemas(loaded),
       env_vars: collect_env_vars(loaded)
     }
 
     :persistent_term.put(@pt_key, registry)
     log(registry)
     :ok
+  end
+
+  defp collect_realtime_schemas(plugins) do
+    Enum.reduce(plugins, %{}, fn plugin, acc ->
+      events = plugin |> call(:realtime_events, %{}) |> normalize_map(plugin, :realtime_events)
+      schemas = call(plugin, :realtime_schemas, %{})
+
+      if is_map(schemas) do
+        Enum.reduce(schemas, acc, fn {event, schema}, registered ->
+          if Map.has_key?(events, event) and is_atom(schema) and Code.ensure_loaded?(schema) and
+               function_exported?(schema, :__message_props__, 0) do
+            Map.put_new(registered, event, schema)
+          else
+            Logger.warning("plugin=#{plugin.name} invalid realtime schema for #{inspect(event)}")
+            registered
+          end
+        end)
+      else
+        Logger.warning("plugin=#{plugin.name} realtime_schemas must return a map")
+        acc
+      end
+    end)
   end
 
   # A code declared by two plugins keeps the first (plugins arrive name-sorted),

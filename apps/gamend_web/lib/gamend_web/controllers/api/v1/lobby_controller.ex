@@ -189,7 +189,7 @@ defmodule GamendWeb.Api.V1.LobbyController do
            password: %Schema{type: :string}
          },
          required: [:from_lobby_id]
-       }, required: true},
+       }},
     responses: [
       ok: {"Destination lobby", "application/json", LobbyResponse},
       not_found: Schemas.error("Source or destination lobby unavailable"),

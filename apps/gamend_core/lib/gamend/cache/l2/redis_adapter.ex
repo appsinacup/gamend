@@ -70,7 +70,7 @@ defmodule Gamend.Cache.L2.RedisAdapter do
       end)
       |> Enum.unzip()
 
-    command = ["EVAL", @put_new_with_ttl, length(keys)] ++ keys ++ [ttl | values]
+    command = ["EVAL", @put_new_with_ttl, length(keys) | keys ++ [ttl | values]]
 
     with {:ok, result} <- Client.command(meta, command, opts), do: {:ok, result == 1}
   end

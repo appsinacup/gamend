@@ -44,7 +44,7 @@ client.realtime().connect();
 ```
 
 - Decoded protobuf payloads keep the JSON field names, with two documented differences: timestamps are unix-millisecond integers (last_seen_at_ms, inserted_at_ms, ...) instead of ISO 8601 strings, and metadata/data values arrive already parsed.
-- Most events are protobuf-mapped. These remain JSON: the webrtc:* and signaling events, the friendship events (incoming_request, friend_accepted, ...), result_started / result_event / result_ended, account_banned / account_unbanned, and phx_reply payloads (join/push replies). Any future unmapped event is delivered as JSON on the same socket, so coverage can grow without breaking clients.
+- Gamend's registered server events have Protobuf mappings. Join and push replies stay JSON. Game plugins may register Protobuf schemas for their own events.
 - The format is negotiated per connection, so JSON and protobuf clients coexist freely on the same server.
 
 **Which to choose:** keep JSON unless you have a reason not to. It is human-readable on the wire, and because WebSocket traffic is permessage-deflate compressed the real bandwidth difference on this transport is small. Choose protobuf when you want schema-enforced payload shapes, cheaper client-side decoding, or numeric timestamps; raw payloads measure 35–84% smaller (see the encoding benchmark in protobuf_bench_test.exs), which matters mainly for clients without compression support.

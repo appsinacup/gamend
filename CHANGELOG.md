@@ -1,5 +1,6 @@
 # December 2026
 
+- [added] **Plugin socket events can register a Protobuf message.** A plugin's `realtime_schemas/0` maps its declared user-channel events to their message modules.
 - [changed] **Balaur checks REST replies against OpenAPI.** Generated calls reject malformed successful JSON bodies and return field diagnostics. Saved sessions and socket messages use checked decoding too.
 - [added] **Balaur REST models come from OpenAPI.** Import a model from `addons::gamend::models` and use Balaur's `types::decode` to validate the reply and read typed fields.
 - [added] **Balaur socket messages have typed fields.** `events::decode_message` validates the frame's topic and event name before giving scripts its kind, topic, event and payload.

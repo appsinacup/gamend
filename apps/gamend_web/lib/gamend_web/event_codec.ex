@@ -15,7 +15,7 @@ defmodule GamendWeb.EventCodec do
 
   require Logger
 
-  alias Gamend.Hooks.KvSchemas
+  alias Gamend.Hooks.{Declarations, KvSchemas}
   alias Gamend.Hooks.MetadataSchemas
   alias Gamend.Realtime.V1, as: PB
 
@@ -319,6 +319,16 @@ defmodule GamendWeb.EventCodec do
 
   defp message_for(ChannelTopic.signaling(), RealtimeEvent.room_closed(), p),
     do: %PB.SignalingRoomClosed{room_id: get(p, :room_id) || ""}
+
+  defp message_for(ChannelTopic.user(), event, payload) do
+    with %{^event => schema} <- Declarations.realtime_schemas(),
+         true <- keys_known?(payload, schema),
+         {:ok, message} <- Protobuf.JSON.from_decoded(payload, schema) do
+      message
+    else
+      _ -> nil
+    end
+  end
 
   defp message_for(_kind, _event, _payload), do: nil
 

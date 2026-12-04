@@ -313,6 +313,9 @@ pub fn waited(sink: &mut Sink, node: Node) {
 /// What is held goes within `flush_every`: one wait at a time, only while
 /// lines are held.
 fn wait_for_batch(sink: &mut Sink, node: Node) {
+    if !node.is_valid() {
+        return;
+    }
     if sink.status == SHIPPING && sink.pending.len() > 0 && !sink.waiting {
         sink.waiting = true;
         node.call(FLUSH_LATER);
@@ -571,6 +574,10 @@ fn floor_of(policy: any, category: str) -> str {
 }
 
 fn ask_policy(sink: &mut Sink, node: Node) {
+    // The sink's node may have gone in a reply it settled; nothing to ask for.
+    if !node.is_valid() {
+        return;
+    }
     sink.asked_at = engine::unix_time();
     let url = sink.url + POLICY_PATH;
     let opts: any = { HEADERS: headers(sink), TIMEOUT_SECONDS: 10.0 };
@@ -780,6 +787,9 @@ fn trim(sink: &mut Sink) {
 
 /// Post a batch under a run: the request's id, or 0 when none went out.
 fn send(sink: Sink, node: Node, session: any, entries: any) -> int {
+    if !node.is_valid() {
+        return 0;
+    }
     let body = json::encode({ SESSION: session, ENTRIES: entries });
     let url = sink.url + INGEST_PATH;
     let opts: any = {

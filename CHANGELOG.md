@@ -1,5 +1,6 @@
 # December 2026
 
+- [added] **A nav link can be shown per reader.** A link's `show` token (`{Module.fun}`, given the scope) leaves it out when it answers `false`, so a host can open its links one by one ([Theme](/docs/theme#configure-navigation)).
 - [added] **Plugin socket events can register a Protobuf message.** A plugin's `realtime_schemas/0` maps its declared user-channel events to their message modules.
 - [changed] **Balaur checks REST replies against OpenAPI.** Generated calls reject malformed successful JSON bodies and return field diagnostics. Saved sessions and socket messages use checked decoding too.
 - [added] **Balaur REST models come from OpenAPI.** Import a model from `addons::gamend::models` and use Balaur's `types::decode` to validate the reply and read typed fields.

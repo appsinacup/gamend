@@ -1612,10 +1612,24 @@ defmodule GamendWeb.HostLayoutNavigation do
   end
 
   defp normalize_navigation_entry(entry, auth_level, default_auth, scope) do
-    if valid_link?(entry) and link_visible?(entry, auth_level, default_auth) do
+    if valid_link?(entry) and link_visible?(entry, auth_level, default_auth) and
+         shown?(entry, scope) do
       resolve_entry_label(entry, scope)
     end
   end
+
+  # An entry's `"show"`: a `{Module.fun}` token whose function, given the
+  # scope, says whether the link is drawn for this reader (a host that opens
+  # its links one by one as a player gets to them). Only `false` hides it;
+  # no token, or an answer that is not a boolean, shows it.
+  defp shown?(%{"show" => "{" <> _ = token}, scope) do
+    call_token(
+      token |> String.trim() |> String.trim_leading("{") |> String.trim_trailing("}"),
+      [scope]
+    ) != false
+  end
+
+  defp shown?(_entry, _scope), do: true
 
   # Resolves {Module.Func} tokens in a nav entry's label. Each token calls the
   # named function (arity 1, given the current scope) and substitutes its

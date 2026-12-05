@@ -8,6 +8,7 @@
 - [added] **A host can replace a lobby atomically.** `POST /api/v1/lobbies/:id/replace` and `Gamend.Lobbies.replace_lobby/2` create a fresh lobby while preserving the original if replacement fails. Client SDKs expose the new operation ([Lobbies](/docs/lobbies#replacing-a-lobby)).
 - [added] **Atomic party, ready-check and matchmaking ticket replacement, plus lobby transfers.** Existing methods remain available, and ready-check reset and matchmaking lobby transfers preserve the original state on failure.
 - [added] **The C++ SDK can connect to servers that use a private CA.** Pass a PEM bundle path to `make_curl_transport()` and `make_ix_websocket_transport()` for HTTPS and WSS ([C++ SDK](/docs/cpp-sdk#private-ca-bundles)).
+- [changed] **Password hashing on argon2_elixir 5 and bcrypt_elixir 4.** Stored hashes still verify; comeonin is no longer a dependency. gettext 1.1, mdex 0.15.1 and lumis 0.10.12 too.
 - [fixed] **Cache counters remain integers when restored from Redis.** Increments work on stored integers and apply the default only on a miss.
 - [fixed] **The shared cache decides conditional writes and counter updates even after L1 eviction.** With either Redis or partitioned L2, `put_new`, `replace`, and increments use the shared entry and refresh the local copy on the next read.
 - [fixed] **Redis cache connections support TLS and ACL credentials.** Rejected bulk inserts preserve existing expirations, and the multi-instance Compose setup keeps rate-limit counters in a separate Redis database.

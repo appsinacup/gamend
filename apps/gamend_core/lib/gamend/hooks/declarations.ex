@@ -87,20 +87,22 @@ defmodule Gamend.Hooks.Declarations do
       schemas = call(plugin, :realtime_schemas, %{})
 
       if is_map(schemas) do
-        Enum.reduce(schemas, acc, fn {event, schema}, registered ->
-          if Map.has_key?(events, event) and is_atom(schema) and Code.ensure_loaded?(schema) and
-               function_exported?(schema, :__message_props__, 0) do
-            Map.put_new(registered, event, schema)
-          else
-            Logger.warning("plugin=#{plugin.name} invalid realtime schema for #{inspect(event)}")
-            registered
-          end
-        end)
+        Enum.reduce(schemas, acc, &register_realtime_schema(&1, &2, events, plugin))
       else
         Logger.warning("plugin=#{plugin.name} realtime_schemas must return a map")
         acc
       end
     end)
+  end
+
+  defp register_realtime_schema({event, schema}, registered, events, plugin) do
+    if Map.has_key?(events, event) and is_atom(schema) and Code.ensure_loaded?(schema) and
+         function_exported?(schema, :__message_props__, 0) do
+      Map.put_new(registered, event, schema)
+    else
+      Logger.warning("plugin=#{plugin.name} invalid realtime schema for #{inspect(event)}")
+      registered
+    end
   end
 
   # A code declared by two plugins keeps the first (plugins arrive name-sorted),

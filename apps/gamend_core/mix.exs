@@ -69,9 +69,9 @@ defmodule GamendCore.MixProject do
 
   defp deps do
     [
-      {:argon2_elixir, "~> 4.0"},
+      {:argon2_elixir, "~> 5.0"},
       # Kept so hashes written before the Argon2id switch still verify.
-      {:bcrypt_elixir, "~> 3.0"},
+      {:bcrypt_elixir, "~> 4.0"},
       {:nebulex, "~> 3.1"},
       {:nebulex_local, "~> 3.1"},
       {:nebulex_distributed, "~> 3.3"},

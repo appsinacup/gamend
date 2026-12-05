@@ -188,7 +188,9 @@ pub fn server_url() -> str {
 /// What the game says about its run beyond what the engine does, sent when
 /// the run is first described to the server: `app_version`, `locale`, and
 /// `meta` facts (merged over the engine's). Said before the sink begins
-/// (in `init`); the server keeps the first description it gets.
+/// (in `init`), and again as the game learns more (its GPU, once the window
+/// draws): each batch reads it anew until the server has the run, and the
+/// server keeps the first description it gets.
 pub fn describe(extra: any) {
     let state = service::get();
     state.described = extra;
@@ -349,6 +351,9 @@ pub fn flush(sink: &mut Sink, node: Node) -> bool {
         } else {
             rest.push(line);
         }
+    }
+    if !sink.registered {
+        sink.session = description(sink);
     }
     let session = if sink.registered { { CLIENT_SESSION_ID: sink.run } } else { sink.session };
     let id = send(sink, node, session, rendered(batch));

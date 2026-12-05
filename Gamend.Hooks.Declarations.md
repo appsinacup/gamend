@@ -4,7 +4,7 @@
 Registry of what a plugin *declares* it contributes, for observability and
 validation.
 
-Three optional callbacks, registered the same convention-based way as
+Optional callbacks, registered the same convention-based way as
 `Gamend.Hooks.KvSchemas` — export them from the plugin's hooks module and
 they are picked up at load:
 
@@ -14,6 +14,10 @@ they are picked up at load:
 
     def realtime_events do
       %{"quest_progress" => "Objective counter moved"}
+    end
+
+    def realtime_schemas do
+      %{"quest_progress" => MyGame.QuestProgress}
     end
 
     def env_vars do
@@ -33,11 +37,12 @@ the whole truth instead of only core's half.
 @spec all() :: %{
   notification_types: %{required(String.t()) =&gt; String.t()},
   realtime_events: %{required(String.t()) =&gt; String.t()},
+  realtime_schemas: %{required(String.t()) =&gt; module()},
   env_vars: [map()]
 }
 ```
 
-The merged registry: `%{notification_types:, realtime_events:, env_vars:}`.
+The merged plugin declarations.
 
 # `env_vars`
 
@@ -63,6 +68,14 @@ Notification codes declared by plugins, mapped to their description.
 ```
 
 Realtime event names declared by plugins, mapped to their description.
+
+# `realtime_schemas`
+
+```elixir
+@spec realtime_schemas() :: %{required(String.t()) =&gt; module()}
+```
+
+Protobuf modules for realtime events declared by the same plugin.
 
 # `refresh`
 

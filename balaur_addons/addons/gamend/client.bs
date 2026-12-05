@@ -344,6 +344,17 @@ pub async fn call(socket: int, name: str, args: any) -> HookReply {
     unpack_hook(name, reply)
 }
 
+/// A host module's function over the socket, `plugin` the module
+/// (`call_in(socket, "sea", "away", …)`), awaited as `call`: for a function
+/// that needs the caller's socket, which an HTTP call has not.
+pub async fn call_in(socket: int, plugin: str, name: str, args: any) -> HookReply {
+    if socket <= 0 {
+        return HookReply { ok: false, data: nil, error: "gamend: {name} needs a connection" };
+    }
+    let reply = await task::wait(core::call_hook(socket, plugin, name, args));
+    unpack_hook(name, reply)
+}
+
 /// Fire a hook and do not wait. The push leaves in the frame it is made,
 /// which is the only transport that escapes a process about to stop
 /// ticking; the caller reconciles from a later payload.

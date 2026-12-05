@@ -5,10 +5,10 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1571">
+    <meta name="project" content="gamend_core v1.1.1572">
 
 
-    <title>mix gamend.content.extract — gamend_core v1.1.1571</title>
+    <title>mix gamend.content.extract — gamend_core v1.1.1572</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1571
+          v1.1.1572
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">mix gamend.<wbr />content.<wbr />extract</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1571)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1572)</small>
 
     </h1>
 
@@ -119,13 +119,13 @@ leaderboards and tournaments, and the names a quest gives its item rewards
 (<code class="inline">metadata[&quot;reward_names&quot;]</code>).</p><pre><code class="makeup elixir" translate="no"><span class="n">mix</span><span class="w"> </span><span class="n">gamend</span><span class="o">.</span><span class="n">content</span><span class="o">.</span><span class="n">extract</span><span class="w">          </span><span class="c1"># write the template</span><span class="w">
 </span><span class="n">mix</span><span class="w"> </span><span class="n">gamend</span><span class="o">.</span><span class="n">content</span><span class="o">.</span><span class="n">extract</span><span class="w"> </span><span class="o">--</span><span class="n">check</span><span class="w">  </span><span class="c1"># fail if it is out of date</span><span class="w">
 </span><span class="n">mix</span><span class="w"> </span><span class="n">gamend</span><span class="o">.</span><span class="n">content</span><span class="o">.</span><span class="n">extract</span><span class="w"> </span><span class="o">-</span><span class="n">o</span><span class="w"> </span><span class="nc">PATH</span><span class="w">  </span><span class="c1"># write somewhere else</span></code></pre><h2 id="module-why-from-the-database-rather-than-from-source" class="section-heading"><a href="#module-why-from-the-database-rather-than-from-source" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Why from the database rather than from source</span></h2><p>The obvious approach is <code class="inline">dgettext_noop(&quot;content&quot;, &quot;Welcome aboard&quot;)</code> at each
-definition site, letting <a href="https://gettext.hexdocs.pm/1.0.2/Mix.Tasks.Gettext.Extract.html"><code class="inline">mix gettext.extract</code></a> find it. That does not work
+definition site, letting <a href="https://gettext.hexdocs.pm/1.1.0/Mix.Tasks.Gettext.Extract.html"><code class="inline">mix gettext.extract</code></a> find it. That does not work
 here, for two reasons:</p><ul><li><strong>plugins cannot use it.</strong> A plugin is its own Mix project and does not
 depend on <code class="inline">:gettext</code>, so the macro is not in scope — and plugins are
 where a game defines its content.</li><li><strong>it would miss everything an admin creates.</strong> Admin-typed titles never
 appear in source at all.</li></ul><p>Reading the rows covers both, and matches how the theme is extracted: from
 the data, not from the code that produced it. Run it after seeding or after
-an admin adds content, then <a href="https://gettext.hexdocs.pm/1.0.2/Mix.Tasks.Gettext.Merge.html"><code class="inline">mix gettext.merge</code></a> and translate.</p><p>Text still reaches the database as the <strong>source</strong> string — never wrap a title
+an admin adds content, then <a href="https://gettext.hexdocs.pm/1.1.0/Mix.Tasks.Gettext.Merge.html"><code class="inline">mix gettext.merge</code></a> and translate.</p><p>Text still reaches the database as the <strong>source</strong> string — never wrap a title
 in <code class="inline">gettext/1</code> at creation, or you freeze one locale in for every user.
 <code class="inline">GamendWeb.ContentText</code> translates per viewer at render.</p>
     </section>
@@ -138,9 +138,9 @@ in <code class="inline">gettext/1</code> at creation, or you freeze one locale i
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1571">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1572">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1571">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1572">Hex Preview</a>
 
             </span>
 

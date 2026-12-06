@@ -105,9 +105,13 @@ module.exports = plugin(
        the card stays up while the X is under the pointer. Hover only where a
        pointer hovers, the rise only where motion is welcome. A `nudge` card
        never rises (2026-11-22): it moves already, and its rise under the
-       running ring read as the cards around it jumping. */
+       running ring read as the cards around it jumping. A risen card leaves
+       a strip under it (`::before`) that is still the card: a pointer on its
+       bottom 2 px would otherwise be off the card once it rose, drop it, be
+       on it again and raise it, and the card flickered (2026-12-06). */
     addUtilities({
       ".card-hover": {
+        position: "relative",
         "transition-property": "color, background-color, border-color, box-shadow, translate",
         "transition-duration": "var(--motion-ease, 120ms)",
         "transition-timing-function": "ease",
@@ -119,6 +123,13 @@ module.exports = plugin(
         "@media (hover: hover) and (prefers-reduced-motion: no-preference)": {
           "&:not(.nudge):hover, :where(.group\\/card):hover > &:not(.nudge)": {
             "@apply -translate-y-0.5": {}
+          },
+          "&:not(.nudge):hover::before, :where(.group\\/card):hover > &:not(.nudge)::before": {
+            content: '""',
+            position: "absolute",
+            "inset-inline": "0",
+            top: "100%",
+            height: "calc(0.125rem + 1px)"
           }
         },
         "@media (prefers-reduced-motion: reduce)": {

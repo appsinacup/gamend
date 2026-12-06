@@ -7,7 +7,7 @@ generated: by `mix gamend.settings.guide` - do not edit by hand; edit the
 # Settings
 
 Every setting the server has, with the environment variable that sets it.
-336 settings across 31 groups.
+337 settings across 31 groups.
 
 A setting is declared in the module that owns it, so this page and
 `.env.example` are generated from the same source the server reads. The
@@ -394,6 +394,7 @@ That declares `GAMEND_UGC_MAX_UPLOADS`, read with
 | `GAMEND_PAYMENTS_GOOGLE_PLAY_RTDN_TOKEN` | string | - | Shared bearer token on the Pub/Sub push webhook. Without it the RTDN endpoint fails closed in production. Secret - never log or commit it. |
 | `GAMEND_PAYMENTS_GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | string | - | The service-account JSON. Warns if unset once `GAMEND_PAYMENTS_GOOGLE_PLAY_PACKAGE_NAME` is set. Secret - never log or commit it. |
 | `GAMEND_PAYMENTS_REFUND_WINDOW_DAYS` | integer | `14` | Days after paying in which a buyer can refund a Stripe purchase themselves (account settings, Payments): a one-off payment, or a subscription's last payment with the subscription cancelled now. 0 turns it off. Admins can refund any Stripe purchase at any time. |
+| `GAMEND_PAYMENTS_SANDBOX_ACCOUNTS` | list | - | Emails of accounts whose store test purchases grant on a production server: Apple's sandbox and TestFlight, Google's license testers. Name the demo account App Review signs in with and your own testers. Everyone else's test purchase is kept as failed and grants nothing. |
 | `GAMEND_PAYMENTS_SELF_REFUNDS_PER_ACCOUNT` | integer | `1` | How many refunds a buyer can make themselves (account settings, Payments) over the account's life, so buy, use and refund cannot repeat. 0 for no limit. Admins are not limited. |
 | `GAMEND_PAYMENTS_STEAM_APP_ID` | string | - |  |
 | `GAMEND_PAYMENTS_STEAM_MICROTXN_BASE_URL` | string | - |  |

@@ -73,7 +73,8 @@ defmodule GamendWeb.AdminLive.PaymentProviderStatus do
           env_line(
             "GAMEND_PAYMENTS_GOOGLE_PLAY_AUTO_ACKNOWLEDGE",
             Gamend.Settings.get(Gamend.Payments.Settings, :google_play_auto_acknowledge)
-          )
+          ),
+          sandbox_accounts_line()
         ]
       },
       %{
@@ -98,7 +99,8 @@ defmodule GamendWeb.AdminLive.PaymentProviderStatus do
             Gamend.Settings.get(Gamend.Payments.Settings, :apple_private_key),
             secret: true
           ),
-          env_line("GAMEND_PAYMENTS_ENVIRONMENT", payments_environment())
+          env_line("GAMEND_PAYMENTS_ENVIRONMENT", payments_environment()),
+          sandbox_accounts_line()
         ]
       },
       %{
@@ -126,6 +128,14 @@ defmodule GamendWeb.AdminLive.PaymentProviderStatus do
   end
 
   defp payments_environment, do: ProviderConfig.environment()
+
+  # Counted, not listed: the emails are people's.
+  defp sandbox_accounts_line do
+    case length(ProviderConfig.sandbox_accounts()) do
+      0 -> "GAMEND_PAYMENTS_SANDBOX_ACCOUNTS: <unset> (test purchases grant nothing in production)"
+      n -> "GAMEND_PAYMENTS_SANDBOX_ACCOUNTS: #{n} account(s) whose test purchases grant"
+    end
+  end
 
   defp env_line(key, value, opts \\ []) do
     display =

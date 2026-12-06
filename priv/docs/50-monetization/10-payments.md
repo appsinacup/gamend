@@ -207,6 +207,18 @@ Google, Apple, and Steam adapters are built in. They store normalized validation
 
 A subscription belongs to the first account that validated it, even when two accounts send two of its renewals at the same moment: the check and the insert run under one lock per original transaction, so only one of them gets it. Every renewal its owner validates is a purchase of its own.
 
+### Test purchases on a production server
+
+Apple's sandbox and TestFlight, and Google's license testers, buy with no money. On a server with `GAMEND_PAYMENTS_ENVIRONMENT=production` such a purchase is kept as `failed` and grants nothing, and a renewal notification for it does not fulfil it either. A sandbox server grants every one.
+
+App Review buys in the sandbox against your production server, and a purchase that unlocks nothing gets the app rejected. Name the accounts whose test purchases should grant:
+
+```bash
+GAMEND_PAYMENTS_SANDBOX_ACCOUNTS=review@example.com,tester@example.com
+```
+
+Give App Review the first account's email and password in the review notes. Admin > Payments shows how many accounts are named, never their emails.
+
 ### Google Play
 
 ```bash

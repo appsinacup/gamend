@@ -327,13 +327,7 @@ defmodule Gamend.Payments do
             Repo.rollback({:not_fulfillable, status})
 
           _ ->
-            with {:ok, updated} <- complete_purchase(purchase, provider_payload),
-                 :ok <- grant_purchase(updated),
-                 :ok <- Charges.record_sale(updated) do
-              {:ok, updated, :fulfilled}
-            else
-              {:error, reason} -> Repo.rollback(reason)
-            end
+            fulfill_locked(purchase, provider_payload)
         end
       end)
 
@@ -342,11 +336,33 @@ defmodule Gamend.Payments do
         after_purchase_fulfilled(purchase)
         {:ok, preload_purchase(purchase)}
 
-      {:ok, {:ok, purchase, :already_fulfilled}} ->
+      {:ok, {:ok, purchase, outcome}} when outcome in [:already_fulfilled, :test_purchase] ->
         {:ok, preload_purchase(purchase)}
 
       {:error, reason} ->
         {:error, reason}
+    end
+  end
+
+  # A store's test purchase on a production server stays as it is, granting
+  # nothing, whichever path reached here: a renewal or a Play notification
+  # fulfils without validating. Not an error to the store, whose notification
+  # is answered as handled.
+  defp fulfill_locked(%Purchase{} = purchase, provider_payload) do
+    if refused_test_purchase?(purchase.environment, purchase.user_id) do
+      Logger.info(
+        "payments: test purchase #{purchase.id} (#{purchase.provider}, #{purchase.environment}) not fulfilled: the account is not in GAMEND_PAYMENTS_SANDBOX_ACCOUNTS"
+      )
+
+      {:ok, purchase, :test_purchase}
+    else
+      with {:ok, updated} <- complete_purchase(purchase, provider_payload),
+           :ok <- grant_purchase(updated),
+           :ok <- Charges.record_sale(updated) do
+        {:ok, updated, :fulfilled}
+      else
+        {:error, reason} -> Repo.rollback(reason)
+      end
     end
   end
 
@@ -1665,7 +1681,7 @@ defmodule Gamend.Payments do
 
   @doc false
   def update_purchase_from_validation(%Purchase{} = purchase, validation) do
-    validated_status = validation["status"] || PurchaseStatus.completed()
+    validated_status = validated_status(validation, purchase.user_id)
 
     attrs = %{
       # A completed purchase is never moved back to pending.
@@ -1791,7 +1807,7 @@ defmodule Gamend.Payments do
          transaction_id,
          validation
        ) do
-    validated_status = validated_status(validation)
+    validated_status = validated_status(validation, user.id)
 
     attrs = %{
       "status" => status_before_fulfillment(validated_status),
@@ -1849,7 +1865,7 @@ defmodule Gamend.Payments do
   # `fulfill_purchase/2` locks the row, so a webhook fulfilling it at the same
   # time does not fulfil it twice.
   defp seen_receipt(%Purchase{status: PurchaseStatus.pending()} = purchase, validation) do
-    if validated_status(validation) == PurchaseStatus.completed() do
+    if validated_status(validation, purchase.user_id) == PurchaseStatus.completed() do
       with {:ok, fulfilled} <- fulfill_purchase(purchase, purchase.raw_provider_payload || %{}) do
         {:ok, %{purchase: fulfilled, seen_before: true}}
       end
@@ -1862,8 +1878,8 @@ defmodule Gamend.Payments do
     do: {:ok, %{purchase: purchase, seen_before: true}}
 
   # What the receipt says the purchase is, as far as fulfilment goes.
-  defp validated_status(validation) do
-    if test_purchase?(validation) do
+  defp validated_status(validation, user_id) do
+    if refused_test_purchase?(validation["environment"], user_id) do
       # Recorded, never fulfilled.
       #
       # A sandbox or TestFlight transaction is signed by Apple exactly like a
@@ -1878,7 +1894,8 @@ defmodule Gamend.Payments do
     end
   end
 
-  # A transaction from an environment this server does not serve.
+  # A transaction from an environment this server does not serve, bought by
+  # an account not named in `GAMEND_PAYMENTS_SANDBOX_ACCOUNTS`.
   #
   # Apple reports `Sandbox` for both the sandbox and TestFlight; Google reports
   # `purchaseType` 0 for a test purchase and 1 for a promo. None of them
@@ -1887,12 +1904,31 @@ defmodule Gamend.Payments do
   # Both adapters already normalise their provider's own field into
   # `"environment"` — Apple maps `Sandbox`/`Xcode`, Google maps `purchaseType`
   # 0 — so one comparison covers all of them.
-  defp test_purchase?(validation) do
-    reported = validation["environment"]
-
-    ProviderConfig.production?() and is_binary(reported) and
-      String.downcase(reported) != PaymentEnvironment.production()
+  #
+  # The named accounts are the exception: App Review buys in the sandbox
+  # against the production server, and a purchase that unlocks nothing is a
+  # rejection. Asked at validation and again at fulfilment, because a store's
+  # renewal notification fulfils a purchase without validating it.
+  defp refused_test_purchase?(environment, user_id) do
+    ProviderConfig.production?() and is_binary(environment) and
+      String.downcase(environment) != PaymentEnvironment.production() and
+      not sandbox_account?(user_id)
   end
+
+  defp sandbox_account?(user_id) when is_binary(user_id) do
+    case ProviderConfig.sandbox_accounts() do
+      [] ->
+        false
+
+      emails ->
+        case Repo.get(User, user_id) do
+          %User{email: email} when is_binary(email) -> String.downcase(email) in emails
+          _ -> false
+        end
+    end
+  end
+
+  defp sandbox_account?(_user_id), do: false
 
   # Terminal states a re-validation must not walk back out of.
   defp next_validated_status(

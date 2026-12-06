@@ -61,6 +61,19 @@ defmodule Gamend.Payments.ProviderConfig do
   @spec environments() :: [String.t()]
   def environments, do: @environments
 
+  @doc """
+  The emails, lowercased, whose store test purchases grant on a production
+  server (`GAMEND_PAYMENTS_SANDBOX_ACCOUNTS`): App Review's demo account and
+  the testers.
+  """
+  @spec sandbox_accounts() :: [String.t()]
+  def sandbox_accounts do
+    Gamend.Payments.Settings
+    |> Gamend.Settings.get(:sandbox_accounts)
+    |> List.wrap()
+    |> Enum.map(&String.downcase/1)
+  end
+
   @doc "Whether checkouts go through Stripe Managed Payments (Stripe as merchant of record)."
   @spec stripe_managed_payments?() :: boolean()
   def stripe_managed_payments?,

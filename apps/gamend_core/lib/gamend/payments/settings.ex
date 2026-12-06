@@ -48,6 +48,12 @@ defmodule Gamend.Payments.Settings do
       "Sell through Stripe Managed Payments (Stripe is merchant of record: it charges and remits the buyer's VAT). Accept the terms and set a tax code on every product in the Stripe Dashboard first."
   )
 
+  setting(:sandbox_accounts, :list,
+    default: [],
+    doc:
+      "Emails of accounts whose store test purchases grant on a production server: Apple's sandbox and TestFlight, Google's license testers. Name the demo account App Review signs in with and your own testers. Everyone else's test purchase is kept as failed and grants nothing."
+  )
+
   setting(:refund_window_days, :integer,
     default: 14,
     doc:

@@ -116,5 +116,5 @@ msgstr "debe ser alfanumérico en minúsculas con guiones bajos"
 
 #: lib/gamend_web/i18n/errors_catalog.ex:23
 #, elixir-autogen, elixir-format
-msgid "must have the @ sign and no spaces"
-msgstr "debe contener el signo @ y no tener espacios"
+msgid "must look like name@example.com"
+msgstr "debe tener la forma name@example.com"

@@ -20,7 +20,7 @@ defmodule GamendWeb.I18n.ErrorsCatalog do
       dgettext("errors", "does not exist"),
       dgettext("errors", "has already been taken"),
       dgettext("errors", "lowercase letters and digits, joined by - or _"),
-      dgettext("errors", "must have the @ sign and no spaces"),
+      dgettext("errors", "must look like name@example.com"),
       dgettext("errors", "does not match password")
     ]
   end

@@ -112,5 +112,5 @@ msgstr "只能使用小寫字母、數字和底線"
 
 #: lib/gamend_web/i18n/errors_catalog.ex:23
 #, elixir-autogen, elixir-format
-msgid "must have the @ sign and no spaces"
-msgstr "必須包含 @ 符號且不能有空格"
+msgid "must look like name@example.com"
+msgstr "格式應為 name@example.com"

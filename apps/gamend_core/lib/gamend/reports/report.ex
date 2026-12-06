@@ -12,6 +12,7 @@ defmodule Gamend.Reports.Report do
   use Gamend.Schema
   import Ecto.Changeset
 
+  alias Gamend.Accounts.EmailAddress
   alias Gamend.Accounts.User
 
   require Gamend.Reports.ReportSource, as: ReportSource
@@ -80,7 +81,7 @@ defmodule Gamend.Reports.Report do
     |> validate_length(:description, max: @max_description)
     |> validate_length(:subject_ref, max: @max_ref)
     |> validate_length(:email, max: @max_email)
-    |> validate_format(:email, ~r/^[^@,;\s]+@[^@,;\s]+\.[^@,;\s]+$/)
+    |> EmailAddress.validate()
     |> validate_length(:locale, max: 16)
     |> foreign_key_constraint(:user_id)
   end

@@ -33,6 +33,7 @@ defmodule Gamend.Accounts.User do
   import Ecto.Changeset
 
   alias Gamend.Accounts.AgePolicy
+  alias Gamend.Accounts.EmailAddress
   alias Gamend.Accounts.PasswordHash
   alias Gamend.Accounts.Username
 
@@ -182,9 +183,7 @@ defmodule Gamend.Accounts.User do
     changeset =
       changeset
       |> validate_required([:email])
-      |> validate_format(:email, ~r/^[^@,;\s]+@[^@,;\s]+$/,
-        message: "must have the @ sign and no spaces"
-      )
+      |> EmailAddress.validate()
       |> validate_length(:email, max: Gamend.Limits.get(:max_email))
 
     if Keyword.get(opts, :validate_unique, true) do
@@ -315,9 +314,7 @@ defmodule Gamend.Accounts.User do
       email -> String.downcase(email)
     end)
     |> validate_required([:discord_id])
-    |> validate_format(:email, ~r/^[^@,;\s]+@[^@,;\s]+$/,
-      message: "must have the @ sign and no spaces"
-    )
+    |> EmailAddress.validate()
     |> validate_length(:email, max: Gamend.Limits.get(:max_email))
     |> unsafe_validate_unique(:email, Gamend.Repo)
     |> unsafe_validate_unique(:discord_id, Gamend.Repo)
@@ -344,9 +341,7 @@ defmodule Gamend.Accounts.User do
       email -> String.downcase(email)
     end)
     |> validate_required([:steam_id])
-    |> validate_format(:email, ~r/^[^@,;\s]+@[^@,;\s]+$/,
-      message: "must have the @ sign and no spaces"
-    )
+    |> EmailAddress.validate()
     |> validate_length(:email, max: Gamend.Limits.get(:max_email))
     |> unsafe_validate_unique(:email, Gamend.Repo)
     |> unsafe_validate_unique(:steam_id, Gamend.Repo)
@@ -373,9 +368,7 @@ defmodule Gamend.Accounts.User do
       email -> String.downcase(email)
     end)
     |> validate_required([:apple_id])
-    |> validate_format(:email, ~r/^[^@,;\s]+@[^@,;\s]+$/,
-      message: "must have the @ sign and no spaces"
-    )
+    |> EmailAddress.validate()
     |> validate_length(:email, max: Gamend.Limits.get(:max_email))
     |> unsafe_validate_unique(:email, Gamend.Repo)
     |> unsafe_validate_unique(:apple_id, Gamend.Repo)
@@ -401,9 +394,7 @@ defmodule Gamend.Accounts.User do
       email -> String.downcase(email)
     end)
     |> validate_required([:google_id])
-    |> validate_format(:email, ~r/^[^@,;\s]+@[^@,;\s]+$/,
-      message: "must have the @ sign and no spaces"
-    )
+    |> EmailAddress.validate()
     |> validate_length(:email, max: Gamend.Limits.get(:max_email))
     |> unsafe_validate_unique(:email, Gamend.Repo)
     |> unsafe_validate_unique(:google_id, Gamend.Repo)
@@ -430,9 +421,7 @@ defmodule Gamend.Accounts.User do
       email -> String.downcase(email)
     end)
     |> validate_required([:facebook_id])
-    |> validate_format(:email, ~r/^[^@,;\s]+@[^@,;\s]+$/,
-      message: "must have the @ sign and no spaces"
-    )
+    |> EmailAddress.validate()
     |> validate_length(:email, max: Gamend.Limits.get(:max_email))
     |> unsafe_validate_unique(:email, Gamend.Repo)
     |> unsafe_validate_unique(:facebook_id, Gamend.Repo)
@@ -460,9 +449,7 @@ defmodule Gamend.Accounts.User do
       email -> String.downcase(email)
     end)
     |> validate_required([:github_id])
-    |> validate_format(:email, ~r/^[^@,;\s]+@[^@,;\s]+$/,
-      message: "must have the @ sign and no spaces"
-    )
+    |> EmailAddress.validate()
     |> validate_length(:email, max: Gamend.Limits.get(:max_email))
     |> unsafe_validate_unique(:email, Gamend.Repo)
     |> unsafe_validate_unique(:github_id, Gamend.Repo)

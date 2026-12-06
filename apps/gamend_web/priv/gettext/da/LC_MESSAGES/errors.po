@@ -112,5 +112,5 @@ msgstr "må kun indeholde små bogstaver, tal og understregninger"
 
 #: lib/gamend_web/i18n/errors_catalog.ex:23
 #, elixir-autogen, elixir-format
-msgid "must have the @ sign and no spaces"
-msgstr "skal indeholde et @-tegn og ingen mellemrum"
+msgid "must look like name@example.com"
+msgstr "skal se ud som name@example.com"

@@ -112,5 +112,5 @@ msgstr "小文字の英数字とアンダースコアのみ使用できます"
 
 #: lib/gamend_web/i18n/errors_catalog.ex:23
 #, elixir-autogen, elixir-format
-msgid "must have the @ sign and no spaces"
-msgstr "@記号を含み、スペースは使用できません"
+msgid "must look like name@example.com"
+msgstr "name@example.com の形式にしてください"

@@ -190,7 +190,7 @@ defmodule GamendWeb.UserLive.SettingsTest do
         })
 
       assert result =~ "Email"
-      assert result =~ "must have the @ sign and no spaces"
+      assert result =~ "must look like name@example.com"
     end
 
     test "renders errors with invalid data (phx-submit)", %{conn: conn, user: user} do

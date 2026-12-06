@@ -114,5 +114,5 @@ msgstr ""
 
 #: lib/gamend_web/i18n/errors_catalog.ex:23
 #, elixir-autogen, elixir-format
-msgid "must have the @ sign and no spaces"
-msgstr "πρέπει να έχει τον @ χαρακτήρα και κανένα κενό"
+msgid "must look like name@example.com"
+msgstr "πρέπει να μοιάζει με name@example.com"

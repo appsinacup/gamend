@@ -104,9 +104,9 @@ defmodule Gamend.AccountsTest do
     end
 
     test "validates email when given" do
-      {:error, changeset} = Accounts.register_user(%{email: "not valid"})
+      {:error, changeset} = Accounts.register_user(%{email: "ana@gmail"})
 
-      assert %{email: ["must have the @ sign and no spaces"]} = errors_on(changeset)
+      assert %{email: ["must look like name@example.com"]} = errors_on(changeset)
     end
 
     test "validates maximum values for email for security" do

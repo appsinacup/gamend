@@ -112,5 +112,5 @@ msgstr "smí obsahovat jen malá písmena, číslice a podtržítka"
 
 #: lib/gamend_web/i18n/errors_catalog.ex:23
 #, elixir-autogen, elixir-format
-msgid "must have the @ sign and no spaces"
-msgstr "musí obsahovat znak @ a žádné mezery"
+msgid "must look like name@example.com"
+msgstr "musí vypadat jako name@example.com"

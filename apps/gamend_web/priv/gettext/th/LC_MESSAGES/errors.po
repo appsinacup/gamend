@@ -112,5 +112,5 @@ msgstr "ต้องเป็นตัวพิมพ์เล็ก ตัว�
 
 #: lib/gamend_web/i18n/errors_catalog.ex:23
 #, elixir-autogen, elixir-format
-msgid "must have the @ sign and no spaces"
-msgstr "ต้องมีเครื่องหมาย @ และไม่มีช่องว่าง"
+msgid "must look like name@example.com"
+msgstr "ต้องอยู่ในรูปแบบ name@example.com"

@@ -112,5 +112,5 @@ msgstr "може містити лише малі літери, цифри та 
 
 #: lib/gamend_web/i18n/errors_catalog.ex:23
 #, elixir-autogen, elixir-format
-msgid "must have the @ sign and no spaces"
-msgstr "має містити знак @ і не містити пробілів"
+msgid "must look like name@example.com"
+msgstr "має мати вигляд name@example.com"

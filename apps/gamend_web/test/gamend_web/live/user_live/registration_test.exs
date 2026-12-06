@@ -18,7 +18,7 @@ defmodule GamendWeb.UserLive.RegistrationTest do
         |> element("#registration_form")
         |> render_change(user: %{"email" => "with spaces"})
 
-      assert result =~ "must have the @ sign and no spaces"
+      assert result =~ "must look like name@example.com"
     end
   end
 

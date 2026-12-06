@@ -1,5 +1,5 @@
 # `Gamend.Hooks.Default`
-[🔗](https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1711)
+[🔗](https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1718)
 
 Default no-op implementation for Gamend.Hooks
 
@@ -19,7 +19,8 @@ channel event, which then streams every later write) return another
 player's entries. Saves and progression live there.
 
 A game that genuinely wants cross-player reads implements this hook and
-returns `:public` for those keys.
+returns `:public` for those keys: a game module's rule stands in for this
+one, which answers only where none does.
 
 ---
 

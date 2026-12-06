@@ -1,6 +1,7 @@
 defmodule GamendWeb.Endpoint do
   use Phoenix.Endpoint, otp_app: :gamend_web
 
+  alias GamendWeb.Plugs.RequestTimer
   alias GamendWeb.ProjectStatic
   alias Phoenix.Socket.Transport
   alias Phoenix.Transports.WebSocket
@@ -185,7 +186,9 @@ defmodule GamendWeb.Endpoint do
   # The body limit is a setting (`GAMEND_HTTP_MAX_BODY_BYTES`), which a plug
   # declared with `plug Plug.Parsers, length: ...` would fix at compile time.
   # The parsers are built at runtime instead, once per limit.
-  defp parse_body(conn, _opts), do: Plug.Parsers.call(conn, parsers_opts())
+  defp parse_body(conn, _opts) do
+    RequestTimer.reading_body(conn, &Plug.Parsers.call(&1, parsers_opts()))
+  end
 
   defp parsers_opts do
     length = GamendWeb.Http.max_body_bytes()

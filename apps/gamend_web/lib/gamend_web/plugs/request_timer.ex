@@ -3,6 +3,11 @@ defmodule GamendWeb.Plugs.RequestTimer do
   A plug that logs the total request duration at the end of the request.
   This runs before the Router and captures the entire pipeline duration.
 
+  The duration starts before the body is read, so a client slow to send its
+  body makes a slow request of a fast handler. The endpoint reads the body
+  through `reading_body/2`, and a warning that shows a body says how long
+  reading it took: `body=%{...} (read in 2950.113ms) took 3003.062ms`.
+
   The `x-request-time` response header is only included in non-production
   environments to avoid leaking server timing information to attackers.
   """
@@ -19,6 +24,18 @@ defmodule GamendWeb.Plugs.RequestTimer do
   # to tens of kilobytes a warning.
   @max_params_bytes 1_000
   @redacted "[FILTERED]"
+  @body_read :gamend_body_read
+
+  @doc """
+  Runs `read`, the endpoint's body parsers, and keeps how long they took for
+  the warning: the wait for the client's body, and parsing it.
+  """
+  @spec reading_body(Plug.Conn.t(), (Plug.Conn.t() -> Plug.Conn.t())) :: Plug.Conn.t()
+  def reading_body(conn, read) when is_function(read, 1) do
+    started = System.monotonic_time()
+    conn = read.(conn)
+    put_private(conn, @body_read, System.monotonic_time() - started)
+  end
 
   def init(opts), do: opts
 
@@ -46,25 +63,37 @@ defmodule GamendWeb.Plugs.RequestTimer do
 
   defp request_params(conn) do
     [
-      {"query", fetched_params(conn.query_params)},
-      {"body", fetched_params(conn.body_params)}
+      {"query", fetched_params(conn.query_params), ""},
+      {"body", fetched_params(conn.body_params), body_read(conn)}
     ]
     |> Enum.flat_map(fn
-      {_label, params} when params in [%{}, nil] ->
+      {_label, params, _note} when params in [%{}, nil] ->
         []
 
-      {label, params} ->
+      {label, params, note} ->
         shown =
           params
           |> sanitize_param(@max_param_depth)
           |> inspect()
           |> truncate_string(@max_params_bytes)
 
-        ["#{label}=#{shown}"]
+        ["#{label}=#{shown}#{note}"]
     end)
     |> case do
       [] -> ""
       parts -> " " <> Enum.join(parts, " ")
+    end
+  end
+
+  # After the body, never after the duration: the duration ends the line.
+  defp body_read(conn) do
+    case conn.private[@body_read] do
+      native when is_integer(native) ->
+        ms = System.convert_time_unit(native, :native, :microsecond) / 1000
+        " (read in #{format_duration_ms(ms)}ms)"
+
+      _ ->
+        ""
     end
   end
 

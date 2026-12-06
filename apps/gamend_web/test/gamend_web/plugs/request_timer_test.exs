@@ -74,6 +74,46 @@ defmodule GamendWeb.Plugs.RequestTimerTest do
     assert byte_size(log) < 1_500
   end
 
+  test "a body the endpoint read says how long reading it took, before the duration" do
+    wait_ms = 20
+
+    log =
+      Plug.Test.conn(:post, "/visit", %{"p" => "/tests"})
+      |> RequestTimer.reading_body(fn conn ->
+        Process.sleep(wait_ms)
+        conn
+      end)
+      |> slow_log()
+
+    assert [_, read] =
+             Regex.run(
+               ~r/body=%\{"p" => "\/tests"\} \(read in (\d+\.\d{3})ms\) took \d+\.\d{3}ms/,
+               log
+             )
+
+    assert String.to_float(read) >= wait_ms
+  end
+
+  test "the endpoint times its own read of a body", %{conn: conn} do
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        post(conn, "/api/v1/login", %{email: "nobody@example.com", password: "not the password"})
+      end)
+
+    assert log =~ ~r/Slow Request: POST \/api\/v1\/login body=.+ \(read in \d+\.\d{3}ms\) took/
+  end
+
+  test "a request with no body names no read time" do
+    log =
+      Plug.Test.conn(:get, "/courses?page=2")
+      |> Plug.Conn.fetch_query_params()
+      |> RequestTimer.reading_body(& &1)
+      |> slow_log()
+
+    assert log =~ ~s(query=%{"page" => "2"} took)
+    refute log =~ "read in"
+  end
+
   test "keys that only contain a redacted word stay readable" do
     log =
       Plug.Test.conn(:get, "/courses/download?country_code=RO&name=Unit+1&user_count=3")

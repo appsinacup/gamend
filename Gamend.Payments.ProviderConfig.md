@@ -32,6 +32,16 @@ production provider credentials for this host.
 @spec production?() :: boolean()
 ```
 
+# `sandbox_accounts`
+
+```elixir
+@spec sandbox_accounts() :: [String.t()]
+```
+
+The emails, lowercased, whose store test purchases grant on a production
+server (`GAMEND_PAYMENTS_SANDBOX_ACCOUNTS`): App Review's demo account and
+the testers.
+
 # `stripe_api_release`
 
 ```elixir

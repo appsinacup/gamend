@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1574">
+    <meta name="project" content="gamend_core v1.1.1575">
 
 
-    <title>Gamend.Payments.ProviderConfig — gamend_core v1.1.1574</title>
+    <title>Gamend.Payments.ProviderConfig — gamend_core v1.1.1575</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-DCBDB162.js"></script>
+    <script defer src="dist/sidebar_items-76BAC557.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1574
+          v1.1.1575
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Payments.<wbr />ProviderConfig</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1574)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1575)</small>
 
     </h1>
 
@@ -175,6 +175,18 @@ production provider credentials for this host.</p>
         <a href="#production?/0" data-no-tooltip="" translate="no">production?()</a>
 
       </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#sandbox_accounts/0" data-no-tooltip="" translate="no">sandbox_accounts()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The emails, lowercased, whose store test purchases grant on a production
+server (<code class="inline">GAMEND_PAYMENTS_SANDBOX_ACCOUNTS</code>): App Review's demo account and
+the testers.</p></div>
 
     </div>
 
@@ -429,6 +441,36 @@ anyone who can read the Stripe account.</p></div>
 
   </section>
 </section>
+<section class="detail" id="sandbox_accounts/0">
+
+  <div class="detail-header">
+    <a href="#sandbox_accounts/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">sandbox_accounts()</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L70" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> sandbox_accounts() :: [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()]</pre>
+
+      </div>
+
+<p>The emails, lowercased, whose store test purchases grant on a production
+server (<code class="inline">GAMEND_PAYMENTS_SANDBOX_ACCOUNTS</code>): App Review's demo account and
+the testers.</p>
+  </section>
+</section>
 <section class="detail" id="stripe_api_release/1">
 
   <div class="detail-header">
@@ -439,7 +481,7 @@ anyone who can read the Stripe account.</p></div>
       <h1 class="signature" translate="no">stripe_api_release(version)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L108" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L121" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -469,7 +511,7 @@ Inside one release Stripe only adds; a breaking change starts the next.</p>
       <h1 class="signature" translate="no">stripe_api_version()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L100" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L113" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -497,7 +539,7 @@ Inside one release Stripe only adds; a breaking change starts the next.</p>
       <h1 class="signature" translate="no">stripe_candidate_labels(kind)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L124" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L137" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -525,7 +567,7 @@ Inside one release Stripe only adds; a breaking change starts the next.</p>
       <h1 class="signature" translate="no">stripe_checkout_origin()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L85" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L98" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -559,7 +601,7 @@ anyone who can read the Stripe account.</p>
       <h1 class="signature" translate="no">stripe_managed_payments?()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L66" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L79" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -587,7 +629,7 @@ anyone who can read the Stripe account.</p>
       <h1 class="signature" translate="no">stripe_secret_key()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L70" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L83" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -615,7 +657,7 @@ anyone who can read the Stripe account.</p>
       <h1 class="signature" translate="no">stripe_secret_key_source()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L118" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L131" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -643,7 +685,7 @@ anyone who can read the Stripe account.</p>
       <h1 class="signature" translate="no">stripe_webhook_secret()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L73" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L86" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -671,7 +713,7 @@ anyone who can read the Stripe account.</p>
       <h1 class="signature" translate="no">stripe_webhook_secret_source()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L121" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/provider_config.ex#L134" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -698,9 +740,9 @@ anyone who can read the Stripe account.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1574">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1575">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1574">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1575">Hex Preview</a>
 
             </span>
 

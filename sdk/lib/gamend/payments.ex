@@ -114,7 +114,7 @@ defmodule Gamend.Payments do
   @doc ~S"""
     Counts `list_catalog/2`'s entries.
   """
-  @spec count_catalog(String.t() | nil) :: non_neg_integer()
+  @spec count_catalog(String.t() | [String.t()] | nil) :: non_neg_integer()
   def count_catalog(_provider \\ nil) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
@@ -727,12 +727,12 @@ defmodule Gamend.Payments do
   end
 
   @doc ~S"""
-    Active catalog entries, optionally for one provider. Pass `:page` and
-    `:page_size` for one page; without them, every entry.
+    Active catalog entries, optionally for one provider or a list of them. Pass
+    `:page` and `:page_size` for one page; without them, every entry.
     
   """
   @spec list_catalog(
-          String.t() | nil,
+          String.t() | [String.t()] | nil,
           keyword()
         ) :: [Gamend.Payments.ProviderProduct.t()]
   def list_catalog(_provider \\ nil, _opts \\ []) do
@@ -998,6 +998,26 @@ defmodule Gamend.Payments do
 
       _ ->
         raise "Gamend.Payments.refund_window_days/0 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    A store renewed a subscription already sold (Apple's `DID_RENEW`, a Play
+    renewal): the purchase's `expires_at` moved on, and the entitlement it
+    granted follows it. `fulfill_purchase/2` grants once, so without this the
+    entitlement ended with the first period while the store kept charging.
+    Leaves alone a row that already runs as long or longer (a lifetime bought
+    since, another store's longer period) and a purchase not completed.
+    
+  """
+  @spec renew_purchase_entitlement(Gamend.Payments.Purchase.t()) :: :ok | {:error, term()}
+  def renew_purchase_entitlement(_purchase) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error), do: {:error, reason}, else: :ok
+
+      _ ->
+        raise "Gamend.Payments.renew_purchase_entitlement/1 is a stub - only available at runtime on Gamend"
     end
   end
 

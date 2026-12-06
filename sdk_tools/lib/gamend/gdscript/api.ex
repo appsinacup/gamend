@@ -705,6 +705,7 @@ defmodule Gamend.GDScript.API do
       "record_provider_event" => [4, 5],
       "refund_stripe_purchase" => [2],
       "refund_window_days" => [0],
+      "renew_purchase_entitlement" => [1],
       "restore_purchase" => [1, 2],
       "resume_stripe_subscription" => [2],
       "revenue_summary" => [0, 1],

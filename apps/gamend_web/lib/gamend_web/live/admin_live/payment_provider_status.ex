@@ -132,8 +132,11 @@ defmodule GamendWeb.AdminLive.PaymentProviderStatus do
   # Counted, not listed: the emails are people's.
   defp sandbox_accounts_line do
     case length(ProviderConfig.sandbox_accounts()) do
-      0 -> "GAMEND_PAYMENTS_SANDBOX_ACCOUNTS: <unset> (test purchases grant nothing in production)"
-      n -> "GAMEND_PAYMENTS_SANDBOX_ACCOUNTS: #{n} account(s) whose test purchases grant"
+      0 ->
+        "GAMEND_PAYMENTS_SANDBOX_ACCOUNTS: <unset> (test purchases grant nothing in production)"
+
+      n ->
+        "GAMEND_PAYMENTS_SANDBOX_ACCOUNTS: #{n} account(s) whose test purchases grant"
     end
   end
 

@@ -34,6 +34,8 @@ defmodule Gamend.Hooks.DefaultsTest do
     assert module.after_user_register(nil) == :mine
     assert module.before_lobby_create(%{a: 1}) == {:ok, %{a: 1}}
     assert module.before_kv_get("k", []) == :public
+    assert module.before_kv_get("k", user_id: "u1") == :owner_or_lobby_member
+    assert module.before_kv_get("k", %{"lobby_id" => "l1"}) == :owner_or_lobby_member
     assert module.validate_username("x") == :default
   end
 end

@@ -1248,12 +1248,19 @@ defmodule Gamend.Hooks do
   defp run_before_kv_get(mods, [key | _rest] = args, opts, timeout) when is_list(mods) do
     # Security-sensitive hook: default to :public, or to the least a computed
     # row says its reader must be (`Gamend.KV.Computed.access/1`), which no
-    # plugin can open. Multiple plugin decisions are intersected;
-    # incompatible restrictions fail closed to :server_only. If any hook
-    # errors (timeout/exception), fail closed.
+    # plugin can open. `Default` answers only where no game module does: a
+    # game's own rule decides its rows, a reader it opens wider than the
+    # owner (a voyage mate) included. Multiple game decisions are
+    # intersected; incompatible restrictions fail closed to :server_only. If
+    # any hook errors (timeout/exception), fail closed.
     floor = if is_binary(key), do: Computed.access(key), else: :public
 
     mods
+    |> Enum.reject(&(&1 == Default))
+    |> case do
+      [] -> mods
+      games -> games
+    end
     |> Enum.reduce_while(floor, fn mod, decision ->
       mod
       |> safe_apply_raw(:before_kv_get, args, opts, timeout)
@@ -1932,7 +1939,8 @@ defmodule Gamend.Hooks.Default do
   player's entries. Saves and progression live there.
 
   A game that genuinely wants cross-player reads implements this hook and
-  returns `:public` for those keys.
+  returns `:public` for those keys: a game module's rule stands in for this
+  one, which answers only where none does.
   """
   def before_kv_get(_key, opts) do
     scoped? =

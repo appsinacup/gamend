@@ -248,8 +248,19 @@ defmodule Gamend.Hooks.Defaults do
       @impl true
       def after_ready_check_failed(_check, _reason, _not_ready), do: :ok
 
+      # The engine's own rule (`Gamend.Hooks.Default.before_kv_get/2`): a
+      # read naming a user or a lobby is theirs, a global one anyone's. A
+      # module's own rule stands in for the engine's, so one that never
+      # writes it keeps every player's rows their own.
       @impl true
-      def before_kv_get(_key, _opts), do: :public
+      def before_kv_get(_key, opts) do
+        scope = Map.new(opts)
+
+        scoped? =
+          Enum.any?([:user_id, "user_id", :lobby_id, "lobby_id"], &is_binary(scope[&1]))
+
+        if scoped?, do: :owner_or_lobby_member, else: :public
+      end
 
       @impl true
       def before_matchmaking_join(_user, attrs), do: {:ok, attrs}

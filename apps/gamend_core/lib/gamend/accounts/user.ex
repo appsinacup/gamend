@@ -33,9 +33,11 @@ defmodule Gamend.Accounts.User do
   import Ecto.Changeset
 
   alias Gamend.Accounts.AgePolicy
+  alias Gamend.Accounts.AvatarMirror
   alias Gamend.Accounts.EmailAddress
   alias Gamend.Accounts.PasswordHash
   alias Gamend.Accounts.Username
+  alias Gamend.Chat.Moderation
 
   @last_seen_fallback ~U[1970-01-01 00:00:00Z]
 
@@ -324,6 +326,7 @@ defmodule Gamend.Accounts.User do
       max: Gamend.Limits.get(:max_display_name),
       count: :codepoints
     )
+    |> Moderation.scrub_name(:display_name)
     |> discard_oversized_profile_url()
     |> put_change(:confirmed_at, DateTime.utc_now(:second))
   end
@@ -351,6 +354,7 @@ defmodule Gamend.Accounts.User do
       max: Gamend.Limits.get(:max_display_name),
       count: :codepoints
     )
+    |> Moderation.scrub_name(:display_name)
     |> discard_oversized_profile_url()
     |> put_change(:confirmed_at, DateTime.utc_now(:second))
   end
@@ -378,6 +382,7 @@ defmodule Gamend.Accounts.User do
       max: Gamend.Limits.get(:max_display_name),
       count: :codepoints
     )
+    |> Moderation.scrub_name(:display_name)
     |> put_change(:confirmed_at, DateTime.utc_now(:second))
   end
 
@@ -404,6 +409,7 @@ defmodule Gamend.Accounts.User do
       max: Gamend.Limits.get(:max_display_name),
       count: :codepoints
     )
+    |> Moderation.scrub_name(:display_name)
     |> discard_oversized_profile_url()
     |> put_change(:confirmed_at, DateTime.utc_now(:second))
   end
@@ -431,6 +437,7 @@ defmodule Gamend.Accounts.User do
       max: Gamend.Limits.get(:max_display_name),
       count: :codepoints
     )
+    |> Moderation.scrub_name(:display_name)
     |> discard_oversized_profile_url()
     |> put_change(:confirmed_at, DateTime.utc_now(:second))
   end
@@ -459,6 +466,7 @@ defmodule Gamend.Accounts.User do
       max: Gamend.Limits.get(:max_display_name),
       count: :codepoints
     )
+    |> Moderation.scrub_name(:display_name)
     |> discard_oversized_profile_url()
     |> put_change(:confirmed_at, DateTime.utc_now(:second))
   end
@@ -477,6 +485,7 @@ defmodule Gamend.Accounts.User do
       max: Gamend.Limits.get(:max_display_name),
       count: :codepoints
     )
+    |> Moderation.scrub_name(:display_name)
     |> put_change(:confirmed_at, DateTime.utc_now(:second))
     |> Gamend.Limits.validate_metadata_size(:metadata)
   end
@@ -552,6 +561,7 @@ defmodule Gamend.Accounts.User do
       max: Gamend.Limits.get(:max_display_name),
       count: :codepoints
     )
+    |> Moderation.validate_name(:display_name)
   end
 
   @doc """
@@ -602,12 +612,17 @@ defmodule Gamend.Accounts.User do
   mirrored is no avatar of theirs: in its place, as for one who never set any,
   the icon their id gives them (`Gamend.Icons.for_id/1`), so everyone, a guest
   too, is shown with one.
+
+  With player images closed (`GamendWeb.Features` `user_image_uploads` off,
+  `AvatarMirror.enabled?/0`) a stored picture is not shown
+  either: only the site's icons are, the one picked or the id's.
   """
   @spec public_avatar_url(t() | map() | nil) :: String.t() | nil
   def public_avatar_url(%{id: id, profile_url: url}) do
-    if hosted_avatar_url?(id, url) or Gamend.Icons.name(url) != nil,
-      do: url,
-      else: id_icon(id)
+    if (hosted_avatar_url?(id, url) and AvatarMirror.enabled?()) or
+         Gamend.Icons.name(url) != nil,
+       do: url,
+       else: id_icon(id)
   end
 
   def public_avatar_url(_), do: nil

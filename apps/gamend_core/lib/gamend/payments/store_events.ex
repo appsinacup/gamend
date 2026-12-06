@@ -8,6 +8,8 @@ defmodule Gamend.Payments.StoreEvents do
   """
 
   import Ecto.Query, warn: false
+  alias Gamend.Accounts
+  alias Gamend.Accounts.User
   alias Gamend.Payments
   alias Gamend.Payments.Charges
   alias Gamend.Payments.Params
@@ -138,8 +140,10 @@ defmodule Gamend.Payments.StoreEvents do
         |> Payments.processed_result()
 
       {_type, %Purchase{} = purchase} ->
-        Payments.fulfill_purchase(purchase, %{"google_notification" => notification})
-        |> Payments.processed_result()
+        refresh_google_subscription(purchase, notification)
+
+      {type, nil} when type not in [12, 13, 20] ->
+        adopt_linked_google_subscription(notification)
 
       _ ->
         {:ok, :ignored}
@@ -147,6 +151,83 @@ defmodule Gamend.Payments.StoreEvents do
   end
 
   defp process_google_event(_event), do: {:ok, :ignored}
+
+  defp acknowledge(validation) do
+    adapter = Payments.provider_adapter(ProviderId.google())
+
+    if Code.ensure_loaded?(adapter) and function_exported?(adapter, :acknowledge, 1),
+      do: adapter.acknowledge(validation)
+
+    :ok
+  end
+
+  # A token no purchase has: a plan change or a resubscribe made in Play's own
+  # subscription center, which mints a new token linked to the old one
+  # (`linkedPurchaseToken`) and never reaches the app. The old purchase's
+  # owner gets the new one, validated as the app would have. A token linked to
+  # nothing known is someone else's business, or the app's to validate.
+  defp adopt_linked_google_subscription(notification) do
+    attrs = %{"purchase_token" => notification["purchaseToken"], "subscription" => true}
+
+    with {:ok, validation} <-
+           Payments.provider_adapter(ProviderId.google()).validate_purchase(nil, attrs),
+         linked when is_binary(linked) and linked != "" <- validation["linked_purchase_token"],
+         %Purchase{user_id: user_id} <-
+           Payments.find_provider_purchase(ProviderId.google(), nil, linked),
+         %User{} = user <- Accounts.get_user(user_id),
+         {:ok, _validated} <- Payments.validate_store_purchase(user, ProviderId.google(), attrs) do
+      {:ok, :processed}
+    else
+      {:error, reason} -> {:error, reason}
+      _unlinked -> {:ok, :ignored}
+    end
+  end
+
+  # A subscription notification (bought, renewed, recovered, auto-renew
+  # turned off, …) carries no period, so Play is asked for the subscription
+  # as it is now, as Apple's carries its transaction. A renewal moves the
+  # purchase's `expires_at`, the entitlement with it, and is revenue.
+  defp refresh_google_subscription(%Purchase{} = purchase, notification) do
+    payload = %{"google_notification" => notification}
+
+    with {:ok, validation} <-
+           Payments.provider_adapter(ProviderId.google()).validate_purchase(nil, %{
+             "purchase_token" => notification["purchaseToken"],
+             "subscription" => true
+           }),
+         {:ok, updated} <- Payments.update_purchase_from_validation(purchase, validation) do
+      if validation["status"] == PurchaseStatus.completed() do
+        with {:ok, fulfilled} <- Payments.fulfill_purchase(updated, payload),
+             :ok <- Payments.renew_purchase_entitlement(fulfilled) do
+          # A grant whose acknowledgement failed when it was validated is
+          # retried here; one already acknowledged is not sent again.
+          acknowledge(validation)
+          record_google_renewal(purchase, fulfilled, validation)
+          {:ok, :processed}
+        end
+      else
+        {:ok, :processed}
+      end
+    end
+  end
+
+  # Play's order id for each renewal is the first one with a suffix
+  # (`GPA.…..0`, `GPA.…..1`): a new one on a purchase already sold is a
+  # renewal's charge, at the plan's recurring price.
+  defp record_google_renewal(
+         %Purchase{status: PurchaseStatus.completed(), provider_transaction_id: before},
+         %Purchase{} = updated,
+         %{"transaction_id" => order_id} = validation
+       )
+       when is_binary(order_id) and order_id != before do
+    Charges.record_renewal(updated, order_id,
+      amount: validation["amount"] || updated.amount,
+      currency: validation["currency"] || updated.currency,
+      occurred_at: DateTime.utc_now(:second)
+    )
+  end
+
+  defp record_google_renewal(_purchase, _updated, _validation), do: :ok
 
   defp process_apple_event(event) do
     transaction = event["decoded_transaction_info"] || %{}
@@ -178,8 +259,9 @@ defmodule Gamend.Payments.StoreEvents do
                  purchase,
                  apple_validation_from_transaction(transaction)
                ),
-             {:ok, _purchase} <-
-               Payments.fulfill_purchase(updated, %{"apple_notification" => event}) do
+             {:ok, fulfilled} <-
+               Payments.fulfill_purchase(updated, %{"apple_notification" => event}),
+             :ok <- Payments.renew_purchase_entitlement(fulfilled) do
           record_apple_renewal(purchase, updated, transaction)
           {:ok, :processed}
         end

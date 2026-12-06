@@ -63,6 +63,55 @@ defmodule Gamend.Payments.Providers.Google do
     end
   end
 
+  @doc """
+  Acknowledges a subscription the server granted, as a one-time product is
+  when it is validated: Play refunds one nobody acknowledged within three
+  days, and a client that crashed between the grant and its own
+  acknowledgement would lose it. Only after the grant, so a purchase the
+  server refused stays unacknowledged and is refunded. A failure refuses
+  nothing: the purchase is granted, the client acknowledges as well, and
+  Play's next notification about it tries again. Logged.
+  """
+  def acknowledge(
+        %{
+          "status" => PurchaseStatus.completed(),
+          "original_transaction_id" => token,
+          "raw_payload" => %{
+            "google_subscription_purchase" =>
+              %{"acknowledgementState" => "ACKNOWLEDGEMENT_STATE_PENDING"} = body
+          }
+        } = validation
+      )
+      when is_binary(token) do
+    with true <- auto_acknowledge?(),
+         {:ok, line_item} <- first_line_item(body),
+         product_id when is_binary(product_id) <-
+           line_item["productId"] || validation["product_id"],
+         {:ok, package_name} <- package_name(),
+         {:ok, access_token} <- access_token(%{}),
+         {:ok, _body} <-
+           post_json(acknowledge_url(package_name, product_id, token), access_token, %{}) do
+      :ok
+    else
+      false ->
+        :ok
+
+      reason ->
+        Logger.warning("google play: subscription not acknowledged: #{inspect(reason)}")
+        :ok
+    end
+  end
+
+  def acknowledge(_validation), do: :ok
+
+  defp acknowledge_url(package_name, product_id, token) do
+    encoded_package = URI.encode(package_name, &URI.char_unreserved?/1)
+    encoded_product = URI.encode(product_id, &URI.char_unreserved?/1)
+    encoded_token = URI.encode(token, &URI.char_unreserved?/1)
+
+    "#{publisher_base_url()}/applications/#{encoded_package}/purchases/subscriptions/#{encoded_product}/tokens/#{encoded_token}:acknowledge"
+  end
+
   def verify_webhook(raw_body, authorization_header) when is_binary(raw_body) do
     with :ok <- verify_rtdn_token(authorization_header),
          {:ok, envelope} <- Jason.decode(raw_body),
@@ -110,13 +159,21 @@ defmodule Gamend.Payments.Providers.Google do
 
     with {:ok, body} <- get_json(url, access_token),
          {:ok, line_item} <- first_line_item(body) do
+      status = google_subscription_status(body["subscriptionState"], line_item)
+
       {:ok,
        %{
          "product_id" => line_item["productId"],
          "transaction_id" =>
            line_item["latestSuccessfulOrderId"] || body["latestOrderId"] || token,
-         "original_transaction_id" => body["linkedPurchaseToken"] || token,
-         "status" => google_subscription_status(body["subscriptionState"]),
+         # The token itself: it is the subscription's for its whole life
+         # (every renewal keeps it), and the one Play's notifications name.
+         # A plan change or a resubscribe mints a new token, linked to the old
+         # one; that link is kept apart, so the new token's notifications find
+         # its own purchase.
+         "original_transaction_id" => token,
+         "linked_purchase_token" => body["linkedPurchaseToken"],
+         "status" => status,
          "quantity" => 1,
          "currency" => recurring_currency(line_item),
          "amount" => recurring_amount(line_item),
@@ -150,13 +207,32 @@ defmodule Gamend.Payments.Providers.Google do
   defp google_product_status(2), do: PurchaseStatus.pending()
   defp google_product_status(_state), do: PurchaseStatus.pending()
 
-  defp google_subscription_status(state) when state in @active_subscription_states,
+  defp google_subscription_status(state, _line_item) when state in @active_subscription_states,
     do: PurchaseStatus.completed()
 
-  defp google_subscription_status("SUBSCRIPTION_STATE_CANCELED"), do: PurchaseStatus.cancelled()
-  defp google_subscription_status("SUBSCRIPTION_STATE_EXPIRED"), do: PurchaseStatus.revoked()
-  defp google_subscription_status("SUBSCRIPTION_STATE_ON_HOLD"), do: PurchaseStatus.pending()
-  defp google_subscription_status(_state), do: PurchaseStatus.pending()
+  # Play's "canceled" is auto-renew turned off: the period is paid and the
+  # player keeps it to `expiryTime`, which ends the entitlement. Only once
+  # that has passed is it over.
+  defp google_subscription_status("SUBSCRIPTION_STATE_CANCELED", line_item),
+    do:
+      if(paid_ahead?(line_item), do: PurchaseStatus.completed(), else: PurchaseStatus.cancelled())
+
+  defp google_subscription_status("SUBSCRIPTION_STATE_EXPIRED", _line_item),
+    do: PurchaseStatus.revoked()
+
+  defp google_subscription_status("SUBSCRIPTION_STATE_ON_HOLD", _line_item),
+    do: PurchaseStatus.pending()
+
+  defp google_subscription_status(_state, _line_item), do: PurchaseStatus.pending()
+
+  defp paid_ahead?(%{"expiryTime" => expiry}) when is_binary(expiry) do
+    case DateTime.from_iso8601(expiry) do
+      {:ok, at, _offset} -> DateTime.compare(at, DateTime.utc_now()) == :gt
+      _ -> false
+    end
+  end
+
+  defp paid_ahead?(_line_item), do: false
 
   defp google_product_environment(%{"purchaseType" => 0}), do: PaymentEnvironment.test()
   defp google_product_environment(_body), do: ProviderConfig.environment()

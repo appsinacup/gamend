@@ -4,6 +4,7 @@ defmodule GamendWeb.Api.V1.PaymentController do
 
   alias Gamend.Accounts.Scope
   alias Gamend.Payments
+  alias Gamend.Payments.ProviderId
   alias GamendWeb.Api.V1.PaymentErrors
   alias GamendWeb.Pagination
   alias GamendWeb.Schemas
@@ -50,7 +51,9 @@ defmodule GamendWeb.Api.V1.PaymentController do
   )
 
   def catalog(conn, params) do
-    provider = provider_param(params["provider"])
+    provider =
+      catalog_providers(conn.private[:payments_catalog], provider_param(params["provider"]))
+
     {page, page_size} = Pagination.params(params)
 
     entries =
@@ -222,6 +225,15 @@ defmodule GamendWeb.Api.V1.PaymentController do
       reply_error(conn, :bad_request, "unknown_provider")
     end
   end
+
+  # A catalog of the stores' rows only (`payments_catalog: :stores`): a provider
+  # asked for outside them lists nothing, and none asked for lists them all.
+  defp catalog_providers(:stores, nil), do: ProviderId.stores()
+
+  defp catalog_providers(:stores, provider),
+    do: if(provider in ProviderId.stores(), do: provider, else: [])
+
+  defp catalog_providers(_all, provider), do: provider
 
   defp provider_param(nil), do: nil
   defp provider_param(""), do: nil

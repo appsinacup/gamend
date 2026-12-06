@@ -150,10 +150,10 @@ defmodule Gamend.Payments do
   end
 
   @doc """
-  Active catalog entries, optionally for one provider. Pass `:page` and
-  `:page_size` for one page; without them, every entry.
+  Active catalog entries, optionally for one provider or a list of them. Pass
+  `:page` and `:page_size` for one page; without them, every entry.
   """
-  @spec list_catalog(String.t() | nil, keyword()) :: [ProviderProduct.t()]
+  @spec list_catalog(String.t() | [String.t()] | nil, keyword()) :: [ProviderProduct.t()]
   def list_catalog(provider \\ nil, opts \\ []) do
     provider
     |> catalog_query()
@@ -164,7 +164,7 @@ defmodule Gamend.Payments do
   end
 
   @doc "Counts `list_catalog/2`'s entries."
-  @spec count_catalog(String.t() | nil) :: non_neg_integer()
+  @spec count_catalog(String.t() | [String.t()] | nil) :: non_neg_integer()
   def count_catalog(provider \\ nil) do
     provider |> catalog_query() |> Repo.aggregate(:count)
   end
@@ -175,10 +175,10 @@ defmodule Gamend.Payments do
         join: p in assoc(pp, :product),
         where: pp.active == true and p.active == true
 
-    if is_binary(provider) and provider != "" do
-      from pp in query, where: pp.provider == ^provider
-    else
-      query
+    cond do
+      is_list(provider) -> from pp in query, where: pp.provider in ^provider
+      is_binary(provider) and provider != "" -> from pp in query, where: pp.provider == ^provider
+      true -> query
     end
   end
 
@@ -563,6 +563,8 @@ defmodule Gamend.Payments do
           {:ok, %{purchase: Purchase.t(), seen_before: boolean()}} | {:error, term()}
   def validate_store_purchase(%User{} = user, provider, attrs)
       when provider in @store_validation_providers and is_map(attrs) do
+    attrs = with_subscription_flag(provider, attrs)
+
     with {:ok, validation} <- provider_adapter(provider).validate_purchase(user, attrs),
          validation <- Params.normalize(validation),
          {:ok, external_id} <- Params.required_value(validation, "product_id"),
@@ -578,13 +580,87 @@ defmodule Gamend.Payments do
           {:error, reason}
 
         :unclaimed ->
-          with :ok <- ensure_checkout_allowed(user, provider_product, validation) do
+          with :ok <- ensure_store_receipt_allowed(user, provider_product, validation) do
             create_validated_store_purchase(user, provider_product, transaction_id, validation)
           end
       end
+      |> acknowledge_granted(provider, validation)
     else
       nil -> {:error, :provider_product_not_found}
       {:error, reason} -> {:error, reason}
+    end
+  end
+
+  # The store is told once the purchase is granted, never before (Play's
+  # acknowledgement): one refused here stays unacknowledged, and Play refunds
+  # it.
+  defp acknowledge_granted(
+         {:ok, %{purchase: %Purchase{status: PurchaseStatus.completed()}}} = result,
+         provider,
+         validation
+       ) do
+    adapter = provider_adapter(provider)
+
+    if Code.ensure_loaded?(adapter) and function_exported?(adapter, :acknowledge, 1),
+      do: adapter.acknowledge(validation)
+
+    result
+  end
+
+  defp acknowledge_granted(result, _provider, _validation), do: result
+
+  # A store has charged for a receipt before it reaches us, so "already
+  # owned" refuses only a second purchase that has nothing to do with the
+  # plan the user holds the key by. One that carries that plan on goes
+  # through: a renewal (the same original transaction, which the app
+  # validates as it is delivered), a plan change Play minted a new token for
+  # (`linked_purchase_token`), or a longer plan (lifetime over a monthly).
+  # Refused, each took the money and gave nothing.
+  defp ensure_store_receipt_allowed(
+         user,
+         %ProviderProduct{product: product} = provider_product,
+         validation
+       ) do
+    if carries_on_held_plan?(user.id, product, validation) do
+      with :ok <- ensure_single_ownership_quantity(product, validation) do
+        ensure_game_allows_purchase(user, product)
+      end
+    else
+      ensure_checkout_allowed(user, provider_product, validation)
+    end
+  end
+
+  defp carries_on_held_plan?(user_id, %Product{kind: kind} = product, validation)
+       when kind in [ProductKind.entitlement(), ProductKind.subscription()] do
+    with false <- per_subject?(product),
+         %Purchase{} = held <-
+           Upgrades.holding_purchase(user_id, product_entitlement_key(product)) do
+      held_by = held.provider_original_transaction_id
+
+      (is_binary(held_by) and held_by != "" and
+         held_by in [validation["original_transaction_id"], validation["linked_purchase_token"]]) or
+        Upgrades.longer?(product, held.product)
+    else
+      _ -> false
+    end
+  end
+
+  defp carries_on_held_plan?(_user_id, _product, _validation), do: false
+
+  # A client that sends only a token and the product id (Play's own purchase
+  # shape) still has a subscription checked as one: the product row says what
+  # it is. Without this, Play subscriptions went to the one-time products API,
+  # which refuses their tokens.
+  defp with_subscription_flag(provider, attrs) do
+    attrs = Params.normalize(attrs)
+    product_id = attrs["product_id"] || attrs["productId"] || attrs["sku"]
+
+    with external_id when is_binary(external_id) and external_id != "" <- product_id,
+         %ProviderProduct{product: %Product{kind: ProductKind.subscription()}} <-
+           get_provider_product(provider, external_id) do
+      Map.put(attrs, "subscription", true)
+    else
+      _ -> attrs
     end
   end
 
@@ -1741,6 +1817,45 @@ defmodule Gamend.Payments do
     |> Repo.update()
     |> tap_bump({:payments, :purchase_version})
   end
+
+  @doc """
+  A store renewed a subscription already sold (Apple's `DID_RENEW`, a Play
+  renewal): the purchase's `expires_at` moved on, and the entitlement it
+  granted follows it. `fulfill_purchase/2` grants once, so without this the
+  entitlement ended with the first period while the store kept charging.
+  Leaves alone a row that already runs as long or longer (a lifetime bought
+  since, another store's longer period) and a purchase not completed.
+  """
+  @spec renew_purchase_entitlement(Purchase.t()) :: :ok | {:error, term()}
+  def renew_purchase_entitlement(
+        %Purchase{status: PurchaseStatus.completed(), expires_at: %DateTime{} = until} = purchase
+      ) do
+    purchase = Repo.preload(purchase, :product)
+
+    case Repo.get_by(Entitlement,
+           user_id: purchase.user_id,
+           key: purchase_entitlement_key(purchase)
+         ) do
+      %Entitlement{} = entitlement ->
+        if runs_to?(entitlement, until), do: :ok, else: grant_purchase(purchase)
+
+      nil ->
+        grant_purchase(purchase)
+    end
+  end
+
+  def renew_purchase_entitlement(%Purchase{}), do: :ok
+
+  defp runs_to?(%Entitlement{status: EntitlementStatus.active(), expires_at: nil}, _until),
+    do: true
+
+  defp runs_to?(
+         %Entitlement{status: EntitlementStatus.active(), expires_at: %DateTime{} = at},
+         until
+       ),
+       do: DateTime.compare(at, until) != :lt
+
+  defp runs_to?(_entitlement, _until), do: false
 
   defp grant_purchase(%Purchase{product: %Product{kind: ProductKind.consumable()}}), do: :ok
 

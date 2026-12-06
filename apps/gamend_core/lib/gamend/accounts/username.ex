@@ -37,6 +37,8 @@ defmodule Gamend.Accounts.Username do
   joiners, direction overrides).
   """
 
+  alias Gamend.Chat.Moderation
+
   @max_marks 3
 
   @format ~r/^[\p{L}\p{Nd}]\p{M}{0,#{@max_marks}}(?:[._-]?[\p{L}\p{Nd}]\p{M}{0,#{@max_marks}})*$/u
@@ -75,19 +77,26 @@ defmodule Gamend.Accounts.Username do
 
   @doc """
   The rules for a NORMALIZED handle: `:ok`, or `{:error, message}` for the
-  changeset. Invisible characters are refused first; then the
-  `validate_username` hook answers, or `default_rules/1` when no plugin does.
+  changeset. Invisible characters and a word on the blocklist
+  (`Gamend.Chat.Moderation.name_allowed?/1`) are refused first, for every
+  plugin; then the `validate_username` hook answers, or `default_rules/1`
+  when no plugin does.
   """
   @spec validate(String.t()) :: :ok | {:error, String.t()}
   def validate(username) when is_binary(username) do
-    if String.match?(username, @invisible) do
-      {:error, "has an invisible character"}
-    else
-      case Gamend.Hooks.internal_call(:validate_username, [username]) do
-        {:ok, :ok} -> :ok
-        {:ok, {:error, message}} -> {:error, to_string(message)}
-        _ -> default_rules(username)
-      end
+    cond do
+      String.match?(username, @invisible) ->
+        {:error, "has an invisible character"}
+
+      not Moderation.name_allowed?(username) ->
+        {:error, "is not allowed"}
+
+      true ->
+        case Gamend.Hooks.internal_call(:validate_username, [username]) do
+          {:ok, :ok} -> :ok
+          {:ok, {:error, message}} -> {:error, to_string(message)}
+          _ -> default_rules(username)
+        end
     end
   end
 

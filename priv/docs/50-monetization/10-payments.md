@@ -106,6 +106,8 @@ A Stripe checkout the player left open (Back from the payment page, a closed tab
 
 Checkout answers `{"data": {"purchase": ..., "checkout_url": ..., "provider_session_id": ...}}`. A refusal is a code: `quantity_not_allowed` (400); `already_owned` or `purchase_already_in_progress` (409); a `*_not_found` product (404); `stripe_not_configured` and every other `*_not_configured` (503), because the server is missing something, not the request. The catalog (`GET /api/v1/payments/catalog`) and the player's entitlements (`GET /api/v1/payments/entitlements`) are pages.
 
+A host that sells on its own page leaves the Stripe checkout out of its router (`except: [:stripe_checkout]` on `gamend_api_routes`). Its catalog still names every Stripe row, so a client could pick a price meant for another region. `payments_catalog: :stores` keeps the catalog for an app's store buttons and lists only the app stores' rows (Apple, Google, Steam): a `provider` outside them lists nothing. `except: [:payments_catalog]` leaves it out altogether.
+
 A client hears its purchases and entitlements move live on the user channel: `purchase_updated` (a purchase fulfilled, revoked or restored, whichever provider's webhook or validation did it) and `entitlement_changed` (granted, extended, renewed, revoked), each carrying the row as the REST answers it, so a game unlocks the moment a payment lands on another device or a store's server notification arrives ([realtime](/docs/realtime)).
 
 Apple, Google, Steam, and Stripe products that unlock the same thing must point to the same internal product, or their internal products must share the same grant_config.entitlement_key. Ownership checks use that entitlement key across providers.
@@ -207,6 +209,8 @@ Google, Apple, and Steam adapters are built in. They store normalized validation
 
 A subscription belongs to the first account that validated it, even when two accounts send two of its renewals at the same moment: the check and the insert run under one lock per original transaction, so only one of them gets it. Every renewal its owner validates is a purchase of its own.
 
+A renewal the store tells the server about (Apple's `DID_RENEW`, Google's `SUBSCRIPTION_RENEWED` and every other subscription notification) moves the purchase's expiry and the entitlement's with it, so the player keeps the entitlement with no client open (`Payments.renew_purchase_entitlement/1`). Google's notification carries no state, so the server reads the subscription again before it changes anything.
+
 ### Test purchases on a production server
 
 Apple's sandbox and TestFlight, and Google's license testers, buy with no money. On a server with `GAMEND_PAYMENTS_ENVIRONMENT=production` such a purchase is kept as `failed` and grants nothing, and a renewal notification for it does not fulfil it either. A sandbox server grants every one.
@@ -230,9 +234,14 @@ GAMEND_PAYMENTS_GOOGLE_PLAY_AUTO_ACKNOWLEDGE=true
 ```
 
 1. Create provider SKUs with provider `google` and external ID equal to the Play product ID.
-2. Client validates one-time purchases with `POST /api/v1/payments/validate/google` using `product_id` and `purchase_token`.
-3. For subscriptions, include `purchase_type: "subscription"` and `purchase_token`.
-4. Configure Pub/Sub push for RTDN to `POST /api/v1/payments/webhooks/google`.
+2. Client validates purchases with `POST /api/v1/payments/validate/google` using `product_id` and `purchase_token`. A product whose kind is `subscription` is checked with the subscriptions API by itself; `purchase_type: "subscription"` says it for a SKU the server does not know.
+3. A subscription is granted while Google says it is active, in its grace period, or cancelled with time left: a cancelled one keeps the entitlement until the period it paid for ends. On hold grants nothing yet, and expired revokes.
+4. With `AUTO_ACKNOWLEDGE` on, the server acknowledges a purchase once it grants it, so a client that crashes before its own acknowledgement does not lose it to Play's three-day refund. A purchase the server refuses is left unacknowledged, and Play refunds it.
+5. Real-time developer notifications: a Pub/Sub topic that Play publishes to (`google-play-developer-notifications@system.gserviceaccount.com` as Pub/Sub Publisher), and a **push** subscription to `https://your.host/api/v1/payments/webhooks/google?token=<GAMEND_PAYMENTS_GOOGLE_PLAY_RTDN_TOKEN>`. Pub/Sub cannot send a header of yours, so the token goes in the URL. Leave **Enable authentication** off: with it on, Pub/Sub sends its own `Authorization` header, which is read instead of the token and refused. Leave payload unwrapping off. Name the topic in Play Console's monetization setup and press **Send test message**: the endpoint answers `200`.
+
+A plan change, or a resubscribe made in Play's own subscription center, mints a new purchase token linked to the old one. Each token is a purchase of its own, so the new token's notifications find their purchase. When the app never sees the new token, its first notification validates it for the account that held the old one.
+
+A store has charged for a receipt before the server sees it, so a receipt for an entitlement the player holds is refused (`already_owned`) only when it has nothing to do with the plan they hold it by. A renewal (the same original transaction), a plan change (its linked token) and a longer plan (lifetime over a monthly) are granted.
 
 Google docs:
 [purchases.products](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.products/get),

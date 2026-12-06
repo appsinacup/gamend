@@ -195,7 +195,21 @@ Read one before you ship it, because lists built for filtering search queries ar
 far more aggressive than you want between players. Check the licence of
 anything you vendor into your repo.
 
-There are two ways to load one:
+There are three ways to load one:
+
+**From your game, by itself.** List your own folder and every list in it is
+imported as `block` words at boot, for each language with no word in the
+blocklist yet:
+
+```elixir
+config :gamend_core, :chat_filter_lists, [{:my_game, "priv/chat_filter"}]
+```
+
+Your `<lang>.txt` wins over core's for the same language, and its lists show
+in the admin picker beside core's. A word written `=word` matches only as a
+whole word (`exact`); every other one matches inside words too. A language an
+admin empties comes back on the next boot, so drop a list by deleting its file
+(`Gamend.Chat.Moderation.import_game_lists/0`).
 
 **As a bundled file (needs a rebuild).** Save it as
 `apps/gamend_core/priv/chat_filter/<lang>.txt`, one word per line, `#` for
@@ -227,6 +241,20 @@ the German list" as a bulk delete, and shows as a column in admin; it never
 narrows what a message is checked against. Import the locales you actually
 serve, since a benign word in one language is a slur in another, so importing
 everything mostly buys false positives.
+
+## Names
+
+The same blocklist keeps names clean (`Gamend.Chat.Moderation.name_allowed?/1`).
+A username, a display name, a group's title and description and a lobby's
+title are refused when a `block` or `mask` word is in them; a name is never
+shown half-masked, and `flag` words pass. A username is checked before the
+`validate_username` hook, so no plugin can let one through, and the generator
+skips a handle that hits. A display name a login brings (a provider's, a
+device's) is dropped instead, so the login still goes through. A name is
+checked as written and with `.`, `_` and `-` read as spaces, so an `exact`
+word is found inside `bad_word.42`.
+
+Names already taken before a word was listed stay until they change.
 
 ## Working the report queue
 

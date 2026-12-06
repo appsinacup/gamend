@@ -25,6 +25,7 @@ defmodule Gamend.Groups.Group do
   import Ecto.Changeset
 
   alias Gamend.Accounts.User
+  alias Gamend.Chat.Moderation
   alias Gamend.Groups.GroupMember
 
   require Gamend.Groups.GroupType, as: GroupType
@@ -60,11 +61,13 @@ defmodule Gamend.Groups.Group do
     |> cast(attrs, @required_fields ++ @optional_fields)
     |> validate_required(@required_fields)
     |> validate_length(:title, min: 1, max: Gamend.Limits.get(:max_group_title))
+    |> Moderation.validate_name(:title)
     |> update_change(:slug, &normalize_slug/1)
     |> put_default_slug()
     |> validate_required([:slug])
     |> Gamend.Slug.validate(:slug, max: @max_slug, index: :groups_creator_id_slug_index)
     |> validate_length(:description, max: Gamend.Limits.get(:max_group_description))
+    |> Moderation.validate_name(:description)
     |> validate_length(:icon_url, max: Gamend.Limits.get(:max_profile_url))
     |> put_default_type()
     |> validate_inclusion(:type, Gamend.Groups.types())

@@ -405,8 +405,17 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
          |> assign(:current_scope, updated_scope)
          |> assign(:display_form, to_form(Accounts.change_user_display_name(updated_user)))}
 
-      {:error, changeset} ->
+      {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, assign(socket, display_form: to_form(changeset, action: :insert))}
+
+      # The `before_user_update` hook refusing, as for the username below.
+      {:error, reason} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           LiveHelpers.failure_message(gettext("Not allowed"), {:hook_rejected, reason})
+         )}
     end
   end
 

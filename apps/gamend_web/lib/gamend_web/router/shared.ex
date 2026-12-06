@@ -132,6 +132,17 @@ defmodule GamendWeb.Router.Shared do
   end
 
   # `except:` read at compile time, so a typo fails the build.
+  defp catalog_listing!(opts) do
+    case Keyword.get(opts, :payments_catalog, :all) do
+      listing when listing in [:all, :stores] ->
+        listing
+
+      other ->
+        raise ArgumentError,
+              "payments_catalog: takes :all or :stores, got: #{Macro.to_string(other)}"
+    end
+  end
+
   defp except!(opts, known) do
     except = Keyword.get(opts, :except, [])
 
@@ -367,13 +378,17 @@ defmodule GamendWeb.Router.Shared do
 
   `except:` leaves out `:payments_catalog` and `:stripe_checkout`, for a host
   that sells through its own page and picks the row itself, and `:report`.
+  `payments_catalog: :stores` keeps the catalog for an app's store buttons but
+  lists only the app stores' rows, never Stripe's (`gamend_payments_catalog_api_routes/1`).
   """
   defmacro gamend_api_routes(opts \\ []) do
     chat_update = Keyword.get(opts, :chat_update, quote(do: ChatController))
     except = except!(opts, [:payments_catalog, :stripe_checkout, :report])
+    catalog = catalog_listing!(opts)
 
     payments_catalog_routes =
-      if :payments_catalog not in except, do: quote(do: gamend_payments_catalog_api_routes())
+      if :payments_catalog not in except,
+        do: quote(do: gamend_payments_catalog_api_routes(unquote(catalog)))
 
     stripe_checkout_routes =
       if :stripe_checkout not in except, do: quote(do: gamend_stripe_checkout_api_routes())
@@ -500,14 +515,17 @@ defmodule GamendWeb.Router.Shared do
   @doc """
   The public price list: every active product with its provider row, id and
   price. Left out by a host whose price depends on who asks, since the listing
-  names every row, cheaper ones included.
+  names every row, cheaper ones included. With `:stores` it lists only the app
+  stores' rows (`Gamend.Payments.ProviderId.stores/0`), whose prices the store
+  sets, so an app still finds its product ids while no Stripe row is named.
   """
-  defmacro gamend_payments_catalog_api_routes do
+  defmacro gamend_payments_catalog_api_routes(listing \\ :all) do
     quote do
       scope "/api/v1", GamendWeb.Api.V1, as: :api_v1 do
         pipe_through :api
 
-        get "/payments/catalog", PaymentController, :catalog
+        get "/payments/catalog", PaymentController, :catalog,
+          private: %{payments_catalog: unquote(listing)}
       end
     end
   end

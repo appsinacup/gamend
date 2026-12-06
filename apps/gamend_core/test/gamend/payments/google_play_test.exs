@@ -123,7 +123,7 @@ defmodule Gamend.Payments.GooglePlayTest do
       end
     end
 
-    test "a test purchase is marked test; a renewal keeps its linked token" do
+    test "a test purchase is marked test; a plan change keeps its own token and the link" do
       body =
         subscription("SUBSCRIPTION_STATE_ACTIVE", %{
           "testPurchase" => %{},
@@ -132,7 +132,8 @@ defmodule Gamend.Payments.GooglePlayTest do
 
       assert {:ok, result} = validate_subscription(body)
       assert result["environment"] == "test"
-      assert result["original_transaction_id"] == "first_token"
+      assert result["original_transaction_id"] == "sub_token"
+      assert result["linked_purchase_token"] == "first_token"
     end
 
     test "one with no line item, or no price, says what is missing" do

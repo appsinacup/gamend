@@ -11,6 +11,7 @@ defmodule Gamend.Lobbies.Lobby do
   import Ecto.Changeset
 
   alias Gamend.Accounts.User
+  alias Gamend.Chat.Moderation
 
   require Gamend.Lobbies.LobbyState, as: LobbyState
 
@@ -59,6 +60,7 @@ defmodule Gamend.Lobbies.Lobby do
     |> cast(attrs, @required_fields ++ @optional_fields)
     |> validate_required(@required_fields)
     |> validate_length(:title, min: 1, max: Gamend.Limits.get(:max_lobby_title))
+    |> Moderation.validate_name(:title)
     |> validate_number(:max_users,
       greater_than: 0,
       less_than_or_equal_to: Gamend.Limits.get(:max_lobby_users)

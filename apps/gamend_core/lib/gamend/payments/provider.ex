@@ -58,7 +58,15 @@ defmodule Gamend.Payments.Provider do
   @doc "Verifies a webhook's authenticity from its authorization header."
   @callback verify_webhook(raw_body :: binary(), authorization :: String.t() | nil) :: result()
 
-  @optional_callbacks config_status: 0,
+  @doc """
+  Tells the store a validated purchase was granted (Play's acknowledgement),
+  once it is: a purchase refused here stays unacknowledged, and Play refunds
+  it. Called after every granted store validation, retries included.
+  """
+  @callback acknowledge(validation :: map()) :: :ok
+
+  @optional_callbacks acknowledge: 1,
+                      config_status: 0,
                       init_transaction: 3,
                       finalize_transaction: 2,
                       query_transaction: 1,

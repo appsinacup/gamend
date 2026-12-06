@@ -7,9 +7,10 @@ defmodule Gamend.Chat.Moderation.Normalizer do
   transform is deliberately lossy and identical on both sides — it is a
   matching key, never something to show a player.
 
-  Steps, in order: lower-case; decompose and drop diacritics; drop zero-width
+  Steps, in order: lower-case; decompose and drop accents (Latin, Greek,
+  Cyrillic, and Hebrew and Arabic vowel points) and compose the rest again; drop zero-width
   and soft-hyphen characters; map common leetspeak substitutions; drop
-  everything that is not a letter, digit or space; collapse runs of a repeated
+  everything that is not a letter, a letter's mark, digit or space; collapse runs of a repeated
   character to one; collapse runs of whitespace to one.
 
   Known gap: letters spaced out individually (`"i d i o t"`) survive as separate
@@ -20,8 +21,12 @@ defmodule Gamend.Chat.Moderation.Normalizer do
   # Zero-width space/non-joiner/joiner, BOM and soft hyphen — invisible
   # characters pasted between letters purely to defeat matching.
   @invisible ~r/[\x{200B}-\x{200D}\x{FEFF}\x{00AD}]/u
-  @combining_marks ~r/\p{Mn}/u
-  @disallowed ~r/[^\p{L}\p{N} ]/u
+  # The accents decomposition splits off Latin, Greek and Cyrillic letters,
+  # and Hebrew and Arabic vowel points: only these. Thai and Devanagari
+  # vowels and Japanese voicing marks are marks too, but part of the letter:
+  # dropped, `เหี้ย` would read `เหย`, and `が` `か`.
+  @combining_marks ~r/[\x{0300}-\x{036F}\x{1AB0}-\x{1AFF}\x{1DC0}-\x{1DFF}\x{20D0}-\x{20FF}\x{FE20}-\x{FE2F}\x{0591}-\x{05C7}\x{064B}-\x{065F}\x{0670}]/u
+  @disallowed ~r/[^\p{L}\p{M}\p{N} ]/u
   @whitespace ~r/\s+/u
 
   @leet %{
@@ -52,6 +57,8 @@ defmodule Gamend.Chat.Moderation.Normalizer do
     |> String.downcase()
     |> :unicode.characters_to_nfd_binary()
     |> String.replace(@combining_marks, "")
+    # Back together: `ご` stays one letter, so `まんこ` is not found in `まんごー`.
+    |> :unicode.characters_to_nfc_binary()
     |> String.replace(@invisible, "")
     |> replace_leet()
     |> String.replace(@disallowed, "")

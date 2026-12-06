@@ -10,12 +10,19 @@ defmodule Gamend.Chat.Moderation do
 
   Reports live in `Gamend.Chat.Reports`.
 
+  The same blocklist keeps names clean (`name_allowed?/1`): usernames
+  (`Gamend.Accounts.Username`), display names, group and lobby titles and
+  group descriptions are refused, or dropped where a login sets them, when a
+  `block` or `mask` word is in them.
+
   Blocklist writes go to the database first and are then mirrored into
   `Gamend.Chat.Moderation.Cache` (ETS + PubSub), which is what the per-message
   path actually reads; mutes are cached by `Gamend.Bans.Cache`.
   """
 
   import Ecto.Query
+
+  require Logger
 
   alias Gamend.Bans
   alias Gamend.Bans.Ban
@@ -98,6 +105,53 @@ defmodule Gamend.Chat.Moderation do
   end
 
   def hits(_content), do: []
+
+  @doc """
+  Whether a name passes the blocklist: no `block` or `mask` word in it
+  (`flag` words pass). A name is never shown half-masked, so a mask word
+  refuses it as a block word does.
+
+  The name is checked as written and again with `.`, `_` and `-` read as
+  spaces, so `exact` words are found inside a handle (`bad_word.42`) and
+  `substring` words across its separators (`ba.dword`).
+  """
+  @spec name_allowed?(term()) :: boolean()
+  def name_allowed?(name) when is_binary(name) do
+    spaced = String.replace(name, ~r/[._-]+/u, " ")
+
+    (hits(name) ++ hits(spaced))
+    |> Enum.all?(&(elem(&1, 1) == FilterSeverity.flag()))
+  end
+
+  def name_allowed?(_name), do: true
+
+  @doc """
+  Changeset check for a name a player chose: an error on `field` when
+  `name_allowed?/1` refuses it.
+  """
+  @spec validate_name(Ecto.Changeset.t(), atom()) :: Ecto.Changeset.t()
+  def validate_name(changeset, field) do
+    Ecto.Changeset.validate_change(changeset, field, fn ^field, value ->
+      if name_allowed?(value), do: [], else: [{field, "is not allowed"}]
+    end)
+  end
+
+  @doc """
+  For a name a login brings (a provider's display name, a device's): dropped
+  to nil when `name_allowed?/1` refuses it, so the login still goes through.
+  """
+  @spec scrub_name(Ecto.Changeset.t(), atom()) :: Ecto.Changeset.t()
+  def scrub_name(changeset, field) do
+    case Ecto.Changeset.get_change(changeset, field) do
+      value when is_binary(value) ->
+        if name_allowed?(value),
+          do: changeset,
+          else: Ecto.Changeset.put_change(changeset, field, nil)
+
+      _ ->
+        changeset
+    end
+  end
 
   defp exact_hits(""), do: []
 
@@ -256,23 +310,22 @@ defmodule Gamend.Chat.Moderation do
   # ── Word filter: bundled lists ─────────────────────────────────────────────
 
   @doc """
-  Languages with a bundled word list available to import.
+  Languages with a word list available to import.
 
-  The lists are vendored under `priv/chat_filter/<lang>.txt`; nothing is loaded
-  until an admin imports it.
+  Core vendors `priv/chat_filter/<lang>.txt`; a game adds its own with
+
+      config :gamend_core, :chat_filter_lists, [{:my_game, "priv/chat_filter"}]
+
+  and a game's file wins over core's for the same language. One word a line,
+  `#` starts a comment, and a word written `=word` matches only as a whole
+  word (`exact`), every other one inside words too (`substring`).
   """
   @spec bundled_languages() :: [String.t()]
   def bundled_languages do
-    case File.ls(bundled_dir()) do
-      {:ok, files} ->
-        files
-        |> Enum.filter(&String.ends_with?(&1, ".txt"))
-        |> Enum.map(&Path.rootname/1)
-        |> Enum.sort()
-
-      {:error, _reason} ->
-        []
-    end
+    list_dirs()
+    |> Enum.flat_map(&languages_in/1)
+    |> Enum.uniq()
+    |> Enum.sort()
   end
 
   @doc """
@@ -287,9 +340,7 @@ defmodule Gamend.Chat.Moderation do
           {:ok, non_neg_integer()}
           | {:error, :unknown_language | :too_many_filter_words | File.posix()}
   def import_bundled_list(lang, severity \\ FilterSeverity.block()) do
-    path = Path.join(bundled_dir(), "#{lang}.txt")
-
-    with true <- lang in bundled_languages() and File.exists?(path),
+    with {:ok, path} <- list_path(lang),
          {:ok, contents} <- File.read(path) do
       words =
         contents
@@ -301,22 +352,50 @@ defmodule Gamend.Chat.Moderation do
         :ok -> {:ok, insert_bundled(words, lang, severity)}
         error -> error
       end
-    else
-      false -> {:error, :unknown_language}
-      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  @doc """
+  Import every list the game ships (`:chat_filter_lists`) whose language has
+  no word in the blocklist yet, as `block` words. Runs at boot
+  (`Gamend.Chat.Moderation.Sync`), so a game's lists are on by themselves; a
+  language an admin emptied comes back on the next boot, so a game drops a
+  list by deleting its file. Answers the languages imported.
+  """
+  @spec import_game_lists() :: [String.t()]
+  def import_game_lists do
+    for lang <- game_dirs() |> Enum.flat_map(&languages_in/1) |> Enum.uniq(),
+        count_filter_words(%{lang: lang}) == 0,
+        reduce: [] do
+      done ->
+        case import_bundled_list(lang) do
+          {:ok, count} ->
+            Logger.info("chat filter: imported the game's #{lang} list (#{count} words)")
+            [lang | done]
+
+          {:error, reason} ->
+            Logger.error("chat filter: the game's #{lang} list not imported: #{inspect(reason)}")
+            done
+        end
     end
   end
 
   defp insert_bundled(words, lang, severity) do
     rows =
       words
-      |> Enum.map(fn word ->
+      |> Enum.map(fn line ->
+        {word, mode} =
+          case line do
+            "=" <> word -> {String.trim(word), MatchMode.exact()}
+            word -> {word, MatchMode.substring()}
+          end
+
         %FilterWord{}
         |> FilterWord.changeset(%{
           "word" => word,
           "lang" => lang,
           "severity" => severity,
-          "match_mode" => MatchMode.substring()
+          "match_mode" => mode
         })
       end)
       |> Enum.filter(& &1.valid?)
@@ -337,8 +416,31 @@ defmodule Gamend.Chat.Moderation do
     count
   end
 
-  defp bundled_dir do
-    Application.app_dir(:gamend_core, [@priv, @bundled_dir])
+  defp list_path(lang) do
+    case Enum.find(list_dirs(), &(lang in languages_in(&1))) do
+      nil -> {:error, :unknown_language}
+      dir -> {:ok, Path.join(dir, lang <> ".txt")}
+    end
+  end
+
+  defp languages_in(dir) do
+    case File.ls(dir) do
+      {:ok, files} ->
+        for file <- files, String.ends_with?(file, ".txt"), do: Path.rootname(file)
+
+      {:error, _reason} ->
+        []
+    end
+  end
+
+  # The game's directories first: its file wins over core's.
+  defp list_dirs, do: game_dirs() ++ core_dirs()
+
+  defp core_dirs, do: [Application.app_dir(:gamend_core, [@priv, @bundled_dir])]
+
+  defp game_dirs do
+    for {app, dir} <- Application.get_env(:gamend_core, :chat_filter_lists, []),
+        do: Application.app_dir(app, dir)
   end
 
   # ── Mutes ──────────────────────────────────────────────────────────────────

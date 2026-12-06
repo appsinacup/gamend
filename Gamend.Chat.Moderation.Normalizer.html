@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1575">
+    <meta name="project" content="gamend_core v1.1.1576">
 
 
-    <title>Gamend.Chat.Moderation.Normalizer — gamend_core v1.1.1575</title>
+    <title>Gamend.Chat.Moderation.Normalizer — gamend_core v1.1.1576</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-76BAC557.js"></script>
+    <script defer src="dist/sidebar_items-D9A66965.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1575
+          v1.1.1576
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Chat.<wbr />Moderation.<wbr />Normalizer</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1575)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1576)</small>
 
     </h1>
 
@@ -117,9 +117,10 @@ gamend_core
 <p>Canonical form for chat filter matching.</p><p>Blocklist entries and incoming messages both go through <a href="#normalize/1"><code class="inline">normalize/1</code></a>, so a
 word stored as <code class="inline">&quot;idiot&quot;</code> still matches <code class="inline">&quot;ïd１0T&quot;</code> and <code class="inline">&quot;iiiidiot&quot;</code>. The
 transform is deliberately lossy and identical on both sides — it is a
-matching key, never something to show a player.</p><p>Steps, in order: lower-case; decompose and drop diacritics; drop zero-width
+matching key, never something to show a player.</p><p>Steps, in order: lower-case; decompose and drop accents (Latin, Greek,
+Cyrillic, and Hebrew and Arabic vowel points) and compose the rest again; drop zero-width
 and soft-hyphen characters; map common leetspeak substitutions; drop
-everything that is not a letter, digit or space; collapse runs of a repeated
+everything that is not a letter, a letter's mark, digit or space; collapse runs of a repeated
 character to one; collapse runs of whitespace to one.</p><p>Known gap: letters spaced out individually (<code class="inline">&quot;i d i o t&quot;</code>) survive as separate
 tokens and do not match. Catching those means matching across word boundaries,
 which turns benign phrases into hits far more often than it catches evasion.</p>
@@ -174,7 +175,7 @@ binary, so changesets and the hot path never have to special-case nil.</p></div>
       <h1 class="signature" translate="no">normalize(text)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/normalizer.ex#L50" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/normalizer.ex#L55" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -202,9 +203,9 @@ binary, so changesets and the hot path never have to special-case nil.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1575">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1576">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1575">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1576">Hex Preview</a>
 
             </span>
 

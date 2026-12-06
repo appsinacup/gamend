@@ -5,7 +5,9 @@ Keeps the node-local word blocklist (`Gamend.Chat.Moderation.Cache`) in sync
 with the database and the other app instances. Mutes are chat bans, kept in
 step by `Gamend.Bans.Sync`.
 
-After init it loads the blocklist into ETS; afterwards it applies changes
+After init it imports the game's own lists not in the database yet
+(`Gamend.Chat.Moderation.import_game_lists/0`) and loads the blocklist into
+ETS; afterwards it applies changes
 broadcast by other instances on
 `Gamend.Chat.Moderation.Cache.topic/0`. Events originating on this node are
 skipped — the writer already applied them locally.

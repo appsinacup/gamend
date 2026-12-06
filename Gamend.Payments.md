@@ -19,7 +19,7 @@ context remains the source of truth for what a user owns inside the game.
 # `count_catalog`
 
 ```elixir
-@spec count_catalog(String.t() | nil) :: non_neg_integer()
+@spec count_catalog(String.t() | [String.t()] | nil) :: non_neg_integer()
 ```
 
 Counts `list_catalog/2`'s entries.
@@ -259,13 +259,13 @@ paid plan and its trial, on every render) costs one query between changes.
 # `list_catalog`
 
 ```elixir
-@spec list_catalog(String.t() | nil, keyword()) :: [
+@spec list_catalog(String.t() | [String.t()] | nil, keyword()) :: [
   Gamend.Payments.ProviderProduct.t()
 ]
 ```
 
-Active catalog entries, optionally for one provider. Pass `:page` and
-`:page_size` for one page; without them, every entry.
+Active catalog entries, optionally for one provider or a list of them. Pass
+`:page` and `:page_size` for one page; without them, every entry.
 
 # `list_products`
 
@@ -375,6 +375,20 @@ The entitlement key a purchase grants (`entitlement_key/2`).
 # `refund_stripe_purchase`
 
 # `refund_window_days`
+
+# `renew_purchase_entitlement`
+
+```elixir
+@spec renew_purchase_entitlement(Gamend.Payments.Purchase.t()) ::
+  :ok | {:error, term()}
+```
+
+A store renewed a subscription already sold (Apple's `DID_RENEW`, a Play
+renewal): the purchase's `expires_at` moved on, and the entitlement it
+granted follows it. `fulfill_purchase/2` grants once, so without this the
+entitlement ended with the first period while the store kept charging.
+Leaves alone a row that already runs as long or longer (a lifetime bought
+since, another store's longer period) and a purchase not completed.
 
 # `restore_purchase`
 

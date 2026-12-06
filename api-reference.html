@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1575">
+    <meta name="project" content="gamend_core v1.1.1576">
 
 
-    <title>API Reference — gamend_core v1.1.1575</title>
+    <title>API Reference — gamend_core v1.1.1576</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-76BAC557.js"></script>
+    <script defer src="dist/sidebar_items-D9A66965.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1575
+          v1.1.1576
         </div>
       </div>
     </div>
@@ -92,7 +92,7 @@ gamend_core
 
 <div id="top-content">
   <div class="heading-with-actions top-heading">
-    <h1>API Reference <small class="app-vsn">gamend_core v#1.1.1575</small></h1>
+    <h1>API Reference <small class="app-vsn">gamend_core v#1.1.1576</small></h1>
 <a href="api-reference.md" title="Copy Markdown (hold Ctrl/Cmd and click it to open as Markdown)" class="copy-markdown icon-action" rel="help">
   <i class="ri-markdown-line" aria-hidden="true"></i>
   <span class="sr-only">Copy Markdown</span>
@@ -282,6 +282,17 @@ removing them from one.</p></div>
   </div>
 
     <div class="summary-synopsis"><p>Per-account lockout after repeated failed password sign-ins.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="Gamend.Accounts.NameSweep.html" translate="no">Gamend.<wbr />Accounts.<wbr />NameSweep</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>The names taken before a word was on the blocklist
+(<a href="Gamend.Chat.Moderation.html#name_allowed?/1"><code class="inline">Gamend.Chat.Moderation.name_allowed?/1</code></a>), which only a change of their
+own would otherwise check.</p></div>
 
 </div>
 <div class="summary-row">
@@ -3678,6 +3689,18 @@ across modules. See <a href="Gamend.LiteralLint.html"><code class="inline">Gamen
 </div>
 <div class="summary-row">
   <div class="summary-signature">
+    <a href="Mix.Tasks.Gamend.Names.Sweep.html" translate="no">mix gamend.<wbr />names.<wbr />sweep</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p><a href="Gamend.Accounts.NameSweep.html#run/1"><code class="inline">Gamend.Accounts.NameSweep.run/1</code></a> under Mix: every username, display
+name, group and lobby title the blocklist refuses. Nothing changes without
+<code class="inline">--apply</code>, which gives a refused username a generated one and clears a
+refused display name; groups and lobbies are only listed.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
     <a href="Mix.Tasks.Gamend.Race.Lint.html" translate="no">mix gamend.<wbr />race.<wbr />lint</a>
 
   </div>
@@ -3786,9 +3809,9 @@ marker that accepts one.</p></div>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1575">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1576">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1575">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1576">Hex Preview</a>
 
             </span>
 

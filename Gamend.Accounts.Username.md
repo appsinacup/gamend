@@ -76,8 +76,10 @@ Length and `validate/1` together, for a normalized handle.
 ```
 
 The rules for a NORMALIZED handle: `:ok`, or `{:error, message}` for the
-changeset. Invisible characters are refused first; then the
-`validate_username` hook answers, or `default_rules/1` when no plugin does.
+changeset. Invisible characters and a word on the blocklist
+(`Gamend.Chat.Moderation.name_allowed?/1`) are refused first, for every
+plugin; then the `validate_username` hook answers, or `default_rules/1`
+when no plugin does.
 
 ---
 

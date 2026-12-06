@@ -8,9 +8,10 @@ word stored as `"idiot"` still matches `"ïd１0T"` and `"iiiidiot"`. The
 transform is deliberately lossy and identical on both sides — it is a
 matching key, never something to show a player.
 
-Steps, in order: lower-case; decompose and drop diacritics; drop zero-width
+Steps, in order: lower-case; decompose and drop accents (Latin, Greek,
+Cyrillic, and Hebrew and Arabic vowel points) and compose the rest again; drop zero-width
 and soft-hyphen characters; map common leetspeak substitutions; drop
-everything that is not a letter, digit or space; collapse runs of a repeated
+everything that is not a letter, a letter's mark, digit or space; collapse runs of a repeated
 character to one; collapse runs of whitespace to one.
 
 Known gap: letters spaced out individually (`"i d i o t"`) survive as separate

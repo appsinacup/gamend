@@ -26,6 +26,15 @@ Every value.
 # `steam`
 *macro* 
 
+# `stores`
+
+```elixir
+@spec stores() :: [String.t()]
+```
+
+The app stores: each sets its own prices, so a row of theirs names no price
+a client could pick for itself.
+
 # `stripe`
 *macro* 
 

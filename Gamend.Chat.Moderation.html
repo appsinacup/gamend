@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1575">
+    <meta name="project" content="gamend_core v1.1.1576">
 
 
-    <title>Gamend.Chat.Moderation — gamend_core v1.1.1575</title>
+    <title>Gamend.Chat.Moderation — gamend_core v1.1.1576</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-76BAC557.js"></script>
+    <script defer src="dist/sidebar_items-D9A66965.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1575
+          v1.1.1576
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Chat.<wbr />Moderation</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1575)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1576)</small>
 
     </h1>
 
@@ -118,7 +118,10 @@ gamend_core
 against every outgoing message, and mutes that silence a sender globally or
 in one lobby/group/party. Both are checked in <a href="Gamend.Chat.html#send_message/2"><code class="inline">Gamend.Chat.send_message/2</code></a>
 before the message is persisted, so nothing unmoderated reaches the database
-or PubSub. A mute is a chat ban (<a href="Gamend.Bans.html"><code class="inline">Gamend.Bans</code></a>, kind <code class="inline">:chat</code>).</p><p>Reports live in <a href="Gamend.Chat.Reports.html"><code class="inline">Gamend.Chat.Reports</code></a>.</p><p>Blocklist writes go to the database first and are then mirrored into
+or PubSub. A mute is a chat ban (<a href="Gamend.Bans.html"><code class="inline">Gamend.Bans</code></a>, kind <code class="inline">:chat</code>).</p><p>Reports live in <a href="Gamend.Chat.Reports.html"><code class="inline">Gamend.Chat.Reports</code></a>.</p><p>The same blocklist keeps names clean (<a href="#name_allowed?/1"><code class="inline">name_allowed?/1</code></a>): usernames
+(<a href="Gamend.Accounts.Username.html"><code class="inline">Gamend.Accounts.Username</code></a>), display names, group and lobby titles and
+group descriptions are refused, or dropped where a login sets them, when a
+<code class="inline">block</code> or <code class="inline">mask</code> word is in them.</p><p>Blocklist writes go to the database first and are then mirrored into
 <a href="Gamend.Chat.Moderation.Cache.html"><code class="inline">Gamend.Chat.Moderation.Cache</code></a> (ETS + PubSub), which is what the per-message
 path actually reads; mutes are cached by <a href="Gamend.Bans.Cache.html"><code class="inline">Gamend.Bans.Cache</code></a>.</p>
     </section>
@@ -143,7 +146,7 @@ path actually reads; mutes are cached by <a href="Gamend.Bans.Cache.html"><code 
 
       </div>
 
-        <div class="summary-synopsis"><p>Languages with a bundled word list available to import.</p></div>
+        <div class="summary-synopsis"><p>Languages with a word list available to import.</p></div>
 
     </div>
 
@@ -249,6 +252,20 @@ path actually reads; mutes are cached by <a href="Gamend.Bans.Cache.html"><code 
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#import_game_lists/0" data-no-tooltip="" translate="no">import_game_lists()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Import every list the game ships (<code class="inline">:chat_filter_lists</code>) whose language has
+no word in the blocklist yet, as <code class="inline">block</code> words. Runs at boot
+(<a href="Gamend.Chat.Moderation.Sync.html"><code class="inline">Gamend.Chat.Moderation.Sync</code></a>), so a game's lists are on by themselves; a
+language an admin emptied comes back on the next boot, so a game drops a
+list by deleting its file. Answers the languages imported.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#list_filter_words/2" data-no-tooltip="" translate="no">list_filter_words(filters \\ %{}, opts \\ [])</a>
 
       </div>
@@ -290,6 +307,29 @@ path actually reads; mutes are cached by <a href="Gamend.Bans.Cache.html"><code 
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#name_allowed?/1" data-no-tooltip="" translate="no">name_allowed?(name)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Whether a name passes the blocklist: no <code class="inline">block</code> or <code class="inline">mask</code> word in it
+(<code class="inline">flag</code> words pass). A name is never shown half-masked, so a mask word
+refuses it as a block word does.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#scrub_name/2" data-no-tooltip="" translate="no">scrub_name(changeset, field)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>For a name a login brings (a provider's display name, a device's): dropped
+to nil when <a href="#name_allowed?/1"><code class="inline">name_allowed?/1</code></a> refuses it, so the login still goes through.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#unmute_user/4" data-no-tooltip="" translate="no">unmute_user(user_id, scope, scope_ref_id \\ nil, by \\ nil)</a>
 
       </div>
@@ -305,6 +345,17 @@ path actually reads; mutes are cached by <a href="Gamend.Bans.Cache.html"><code 
       </div>
 
         <div class="summary-synopsis"><p>Update a blocklist entry.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#validate_name/2" data-no-tooltip="" translate="no">validate_name(changeset, field)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Changeset check for a name a player chose: an error on <code class="inline">field</code> when
+<a href="#name_allowed?/1"><code class="inline">name_allowed?/1</code></a> refuses it.</p></div>
 
     </div>
 
@@ -332,7 +383,7 @@ path actually reads; mutes are cached by <a href="Gamend.Bans.Cache.html"><code 
       <h1 class="signature" translate="no">bundled_languages()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L265" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L324" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -347,8 +398,9 @@ path actually reads; mutes are cached by <a href="Gamend.Bans.Cache.html"><code 
 
       </div>
 
-<p>Languages with a bundled word list available to import.</p><p>The lists are vendored under <code class="inline">priv/chat_filter/&lt;lang&gt;.txt</code>; nothing is loaded
-until an admin imports it.</p>
+<p>Languages with a word list available to import.</p><p>Core vendors <code class="inline">priv/chat_filter/&lt;lang&gt;.txt</code>; a game adds its own with</p><pre><code class="makeup elixir" translate="no"><span class="n">config</span><span class="w"> </span><span class="ss">:gamend_core</span><span class="p">,</span><span class="w"> </span><span class="ss">:chat_filter_lists</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="group-1">[</span><span class="p" data-group-id="group-2">{</span><span class="ss">:my_game</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;priv/chat_filter&quot;</span><span class="p" data-group-id="group-2">}</span><span class="p" data-group-id="group-1">]</span></code></pre><p>and a game's file wins over core's for the same language. One word a line,
+<code class="inline">#</code> starts a comment, and a word written <code class="inline">=word</code> matches only as a whole
+word (<code class="inline">exact</code>), every other one inside words too (<code class="inline">substring</code>).</p>
   </section>
 </section>
 <section class="detail" id="check_content/1">
@@ -361,7 +413,7 @@ until an admin imports it.</p>
       <h1 class="signature" translate="no">check_content(content)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L51" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L58" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -398,7 +450,7 @@ covers) it is blocked rather than sent through half-masked.</p>
       <h1 class="signature" translate="no">count_filter_words(filters \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L165" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L219" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -428,7 +480,7 @@ covers) it is blocked rather than sent through half-masked.</p>
       <h1 class="signature" translate="no">count_mutes(filters \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L415" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L517" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -456,7 +508,7 @@ covers) it is blocked rather than sent through half-masked.</p>
       <h1 class="signature" translate="no">create_filter_word(attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L181" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L235" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -487,7 +539,7 @@ covers) it is blocked rather than sent through half-masked.</p>
       <h1 class="signature" translate="no">delete_filter_word(word)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L207" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L261" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -516,7 +568,7 @@ covers) it is blocked rather than sent through half-masked.</p>
       <h1 class="signature" translate="no">delete_filter_words_by_lang(lang)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L215" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L269" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -544,7 +596,7 @@ covers) it is blocked rather than sent through half-masked.</p>
       <h1 class="signature" translate="no">get_filter_word(id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L171" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L225" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -572,7 +624,7 @@ covers) it is blocked rather than sent through half-masked.</p>
       <h1 class="signature" translate="no">get_mute(id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L398" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L500" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -600,7 +652,7 @@ covers) it is blocked rather than sent through half-masked.</p>
       <h1 class="signature" translate="no">hits(content)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L93" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L100" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -631,7 +683,7 @@ runtime path would do.</p>
       <h1 class="signature" translate="no">import_bundled_list(lang, severity \\ FilterSeverity.block())</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L289" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L342" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -654,6 +706,38 @@ applies and duplicates are skipped. Returns <code class="inline">{:ok, imported_
 when the list cannot be read.</p>
   </section>
 </section>
+<section class="detail" id="import_game_lists/0">
+
+  <div class="detail-header">
+    <a href="#import_game_lists/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">import_game_lists()</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L366" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> import_game_lists() :: [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()]</pre>
+
+      </div>
+
+<p>Import every list the game ships (<code class="inline">:chat_filter_lists</code>) whose language has
+no word in the blocklist yet, as <code class="inline">block</code> words. Runs at boot
+(<a href="Gamend.Chat.Moderation.Sync.html"><code class="inline">Gamend.Chat.Moderation.Sync</code></a>), so a game's lists are on by themselves; a
+language an admin emptied comes back on the next boot, so a game drops a
+list by deleting its file. Answers the languages imported.</p>
+  </section>
+</section>
 <section class="detail" id="list_filter_words/2">
 
     <span id="list_filter_words/0"></span>
@@ -668,7 +752,7 @@ when the list cannot be read.</p>
       <h1 class="signature" translate="no">list_filter_words(filters \\ %{}, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L155" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L209" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -700,7 +784,7 @@ when the list cannot be read.</p>
       <h1 class="signature" translate="no">list_mutes(filters \\ %{}, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L410" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L512" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -731,7 +815,7 @@ when the list cannot be read.</p>
       <h1 class="signature" translate="no">mute_user(user_id, scope, scope_ref_id, attrs \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L370" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L472" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -765,7 +849,7 @@ can extend or shorten one without unmuting first.</p>
       <h1 class="signature" translate="no">muted?(user_id, chat_type, chat_ref_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L354" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L456" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -783,6 +867,67 @@ can extend or shorten one without unmuting first.</p>
 <p>Whether <code class="inline">user_id</code> is currently muted for the given chat (ETS read).</p>
   </section>
 </section>
+<section class="detail" id="name_allowed?/1">
+
+  <div class="detail-header">
+    <a href="#name_allowed?/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">name_allowed?(name)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L119" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> name_allowed?(<a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()) :: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>()</pre>
+
+      </div>
+
+<p>Whether a name passes the blocklist: no <code class="inline">block</code> or <code class="inline">mask</code> word in it
+(<code class="inline">flag</code> words pass). A name is never shown half-masked, so a mask word
+refuses it as a block word does.</p><p>The name is checked as written and again with <code class="inline">.</code>, <code class="inline">_</code> and <code class="inline">-</code> read as
+spaces, so <code class="inline">exact</code> words are found inside a handle (<code class="inline">bad_word.42</code>) and
+<code class="inline">substring</code> words across its separators (<code class="inline">ba.dword</code>).</p>
+  </section>
+</section>
+<section class="detail" id="scrub_name/2">
+
+  <div class="detail-header">
+    <a href="#scrub_name/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">scrub_name(changeset, field)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L144" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> scrub_name(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">atom</a>()) :: <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()</pre>
+
+      </div>
+
+<p>For a name a login brings (a provider's display name, a device's): dropped
+to nil when <a href="#name_allowed?/1"><code class="inline">name_allowed?/1</code></a> refuses it, so the login still goes through.</p>
+  </section>
+</section>
 <section class="detail" id="unmute_user/4">
 
     <span id="unmute_user/2"></span>
@@ -797,7 +942,7 @@ can extend or shorten one without unmuting first.</p>
       <h1 class="signature" translate="no">unmute_user(user_id, scope, scope_ref_id \\ nil, by \\ nil)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L389" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L491" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -826,7 +971,7 @@ can extend or shorten one without unmuting first.</p>
       <h1 class="signature" translate="no">update_filter_word(word, attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L193" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L247" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -845,6 +990,35 @@ can extend or shorten one without unmuting first.</p>
 <p>Update a blocklist entry.</p>
   </section>
 </section>
+<section class="detail" id="validate_name/2">
+
+  <div class="detail-header">
+    <a href="#validate_name/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">validate_name(changeset, field)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation.ex#L133" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> validate_name(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">atom</a>()) :: <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()</pre>
+
+      </div>
+
+<p>Changeset check for a name a player chose: an error on <code class="inline">field</code> when
+<a href="#name_allowed?/1"><code class="inline">name_allowed?/1</code></a> refuses it.</p>
+  </section>
+</section>
 
     </div>
   </section>
@@ -854,9 +1028,9 @@ can extend or shorten one without unmuting first.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1575">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1576">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1575">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1576">Hex Preview</a>
 
             </span>
 

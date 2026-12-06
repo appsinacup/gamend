@@ -47,6 +47,17 @@ Verifies a purchase with the store and returns its normalised fields.
 @type result() :: {:ok, map()} | {:error, term()}
 ```
 
+# `acknowledge`
+*optional* 
+
+```elixir
+@callback acknowledge(validation :: map()) :: :ok
+```
+
+Tells the store a validated purchase was granted (Play's acknowledgement),
+once it is: a purchase refused here stays unacknowledged, and Play refunds
+it. Called after every granted store validation, retries included.
+
 # `config_status`
 *optional* 
 

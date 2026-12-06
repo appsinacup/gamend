@@ -11,6 +11,11 @@ or PubSub. A mute is a chat ban (`Gamend.Bans`, kind `:chat`).
 
 Reports live in `Gamend.Chat.Reports`.
 
+The same blocklist keeps names clean (`name_allowed?/1`): usernames
+(`Gamend.Accounts.Username`), display names, group and lobby titles and
+group descriptions are refused, or dropped where a login sets them, when a
+`block` or `mask` word is in them.
+
 Blocklist writes go to the database first and are then mirrored into
 `Gamend.Chat.Moderation.Cache` (ETS + PubSub), which is what the per-message
 path actually reads; mutes are cached by `Gamend.Bans.Cache`.
@@ -21,10 +26,15 @@ path actually reads; mutes are cached by `Gamend.Bans.Cache`.
 @spec bundled_languages() :: [String.t()]
 ```
 
-Languages with a bundled word list available to import.
+Languages with a word list available to import.
 
-The lists are vendored under `priv/chat_filter/<lang>.txt`; nothing is loaded
-until an admin imports it.
+Core vendors `priv/chat_filter/<lang>.txt`; a game adds its own with
+
+    config :gamend_core, :chat_filter_lists, [{:my_game, "priv/chat_filter"}]
+
+and a game's file wins over core's for the same language. One word a line,
+`#` starts a comment, and a word written `=word` matches only as a whole
+word (`exact`), every other one inside words too (`substring`).
 
 # `check_content`
 
@@ -133,6 +143,18 @@ applies and duplicates are skipped. Returns `{:ok, imported_count}` or
 `{:error, :unknown_language | :too_many_filter_words}`, or the file error
 when the list cannot be read.
 
+# `import_game_lists`
+
+```elixir
+@spec import_game_lists() :: [String.t()]
+```
+
+Import every list the game ships (`:chat_filter_lists`) whose language has
+no word in the blocklist yet, as `block` words. Runs at boot
+(`Gamend.Chat.Moderation.Sync`), so a game's lists are on by themselves; a
+language an admin emptied comes back on the next boot, so a game drops a
+list by deleting its file. Answers the languages imported.
+
 # `list_filter_words`
 
 ```elixir
@@ -176,6 +198,29 @@ can extend or shorten one without unmuting first.
 
 Whether `user_id` is currently muted for the given chat (ETS read).
 
+# `name_allowed?`
+
+```elixir
+@spec name_allowed?(term()) :: boolean()
+```
+
+Whether a name passes the blocklist: no `block` or `mask` word in it
+(`flag` words pass). A name is never shown half-masked, so a mask word
+refuses it as a block word does.
+
+The name is checked as written and again with `.`, `_` and `-` read as
+spaces, so `exact` words are found inside a handle (`bad_word.42`) and
+`substring` words across its separators (`ba.dword`).
+
+# `scrub_name`
+
+```elixir
+@spec scrub_name(Ecto.Changeset.t(), atom()) :: Ecto.Changeset.t()
+```
+
+For a name a login brings (a provider's display name, a device's): dropped
+to nil when `name_allowed?/1` refuses it, so the login still goes through.
+
 # `unmute_user`
 
 ```elixir
@@ -193,6 +238,15 @@ Lift a mute. Returns `{:ok, count}` — 0 when the user was not muted.
 ```
 
 Update a blocklist entry.
+
+# `validate_name`
+
+```elixir
+@spec validate_name(Ecto.Changeset.t(), atom()) :: Ecto.Changeset.t()
+```
+
+Changeset check for a name a player chose: an error on `field` when
+`name_allowed?/1` refuses it.
 
 ---
 

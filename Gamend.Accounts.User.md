@@ -213,6 +213,10 @@ mirrored is no avatar of theirs: in its place, as for one who never set any,
 the icon their id gives them (`Gamend.Icons.for_id/1`), so everyone, a guest
 too, is shown with one.
 
+With player images closed (`GamendWeb.Features` `user_image_uploads` off,
+`AvatarMirror.enabled?/0`) a stored picture is not shown
+either: only the site's icons are, the one picked or the id's.
+
 # `registration_changeset`
 
 A user changeset for registering a new user.

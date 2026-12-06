@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1575">
+    <meta name="project" content="gamend_core v1.1.1576">
 
 
-    <title>Gamend.Accounts.Username — gamend_core v1.1.1575</title>
+    <title>Gamend.Accounts.Username — gamend_core v1.1.1576</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-76BAC557.js"></script>
+    <script defer src="dist/sidebar_items-D9A66965.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1575
+          v1.1.1576
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Accounts.<wbr />Username</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1575)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1576)</small>
 
     </h1>
 
@@ -201,8 +201,10 @@ joiners, direction overrides).</p>
       </div>
 
         <div class="summary-synopsis"><p>The rules for a NORMALIZED handle: <code class="inline">:ok</code>, or <code class="inline">{:error, message}</code> for the
-changeset. Invisible characters are refused first; then the
-<code class="inline">validate_username</code> hook answers, or <a href="#default_rules/1"><code class="inline">default_rules/1</code></a> when no plugin does.</p></div>
+changeset. Invisible characters and a word on the blocklist
+(<a href="Gamend.Chat.Moderation.html#name_allowed?/1"><code class="inline">Gamend.Chat.Moderation.name_allowed?/1</code></a>) are refused first, for every
+plugin; then the <code class="inline">validate_username</code> hook answers, or <a href="#default_rules/1"><code class="inline">default_rules/1</code></a>
+when no plugin does.</p></div>
 
     </div>
 
@@ -230,7 +232,7 @@ changeset. Invisible characters are refused first; then the
       <h1 class="signature" translate="no">default_rules(username)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/username.ex#L96" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/username.ex#L105" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -258,7 +260,7 @@ changeset. Invisible characters are refused first; then the
       <h1 class="signature" translate="no">format()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/username.ex#L74" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/username.ex#L76" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -286,7 +288,7 @@ changeset. Invisible characters are refused first; then the
       <h1 class="signature" translate="no">normalize(username)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/username.ex#L65" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/username.ex#L67" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -314,7 +316,7 @@ changeset. Invisible characters are refused first; then the
       <h1 class="signature" translate="no">valid?(username)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/username.ex#L116" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/username.ex#L125" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -342,7 +344,7 @@ changeset. Invisible characters are refused first; then the
       <h1 class="signature" translate="no">validate(username)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/username.ex#L82" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/username.ex#L86" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -358,8 +360,10 @@ changeset. Invisible characters are refused first; then the
       </div>
 
 <p>The rules for a NORMALIZED handle: <code class="inline">:ok</code>, or <code class="inline">{:error, message}</code> for the
-changeset. Invisible characters are refused first; then the
-<code class="inline">validate_username</code> hook answers, or <a href="#default_rules/1"><code class="inline">default_rules/1</code></a> when no plugin does.</p>
+changeset. Invisible characters and a word on the blocklist
+(<a href="Gamend.Chat.Moderation.html#name_allowed?/1"><code class="inline">Gamend.Chat.Moderation.name_allowed?/1</code></a>) are refused first, for every
+plugin; then the <code class="inline">validate_username</code> hook answers, or <a href="#default_rules/1"><code class="inline">default_rules/1</code></a>
+when no plugin does.</p>
   </section>
 </section>
 
@@ -371,9 +375,9 @@ changeset. Invisible characters are refused first; then the
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1575">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1576">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1575">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1576">Hex Preview</a>
 
             </span>
 

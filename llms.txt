@@ -1,4 +1,4 @@
-# gamend_core v1.1.1575 - Table of Contents
+# gamend_core v1.1.1576 - Table of Contents
 
 > Core functionality for Gamend, including user management, authentication, friends, matchmaking, and more.
 
@@ -219,6 +219,9 @@ removing them from one.
 
   - [Gamend.Accounts.LoginLockout](Gamend.Accounts.LoginLockout.md): Failed password sign-ins for one email address, and the lock they set.
   - [Gamend.Accounts.LoginLockouts](Gamend.Accounts.LoginLockouts.md): Per-account lockout after repeated failed password sign-ins.
+  - [Gamend.Accounts.NameSweep](Gamend.Accounts.NameSweep.md): The names taken before a word was on the blocklist
+(`Gamend.Chat.Moderation.name_allowed?/1`), which only a change of their
+own would otherwise check.
   - [Gamend.Accounts.Online](Gamend.Accounts.Online.md): A player online, one way for every client. The SDK's game socket
 (`GamendWeb.UserChannel`) and a host's own page (a LiveView the player
 plays in) call the same functions, so `users.is_online`, friends' online
@@ -752,6 +755,10 @@ own `mix.exs`, so Gamend, the starter and every host build the same way.
 - [mix gamend.literal.lint](Mix.Tasks.Gamend.Literal.Lint.md): Flags a string that is really a name (a status, an action, a kind) typed out
 across modules. See `Gamend.LiteralLint` for what counts and for the
 `# literal-ok: <reason>` marker that accepts one.
+- [mix gamend.names.sweep](Mix.Tasks.Gamend.Names.Sweep.md): `Gamend.Accounts.NameSweep.run/1` under Mix: every username, display
+name, group and lobby title the blocklist refuses. Nothing changes without
+`--apply`, which gives a refused username a generated one and clears a
+refused display name; groups and lobbies are only listed.
 - [mix gamend.race.lint](Mix.Tasks.Gamend.Race.Lint.md): Flags functions that keep a rule with a write only an earlier read made
 safe: a state column written on a struct, a count then an insert, a cached
 read deciding a write. See `Gamend.RaceLint` for each check and for the

@@ -12,6 +12,7 @@
 - [fixed] **Cache counters remain integers when restored from Redis.** Increments work on stored integers and apply the default only on a miss.
 - [fixed] **The shared cache decides conditional writes and counter updates even after L1 eviction.** With either Redis or partitioned L2, `put_new`, `replace`, and increments use the shared entry and refresh the local copy on the next read.
 - [fixed] **Redis cache connections support TLS and ACL credentials.** Rejected bulk inserts preserve existing expirations, and the multi-instance Compose setup keeps rate-limit counters in a separate Redis database.
+- [fixed] **An email address must be one mail can be sent to.** Sign-up, an email change, a provider's sign-in and a report refuse `ana@gmail`, a trailing or doubled dot and characters mail services reject, saying "must look like name@example.com" (`Gamend.Accounts.EmailAddress`). The mail service refused them at send time, so the email never arrived.
 
 # November 2026
 

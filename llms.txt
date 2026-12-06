@@ -1,4 +1,4 @@
-# gamend_core v1.1.1573 - Table of Contents
+# gamend_core v1.1.1574 - Table of Contents
 
 > Core functionality for Gamend, including user management, authentication, friends, matchmaking, and more.
 
@@ -208,6 +208,8 @@ member and friend topics that show that user to others.
 account settings page, counted by `Gamend.Accounts.request_deletion/2` as
 the `reason` of `accounts.deletion_requested`. A fixed list, never free
 text, so nothing the player typed outlives the account.
+  - [Gamend.Accounts.EmailAddress](Gamend.Accounts.EmailAddress.md): The shape an email address must have, in one place for every changeset that
+takes one (sign-up, an email change, a provider's sign-in, a report).
   - [Gamend.Accounts.GuestMerge](Gamend.Accounts.GuestMerge.md): A guest's progress joins the account they log in to.
   - [Gamend.Accounts.Identities](Gamend.Accounts.Identities.md): How a person signs in without a password — Discord, Apple, Google, Facebook,
 GitHub, Steam or a device id — and linking those identities to an existing account or

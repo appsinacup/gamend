@@ -215,6 +215,18 @@ export class GameRealtime {
   }
 
   /**
+   * Hear many rows in one message (`kv:subscribe_many`), at most 64 per call.
+   * Each row is remembered and repeated when the channel rejoins, as
+   * `kvSubscribe` does.
+   * @param {Array<{key: string, user_id?: string, lobby_id?: string}>} rows
+   * @returns {Promise<Object>} `{rows: [...]}`, one reply per row in order
+   */
+  kvSubscribeMany(rows) {
+    rows.forEach((row) => this._kvSubscriptions.set(JSON.stringify(row), row))
+    return this._userRequest('kv:subscribe_many', { rows })
+  }
+
+  /**
    * Stop hearing a row.
    * @param {string} key
    * @param {{user_id?: string, lobby_id?: string}} [scope]
@@ -350,6 +362,14 @@ export class GameRealtime {
 
   // ── Private ────────────────────────────────────────────────────────────────
 
+  // A rejoined channel holds no subscriptions: send them again, 64 rows a message.
+  _resubscribeKv(ch) {
+    const rows = [...this._kvSubscriptions.values()]
+    for (let i = 0; i < rows.length; i += 64) {
+      ch.push('kv:subscribe_many', { rows: rows.slice(i, i + 64) })
+    }
+  }
+
   _join(topic, extraParams = {}) {
     if (this._channels.has(topic)) {
       return this._channels.get(topic)
@@ -359,7 +379,7 @@ export class GameRealtime {
     if (this._format === 'protobuf') this._wrapBinaryDecode(ch)
     ch.join()
       .receive('ok', () => {
-        if (topic.startsWith('user:')) this._kvSubscriptions.forEach((p) => ch.push('kv:subscribe', p))
+        if (topic.startsWith('user:')) this._resubscribeKv(ch)
       })
       .receive('error', (err) =>
         console.error(`GameRealtime: failed to join channel "${topic}"`, err)

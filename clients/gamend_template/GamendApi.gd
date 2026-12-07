@@ -1392,6 +1392,12 @@ func kv_get_kv(key: String, user_id = null, lobby_id = null) -> GamendResult:
 func kv_subscribe_ws(key: String, user_id = null, lobby_id = null) -> GamendResult:
 	return await _kv_subscription_request_ws("kv:subscribe", key, user_id, lobby_id)
 
+## Subscribe to many key/value entries in one message (`kv:subscribe_many`),
+## at most 64. Each row is a Dictionary with `key` and optionally `user_id` or
+## `lobby_id`; the reply's `rows` answers each in order.
+func kv_subscribe_many_ws(rows: Array) -> GamendResult:
+	return await _request_ws("kv:subscribe_many", {"rows": rows})
+
 ## Unsubscribe from a key/value entry via the user WebSocket channel.
 func kv_unsubscribe_ws(key: String, user_id = null, lobby_id = null) -> GamendResult:
 	return await _kv_subscription_request_ws("kv:unsubscribe", key, user_id, lobby_id)

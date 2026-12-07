@@ -56,6 +56,7 @@ export class GameRealtime {
   push(event: string, payload?: object, topic?: string): PhoenixPush;
   callHook(plugin: string, fn: string, args?: unknown[]): Promise<any>;
   kvSubscribe(key: string, scope?: KvScope): Promise<any>;
+  kvSubscribeMany(rows: Array<{ key: string } & KvScope>): Promise<any>;
   kvUnsubscribe(key: string, scope?: KvScope): Promise<any>;
   resultsList(params?: {
     kind?: string;

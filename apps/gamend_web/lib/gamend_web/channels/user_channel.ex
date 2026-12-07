@@ -888,7 +888,6 @@ defmodule GamendWeb.UserChannel do
   defp result_payload(result), do: result |> Jason.encode!() |> Jason.decode!()
   defp event_payload(event), do: event |> Jason.encode!() |> Jason.decode!()
 
-
   # One read of a computed row's scope waits in the mailbox, however many
   # times it is said to have moved.
   defp kv_stale(socket, scope) do

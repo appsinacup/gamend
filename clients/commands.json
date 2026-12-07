@@ -25,6 +25,15 @@
   },
   {
     "channel": "user",
+    "event": "kv:subscribe_many",
+    "name": "kv_subscribe_many",
+    "required": [
+      "rows"
+    ],
+    "optional": []
+  },
+  {
+    "channel": "user",
     "event": "kv:unsubscribe",
     "name": "kv_unsubscribe",
     "required": [

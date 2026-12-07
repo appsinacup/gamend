@@ -37,6 +37,11 @@ defmodule GamendWeb.UserChannel do
 
       push("kv:subscribe", %{key: "my_key", user_id: 123})
       -> reply {:ok, %{subscribed: true, ...}}
+
+  Every row at once, as a reconnect sends them, in one message:
+
+      push("kv:subscribe_many", %{rows: [%{key: "my_key", user_id: 123}, ...]})
+      -> reply {:ok, %{rows: [%{subscribed: true, ...} | %{error: reason, ...}]}}
   """
 
   use GamendWeb, :channel
@@ -167,27 +172,51 @@ defmodule GamendWeb.UserChannel do
 
   # ── KV subscriptions via channel ────────────────────────────────────────────
 
+  # How many distinct KV scopes one socket may watch at once.
+  #
+  # Each subscription is a PubSub registration plus a `MapSet` member held for
+  # the life of the channel, and the key is interpolated into the topic string.
+  # The message rate limiter bounds how *fast* a client can subscribe, not how
+  # many it accumulates, so a socket could hold tens of thousands of
+  # registrations — each with a key as large as the 128 KB frame allows.
+  @max_kv_subscriptions 64
+
   @impl true
   def handle_in("kv:subscribe", %{"key" => key} = payload, socket) when is_binary(key) do
     with :ok <- check_ws_rate_limit(socket),
          :ok <- refuse_banned_action(socket) do
-      user_id = parse_optional_id(Map.get(payload, "user_id"))
-      lobby_id = parse_optional_id(Map.get(payload, "lobby_id"))
-
-      # The key goes into a PubSub topic string, so bound it the same way the
-      # stored key is bounded rather than letting a whole frame become a topic.
-      cond do
-        byte_size(key) > Gamend.Limits.get(:max_kv_key) ->
-          {:reply, {:error, kv_reply_payload(%{error: "invalid_key"}, payload)}, socket}
-
-        kv_read_allowed?(socket, key, user_id, lobby_id) ->
-          socket = subscribe_kv_once(socket, key, user_id, lobby_id)
-          {:reply, {:ok, kv_subscribe_reply(key, user_id, lobby_id, payload)}, socket}
-
-        true ->
-          {:reply, {:error, kv_reply_payload(%{error: ChannelError.forbidden()}, payload)},
-           socket}
+      case subscribe_row(socket, payload) do
+        {:ok, socket, reply} -> {:reply, {:ok, kv_reply_payload(reply, payload)}, socket}
+        {:error, socket, reply} -> {:reply, {:error, kv_reply_payload(reply, payload)}, socket}
       end
+    end
+  end
+
+  # Every row a client watches, in one message: what a reconnect sends, so
+  # it costs one hit of the socket's limit rather than one a row. Each row
+  # answers as `kv:subscribe` would, in order, under `rows`.
+  @impl true
+  def handle_in("kv:subscribe_many", %{"rows" => rows} = payload, socket) when is_list(rows) do
+    with :ok <- check_ws_rate_limit(socket),
+         :ok <- refuse_banned_action(socket) do
+      if length(rows) > @max_kv_subscriptions do
+        {:reply, {:error, kv_reply_payload(%{error: "too_many_rows"}, payload)}, socket}
+      else
+        {socket, replies} =
+          Enum.reduce(rows, {socket, []}, fn row, {socket, replies} ->
+            {_ok, socket, reply} = subscribe_row(socket, row)
+            {socket, [reply | replies]}
+          end)
+
+        {:reply, {:ok, kv_reply_payload(%{rows: Enum.reverse(replies)}, payload)}, socket}
+      end
+    end
+  end
+
+  @impl true
+  def handle_in("kv:subscribe_many", payload, socket) do
+    with :ok <- check_ws_rate_limit(socket) do
+      {:reply, {:error, kv_reply_payload(%{error: "invalid_rows"}, payload)}, socket}
     end
   end
 
@@ -859,18 +888,6 @@ defmodule GamendWeb.UserChannel do
   defp result_payload(result), do: result |> Jason.encode!() |> Jason.decode!()
   defp event_payload(event), do: event |> Jason.encode!() |> Jason.decode!()
 
-  # `Phoenix.PubSub` is a duplicate registry, so a client that asks twice for the
-  # same key would be registered twice and get every `kv_updated` twice. The
-  # reply is still `:ok` — asking again is not an error, it is the same
-  # subscription — so a client repeating itself sees no difference.
-  # How many distinct KV scopes one socket may watch at once.
-  #
-  # Each subscription is a PubSub registration plus a `MapSet` member held for
-  # the life of the channel, and the key is interpolated into the topic string.
-  # The message rate limiter bounds how *fast* a client can subscribe, not how
-  # many it accumulates, so a socket could hold tens of thousands of
-  # registrations — each with a key as large as the 128 KB frame allows.
-  @max_kv_subscriptions 64
 
   # One read of a computed row's scope waits in the mailbox, however many
   # times it is said to have moved.
@@ -885,6 +902,33 @@ defmodule GamendWeb.UserChannel do
     end
   end
 
+  # One row heard: `{:ok, socket, reply}` with its value, or `{:error, socket,
+  # reply}` with why not. The key goes into a PubSub topic string, so it is
+  # bounded as a stored key is rather than letting a whole frame be a topic.
+  defp subscribe_row(socket, %{"key" => key} = row) when is_binary(key) do
+    user_id = parse_optional_id(Map.get(row, "user_id"))
+    lobby_id = parse_optional_id(Map.get(row, "lobby_id"))
+    scope = %{key: key, user_id: user_id, lobby_id: lobby_id}
+
+    cond do
+      byte_size(key) > Gamend.Limits.get(:max_kv_key) ->
+        {:error, socket, Map.put(scope, :error, "invalid_key")}
+
+      kv_read_allowed?(socket, key, user_id, lobby_id) ->
+        socket = subscribe_kv_once(socket, key, user_id, lobby_id)
+        {:ok, socket, kv_subscribe_reply(key, user_id, lobby_id)}
+
+      true ->
+        {:error, socket, Map.put(scope, :error, ChannelError.forbidden())}
+    end
+  end
+
+  defp subscribe_row(socket, _row), do: {:error, socket, %{error: "invalid_key"}}
+
+  # `Phoenix.PubSub` is a duplicate registry, so a client that asks twice for the
+  # same key would be registered twice and get every `kv_updated` twice. The
+  # reply is still `:ok` — asking again is not an error, it is the same
+  # subscription — so a client repeating itself sees no difference.
   defp subscribe_kv_once(socket, key, user_id, lobby_id) do
     scope = {key, user_id, lobby_id}
     subscribed = Map.get(socket.assigns, :kv_subscriptions, MapSet.new())
@@ -940,7 +984,7 @@ defmodule GamendWeb.UserChannel do
         do: held
   end
 
-  defp kv_subscribe_reply(key, user_id, lobby_id, payload) do
+  defp kv_subscribe_reply(key, user_id, lobby_id) do
     reply = %{subscribed: true, key: key, user_id: user_id, lobby_id: lobby_id}
 
     case KV.get(key, user_id: user_id, lobby_id: lobby_id) do
@@ -948,12 +992,9 @@ defmodule GamendWeb.UserChannel do
         reply
         |> Map.put(:data, value)
         |> Map.put(:metadata, metadata)
-        |> kv_reply_payload(payload)
 
       :error ->
-        reply
-        |> Map.put(:missing, true)
-        |> kv_reply_payload(payload)
+        Map.put(reply, :missing, true)
     end
   end
 
@@ -1017,9 +1058,13 @@ defmodule GamendWeb.UserChannel do
         {:allow, _count} ->
           :ok
 
-        {:deny, _retry_after} ->
+        # The close stays, as a guard against a client gone wild; the reply
+        # says how long to wait before joining again.
+        {:deny, retry_after} ->
           Logger.warning("UserChannel: rate limit exceeded for user=#{user_id}")
-          {:stop, :normal, {:error, %{error: ChannelError.rate_limited()}}, socket}
+
+          {:stop, :normal,
+           {:error, %{error: ChannelError.rate_limited(), retry_after_ms: retry_after}}, socket}
       end
     else
       :ok

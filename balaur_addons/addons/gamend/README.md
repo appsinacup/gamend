@@ -18,7 +18,7 @@ let reply = await lobbies::quick_join({ "title": "duel", "max_users": 2 });
 if e["kind"].as_str() == lobby::MEMBER_JOINED { }
 ```
 
-302 operations in 45 modules, and 103 realtime events, 15 socket commands.
+302 operations in 45 modules, and 103 realtime events, 16 socket commands.
 
 Beside the generated modules and `events.bs`, written by hand:
 

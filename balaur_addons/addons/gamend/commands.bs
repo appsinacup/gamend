@@ -21,6 +21,12 @@ pub fn kv_subscribe(socket: int, params: any) -> int {
     core::push(socket, "user:" + auth::user_id(), "kv:subscribe", params)
 }
 
+/// `kv:subscribe_many` on the user channel.
+/// `params`: `rows` (required).
+pub fn kv_subscribe_many(socket: int, params: any) -> int {
+    core::push(socket, "user:" + auth::user_id(), "kv:subscribe_many", params)
+}
+
 /// `kv:unsubscribe` on the user channel.
 /// `params`: `key` (required), `user_id`, `lobby_id`.
 pub fn kv_unsubscribe(socket: int, params: any) -> int {

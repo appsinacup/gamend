@@ -34,6 +34,11 @@ const RENEW_MARGIN: float = 30.0;
 internal const URL: str = "url";
 internal const OPTIONS: str = "options";
 internal const ENDED: str = "ended";
+/// A socket's row: whether it ever opened, and the user topic it joined.
+internal const OPENED_ONCE: str = "opened";
+internal const USER: str = "user";
+internal const SOCKET: str = "socket";
+const USER_TOPIC: str = "user:";
 internal const AUTHORIZATION: str = "authorization";
 internal const CONTENT_TYPE: str = "content-type";
 internal const BODY: str = "body";
@@ -43,6 +48,9 @@ internal const EMAIL: str = "email";
 internal const ERROR: str = "error";
 internal const MESSAGE: str = "message";
 internal const STATUS: str = "status";
+/// What a call answers while the device says it has no network, and the
+/// cause the engine names for it.
+const OFFLINE_CAUSE: str = "offline";
 
 /// What a refused call's answer arrives as, numbered.
 const REFUSAL_EVENT: str = "gamend_refused_";
@@ -212,12 +220,62 @@ fn outgoing(method: str, path: str, body: any, bytes: any, content_type: str) ->
 // plain helpers below.
 
 /// One HTTP call, its `url` and `options` as `request` builds them, nothing
-/// renewed, in this file.
+/// renewed, in this file. Nothing goes while the device says it has no
+/// network: the call answers `{ kind: "error", error: "offline" }` at once.
+/// What our server answered, or why it did not, moves the connection's
+/// state; a bucket's answer to an upload does not.
 async fn send(asked: any) -> any {
+    if service::device_offline() {
+        service::move_link(service::OFFLINE, OFFLINE_CAUSE, 0, 0.0, 0.0);
+        return refusal(OFFLINE_CAUSE);
+    }
     await clocked();
     let sent = engine::unix_time();
-    let reply = await task::wait(http::request(asked[URL].as_str(), asked[OPTIONS]));
+    let address = asked[URL].as_str();
+    let reply = await task::wait(http::request(address, asked[OPTIONS]));
+    if address.starts_with(url()) {
+        heard_from_server(reply);
+    }
     received(reply, sent)
+}
+
+/// The connection's state from one answer of our server, or why none came:
+/// a name that does not resolve means no network; refused, timed out, reset
+/// or 502 to 504 mean the server is down, or starting when a 503 names
+/// `Retry-After`; any other answer means it is up.
+fn heard_from_server(reply: any) {
+    if reply[KIND].text() != http::EVENT_RESPONSE {
+        let cause = reply[service::CAUSE].text();
+        let state = if cause == OFFLINE_CAUSE || cause == http::CAUSE_DNS { service::OFFLINE } else { service::SERVER_DOWN };
+        service::move_link(state, cause, 0, 0.0, 0.0);
+        return;
+    }
+    let status = reply[STATUS].as_int();
+    if status < 502 || status > 504 {
+        service::move_link(service::OPEN, "", 0, 0.0, 0.0);
+        return;
+    }
+    let wait = retry_after(reply);
+    if status == 503 && wait > 0.0 {
+        service::move_link(service::STARTING, "http_503", 0, engine::unix_time() + wait, wait);
+    } else {
+        service::move_link(service::SERVER_DOWN, "http_{status}", 0, 0.0, 0.0);
+    }
+}
+
+/// The seconds a reply's `Retry-After` names, 0 when it names none or a
+/// date.
+fn retry_after(reply: any) -> float {
+    let headers = reply[HEADERS];
+    if headers.kind() != types::KIND_MAP {
+        return 0.0;
+    }
+    for name in headers.keys() {
+        if name.to_lower() == "retry-after" {
+            return headers[name].text().parse_int() as float;
+        }
+    }
+    0.0
 }
 
 /// One HTTP call's `url` and `options`: the run's id, the session's token
@@ -296,7 +354,11 @@ pub async fn renew_session() -> str {
     let state = service::get();
     let running = state.renewing;
     if running.kind() == types::KIND_MAP && running.has(RENEWAL_FIELD) && engine::unix_time() - running[BEGAN].as_float() < RENEWAL_STALE {
-        let shared = await task::wait(events::next(running[RENEWAL_FIELD].as_str()));
+        let left = RENEWAL_STALE - (engine::unix_time() - running[BEGAN].as_float());
+        let shared = await task::within(left, events::next(running[RENEWAL_FIELD].as_str()));
+        if shared.kind() == types::KIND_MAP {
+            return "the renewal under way did not answer in {RENEWAL_STALE}s";
+        }
         return shared.text();
     }
     let body = renewal();
@@ -598,8 +660,8 @@ internal fn new_run() -> str {
 // await with `task::wait`, whose answer is a `reply`, or an `error`.
 
 /// A socket on a node of its own under `node`, which hears it: what
-/// `client::connect` answers. One that closed for good stays to say why
-/// until the next is made.
+/// `client::connect` makes when the session has none. One that closed for
+/// good stays to say why until the next is made.
 internal fn connect(node: Node) -> int {
     let all = sockets();
     let kept: any = {};
@@ -631,6 +693,40 @@ internal fn connect(node: Node) -> int {
     }
     held.call("start", socket, node, row);
     socket
+}
+
+/// The socket the session already has, open or on its way: 0 when it has
+/// none. One still joined as another account is closed, so the next is the
+/// session's own.
+internal fn session_socket() -> int {
+    let session = held();
+    let wanted = if session == nil { "" } else { USER_TOPIC + session[USER_ID].as_str() };
+    let all = sockets();
+    for key in all.keys() {
+        let node = all[key].as_node();
+        if !node.is_valid() {
+            continue;
+        }
+        let row = node.call("row");
+        if row[ENDED].as_bool() {
+            continue;
+        }
+        let joined = row[USER].text();
+        if joined != "" && joined != wanted {
+            if node.is_valid() {
+                node.call("close");
+            }
+            continue;
+        }
+        return row[SOCKET].as_int();
+    }
+    0
+}
+
+/// An id that wakes with the socket's first answer, `open` or why it never
+/// opened: for a caller that finds it still opening.
+internal fn first_answer(held: Node) -> int {
+    events::next(OPENED, held)
 }
 
 /// Every socket this run made, still on its node, by id.

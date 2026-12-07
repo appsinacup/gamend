@@ -37,6 +37,8 @@ defmodule GamendWeb.RealtimeCommands do
      "Call a function of a server plugin"},
     {@user, "kv:subscribe", [key: :string], [user_id: :string, lobby_id: :string],
      "Hear `kv_updated` and `kv_deleted` for a row"},
+    {@user, "kv:subscribe_many", [rows: {:free, "a list of `{key, user_id, lobby_id}`"}], [],
+     "Hear many rows in one message, as a reconnect sends them"},
     {@user, "kv:unsubscribe", [key: :string], [user_id: :string, lobby_id: :string],
      "Stop hearing a row"},
     {@user, "results:list", [],

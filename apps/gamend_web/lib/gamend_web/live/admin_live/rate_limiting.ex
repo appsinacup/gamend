@@ -59,10 +59,13 @@ defmodule GamendWeb.AdminLive.RateLimiting do
                     <span class={["badge badge-xs font-bold", badge_class]}>{label}</span>
                   </div>
                   <div class="text-lg font-bold">
-                    {bucket.count} <span class="text-xs font-normal text-muted">IPs</span>
+                    {bucket.count}
+                    <span class="text-xs font-normal text-muted">
+                      {if user_bucket?(type), do: "accounts", else: "addresses"}
+                    </span>
                   </div>
                   <div class="text-xs text-muted">
-                    {bucket.total_hits} total hits
+                    {bucket.total_hits} requests counted
                   </div>
                   <%= if bucket.limited > 0 do %>
                     <div class="text-xs text-warning font-semibold">
@@ -157,7 +160,7 @@ defmodule GamendWeb.AdminLive.RateLimiting do
               </span>
             </h2>
             <p class="text-xs text-muted">
-              All IPs with active Hammer bucket entries, sorted by usage (descending).
+              Every address or account with requests counted in the current window, most first.
             </p>
             <p :if={not @ets_backend?} class="text-xs text-warning">
               The redis backend keeps its counters in Redis, which this page cannot read, so
@@ -168,7 +171,7 @@ defmodule GamendWeb.AdminLive.RateLimiting do
               <table class="table table-sm table-pin-rows">
                 <thead>
                   <tr>
-                    <th>IP / Type</th>
+                    <th>Who</th>
                     <th class="text-right">Usage</th>
                     <th class="text-right">Limit</th>
                     <th class="text-right">Status</th>
@@ -186,7 +189,7 @@ defmodule GamendWeb.AdminLive.RateLimiting do
                       ]}>
                         {type_label(type)}
                       </span>
-                      {if user_bucket?(type), do: "User #{ip}", else: ip}
+                      {who(type, ip)}
                     </td>
                     <td class="text-right">
                       <div class="flex items-center justify-end gap-2">
@@ -384,6 +387,16 @@ defmodule GamendWeb.AdminLive.RateLimiting do
     case Gamend.Limits.get(key) do
       n when is_integer(n) and n > 0 -> n
       _ -> fallback
+    end
+  end
+
+  # What a bucket's key is: an account, this server's own health check on
+  # loopback, or an address (an IPv6 one by its /64).
+  defp who(type, key) do
+    cond do
+      user_bucket?(type) -> "Account #{key}"
+      key in ["::/64", "127.0.0.1", "::1"] -> "#{key} (this server's health check)"
+      true -> key
     end
   end
 

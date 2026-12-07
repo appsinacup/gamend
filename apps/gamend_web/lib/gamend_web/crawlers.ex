@@ -272,15 +272,20 @@ defmodule GamendWeb.Crawlers do
       end
 
     case classify(agent) do
+      # An API call is no crawl (a store's webhook carries its engine's
+      # name), so its name is taken as said, with no DNS lookup.
       {:search, name} = claimed ->
-        if verify?() and Verify.status(name, conn.remote_ip) == :impostor,
-          do: {:impostor, name},
-          else: claimed
+        if verify?() and not api_path?(conn.request_path) and
+             Verify.status(name, conn.remote_ip) == :impostor,
+           do: {:impostor, name},
+           else: claimed
 
       other ->
         other
     end
   end
+
+  defp api_path?(path), do: String.starts_with?(path, "/api/")
 
   @doc """
   The kind and name a user-agent claims, without any DNS check.

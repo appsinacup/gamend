@@ -253,14 +253,7 @@ defmodule Gamend.Hooks.Defaults do
       # module's own rule stands in for the engine's, so one that never
       # writes it keeps every player's rows their own.
       @impl true
-      def before_kv_get(_key, opts) do
-        scope = Map.new(opts)
-
-        scoped? =
-          Enum.any?([:user_id, "user_id", :lobby_id, "lobby_id"], &is_binary(scope[&1]))
-
-        if scoped?, do: :owner_or_lobby_member, else: :public
-      end
+      def before_kv_get(_key, opts), do: unquote(__MODULE__).kv_read_rule(opts)
 
       @impl true
       def before_matchmaking_join(_user, attrs), do: {:ok, attrs}
@@ -403,6 +396,18 @@ defmodule Gamend.Hooks.Defaults do
     end
 
   @overridable_callbacks overridable_callbacks
+
+  @doc false
+  # The engine's KV read rule the injected `before_kv_get/2` answers: a read
+  # naming a user or a lobby is theirs, a global one anyone's.
+  @spec kv_read_rule(Enumerable.t()) :: :owner_or_lobby_member | :public
+  def kv_read_rule(opts) do
+    scope = Map.new(opts)
+    # literal-ok: an option's key, atom or string as a caller wrote it
+    keys = [:user_id, "user_id", :lobby_id, "lobby_id"]
+
+    if Enum.any?(keys, &is_binary(scope[&1])), do: :owner_or_lobby_member, else: :public
+  end
 
   @doc false
   @spec quoted() :: Macro.t()

@@ -526,3 +526,39 @@ time[data-local-time="relative"] {
 .highlight-code .code-function {
   color: var(--color-secondary);
 }
+
+/* ─── One backdrop ───
+   Every dialog, sheet, popover and open dropdown dims the page under it
+   the same way, so an open menu is never taken for the page (2026-12-07,
+   from Polyglot's search sheet). Unlayered, so it wins over daisyUI's
+   modal and any `backdrop:` utility; a host sets `--backdrop` to restyle. */
+:root {
+  --backdrop: color-mix(in oklab, var(--color-base-300) 50%, transparent);
+}
+dialog:not(.modal)::backdrop,
+[popover]:not(.modal)::backdrop,
+.modal[popover]::backdrop,
+.modal.modal-open,
+.modal[open],
+.modal:popover-open,
+.modal:target,
+.modal-toggle:checked + .modal {
+  background-color: var(--backdrop);
+}
+/* A `<details>` dropdown's backdrop is its summary's `::before`: a tap on it
+   is a tap on the summary, so the menu closes, as a dialog's does, and
+   nothing under it is pressed. The list (`dropdown-content`, z-index 1 or
+   more, later in the page) stays over it. */
+details.dropdown[open] > summary::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background-color: var(--backdrop);
+  cursor: default;
+}
+/* A blur makes the navbar the box its `fixed` children are placed in: the
+   backdrop of one of its menus covered the navbar alone. */
+#main-navbar:has(details.dropdown[open]) {
+  backdrop-filter: none;
+}

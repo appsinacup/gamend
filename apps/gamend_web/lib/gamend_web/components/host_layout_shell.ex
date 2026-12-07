@@ -455,7 +455,7 @@ defmodule GamendWeb.HostLayoutShell do
       data-index-url={@index_url}
       data-query-url={@query_url}
       aria-labelledby="gamend-search-label"
-      class="fixed inset-x-0 top-0 m-0 w-full max-w-none max-h-none border-0 bg-transparent p-2 backdrop:bg-base-300/50 sm:backdrop:bg-transparent"
+      class="fixed inset-x-0 top-0 m-0 w-full max-w-none max-h-none border-0 bg-transparent p-2"
     >
       <%!-- The panel, and the thing "outside" is measured against: a click
             that does not land inside it closes the palette. --%>

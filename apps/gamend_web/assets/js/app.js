@@ -41,6 +41,7 @@ import {startUnsavedChanges} from "./unsaved_changes"
 import {startAnonymousSession} from "./anonymous_session"
 import {startLiveNav, startPressPrefetch} from "./live_nav"
 import {startBackLink} from "./back_link"
+import {startPopoverBackdrop} from "./popover_backdrop"
 import {startFileDrop} from "./file_drop"
 import {ReportForm, ReportPagePath, startLastPage} from "./report_form"
 import topbar from "../vendor/topbar"
@@ -642,6 +643,7 @@ nativeScrollRestoreOnReload()
 // Back returns to the page the reader came from, when that was a click
 // inside the site; else its link, the page's trail (`back_link.js`).
 startBackLink()
+startPopoverBackdrop()
 startFileDrop()
 
 loadExtraHooks().then((extraHooks) => {

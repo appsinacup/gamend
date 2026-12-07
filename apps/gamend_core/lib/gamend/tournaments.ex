@@ -23,6 +23,7 @@ defmodule Gamend.Tournaments do
   use Nebulex.Caching, cache: Gamend.Cache
 
   alias Gamend.Accounts.User
+  alias Gamend.Clock
   alias Gamend.Lock
   alias Gamend.Repo
   alias Gamend.Tournaments.Bracket
@@ -1347,14 +1348,15 @@ defmodule Gamend.Tournaments do
   # ── Recurrence ────────────────────────────────────────────────────────────
 
   # Next occurrence: same slug/config, windows shifted to the next cron
-  # occurrence of starts_at after now.
+  # occurrence of starts_at after now, the cron read on the server's clock
+  # (`Gamend.Clock`).
   defp spawn_next_occurrence(%Tournament{recur: recur} = tournament)
        when is_binary(recur) and recur != "" do
     with {:ok, cron} <- CronParser.parse(recur),
          false <- future_occurrence_exists?(tournament),
          {:ok, next_naive} <-
-           CronScheduler.get_next_run_date(cron, NaiveDateTime.utc_now()) do
-      next_starts = DateTime.from_naive!(next_naive, "Etc/UTC") |> DateTime.truncate(:second)
+           CronScheduler.get_next_run_date(cron, DateTime.to_naive(Clock.local())) do
+      next_starts = next_naive |> Clock.to_utc() |> DateTime.truncate(:second)
 
       reg_lead =
         case tournament.registration_opens_at do

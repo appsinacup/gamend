@@ -35,6 +35,13 @@ defmodule Gamend.Schedule do
         :ok
       end
 
+  ## Time zone
+
+  Hours, days and cron fields are read on the server's clock
+  (`Gamend.Clock`, UTC unless `GAMEND_CLOCK_TIME_ZONE` says otherwise), so
+  `daily(:on_midnight)` runs at that zone's midnight. `triggered_at` stays
+  UTC.
+
   ## Context
 
   Callbacks run as background jobs, so the context is a **JSON map with string
@@ -251,7 +258,7 @@ defmodule Gamend.Schedule do
   @spec enqueue_due(DateTime.t()) :: :ok
   def enqueue_due(now) do
     minute = %{now | second: 0, microsecond: {0, 0}}
-    naive = DateTime.to_naive(minute)
+    naive = minute |> Gamend.Clock.local() |> DateTime.to_naive()
 
     for {name, cron_expr, hook_fn} <- registry_entries() do
       with {:ok, cron} <- Parser.parse(cron_expr),

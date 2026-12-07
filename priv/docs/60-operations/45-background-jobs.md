@@ -54,6 +54,8 @@ def on_morning_report(context) do
 end
 ```
 
+Hours, weekdays and cron fields are read on the server's clock: UTC unless `GAMEND_CLOCK_TIME_ZONE` names a zone (`Asia/Shanghai`), so `daily(:on_midnight)` runs at that zone's midnight. The callback's `triggered_at` stays UTC. With a daylight-saving zone a job in the skipped hour does not run that night and one in the repeated hour runs twice.
+
 `Gamend.Schedule.cancel(:sweep)` removes a schedule; `Gamend.Schedule.list()` returns what is registered.
 
 Schedules are distributed-safe with no application-level locks: a single per-minute tick (Oban's leader-elected Cron plugin driving `Gamend.Schedule.TickWorker`) enqueues each due callback as a *unique* job with a 90-second uniqueness window, so a callback runs at most once per period across the whole cluster, and a crash mid-run is retried like any other job.

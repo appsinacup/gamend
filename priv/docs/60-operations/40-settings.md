@@ -7,7 +7,7 @@ generated: by `mix gamend.settings.guide` - do not edit by hand; edit the
 # Settings
 
 Every setting the server has, with the environment variable that sets it.
-337 settings across 31 groups.
+338 settings across 32 groups.
 
 A setting is declared in the module that owns it, so this page and
 `.env.example` are generated from the same source the server reads. The
@@ -151,6 +151,13 @@ That declares `GAMEND_UGC_MAX_UPLOADS`, read with
 | `GAMEND_CLIENT_LOGS_LEVEL` | string | `"info"` | Lowest client level to collect: trace, debug, info, warn or error. Clients gate their own uploads on this. |
 | `GAMEND_CLIENT_LOGS_RETENTION_DAYS` | integer | `14` | Delete client sessions after N days of inactivity. 0 keeps them forever. |
 | `GAMEND_CLIENT_LOGS_RETENTION_FLAGGED_DAYS` | integer | `90` | Retention for sessions marked flagged (any session that logged an error). |
+
+
+## Clock
+
+| Variable | Type | Default | Notes |
+|---|---|---|---|
+| `GAMEND_CLOCK_TIME_ZONE` | string | `"Etc/UTC"` | IANA time zone of the game's calendar (Asia/Shanghai): quest resets, scheduled hook jobs and repeating tournaments turn over on its midnight and hours. Timestamps stay UTC. |
 
 
 ## Clustering

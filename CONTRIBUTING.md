@@ -14,8 +14,8 @@ Checklist for adding a feature. Keep PRs small; one feature at a time.
 
 ## Time
 
-The server stores and sends UTC and has **no timezone database**; the reader's
-zone is only known in their browser. So:
+The server stores and sends UTC; the reader's zone is known in their browser
+(and saved in their preferences, `Gamend.Accounts.TimeZone`). So:
 
 - Persist `:utc_datetime` and serialise ISO8601 with the `Z` (the default `Jason` encoding). Never send a wall-clock string a client cannot place.
 - Render every human-facing instant with `<.timestamp at={...} />`, never `Calendar.strftime` in a template. The component emits the UTC text plus the marks `local_time.js` needs; formatting by hand silently ships UTC dressed up as local time. `mix gamend.time.lint` catches one (`# time-ok: <why>` accepts it).
@@ -23,7 +23,7 @@ zone is only known in their browser. So:
 - A span (a build's time, uptime, a play) is `<.duration seconds={…} />` or `from={…} to={…}`: two units at most ("9m 1s", "2d 3h"), counting up while `to` is nil. Where no element fits (a flash, a stat's value, an `<option>`), `GamendWeb.TimeText` says both as text. Stored or emailed text keeps an absolute date: "in 3 days" goes stale.
 - A form field a person fills in uses `type="utc-datetime-local"`. A plain `datetime-local` submits the browser's wall clock with no offset, and casting that as UTC stores an instant hours off — the bug is invisible to whoever entered it, because it reads back the same way.
 - Prefer a **duration** to an instant wherever the product allows: a countdown ("resets in 4h") is right in every zone and needs no conversion.
-- Period boundaries (quest resets, quotas, recurring tournaments) are UTC and deliberately global — one rollover instant everyone races. Document the boundary where players can see it; never show them a reset hour.
+- Period boundaries (quest resets, scheduled jobs, recurring tournaments) follow the server's clock, `Gamend.Clock` (UTC unless `GAMEND_CLOCK_TIME_ZONE` names a zone), and are deliberately global — one rollover instant everyone races. Read a day, week or cron hour through `Gamend.Clock.local/1`, never `DateTime.to_date/1` on a UTC instant. Document the boundary where players can see it; never show them a reset hour.
 
 ## Functionality
 

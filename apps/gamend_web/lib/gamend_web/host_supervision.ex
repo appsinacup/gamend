@@ -70,6 +70,7 @@ defmodule GamendWeb.HostSupervision do
     # crash-loop in whichever child needed it.
     env = Application.get_env(:gamend_web, :environment, :prod)
     Gamend.Settings.validate!(env)
+    Gamend.Clock.validate!()
     refuse_published_secret!(env)
 
     Application.start(:os_mon)

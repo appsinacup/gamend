@@ -20,6 +20,8 @@ Single-elimination bracket tournaments: players register during a registration w
   and config — "current occurrence per slug" works like leaderboard seasons.
 ```
 
+A `recur` cron is read on the server's clock: UTC unless `GAMEND_CLOCK_TIME_ZONE` names a zone, so `0 20 * * 5` starts every Friday at 20:00 there. Stored times stay UTC.
+
 Transitions, draws, match deadlines and recurrence run on a tick every `GAMEND_TOURNAMENTS_TICK_INTERVAL_SECONDS` (default `30`), so a round can start or time out up to that late. Lower it for short rounds.
 
 ## Entries

@@ -198,7 +198,8 @@ Redemption codes of a `code_only` quest. Bounded by what admins generate, and th
 
 Unique on `(user_id, quest_key, period_key)`. A new period is simply a new row
 on the next reported event; nothing fires at midnight, and period boundaries
-are UTC unless the host sets `:quest_clock` to `:player`.
+follow the server's clock (`GAMEND_CLOCK_TIME_ZONE`, UTC by default) unless the
+host sets `:quest_clock` to `:player`.
 
 ## leaderboards and leaderboard_records
 

@@ -45,7 +45,8 @@ defmodule Gamend.Quests do
 
   ## Resets
 
-  `period_key` is derived from **UTC time** by the quest's reset (daily →
+  `period_key` is derived from **the server's clock** (`Gamend.Clock`, UTC
+  unless `GAMEND_CLOCK_TIME_ZONE` names a zone) by the quest's reset (daily →
   `"2026-07-22"`, weekly → `"2026-W30"`, monthly → `"2026-07"`, interval →
   `"I14-1436"`, never → `"static"`). A new period simply means a new progress
   row on the next reported event — nothing needs to fire at midnight, and
@@ -62,18 +63,20 @@ defmodule Gamend.Quests do
   one claim. A claim takes one run's worth off every objective; the row stays
   completed while another run is left, so the next claim is ready at once.
 
-  UTC means one global rollover instant rather than one per player: a daily
-  turns over at noon in New Zealand and mid-afternoon the day before on the US
-  west coast. That is the default — everyone races the same clock — but it is
-  why the API exposes the *remaining time* on a period and never a reset
-  timestamp, and why clients should show a countdown rather than an hour.
+  One server clock means one global rollover instant rather than one per
+  player: on UTC a daily turns over at noon in New Zealand and mid-afternoon
+  the day before on the US west coast; a game whose players live in one place
+  sets its zone (`Asia/Shanghai`) so everyone turns over at that midnight.
+  That is the default — everyone races the same clock — and why clients
+  should show a countdown rather than an hour.
 
   `config :gamend_core, :quest_clock, :player` reads each player's periods on
   their own clock instead: a daily turns over at their midnight, a weekly at
   their Monday's, from the time zone in their preferences
-  (`Gamend.Accounts.TimeZone`; UTC when unknown). Only the period moves:
-  windows and every timestamp stay UTC. A player whose zone changes mid-day
-  may land on a period already played or one not yet started, once.
+  (`Gamend.Accounts.TimeZone`; the server's when unknown). The default,
+  `:server`, is the server's clock. Only the period moves: windows and every
+  timestamp stay UTC. A player whose zone changes mid-day may land on a
+  period already played or one not yet started, once.
   """
 
   import Ecto.Query, warn: false
@@ -85,6 +88,7 @@ defmodule Gamend.Quests do
   alias Gamend.Accounts
   alias Gamend.Accounts.TimeZone
   alias Gamend.AfterCommit
+  alias Gamend.Clock
   alias Gamend.Quests.Codes
   alias Gamend.Quests.Quest
   alias Gamend.Quests.QuestCode
@@ -2530,8 +2534,9 @@ defmodule Gamend.Quests do
   # ---------------------------------------------------------------------------
 
   @doc """
-  The reset bucket a quest is in at `now`, on the date `now` carries (UTC,
-  or a player's own zone with `:quest_clock` `:player`; see "Resets").
+  The reset bucket a quest is in at `now`, on the date `now` carries (the
+  server's clock, `Gamend.Clock.local/1`, or a player's own zone with
+  `:quest_clock` `:player`; see "Resets").
 
   `"static"` when it never resets, else the current day (`"2026-07-22"`),
   ISO week (`"2026-W30"`), month (`"2026-07"`), or interval bucket
@@ -2564,15 +2569,18 @@ defmodule Gamend.Quests do
 
   def period_key(_reset, _now), do: PeriodKey.static()
 
-  # The clock a player's periods are read on (see "Resets"): `now` itself, or
-  # with `:quest_clock` `:player` `now` in the player's own time zone, so
-  # `period_key/2` takes their date. Never a timestamp: those stay on `now`.
-  defp clock(nil, now), do: now
+  # The clock a player's periods are read on (see "Resets"): `now` on the
+  # server's clock (`Gamend.Clock`), or with `:quest_clock` `:player` in the
+  # player's own time zone (the server's when theirs is unknown), so
+  # `period_key/2` takes that date. Never a timestamp: those stay on `now`.
+  defp clock(nil, now), do: Clock.local(now)
 
   defp clock(user_id, now) do
-    case Application.get_env(:gamend_core, :quest_clock, :utc) do
-      :player -> user_id |> Accounts.get_user() |> TimeZone.local(now)
-      _utc -> now
+    with :player <- Application.get_env(:gamend_core, :quest_clock, :server),
+         zone when is_binary(zone) <- user_id |> Accounts.get_user() |> TimeZone.of() do
+      TimeZone.local(zone, now)
+    else
+      _server -> Clock.local(now)
     end
   end
 

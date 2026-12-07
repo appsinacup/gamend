@@ -728,7 +728,7 @@ defmodule Gamend.DemoSeed do
     seed_quest_codes()
 
     now = DateTime.utc_now(:second)
-    today = Gamend.Quests.period_key(QuestReset.daily(), now)
+    today = Gamend.Quests.period_key(QuestReset.daily(), Gamend.Clock.local(now))
 
     Repo.delete_all(from(p in QuestProgress, where: like(p.quest_key, ^"#{@quest_key_prefix}%")),
       timeout: :infinity

@@ -35,6 +35,13 @@ defmodule Gamend.Schedule do
         :ok
       end
 
+  ## Time zone
+
+  Hours, days and cron fields are read on the server's clock
+  (`Gamend.Clock`, UTC unless `GAMEND_CLOCK_TIME_ZONE` says otherwise), so
+  `daily(:on_midnight)` runs at that zone's midnight. `triggered_at` stays
+  UTC.
+
   ## Context
 
   Callbacks run as background jobs, so the context is a **JSON map with string

@@ -4,7 +4,7 @@ defmodule Gamend.Tournaments.Tournament do
 
   Recurring tournaments share a `slug` (one row per occurrence, like
   leaderboard seasons); `recur` holds the cron expression that spawns the next
-  occurrence. `team_size` is advisory — core only ever tracks entry leaders.
+  occurrence, read on the server's clock (`Gamend.Clock`). `team_size` is advisory — core only ever tracks entry leaders.
   A nil `starts_at` means manual start: registration stays open until an
   admin/game sets `starts_at` (the "draw now" force action does exactly that).
 

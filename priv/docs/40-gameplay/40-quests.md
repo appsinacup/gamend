@@ -8,7 +8,7 @@ One engine for achievements, dailies, seasonal events, quest lines and redemptio
 
 | Setting | What it does |
 |---|---|
-| reset | When progress restarts: `never`, `daily`, `weekly`, `monthly`, `interval` with `reset_interval_days` (biweekly = 14, any cadence), or `repeat` (again the moment it is claimed, no clock). Every period boundary is 00:00 UTC, the same instant for every player - so a daily rolls over at noon in New Zealand and the previous afternoon on the US west coast. Show players the countdown a quest already carries rather than a reset time. `config :gamend_core, :quest_clock, :player` turns each player's periods over on their own clock instead. |
+| reset | When progress restarts: `never`, `daily`, `weekly`, `monthly`, `interval` with `reset_interval_days` (biweekly = 14, any cadence), or `repeat` (again the moment it is claimed, no clock). Every period boundary is 00:00 on the server's clock, the same instant for every player. That is UTC unless `GAMEND_CLOCK_TIME_ZONE` names a zone (`Asia/Shanghai`): on UTC a daily rolls over at noon in New Zealand and the previous afternoon on the US west coast. Show players a countdown rather than a reset time. `config :gamend_core, :quest_clock, :player` turns each player's periods over on their own clock instead (the server's when theirs is unknown). |
 | starts_at / ends_at | Availability window. Set them and it is an "event". |
 | prerequisite_quest_key | Must be completed first. Set it and it is a "chain" — hidden and frozen until unlocked. |
 | category | Free-form label for your UI tabs. No engine behavior. |
@@ -22,7 +22,7 @@ One engine for achievements, dailies, seasonal events, quest lines and redemptio
   reset: "never", auto_claim: true,
   objectives: [%{event: "match_won", target: 1}]}
 
-# Daily — resets at UTC midnight, player taps Claim for the reward.
+# Daily — resets at midnight on the server's clock, player taps Claim for the reward.
 %{key: "daily_win_3", title: "Win 3 matches", category: "daily",
   reset: "daily",
   objectives: [%{event: "match_won", target: 3}],

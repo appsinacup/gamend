@@ -85,24 +85,35 @@ player who opens the link instead sets the password on the website.
 
 ### Private CA bundles
 
-For a self-hosted server using a private CA, pass the path to a PEM file
-containing the trusted CA certificates to both transport factories.
+For a self-hosted server using a private CA, give both transport factories
+the trusted CA certificates as a `gamend::CaBundle`: the PEM text itself, or
+the path to a PEM file.
 
 ```cpp
-const std::string ca_bundle_path = "/path/to/rootCA.pem";
-config.http = gamend::make_curl_transport(ca_bundle_path);
-config.websocket = gamend::make_ix_websocket_transport(ca_bundle_path);
+// The certificates the game already holds: an embedded resource, an Android
+// asset, a file read through the engine's own file system.
+const auto ca = gamend::CaBundle::pem(root_ca_pem);
+config.http = gamend::make_curl_transport(ca);
+config.websocket = gamend::make_ix_websocket_transport(ca);
 ```
 
-Set these before moving `config` into the client. Keep the bundle available
+`gamend::CaBundle::file("/path/to/rootCA.pem")` reads a file instead; a plain
+string path, `make_curl_transport("/path/to/rootCA.pem")`, still works. PEM
+text is one or more `-----BEGIN CERTIFICATE-----` blocks, and the transports
+copy it. Text with none fails every request and connection with
+`ca.problem()`'s message rather than falling back to the default trust.
+PEM text over HTTP needs libcurl 7.77 or later; the libcurl the SDK fetches
+when none is installed (Schannel on Windows) takes it.
+
+Set these before moving `config` into the client. A file must stay available
 for requests and reconnects. Both transports still verify the server
-certificate and hostname. With no path, HTTP uses libcurl's default trust
+certificate and hostname. With no bundle, HTTP uses libcurl's default trust
 configuration and WebSocket uses IXWebSocket's system trust configuration.
 
 On macOS, the SDK builds IXWebSocket with Network.framework by default
 when targeting macOS 10.15 or later. For a build that previously selected
 Secure Transport, reconfigure with `-DUSE_NETWORK_FRAMEWORK=ON`. If you
-supply your own IXWebSocket build, use a backend that supports CA files,
+supply your own IXWebSocket build, use a backend that supports CA bundles,
 such as Network.framework, OpenSSL or mbedTLS.
 
 ## Calls and replies

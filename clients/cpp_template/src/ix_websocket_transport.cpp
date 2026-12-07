@@ -5,6 +5,7 @@
 
 #include <memory>
 #include <mutex>
+#include <string>
 #include <utility>
 
 namespace gamend {
@@ -14,22 +15,31 @@ std::once_flag net_ready;
 
 class IxWebSocketTransport final : public WebSocketTransport {
  public:
-  explicit IxWebSocketTransport(std::string ca_bundle_path) {
+  explicit IxWebSocketTransport(CaBundle ca_bundle) : ca_problem_(ca_bundle.problem()) {
     // Winsock on Windows; nothing elsewhere.
     std::call_once(net_ready, [] { ix::initNetSystem(); });
     socket_.disableAutomaticReconnection();
-    if (!ca_bundle_path.empty()) {
-      // IXWebSocket reserves these values for TLS modes. Here they are paths.
-      if (ca_bundle_path == "NONE" || ca_bundle_path == "SYSTEM") ca_bundle_path.insert(0, "./");
-      tls_options_.caFile = std::move(ca_bundle_path);
-      socket_.setTLSOptions(tls_options_);
+    if (ca_bundle.kind() == CaBundle::Kind::Default || !ca_problem_.empty()) return;
+    std::string ca_file = ca_bundle.value();
+    // IXWebSocket reserves these values for TLS modes. Here they are paths.
+    if (ca_bundle.kind() == CaBundle::Kind::File && (ca_file == "NONE" || ca_file == "SYSTEM")) {
+      ca_file.insert(0, "./");
     }
+    // IXWebSocket reads a caFile holding a -----BEGIN CERTIFICATE----- block
+    // as the certificates themselves (OpenSSL, mbedTLS, Network.framework),
+    // which CaBundle::problem() has already checked PEM text for.
+    tls_options_.caFile = std::move(ca_file);
+    socket_.setTLSOptions(tls_options_);
   }
 
   ~IxWebSocketTransport() override { socket_.stop(); }
 
   void open(const std::string& url, WebSocketHandlers handlers) override {
     socket_.stop();
+    if (!ca_problem_.empty()) {
+      if (handlers.on_error) handlers.on_error(ca_problem_);
+      return;
+    }
 #if defined(IXWEBSOCKET_USE_SECURE_TRANSPORT)
     if (!tls_options_.isUsingSystemDefaults()) {
       if (handlers.on_error) {
@@ -72,6 +82,7 @@ class IxWebSocketTransport final : public WebSocketTransport {
   void close() override { socket_.stop(); }
 
  private:
+  const std::string ca_problem_;
   ix::SocketTLSOptions tls_options_;
   ix::WebSocket socket_;
 };
@@ -79,11 +90,15 @@ class IxWebSocketTransport final : public WebSocketTransport {
 }  // namespace
 
 std::unique_ptr<WebSocketTransport> make_ix_websocket_transport() {
-  return make_ix_websocket_transport({});
+  return make_ix_websocket_transport(CaBundle());
 }
 
 std::unique_ptr<WebSocketTransport> make_ix_websocket_transport(std::string ca_bundle_path) {
-  return std::make_unique<IxWebSocketTransport>(std::move(ca_bundle_path));
+  return make_ix_websocket_transport(CaBundle::file(std::move(ca_bundle_path)));
+}
+
+std::unique_ptr<WebSocketTransport> make_ix_websocket_transport(CaBundle ca_bundle) {
+  return std::make_unique<IxWebSocketTransport>(std::move(ca_bundle));
 }
 
 }  // namespace gamend

@@ -35,7 +35,8 @@ size_t collect(char* data, size_t size, size_t count, void* user) {
 
 class CurlTransport final : public HttpTransport {
  public:
-  explicit CurlTransport(std::string ca_bundle_path) : ca_bundle_path_(std::move(ca_bundle_path)) {
+  explicit CurlTransport(CaBundle ca_bundle)
+      : ca_bundle_(std::move(ca_bundle)), ca_problem_(ca_bundle_.problem()) {
     std::call_once(curl_ready, [] { curl_global_init(CURL_GLOBAL_DEFAULT); });
     multi_ = curl_multi_init();
     worker_ = std::thread([this] { run(); });
@@ -112,10 +113,7 @@ class CurlTransport final : public HttpTransport {
     if (transfer.easy == nullptr) return "could not start the request";
     const HttpRequest& request = transfer.request;
     CURL* easy = transfer.easy;
-    if (!ca_bundle_path_.empty()) {
-      const auto result = curl_easy_setopt(easy, CURLOPT_CAINFO, ca_bundle_path_.c_str());
-      if (result != CURLE_OK) return curl_easy_strerror(result);
-    }
+    if (const char* error = trust(easy)) return error;
     curl_easy_setopt(easy, CURLOPT_URL, request.url.c_str());
     curl_easy_setopt(easy, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(easy, CURLOPT_TIMEOUT_MS, static_cast<long>(request.timeout.count()));
@@ -145,6 +143,35 @@ class CurlTransport final : public HttpTransport {
     return nullptr;
   }
 
+  // Point the handle at the bundle. A bundle the transport cannot use fails
+  // the request; it never falls back to the default trust.
+  const char* trust(CURL* easy) const {
+    if (!ca_problem_.empty()) return ca_problem_.c_str();
+    CURLcode result = CURLE_OK;
+    switch (ca_bundle_.kind()) {
+      case CaBundle::Kind::Default:
+        return nullptr;
+      case CaBundle::Kind::File:
+        result = curl_easy_setopt(easy, CURLOPT_CAINFO, ca_bundle_.value().c_str());
+        break;
+      case CaBundle::Kind::Pem: {
+#if LIBCURL_VERSION_NUM >= 0x074D00
+        // CURL_BLOB_COPY: curl keeps its own copy, so the handle does not
+        // borrow the transport's string.
+        curl_blob blob{};
+        blob.data = const_cast<char*>(ca_bundle_.value().data());
+        blob.len = ca_bundle_.value().size();
+        blob.flags = CURL_BLOB_COPY;
+        result = curl_easy_setopt(easy, CURLOPT_CAINFO_BLOB, &blob);
+        break;
+#else
+        return "this libcurl is older than 7.77 and cannot take a CA bundle as PEM text";
+#endif
+      }
+    }
+    return result == CURLE_OK ? nullptr : curl_easy_strerror(result);
+  }
+
   static void complete(Transfer& transfer, CURLcode result) {
     HttpResponse reply;
     if (result == CURLE_OK) {
@@ -158,7 +185,8 @@ class CurlTransport final : public HttpTransport {
     transfer.done(std::move(reply));
   }
 
-  const std::string ca_bundle_path_;
+  const CaBundle ca_bundle_;
+  const std::string ca_problem_;
   CURLM* multi_ = nullptr;
   std::thread worker_;
   std::mutex mutex_;
@@ -168,10 +196,14 @@ class CurlTransport final : public HttpTransport {
 
 }  // namespace
 
-std::unique_ptr<HttpTransport> make_curl_transport() { return make_curl_transport({}); }
+std::unique_ptr<HttpTransport> make_curl_transport() { return make_curl_transport(CaBundle()); }
 
 std::unique_ptr<HttpTransport> make_curl_transport(std::string ca_bundle_path) {
-  return std::make_unique<CurlTransport>(std::move(ca_bundle_path));
+  return make_curl_transport(CaBundle::file(std::move(ca_bundle_path)));
+}
+
+std::unique_ptr<HttpTransport> make_curl_transport(CaBundle ca_bundle) {
+  return std::make_unique<CurlTransport>(std::move(ca_bundle));
 }
 
 }  // namespace gamend

@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 
+#include "gamend/ca_bundle.hpp"
 #include "gamend/export.hpp"
 #include "gamend/transport.hpp"
 
@@ -18,5 +19,10 @@ GAMEND_EXPORT std::unique_ptr<WebSocketTransport> make_ix_websocket_transport();
 /// An empty path uses IXWebSocket's system trust configuration.
 GAMEND_EXPORT std::unique_ptr<WebSocketTransport> make_ix_websocket_transport(
     std::string ca_bundle_path);
+
+/// Verify WSS using `ca_bundle`: `CaBundle::file(path)` or
+/// `CaBundle::pem(text)`.
+GAMEND_EXPORT std::unique_ptr<WebSocketTransport> make_ix_websocket_transport(
+    CaBundle ca_bundle);
 
 }  // namespace gamend

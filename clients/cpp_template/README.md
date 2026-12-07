@@ -113,10 +113,12 @@ tool with no frame loop sets `config.dispatch = gamend::Dispatch::Immediate`
 to have callbacks run on the transport's thread instead, one at a time; it
 still calls `poll()` for the timers.
 
-For a server using a private CA, pass the PEM bundle's file path to
-`make_curl_transport(path)` and `make_ix_websocket_transport(path)` before
-creating the client. Both transports verify the server certificate and
-hostname. Omitting the path uses each transport's default trust configuration.
+For a server using a private CA, pass the CA certificates to
+`make_curl_transport()` and `make_ix_websocket_transport()` before creating
+the client: `gamend::CaBundle::pem(text)` for PEM text the game holds in
+memory, `gamend::CaBundle::file(path)` (or the bare path) for a PEM file.
+Both transports verify the server certificate and hostname. Omitting the
+bundle uses each transport's default trust configuration.
 On macOS, custom WebSocket trust requires Network.framework, OpenSSL, or
 mbedTLS. The SDK selects Network.framework when it builds IXWebSocket for
 macOS 10.15 or later with no backend override.

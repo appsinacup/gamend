@@ -287,6 +287,7 @@ if(GAMEND_BUILD_TESTS)
     tests/main.cpp
     tests/api_test.cpp
     tests/auth_test.cpp
+    tests/ca_bundle_test.cpp
     tests/events_test.cpp
     tests/helpers_test.cpp
     tests/models_test.cpp

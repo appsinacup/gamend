@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1581">
+    <meta name="project" content="gamend_core v1.1.1583">
 
 
-    <title>Gamend.Quests.QuestProgress — gamend_core v1.1.1581</title>
+    <title>Gamend.Quests.QuestProgress — gamend_core v1.1.1583</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-D9A66965.js"></script>
+    <script defer src="dist/sidebar_items-5B8C8B70.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1581
+          v1.1.1583
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Quests.<wbr />QuestProgress</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1581)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1583)</small>
 
     </h1>
 
@@ -115,8 +115,8 @@ gamend_core
 
     <section id="moduledoc">
 <p>Ecto schema for the <code class="inline">quest_progress</code> table — one row per user, quest and
-reset period.</p><h2 id="module-fields" class="section-heading"><a href="#module-fields" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Fields</span></h2><ul><li><code class="inline">period_key</code> — reset bucket: a date (<code class="inline">&quot;2026-07-22&quot;</code>, UTC or the
-player's own, <code class="inline">:quest_clock</code>) for a daily,
+reset period.</p><h2 id="module-fields" class="section-heading"><a href="#module-fields" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Fields</span></h2><ul><li><code class="inline">period_key</code> — reset bucket: a date (<code class="inline">&quot;2026-07-22&quot;</code>, on the server's
+clock, <a href="Gamend.Clock.html"><code class="inline">Gamend.Clock</code></a>, or the player's own, <code class="inline">:quest_clock</code>) for a daily,
 an ISO week (<code class="inline">&quot;2026-W30&quot;</code>) for a weekly, <code class="inline">&quot;static&quot;</code> otherwise. Rolling
 the period is what &quot;resets&quot; a quest — a new period means a fresh row.</li><li><code class="inline">objective_progress</code> — map of objective index (as a string) to count</li><li><code class="inline">status</code> — <code class="inline">&quot;active&quot;</code> → <code class="inline">&quot;completed&quot;</code> (all targets met) → <code class="inline">&quot;claimed&quot;</code></li><li><code class="inline">rewards_granted_at</code> — set once every reward entry has been applied;
 <code class="inline">claimed</code> rows without it are retried by the reward-recovery sweep</li><li><code class="inline">code_id</code> — the redemption code that finished it, if one did. Written with
@@ -267,9 +267,9 @@ the struct, never cast</li></ul>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1581">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1583">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1581">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1583">Hex Preview</a>
 
             </span>
 

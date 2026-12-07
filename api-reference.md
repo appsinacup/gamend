@@ -1,4 +1,4 @@
-# gamend_core v1.1.1581 - API Reference
+# gamend_core v1.1.1583 - API Reference
 
 ## Modules
 
@@ -79,6 +79,7 @@ change.
 - [Gamend.ClientLogs.Vitals](Gamend.ClientLogs.Vitals.md): What a device's frames cost, read from the `vitals` lines a client sends
 through its logs, so devices and screens can be ranked by it (Admin →
 Vitals).
+- [Gamend.Clock](Gamend.Clock.md): The game's calendar: the one time zone the whole server's periods follow.
 - [Gamend.Cluster](Gamend.Cluster.md): Erlang distribution, needed for multi-node deployments and the partitioned
 L2 cache.
 - [Gamend.Codegen](Gamend.Codegen.md): Support for the `mix` tasks that write generated files into the repo.

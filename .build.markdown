@@ -90,6 +90,7 @@ Gamend.ClientLogs.Session.md
 Gamend.ClientLogs.SessionLobby.md
 Gamend.ClientLogs.Vitals.md
 Gamend.ClientLogs.md
+Gamend.Clock.md
 Gamend.Cluster.md
 Gamend.Codegen.md
 Gamend.Config.md

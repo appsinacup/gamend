@@ -625,13 +625,13 @@ pub async fn fetch_row_in(key: str, scope: RowScope, force: bool) -> any {
         // A 401 that renewing did not heal: the session ended under the
         // read (a log-out, or a guest's merged into the account it signed
         // in to), which is no fault; nor is a read that never reached the
-        // server (no status: offline, the server down) or one a starting
+        // server (no status, 0: offline, the server down) or one a starting
         // server put off (503), which the connection's state says.
         // Anything else is one.
-        let status = reply[core::STATUS];
-        if status != nil && status.as_int() == 401 {
+        let status = reply[core::STATUS].as_int();
+        if status == 401 {
             log::info("gamend: {key} not read, the session ended");
-        } else if status == nil || status.as_int() == 503 {
+        } else if status == 0 || status == 503 {
             log::info("gamend: {key} not read, {core::error_of(reply)}");
         } else {
             log::warn("gamend: {key} not read, {reply[core::STATUS].text()} {core::error_of(reply)}");

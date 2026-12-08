@@ -624,9 +624,13 @@ pub async fn fetch_row_in(key: str, scope: RowScope, force: bool) -> any {
         }
         // A 401 that renewing did not heal: the session ended under the
         // read (a log-out, or a guest's merged into the account it signed
-        // in to), which is no fault. Anything else is one.
+        // in to), which is no fault; nor is a read that never reached the
+        // server (no status: offline, the server down), which the
+        // connection's state says. Anything else is one.
         if reply[core::STATUS].as_int() == 401 {
             log::info("gamend: {key} not read, the session ended");
+        } else if reply[core::STATUS] == nil {
+            log::info("gamend: {key} not read, {core::error_of(reply)}");
         } else {
             log::warn("gamend: {key} not read, {reply[core::STATUS].text()} {core::error_of(reply)}");
         }

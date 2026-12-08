@@ -175,7 +175,7 @@ defmodule GamendWeb.HostLayoutNavigation do
       )
 
     ~H"""
-    <details class="dropdown dropdown-end" data-navbar-dropdown>
+    <details class="dropdown dropdown-end" data-navbar-dropdown data-account-menu>
       <summary
         title={display_name(Scope.user(@current_scope))}
         class={["btn gap-1 list-none", if(@active?, do: "btn-primary", else: "btn-surface")]}
@@ -246,6 +246,7 @@ defmodule GamendWeb.HostLayoutNavigation do
             {GamendWeb.HostLayouts.translate("Chat")}
           </.link>
         </li>
+        <.language_item />
         <%!-- The theme toggle, the bar's for a visitor (`desktop_nav/1`), as
               the phone's menu has it. --%>
         <li class="mt-1">
@@ -452,7 +453,9 @@ defmodule GamendWeb.HostLayoutNavigation do
           <% end %>
 
           <%!-- The language picker lives in the header bar beside this menu,
-                rendered once for both layouts — see `desktop_nav/1`. --%>
+                rendered once for both layouts — see `desktop_nav/1`; a host
+                that hides it there shows `language_item/1` here. --%>
+          <.language_item class="w-full" />
           <li class="mt-2">
             <div class="flex justify-start">
               <GamendWeb.HostLayouts.theme_toggle />
@@ -687,7 +690,7 @@ defmodule GamendWeb.HostLayoutNavigation do
       )
 
     ~H"""
-    <div class="contents">
+    <div class="contents" data-nav-language>
       <%!-- `priority`: this flag is in the header of every page, so a lazy one
             pops in after the label on each refresh, and a merely eager one
             queues behind whatever that page is full of. --%>
@@ -733,7 +736,9 @@ defmodule GamendWeb.HostLayoutNavigation do
   attr :known_locales, :list, default: []
 
   @doc """
-  The phone-sized language picker: a bottom sheet, like the in-page selector's.
+  The language sheet: along the bottom on a phone, like the in-page
+  selector's, centred from `sm`. The phone's bar opens it, and from `sm` the
+  menus' `language_item/1` where a host hides the bar's picker.
 
   Rendered by the shell **outside** `<header>`. It is `position: fixed`, and the
   header's `backdrop-blur` would make the header its containing block — the
@@ -756,7 +761,7 @@ defmodule GamendWeb.HostLayoutNavigation do
     <input
       type="checkbox"
       id="lang-modal"
-      class="peer modal-toggle sm:hidden"
+      class="peer modal-toggle"
       tabindex="-1"
       aria-label={GamendWeb.HostLayouts.translate("Choose language")}
     />
@@ -766,7 +771,7 @@ defmodule GamendWeb.HostLayoutNavigation do
           subtree outright is what stops that; it renders normally the moment
           the toggle is checked. --%>
     <div
-      class="modal modal-bottom z-[100] peer-[:not(:checked)]:[content-visibility:hidden] sm:hidden"
+      class="modal modal-bottom sm:modal-middle z-[100] peer-[:not(:checked)]:[content-visibility:hidden]"
       role="dialog"
     >
       <div class="modal-box max-w-2xl p-3">
@@ -794,6 +799,25 @@ defmodule GamendWeb.HostLayoutNavigation do
         {GamendWeb.HostLayouts.translate("Close")}
       </label>
     </div>
+    """
+  end
+
+  attr :class, :any, default: nil
+
+  @doc """
+  The site language as a menu item (the reader's menu, the phone's menu),
+  opening the language sheet (`language_modal/1`). Not drawn unless a host
+  shows it (`[data-nav-language-item]`): one that hides the bar's picker
+  (`[data-nav-language]`) where the bar is short of room.
+  """
+  def language_item(assigns) do
+    ~H"""
+    <li class={["hidden", @class]} data-nav-language-item>
+      <label for="lang-modal" class="btn btn-ghost w-full justify-start cursor-pointer">
+        <.icon name="hero-language-solid" class="w-4 h-4" />
+        {GamendWeb.HostLayouts.translate("Choose language")}
+      </label>
+    </li>
     """
   end
 

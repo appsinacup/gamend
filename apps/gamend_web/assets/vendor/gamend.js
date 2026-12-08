@@ -105,10 +105,14 @@ module.exports = plugin(
        the card stays up while the X is under the pointer. Hover only where a
        pointer hovers, the rise only where motion is welcome. A `nudge` card
        never rises (2026-11-22): it moves already, and its rise under the
-       running ring read as the cards around it jumping. A risen card leaves
-       a strip under it (`::before`) that is still the card: a pointer on its
-       bottom 2 px would otherwise be off the card once it rose, drop it, be
-       on it again and raise it, and the card flickered (2026-12-06). */
+       running ring read as the cards around it jumping. A risen card keeps
+       its resting shape (`::before`, corners and all, under its content):
+       a pointer on the card where it lay, its bottom edge or a bottom
+       corner, would otherwise be off it once it rose, drop it, be on it
+       again and raise it, and the card flickered (a strip under its bottom
+       edge, 2026-12-06, left the rounded corners; 2026-12-08). The card is
+       its own stack while risen (`isolation`), so the shape sits under its
+       content and takes no click from it. */
     addUtilities({
       ".card-hover": {
         position: "relative",
@@ -122,14 +126,16 @@ module.exports = plugin(
         },
         "@media (hover: hover) and (prefers-reduced-motion: no-preference)": {
           "&:not(.nudge):hover, :where(.group\\/card):hover > &:not(.nudge)": {
-            "@apply -translate-y-0.5": {}
+            "@apply -translate-y-0.5": {},
+            isolation: "isolate"
           },
           "&:not(.nudge):hover::before, :where(.group\\/card):hover > &:not(.nudge)::before": {
             content: '""',
             position: "absolute",
-            "inset-inline": "0",
-            top: "100%",
-            height: "calc(0.125rem + 1px)"
+            inset: "-2px",
+            "z-index": "-1",
+            "border-radius": "inherit",
+            translate: "0 0.125rem"
           }
         },
         "@media (prefers-reduced-motion: reduce)": {

@@ -29,8 +29,8 @@ internal const NEXT_TRY_AT: str = "next_try_at";
 internal const CAUSE: str = "cause";
 internal const RETRY_AFTER: str = "retry_after";
 /// What the device says when its network comes or goes, with `{ online }`.
-const NETWORK_CHANGED: str = "network_changed";
-const ONLINE: str = "online";
+internal const NETWORK_CHANGED: str = "network_changed";
+internal const ONLINE: str = "online";
 
 pub class Service {
     node: Node,

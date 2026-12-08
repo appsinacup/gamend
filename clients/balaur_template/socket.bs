@@ -22,6 +22,8 @@ const REPLY: str = "reply";
 const KIND: str = "kind";
 const SOCKET: str = "socket";
 const STATUS: str = "status";
+// The seconds a refused upgrade's `Retry-After` named.
+const RETRY_AFTER: str = "retry_after";
 const REASON: str = "reason";
 const RESPONSE: str = "response";
 const TOPIC: str = "topic";
@@ -299,9 +301,14 @@ impl Socket {
 
     /// A connection that did not open. A token the server refused is renewed
     /// once per dial; a browser does not say why, so there it is renewed on
-    /// any refusal.
+    /// any refusal. A 503 naming `Retry-After` is a server starting: the
+    /// next try waits for it.
     fn failed(e: any) {
         let status = e[STATUS];
+        let wait = e[RETRY_AFTER].as_float();
+        if status.as_int() == 503 && wait > 0.0 {
+            service::move_link(service::STARTING, "http_503", self.tries, engine::unix_time() + wait, wait);
+        }
         let refused = status.as_int() == 401 || status.as_int() == 403 || (status == nil && engine::target().web);
         if !self.linked && refused && !self.renewed {
             self.renewed = true;
@@ -466,11 +473,18 @@ impl Socket {
     /// topic it joined, the topics the game joined, and why it is not open.
     pub fn row() -> any {
         let reason: any = if self.phase == LIVE || self.reason == "" { nil } else { self.reason };
-        { SOCKET: self.id, OPEN: self.phase == LIVE, core::OPENED_ONCE: self.opened_once, core::USER: self.user_topic, "topics": self.topics.keys(), REASON: reason, core::ENDED: self.phase == core::ENDED, WAITING: self.phase == WAITING }
+        { SOCKET: self.id, OPEN: self.phase == LIVE, core::OPENED_ONCE: self.opened_once, core::USER: self.user_topic, "topics": self.topics.keys(), REASON: reason, core::ENDED: self.phase == core::ENDED, WAITING: self.phase == WAITING && !self.dial_due() }
+    }
+
+    /// Waiting with its try due: it dials on the next frame (a socket just
+    /// made, a Retry), so a call or a `connect` waits for that dial as for
+    /// one under way, never refused in the frame between.
+    fn dial_due() -> bool {
+        self.phase == WAITING && engine::unix_time() >= self.retry_at && !service::device_offline()
     }
 
     /// One call: sent now on a joined connection, held while the first dial
-    /// is under way, and answered at once while the socket waits to try again
+    /// is under way or due, and answered at once while the socket waits to try again
     /// (`offline` while the device says so) or is gone. A leave while it
     /// comes back drops its topic from what is joined again.
     fn command(kind: str, topic: str, event: str, payload: any, row: int) -> int {
@@ -481,7 +495,7 @@ impl Socket {
         let command: any = { KIND: kind, TOPIC: topic, EVENT: event, PAYLOAD: body, CALL: call };
         if self.phase == LIVE {
             self.perform(command);
-        } else if !self.opened_once && (self.phase == DIALING || self.phase == RENEWING) {
+        } else if !self.opened_once && (self.phase == DIALING || self.phase == RENEWING || self.dial_due()) {
             self.queued.push(command);
         } else if self.phase == core::ENDED {
             self.answer(call, core::refusal("the socket closed"));
@@ -565,14 +579,21 @@ impl Socket {
         if self.hold_until > at {
             at = self.hold_until;
         }
+        // A server starting said when to come back: the try waits for it,
+        // and the connection stays starting.
         let link = service::link();
-        if link[service::STATE].text() == service::STARTING && link[service::NEXT_TRY_AT].as_float() > at {
+        let starting = link[service::STATE].text() == service::STARTING && link[service::NEXT_TRY_AT].as_float() >= at;
+        if starting {
             at = link[service::NEXT_TRY_AT].as_float();
         }
         self.phase = WAITING;
         self.reason = reason;
         self.retry_at = at;
-        service::move_link(drop_state(cause, self.opened_once, now - self.dropped_at), cause, self.tries, at, 0.0);
+        if starting {
+            service::move_link(service::STARTING, link[service::CAUSE].text(), self.tries, at, link[service::RETRY_AFTER].as_float());
+        } else {
+            service::move_link(drop_state(cause, self.opened_once, now - self.dropped_at), cause, self.tries, at, 0.0);
+        }
         self.tell({ SOCKET: self.id, KIND: RECONNECTING, ATTEMPT: self.tries, REASON: reason, CAUSE: cause, WAIT: at - now });
     }
 

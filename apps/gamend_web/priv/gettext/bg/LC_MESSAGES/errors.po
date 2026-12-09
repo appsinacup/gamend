@@ -34,6 +34,10 @@ msgstr "съдържа невалиден запис"
 msgid "is reserved"
 msgstr "е запазено"
 
+## From the chat word filter on a name (`Gamend.Chat.Moderation`)
+msgid "is not allowed"
+msgstr "не е разрешено"
+
 msgid "does not match confirmation"
 msgstr "не съвпада с потвърждението"
 

@@ -34,6 +34,10 @@ msgstr "มีรายการที่ไม่ถูกต้อง"
 msgid "is reserved"
 msgstr "ถูกสงวนไว้"
 
+## From the chat word filter on a name (`Gamend.Chat.Moderation`)
+msgid "is not allowed"
+msgstr "ไม่ได้รับอนุญาต"
+
 msgid "does not match confirmation"
 msgstr "ไม่ตรงกับการยืนยัน"
 

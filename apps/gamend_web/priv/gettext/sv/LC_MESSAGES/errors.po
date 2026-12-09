@@ -34,6 +34,10 @@ msgstr "innehåller en ogiltig post"
 msgid "is reserved"
 msgstr "är reserverat"
 
+## From the chat word filter on a name (`Gamend.Chat.Moderation`)
+msgid "is not allowed"
+msgstr "är inte tillåtet"
+
 msgid "does not match confirmation"
 msgstr "matchar inte bekräftelsen"
 

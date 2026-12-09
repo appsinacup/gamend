@@ -34,6 +34,10 @@ msgstr "chứa mục không hợp lệ"
 msgid "is reserved"
 msgstr "đã được dành riêng"
 
+## From the chat word filter on a name (`Gamend.Chat.Moderation`)
+msgid "is not allowed"
+msgstr "không được phép"
+
 msgid "does not match confirmation"
 msgstr "không khớp với xác nhận"
 

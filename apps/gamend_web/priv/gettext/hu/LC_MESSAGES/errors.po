@@ -34,6 +34,10 @@ msgstr "érvénytelen bejegyzést tartalmaz"
 msgid "is reserved"
 msgstr "fenntartott"
 
+## From the chat word filter on a name (`Gamend.Chat.Moderation`)
+msgid "is not allowed"
+msgstr "nem engedélyezett"
+
 msgid "does not match confirmation"
 msgstr "nem egyezik a megerősítéssel"
 

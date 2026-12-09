@@ -34,6 +34,10 @@ msgstr "are o intrare invalidă"
 msgid "is reserved"
 msgstr "este rezervat"
 
+## From the chat word filter on a name (`Gamend.Chat.Moderation`)
+msgid "is not allowed"
+msgstr "nu este permis"
+
 msgid "does not match confirmation"
 msgstr "nu corespunde confirmării"
 

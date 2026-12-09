@@ -34,6 +34,10 @@ msgstr "geçersiz bir kayıt içeriyor"
 msgid "is reserved"
 msgstr "ayrılmış"
 
+## From the chat word filter on a name (`Gamend.Chat.Moderation`)
+msgid "is not allowed"
+msgstr "izin verilmiyor"
+
 msgid "does not match confirmation"
 msgstr "onayla eşleşmiyor"
 

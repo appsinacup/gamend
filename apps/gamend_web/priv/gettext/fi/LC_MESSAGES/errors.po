@@ -34,6 +34,10 @@ msgstr "sisältää virheellisen merkinnän"
 msgid "is reserved"
 msgstr "on varattu"
 
+## From the chat word filter on a name (`Gamend.Chat.Moderation`)
+msgid "is not allowed"
+msgstr "ei ole sallittu"
+
 msgid "does not match confirmation"
 msgstr "ei vastaa vahvistusta"
 

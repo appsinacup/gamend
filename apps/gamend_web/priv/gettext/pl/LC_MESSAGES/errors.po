@@ -34,6 +34,10 @@ msgstr "zawiera nieprawidłowy wpis"
 msgid "is reserved"
 msgstr "jest zarezerwowane"
 
+## From the chat word filter on a name (`Gamend.Chat.Moderation`)
+msgid "is not allowed"
+msgstr "jest niedozwolone"
+
 msgid "does not match confirmation"
 msgstr "nie zgadza się z potwierdzeniem"
 

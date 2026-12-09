@@ -34,6 +34,10 @@ msgstr "tiene una entrada inválida"
 msgid "is reserved"
 msgstr "está reservado"
 
+## From the chat word filter on a name (`Gamend.Chat.Moderation`)
+msgid "is not allowed"
+msgstr "no está permitido"
+
 # From Ecto.Changeset.validate_confirmation/3
 msgid "does not match confirmation"
 msgstr "no coincide con la confirmación"

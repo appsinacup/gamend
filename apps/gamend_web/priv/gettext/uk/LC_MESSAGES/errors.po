@@ -34,6 +34,10 @@ msgstr "містить недійсний запис"
 msgid "is reserved"
 msgstr "зарезервовано"
 
+## From the chat word filter on a name (`Gamend.Chat.Moderation`)
+msgid "is not allowed"
+msgstr "не дозволено"
+
 msgid "does not match confirmation"
 msgstr "не збігається з підтвердженням"
 

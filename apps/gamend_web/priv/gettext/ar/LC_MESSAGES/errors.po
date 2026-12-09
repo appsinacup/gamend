@@ -34,6 +34,10 @@ msgstr "يحتوي على إدخال غير صالح"
 msgid "is reserved"
 msgstr "محجوز"
 
+## From the chat word filter on a name (`Gamend.Chat.Moderation`)
+msgid "is not allowed"
+msgstr "غير مسموح به"
+
 msgid "does not match confirmation"
 msgstr "لا يطابق التأكيد"
 

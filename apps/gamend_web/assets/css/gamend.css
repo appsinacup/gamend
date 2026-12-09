@@ -74,7 +74,10 @@
   .side-link-idle { @apply border-transparent hover:bg-base-100; }
   .side-link-off { @apply border-transparent pointer-events-none opacity-70; }
   .side-link-primary { @apply border-transparent bg-primary text-primary-content; }
-  .side-link-label-rail { @apply line-clamp-2 break-words hyphens-auto; }
+  /* In the rail its lines are 14px, not 11px's `leading-tight` (13.75px):
+     a link 59.75px tall lit up 60px or 59px by where it sat, and the hover
+     grew and shrank a pixel down the rail (user, 2026-12-09). */
+  .side-link-label-rail { @apply line-clamp-2 break-words hyphens-auto @max-[8rem]/side:leading-3.5; }
   .side-link-label-tab { @apply truncate; }
   .side-link-label { @apply min-w-0 max-w-full @min-[8rem]/side:flex-1 @min-[8rem]/side:truncate; }
 }

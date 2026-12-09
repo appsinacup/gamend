@@ -1,4 +1,4 @@
-# gamend_core v1.1.1597 - API Reference
+# gamend_core v1.1.1599 - API Reference
 
 ## Modules
 
@@ -45,6 +45,10 @@ them, no row does.
 - [Gamend.Analytics.TimeSpent](Gamend.Analytics.TimeSpent.md): How long accounts spend in the game, worked out from what is already
 stored: nothing is collected for it.
 - [Gamend.ApiConventions](Gamend.ApiConventions.md): Mechanical checks for the conventions in `docs/specs/api-conventions.md`.
+- [Gamend.Avatars](Gamend.Avatars.md): What an account's avatar may be, by the host's choice. By default people
+upload a picture (`GamendWeb.Features` `user_image_uploads`) or pick one
+of the site's icons (`Gamend.Icons.picks/0`), and one who picked none
+wears the icon their id gives them (`Gamend.Icons.for_id/1`).
 - [Gamend.Bans](Gamend.Bans.md): Bans: an IP address, an account or a chat sender kept out for a while, or
 for good.
 - [Gamend.Bans.Ban](Gamend.Bans.Ban.md): One ban: an IP address, an account or a chat sender kept out until

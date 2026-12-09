@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1597">
+    <meta name="project" content="gamend_core v1.1.1599">
 
 
-    <title>Gamend.Accounts.User — gamend_core v1.1.1597</title>
+    <title>Gamend.Accounts.User — gamend_core v1.1.1599</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-5B8C8B70.js"></script>
+    <script defer src="dist/sidebar_items-5773EF1C.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1597
+          v1.1.1599
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Accounts.<wbr />User</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1597)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1599)</small>
 
     </h1>
 
@@ -841,7 +841,7 @@ without the email permission only sees the public profile.</p>
       <h1 class="signature" translate="no">hosted_avatar_url?(id, url)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user.ex#L635" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user.ex#L638" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -955,7 +955,7 @@ Defaults to <code class="inline">true</code>.</li></ul>
       <h1 class="signature" translate="no">public_avatar_url(arg1)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user.ex#L621" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user.ex#L625" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -982,7 +982,9 @@ mirrored is no avatar of theirs: in its place, as for one who never set any,
 the icon their id gives them (<a href="Gamend.Icons.html#for_id/1"><code class="inline">Gamend.Icons.for_id/1</code></a>), so everyone, a guest
 too, is shown with one.</p><p>With player images closed (<code class="inline">GamendWeb.Features user_image_uploads</code> off,
 <code class="inline">AvatarMirror.enabled?/0</code>) a stored picture is not shown
-either: only the site's icons are, the one picked or the id's.</p>
+either: only the site's icons are, the one picked or the id's.</p><p>A host with pictures of its own (<a href="Gamend.Avatars.html"><code class="inline">Gamend.Avatars</code></a>) shows one of them at
+its current address, and in place of any other, its one default: an icon
+picked before it had pictures too.</p>
   </section>
 </section>
 <section class="detail" id="registration_changeset/3">
@@ -1019,7 +1021,7 @@ either: only the site's icons are, the one picked or the id's.</p>
       <h1 class="signature" translate="no">serialize_brief(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user.ex#L645" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user.ex#L648" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1048,7 +1050,7 @@ lobbies, and friends. Includes metadata for rendering player appearance.</p>
       <h1 class="signature" translate="no">shared_metadata(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user.ex#L664" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user.ex#L667" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1150,9 +1152,9 @@ time a real verification would to avoid timing attacks.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1597">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1599">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1597">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1599">Hex Preview</a>
 
             </span>
 

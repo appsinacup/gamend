@@ -217,6 +217,10 @@ With player images closed (`GamendWeb.Features` `user_image_uploads` off,
 `AvatarMirror.enabled?/0`) a stored picture is not shown
 either: only the site's icons are, the one picked or the id's.
 
+A host with pictures of its own (`Gamend.Avatars`) shows one of them at
+its current address, and in place of any other, its one default: an icon
+picked before it had pictures too.
+
 # `registration_changeset`
 
 A user changeset for registering a new user.

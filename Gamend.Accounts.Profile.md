@@ -64,6 +64,20 @@ it is, nothing written; an icon the user only shows (their id's, while
 picture never comes back over it. Refused: `:unknown_icon` for a name not
 in the picks, `:unknown_color` for a colour not in `Gamend.Icons.colors/0`.
 
+# `pick_avatar_picture`
+
+```elixir
+@spec pick_avatar_picture(Gamend.Accounts.User.t(), String.t()) ::
+  {:ok, Gamend.Accounts.User.t()}
+  | {:error, :unknown_picture | Ecto.Changeset.t()}
+```
+
+One of the host's pictures as the user's avatar, or its default icon
+(`Gamend.Avatars.pickable?/1`), as the host's picker page sets it once it
+has checked the picture is theirs to wear: stored in `profile_url` like
+an icon, the uploaded pictures it replaces gone from storage. Refused:
+`:unknown_picture` for any other URL.
+
 # `prune_user_avatars`
 
 ```elixir

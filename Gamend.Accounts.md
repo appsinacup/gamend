@@ -462,6 +462,8 @@ Accepts a user ID and clears both the primary and all index caches.
 
 # `pick_avatar_icon`
 
+# `pick_avatar_picture`
+
 # `player_stats`
 
 # `prune_user_avatars`

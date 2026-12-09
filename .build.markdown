@@ -51,6 +51,7 @@ Gamend.Analytics.md
 Gamend.ApiConventions.md
 Gamend.Apple.md
 Gamend.Async.md
+Gamend.Avatars.md
 Gamend.Bans.Ban.md
 Gamend.Bans.BanKind.md
 Gamend.Bans.BanScope.md

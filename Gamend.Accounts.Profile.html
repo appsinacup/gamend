@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1597">
+    <meta name="project" content="gamend_core v1.1.1599">
 
 
-    <title>Gamend.Accounts.Profile — gamend_core v1.1.1597</title>
+    <title>Gamend.Accounts.Profile — gamend_core v1.1.1599</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-5B8C8B70.js"></script>
+    <script defer src="dist/sidebar_items-5773EF1C.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1597
+          v1.1.1599
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Accounts.<wbr />Profile</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1597)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1599)</small>
 
     </h1>
 
@@ -186,6 +186,20 @@ it is, nothing written; an icon the user only shows (their id's, while
 <code class="inline">profile_url</code> holds a provider's picture) is written, so the provider's
 picture never comes back over it. Refused: <code class="inline">:unknown_icon</code> for a name not
 in the picks, <code class="inline">:unknown_color</code> for a colour not in <a href="Gamend.Icons.html#colors/0"><code class="inline">Gamend.Icons.colors/0</code></a>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#pick_avatar_picture/2" data-no-tooltip="" translate="no">pick_avatar_picture(user, url)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>One of the host's pictures as the user's avatar, or its default icon
+(<a href="Gamend.Avatars.html#pickable?/1"><code class="inline">Gamend.Avatars.pickable?/1</code></a>), as the host's picker page sets it once it
+has checked the picture is theirs to wear: stored in <code class="inline">profile_url</code> like
+an icon, the uploaded pictures it replaces gone from storage. Refused:
+<code class="inline">:unknown_picture</code> for any other URL.</p></div>
 
     </div>
 
@@ -336,7 +350,7 @@ by <a href="Gamend.Storage.html"><code class="inline">Gamend.Storage</code></a>.
       <h1 class="signature" translate="no">delete_user_storage(user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/profile.ex#L104" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/profile.ex#L120" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -365,7 +379,7 @@ not block an account deletion that has already happened at the database level.</
       <h1 class="signature" translate="no">merge_metadata(user, patch)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/profile.ex#L150" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/profile.ex#L166" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -425,6 +439,40 @@ picture never comes back over it. Refused: <code class="inline">:unknown_icon</c
 in the picks, <code class="inline">:unknown_color</code> for a colour not in <a href="Gamend.Icons.html#colors/0"><code class="inline">Gamend.Icons.colors/0</code></a>.</p>
   </section>
 </section>
+<section class="detail" id="pick_avatar_picture/2">
+
+  <div class="detail-header">
+    <a href="#pick_avatar_picture/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">pick_avatar_picture(user, url)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/profile.ex#L98" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> pick_avatar_picture(<a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) ::
+  {:ok, <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()}
+  | {:error, :unknown_picture | <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
+
+      </div>
+
+<p>One of the host's pictures as the user's avatar, or its default icon
+(<a href="Gamend.Avatars.html#pickable?/1"><code class="inline">Gamend.Avatars.pickable?/1</code></a>), as the host's picker page sets it once it
+has checked the picture is theirs to wear: stored in <code class="inline">profile_url</code> like
+an icon, the uploaded pictures it replaces gone from storage. Refused:
+<code class="inline">:unknown_picture</code> for any other URL.</p>
+  </section>
+</section>
 <section class="detail" id="prune_user_avatars/2">
 
   <div class="detail-header">
@@ -435,7 +483,7 @@ in the picks, <code class="inline">:unknown_color</code> for a colour not in <a 
       <h1 class="signature" translate="no">prune_user_avatars(user_id, keep_key)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/profile.ex#L127" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/profile.ex#L143" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -466,7 +514,7 @@ update that already succeeded.</p>
       <h1 class="signature" translate="no">refresh_account_class(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/profile.ex#L312" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/profile.ex#L328" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -498,7 +546,7 @@ sweep or on login.</p>
       <h1 class="signature" translate="no">set_user_age(user, attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/profile.ex#L241" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/profile.ex#L257" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -566,7 +614,7 @@ by <a href="Gamend.Storage.html"><code class="inline">Gamend.Storage</code></a>.
       <h1 class="signature" translate="no">update_user_display_name(user, attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/profile.ex#L190" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/profile.ex#L206" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -598,7 +646,7 @@ by <a href="Gamend.Storage.html"><code class="inline">Gamend.Storage</code></a>.
       <h1 class="signature" translate="no">update_username(user, attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/profile.ex#L344" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/profile.ex#L360" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -631,9 +679,9 @@ its refusal comes back as <code class="inline">{:error, {:hook_rejected, reason}
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1597">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1599">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1597">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1599">Hex Preview</a>
 
             </span>
 

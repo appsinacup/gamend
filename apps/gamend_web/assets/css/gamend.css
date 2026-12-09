@@ -565,3 +565,13 @@ details.dropdown[open] > summary::before {
 #main-navbar:has(details.dropdown[open]) {
   backdrop-filter: none;
 }
+/* So does a move of the summary itself. A press on the backdrop presses the
+   summary, and a pressed `.btn` moves half a pixel (daisyUI's `translate`):
+   the backdrop shrank to the button while the mouse was held, and the
+   release landed on the page, not on the summary (2026-12-09). An open
+   dropdown's summary stays where it is. */
+details.dropdown[open] > summary {
+  translate: none;
+  scale: none;
+  transform: none;
+}

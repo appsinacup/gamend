@@ -1,4 +1,4 @@
-# gamend_core v1.1.1599 - API Reference
+# gamend_core v1.1.1600 - API Reference
 
 ## Modules
 

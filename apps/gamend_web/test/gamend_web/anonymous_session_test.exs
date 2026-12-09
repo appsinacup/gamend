@@ -278,8 +278,8 @@ defmodule GamendWeb.AnonymousSessionTest do
 
       assert html =~ ~s(href="/users/log_in")
       assert html =~ ~s(href="/users/register")
-      # Says it is a guest, as the phone's menu does.
-      assert html =~ "Guest"
+      # No "Guest" word: Log in and Register say it (2026-12-09).
+      refute html =~ "Guest"
       refute html =~ "<details"
       refute html =~ "/users/log_out"
     end

@@ -134,17 +134,8 @@ defmodule GamendWeb.HostLayoutNavigation do
             (2026-10-23, user): a dropdown hid the two things a visitor came
             to press. A guest account gets the same two and no avatar: an
             avatar beside Log in said both "you are in" and "sign in", and
-            Register keeps what is on the account. --%>
-      <%!-- Says so, as the phone's menu does (2026-10-27, user): with only
-            the two buttons a guest looked signed out. A word, not an avatar,
-            and only at the stages with the reader's name (`navbar_fit.js`). --%>
-      <li
-        :if={@guest?}
-        class="flex items-center gap-1 text-sm text-muted [html:not([data-nav~=name])_&]:sr-only"
-      >
-        <.icon name="hero-user-solid" class="w-4 h-4" />
-        {GamendWeb.HostLayouts.translate("Guest")}
-      </li>
+            Register keeps what is on the account. No "Guest" word beside
+            them (2026-12-09, user: Log in and Register say it already). --%>
       <.auth_buttons :if={is_nil(@current_scope) or @guest?} current_path={@current_path} />
       <li :if={@current_scope && !@guest?}>
         <.user_menu

@@ -426,9 +426,12 @@ defmodule GamendWeb.Api.V1.MeController do
     ]
   )
 
+  # None where a host's own pictures replace them (`Gamend.Avatars.icons?/0`).
   def avatar_icons(conn, _params) do
+    picks = if Gamend.Avatars.icons?(), do: Gamend.Icons.picks(), else: []
+
     reply_data(conn, %{
-      icons: Enum.map(Gamend.Icons.picks(), &%{key: &1, url: Gamend.Icons.path(&1)}),
+      icons: Enum.map(picks, &%{key: &1, url: Gamend.Icons.path(&1)}),
       colors: Enum.map(Gamend.Icons.colors(), &%{key: &1, css: Gamend.Icons.color_css(&1)})
     })
   end

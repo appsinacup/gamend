@@ -74,7 +74,8 @@ defmodule Gamend.Accounts.Profile do
     color = if color == "", do: nil, else: color
 
     cond do
-      name not in Gamend.Icons.picks() ->
+      # A host's own pictures replace the icons (`Gamend.Avatars.icons?/0`).
+      not Gamend.Avatars.icons?() or name not in Gamend.Icons.picks() ->
         {:error, :unknown_icon}
 
       color != nil and not Gamend.Icons.color?(color) ->
@@ -83,6 +84,21 @@ defmodule Gamend.Accounts.Profile do
       true ->
         set_avatar_icon(user, Gamend.Icons.path(name, color))
     end
+  end
+
+  @doc """
+  One of the host's pictures as the user's avatar, or its default icon
+  (`Gamend.Avatars.pickable?/1`), as the host's picker page sets it once it
+  has checked the picture is theirs to wear: stored in `profile_url` like
+  an icon, the uploaded pictures it replaces gone from storage. Refused:
+  `:unknown_picture` for any other URL.
+  """
+  @spec pick_avatar_picture(User.t(), String.t()) ::
+          {:ok, User.t()} | {:error, :unknown_picture | Ecto.Changeset.t()}
+  def pick_avatar_picture(%User{} = user, url) do
+    if Gamend.Avatars.pickable?(url),
+      do: set_avatar_icon(user, url),
+      else: {:error, :unknown_picture}
   end
 
   defp set_avatar_icon(user, url) do

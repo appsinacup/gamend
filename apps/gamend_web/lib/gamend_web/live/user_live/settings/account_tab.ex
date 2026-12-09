@@ -38,6 +38,8 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
     |> assign(:trigger_submit, false)
     |> assign(:image_uploads, Features.enabled?(:user_image_uploads))
     |> assign(:can_upload_avatar, can_upload_avatar?(user))
+    # A host's own page of pictures in place of the icons (`Gamend.Avatars`).
+    |> assign(:avatar_picker, avatar_picker())
     |> assign(:avatar_form, avatar_form(user))
     |> allow_avatar_upload(user)
   end
@@ -52,6 +54,13 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
       )
     else
       socket
+    end
+  end
+
+  defp avatar_picker do
+    case Gamend.Avatars.picker() do
+      nil -> nil
+      path -> GamendWeb.HostLayouts.localized_href(path, GamendWeb.HostLayouts.current_locale())
     end
   end
 
@@ -120,12 +129,19 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
             </div>
 
             <.icon_picker
+              :if={!@avatar_picker}
               field={avatar_icon_field(@avatar_form)}
               label={gettext("Icon")}
               on_pick={@can_upload_avatar && drop_avatar_file(@uploads.avatar)}
             />
 
+            <.link :if={@avatar_picker} navigate={@avatar_picker} class="btn btn-surface btn-sm">
+              <.icon name="hero-photo-solid" class="size-4" />
+              {gettext("Change")}
+            </.link>
+
             <.button
+              :if={!@avatar_picker or @can_upload_avatar}
               id="avatar_save"
               variant="primary"
               disabled={!avatar_unsaved?(@user, @avatar_form, @can_upload_avatar && @uploads.avatar)}

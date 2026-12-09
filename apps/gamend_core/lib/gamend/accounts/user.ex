@@ -616,19 +616,22 @@ defmodule Gamend.Accounts.User do
   With player images closed (`GamendWeb.Features` `user_image_uploads` off,
   `AvatarMirror.enabled?/0`) a stored picture is not shown
   either: only the site's icons are, the one picked or the id's.
+
+  A host with pictures of its own (`Gamend.Avatars`) shows one of them at
+  its current address, and in place of any other, its one default: an icon
+  picked before it had pictures too.
   """
   @spec public_avatar_url(t() | map() | nil) :: String.t() | nil
   def public_avatar_url(%{id: id, profile_url: url}) do
-    if (hosted_avatar_url?(id, url) and AvatarMirror.enabled?()) or
-         Gamend.Icons.name(url) != nil,
-       do: url,
-       else: id_icon(id)
+    cond do
+      hosted_avatar_url?(id, url) and AvatarMirror.enabled?() -> url
+      shown = Gamend.Avatars.picture_url(url) -> shown
+      Gamend.Avatars.icons?() and Gamend.Icons.name(url) != nil -> url
+      true -> Gamend.Avatars.default_url(id)
+    end
   end
 
   def public_avatar_url(_), do: nil
-
-  defp id_icon(id) when is_binary(id) and id != "", do: Gamend.Icons.for_id(id)
-  defp id_icon(_id), do: nil
 
   @doc "Whether `url` is an avatar we store for user `id`: its key is `avatars/<id>/…`."
   @spec hosted_avatar_url?(term(), term()) :: boolean()

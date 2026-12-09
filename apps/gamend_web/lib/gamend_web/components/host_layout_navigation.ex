@@ -120,12 +120,9 @@ defmodule GamendWeb.HostLayoutNavigation do
     assigns = navigation_assigns(assigns)
 
     assigns =
-      ChangeTracking.derive(
-        assigns,
-        :guest?,
-        [:current_scope],
-        Scope.anonymous?(assigns.current_scope)
-      )
+      assigns
+      |> ChangeTracking.derive(:guest?, [:current_scope], Scope.anonymous?(assigns.current_scope))
+      |> reader({__MODULE__, :desktop_account})
 
     ~H"""
     <%!-- `order-2`: the language picker before it is ordered `1` (the shell). --%>
@@ -140,6 +137,7 @@ defmodule GamendWeb.HostLayoutNavigation do
       <li :if={@current_scope && !@guest?}>
         <.user_menu
           current_scope={@current_scope}
+          reader={@reader}
           current_path={@current_path}
           notif_unread_count={@notif_unread_count}
           account_links={@account_links}
@@ -150,11 +148,17 @@ defmodule GamendWeb.HostLayoutNavigation do
   end
 
   attr :current_scope, :map, required: true
+
+  attr :reader, :any,
+    default: nil,
+    doc: "the signed-in user as `reader/2` reads them; nil reads them from the scope"
+
   attr :current_path, :string, default: nil
   attr :notif_unread_count, :integer, default: 0
   attr :account_links, :list, default: []
 
   def user_menu(assigns) do
+    assigns = if assigns.reader, do: assigns, else: reader(assigns, {__MODULE__, :user_menu})
     path = assigns.current_path
 
     assigns =
@@ -168,14 +172,14 @@ defmodule GamendWeb.HostLayoutNavigation do
     ~H"""
     <details class="dropdown dropdown-end" data-navbar-dropdown data-account-menu>
       <summary
-        title={display_name(Scope.user(@current_scope))}
+        title={display_name(@reader)}
         class={["btn gap-1 list-none", if(@active?, do: "btn-primary", else: "btn-surface")]}
       >
         <%!-- The player card (`player_card/1`), as every list draws the
               player: on a filled button its line takes the button's colour. --%>
         <.player_card
-          user={Scope.user(@current_scope)}
-          name={display_name(Scope.user(@current_scope))}
+          user={@reader}
+          name={display_name(@reader)}
           size="sm"
           subtitle_class={if(@active?, do: nil, else: "text-muted")}
           class={["max-w-[10rem]", fit_name()]}
@@ -192,12 +196,12 @@ defmodule GamendWeb.HostLayoutNavigation do
           <span class="flex flex-col leading-tight text-base-content">
             <span class="flex min-w-0 items-center gap-1">
               <.player_name
-                name={display_name(Scope.user(@current_scope))}
+                name={display_name(@reader)}
                 class="max-w-full font-semibold"
               />
-              <.user_badge user={Scope.user(@current_scope)} />
+              <.user_badge user={@reader} />
             </span>
-            <.user_title user={Scope.user(@current_scope)} />
+            <.user_title user={@reader} />
             <span :if={@anonymous?} class="text-xs font-normal text-muted">
               {GamendWeb.HostLayouts.translate("Guest")}
             </span>
@@ -320,6 +324,7 @@ defmodule GamendWeb.HostLayoutNavigation do
         links ++ [:account_links, :current_scope, :notif_unread_count],
         menu_count
       )
+      |> reader({__MODULE__, :mobile_nav})
 
     ~H"""
     <%!-- `contents` where the bar does not fit: its icons and its menu are
@@ -347,7 +352,7 @@ defmodule GamendWeb.HostLayoutNavigation do
           <%= if @menu_button == "account" do %>
             <.player_avatar
               :if={@current_scope}
-              user={Scope.user(@current_scope)}
+              user={@reader}
               class="size-8"
             />
             <.icon :if={!@current_scope} name="hero-user-circle-solid" class="size-8" />
@@ -385,6 +390,7 @@ defmodule GamendWeb.HostLayoutNavigation do
           <%= if @current_scope do %>
             <.mobile_account_menu
               current_scope={@current_scope}
+              reader={@reader}
               current_path={@current_path}
               notif_unread_count={@notif_unread_count}
               account_links={@account_links}
@@ -973,6 +979,7 @@ defmodule GamendWeb.HostLayoutNavigation do
   defp icon_only?(entry), do: is_binary(entry["icon"]) and not readonly?(entry)
 
   attr :current_scope, :map, required: true
+  attr :reader, :any, required: true, doc: "the signed-in user, `reader/2`'s"
   attr :current_path, :string, default: nil
   attr :notif_unread_count, :integer, default: 0
   attr :account_links, :list, default: []
@@ -1003,8 +1010,8 @@ defmodule GamendWeb.HostLayoutNavigation do
         ]}>
           <span class="flex min-w-0 items-center gap-2">
             <.player_card
-              user={Scope.user(@current_scope)}
-              name={display_name(Scope.user(@current_scope))}
+              user={@reader}
+              name={display_name(@reader)}
               size="sm"
               subtitle_class={if(@active?, do: nil, else: "text-muted")}
             />
@@ -2179,6 +2186,14 @@ defmodule GamendWeb.HostLayoutNavigation do
   defp locale_flag_code("zh_CN"), do: "cn"
   defp locale_flag_code("zh_TW"), do: "tw"
   defp locale_flag_code(_locale), do: "xx"
+
+  # The signed-in user as the account menus draw them (`:reader`), marked
+  # changed only when they are another than the last render's: a picture
+  # worn, a name changed. The scope holds only their id, so it stays equal
+  # when they change; a page that changes them moves `nav_key`, this
+  # component is drawn again, and the user is read again with it.
+  defp reader(assigns, key),
+    do: ChangeTracking.derive_in_render(assigns, :reader, Scope.user(assigns.current_scope), key)
 
   defp display_name(user) do
     cond do

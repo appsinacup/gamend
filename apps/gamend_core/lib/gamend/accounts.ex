@@ -276,6 +276,9 @@ defmodule Gamend.Accounts do
   @doc delegate_to: {Profile, :pick_avatar_icon, 3}
   defdelegate pick_avatar_icon(user, name, color), to: Profile
 
+  @doc delegate_to: {Profile, :pick_avatar_picture, 2}
+  defdelegate pick_avatar_picture(user, url), to: Profile
+
   @doc delegate_to: {Profile, :prune_user_avatars, 2}
   defdelegate prune_user_avatars(user_id, keep_key), to: Profile
 

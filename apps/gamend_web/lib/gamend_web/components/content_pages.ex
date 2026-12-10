@@ -233,7 +233,7 @@ defmodule GamendWeb.ContentPages do
                 <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   <article
                     :for={post <- posts}
-                    class="card-hover overflow-hidden rounded-3xl border border-base-300 bg-base-100/95 shadow-sm"
+                    class="card-hover rounded-3xl border border-base-300 bg-base-100/95 shadow-sm"
                   >
                     <.link navigate={~p"/blog/#{post.slug}"} class="flex h-full flex-col">
                       <%!-- The post's picture, cropped to a landscape tile
@@ -247,7 +247,7 @@ defmodule GamendWeb.ContentPages do
                         loading={if post.slug == @first_slug, do: "eager", else: "lazy"}
                         fetchpriority={if post.slug == @first_slug, do: "high"}
                         decoding="async"
-                        class="aspect-video w-full object-cover"
+                        class="aspect-video w-full rounded-t-3xl object-cover"
                       />
                       <div class="space-y-2 p-5">
                         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs uppercase tracking-[0.18em] text-muted">

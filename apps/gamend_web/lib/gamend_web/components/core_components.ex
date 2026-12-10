@@ -1345,7 +1345,7 @@ defmodule GamendWeb.CoreComponents do
         </div>
       </div>
 
-      <p :if={@description not in [nil, ""]} class="text-sm text-muted line-clamp-2">
+      <p :if={@description not in [nil, ""]} class="text-sm text-muted max-lines-2">
         {@description}
       </p>
 

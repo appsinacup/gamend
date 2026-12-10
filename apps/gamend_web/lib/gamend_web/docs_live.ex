@@ -451,7 +451,7 @@ defmodule GamendWeb.DocsLive do
               <%!-- The title wraps rather than push the card off a phone,
                     where the one-line summary has no room and is left out. --%>
               <span class="card-title min-w-0 text-xl">{guide.title}</span>
-              <span class="hidden min-w-0 flex-1 basis-0 text-sm text-muted sm:line-clamp-1">
+              <span class="hidden min-w-0 flex-1 basis-0 text-sm text-muted sm:block sm:truncate">
                 {guide.summary}
               </span>
               <.icon name="hero-chevron-right-solid" class="ms-auto size-4 shrink-0" />
@@ -924,7 +924,7 @@ defmodule GamendWeb.DocsLive do
             />
             {entry.label}
           </span>
-          <span class="line-clamp-2 text-sm text-muted">
+          <span class="max-lines-2 text-sm text-muted">
             {entry_summary(entry)}
           </span>
         </div>

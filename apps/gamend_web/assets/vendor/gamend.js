@@ -20,6 +20,7 @@
 //   max-w-narrow  the one narrow width
 //   nudge         the page's one next step, moving
 //   icon-mask     an icon drawn from its file, in the text's colour
+//   max-lines-2   text cut after two lines, never `line-clamp`
 
 const plugin = require("tailwindcss/plugin")
 
@@ -105,20 +106,30 @@ module.exports = plugin(
        the card stays up while the X is under the pointer. Hover only where a
        pointer hovers, the rise only where motion is welcome. A `nudge` card
        never rises (2026-11-22): it moves already, and its rise under the
-       running ring read as the cards around it jumping. A risen card keeps
-       its resting shape (`::before`, corners and all, under its content):
-       a pointer on the card where it lay, its bottom edge or a bottom
-       corner, would otherwise be off it once it rose, drop it, be on it
-       again and raise it, and the card flickered (a strip under its bottom
-       edge, 2026-12-06, left the rounded corners; 2026-12-08). The card is
-       its own stack while risen (`isolation`), so the shape sits under its
-       content and takes no click from it. */
+       running ring read as the cards around it jumping.
+       The hover area never moves: `::before` is the card's resting shape,
+       always there, and moves down as the card moves up, so the pointer
+       that raised a card is on it until it leaves that shape. Hover changes
+       only the card's look and its `translate`: nothing is created or
+       restacked under the pointer (Safari flickered when the shape and the
+       card's stack were made on hover, 2026-12-10). The shape is the card's
+       outer edge (`-1px`: a card's border is 1 px). A card never clips its
+       overflow, or the shape's moved strip is cut off. */
     addUtilities({
       ".card-hover": {
         position: "relative",
+        isolation: "isolate",
         "transition-property": "color, background-color, border-color, box-shadow, translate",
         "transition-duration": "var(--motion-ease, 120ms)",
         "transition-timing-function": "ease",
+        "&::before": {
+          content: '""',
+          position: "absolute",
+          inset: "-1px",
+          "z-index": "-1",
+          "border-radius": "inherit",
+          transition: "inherit"
+        },
         "@media (hover: hover)": {
           "&:hover, :where(.group\\/card):hover > &": {
             "@apply border-primary/40 bg-base-200 shadow-md": {}
@@ -126,21 +137,31 @@ module.exports = plugin(
         },
         "@media (hover: hover) and (prefers-reduced-motion: no-preference)": {
           "&:not(.nudge):hover, :where(.group\\/card):hover > &:not(.nudge)": {
-            "@apply -translate-y-0.5": {},
-            isolation: "isolate"
+            "@apply -translate-y-0.5": {}
           },
           "&:not(.nudge):hover::before, :where(.group\\/card):hover > &:not(.nudge)::before": {
-            content: '""',
-            position: "absolute",
-            inset: "-2px",
-            "z-index": "-1",
-            "border-radius": "inherit",
             translate: "0 0.125rem"
           }
         },
         "@media (prefers-reduced-motion: reduce)": {
           transition: "none"
         }
+      }
+    })
+
+    /* `max-lines-2`: text that stops after two lines, the one way to cut
+       text short past one line (one line is `truncate`). A plain block, its
+       height capped at two of its own lines (`lh`). Never `line-clamp-*`:
+       its `display: -webkit-box` is laid out by Safari's old box code, and a
+       clamped label came out a pixel shorter while its link's colour
+       changed, so everything under it jumped as the pointer moved (the
+       sidebar rail, 2026-12-10). No ellipsis: the second line ends where the
+       box does. `test/gamend_web/line_clamp_test.exs` bans the clamp. */
+    addUtilities({
+      ".max-lines-2": {
+        display: "block",
+        overflow: "hidden",
+        "max-height": "2lh"
       }
     })
 

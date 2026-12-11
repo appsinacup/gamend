@@ -130,6 +130,211 @@ fn a_new_code_is_asked_for_with_the_address_alone() {
 }
 
 #[test]
+fn a_sign_in_the_server_merges_a_guest_on_sends_the_session_held_along() {
+    let h = Harness::new();
+    h.signed_in();
+    let seen = h.client.auth().login_email("ann@example.com", "wrong");
+    let request = h.server.next();
+    assert_eq!(request.url, "http://game.test/api/v1/login");
+    assert_eq!(request.header("authorization"), Some("Bearer a1"));
+    // The sign-in's own 401: no refresh, no second try.
+    h.server.reply(401, r#"{"error": "invalid_credentials"}"#);
+    h.poll();
+    assert_eq!(got(&seen).error, "invalid_credentials");
+    assert_eq!(h.server.pending(), 0);
+    assert_eq!(h.client.auth().session().unwrap().access_token, "a1");
+
+    h.client
+        .auth()
+        .confirm_registration("ann@example.com", "042137", "secret-pass");
+    assert_eq!(h.server.next().header("authorization"), Some("Bearer a1"));
+    h.server.reply(401, r#"{"error": "invalid_code"}"#);
+    h.poll();
+    h.client.auth().login_google("google-jwt");
+    assert_eq!(h.server.next().header("authorization"), Some("Bearer a1"));
+    h.server.reply(401, r#"{"error": "invalid_token"}"#);
+    h.poll();
+
+    h.client.auth().login_with_code("ann@example.com", "042137");
+    assert_eq!(h.server.next().header("authorization"), Some("Bearer a1"));
+    h.server.reply(401, r#"{"error": "invalid_code"}"#);
+    h.poll();
+    h.client
+        .auth()
+        .reset_password("ann@example.com", "042137", "new-pass");
+    assert_eq!(h.server.next().header("authorization"), Some("Bearer a1"));
+    h.server.reply(401, r#"{"error": "invalid_code"}"#);
+    h.poll();
+    assert_eq!(h.server.pending(), 0);
+
+    // Device sign-in merges no guest, and goes without it.
+    h.client.auth().login_device("device-123");
+    assert_eq!(h.server.next().header("authorization"), None);
+}
+
+#[test]
+fn a_provider_sign_in_starts_with_the_session_held_and_polls_without_it() {
+    let h = Harness::new();
+    h.signed_in();
+    h.client.auth().sign_in("google");
+    assert_eq!(h.server.next().header("authorization"), Some("Bearer a1"));
+    h.server.reply(
+        200,
+        r#"{"data": {"authorization_url": "https://accounts.test/o", "session_id": "s1"}}"#,
+    );
+    h.poll();
+    h.advance(secs(1));
+    assert_eq!(h.server.pending(), 1);
+    assert_eq!(h.server.next().header("authorization"), None);
+}
+
+#[test]
+fn a_guests_lapsing_session_is_renewed_before_it_is_sent_along() {
+    let h = Harness::new();
+    h.signed_in_for(30);
+    h.client
+        .auth()
+        .login_email("ann@example.com", "secret-pass");
+    assert_eq!(h.server.next().url, "http://game.test/api/v1/refresh");
+    h.server.reply(200, &session_reply(2));
+    h.poll();
+    let request = h.server.next();
+    assert_eq!(request.url, "http://game.test/api/v1/login");
+    assert_eq!(request.header("authorization"), Some("Bearer a2"));
+}
+
+#[test]
+fn an_emailed_login_code_signs_in_and_the_session_is_kept() {
+    let h = Harness::new();
+    let asked = h.client.auth().request_login_code("ann@example.com");
+    let request = h.server.next();
+    assert_eq!(request.url, "http://game.test/api/v1/login/code");
+    assert_eq!(parsed(&request.body), json!({ "email": "ann@example.com" }));
+    h.server.reply(200, r#"{"ok": true}"#);
+    h.poll();
+    assert!(got(&asked).ok());
+    assert!(!h.client.auth().signed_in());
+
+    let seen = h.client.auth().login_with_code("ann@example.com", "042137");
+    let request = h.server.next();
+    assert_eq!(request.url, "http://game.test/api/v1/login/code/confirm");
+    assert_eq!(
+        parsed(&request.body),
+        json!({ "email": "ann@example.com", "code": "042137" })
+    );
+    assert_eq!(request.header("authorization"), None);
+    h.server.reply(200, &session_reply(1));
+    h.poll();
+    assert!(got(&seen).ok);
+    assert!(h.client.auth().signed_in());
+    let changes = h.client.auth().session_changes();
+    assert_eq!(changes.len(), 1);
+    assert_eq!(changes[0].as_ref().unwrap().access_token, "a1");
+}
+
+#[test]
+fn a_password_reset_sets_the_new_password_and_signs_in() {
+    let h = Harness::new();
+    h.client.auth().request_password_reset("ann@example.com");
+    let request = h.server.next();
+    assert_eq!(request.url, "http://game.test/api/v1/password/reset");
+    assert_eq!(parsed(&request.body), json!({ "email": "ann@example.com" }));
+    h.server.reply(200, r#"{"ok": true}"#);
+    h.poll();
+
+    let seen = h
+        .client
+        .auth()
+        .reset_password("ann@example.com", "042137", "new-pass");
+    let request = h.server.next();
+    assert_eq!(
+        request.url,
+        "http://game.test/api/v1/password/reset/confirm"
+    );
+    assert_eq!(
+        parsed(&request.body),
+        json!({ "email": "ann@example.com", "code": "042137", "password": "new-pass" })
+    );
+    h.server.reply(200, &session_reply(1));
+    h.poll();
+    assert!(got(&seen).ok);
+    assert!(h.client.auth().signed_in());
+    assert_eq!(h.client.auth().session_changes().len(), 1);
+}
+
+#[test]
+fn an_email_change_asks_as_the_player_and_adopts_the_session_its_code_answers() {
+    let h = Harness::new();
+    h.signed_in();
+    h.client
+        .auth()
+        .request_email_change("new@example.com", "secret-pass");
+    let request = h.server.next();
+    assert_eq!(request.url, "http://game.test/api/v1/me/email");
+    assert_eq!(
+        parsed(&request.body),
+        json!({ "email": "new@example.com", "current_password": "secret-pass" })
+    );
+    assert_eq!(request.header("authorization"), Some("Bearer a1"));
+    h.server.reply(200, r#"{"ok": true}"#);
+    h.poll();
+
+    h.client.auth().request_email_change("new@example.com", "");
+    assert_eq!(
+        parsed(&h.server.next().body),
+        json!({ "email": "new@example.com" })
+    );
+    h.server.reply(200, r#"{"ok": true}"#);
+    h.poll();
+
+    let seen = h.client.auth().confirm_email_change("000000");
+    let request = h.server.next();
+    assert_eq!(request.url, "http://game.test/api/v1/me/email/confirm");
+    assert_eq!(parsed(&request.body), json!({ "code": "000000" }));
+    assert_eq!(request.header("authorization"), Some("Bearer a1"));
+    h.server.reply(422, r#"{"error": "wrong_code"}"#);
+    h.poll();
+    let result = got(&seen);
+    assert!(!result.ok);
+    assert_eq!(result.error, "wrong_code");
+    assert_eq!(h.client.auth().session().unwrap().access_token, "a1");
+
+    let seen = h.client.auth().confirm_email_change("042137");
+    h.server.reply(200, &session_reply(2));
+    h.poll();
+    assert!(got(&seen).ok);
+    assert_eq!(h.client.auth().session().unwrap().access_token, "a2");
+    let changes = h.client.auth().session_changes();
+    assert_eq!(changes.len(), 1);
+    assert_eq!(changes[0].as_ref().unwrap().refresh_token, "r2");
+}
+
+#[test]
+fn a_native_google_or_apple_sign_in_posts_its_token_and_keeps_the_session() {
+    let h = Harness::new();
+    let seen = h.client.auth().login_google("google-jwt");
+    let request = h.server.next();
+    assert_eq!(request.url, "http://game.test/api/v1/auth/google/id_token");
+    assert_eq!(parsed(&request.body), json!({ "id_token": "google-jwt" }));
+    h.server.reply(200, &session_reply(1));
+    h.poll();
+    assert!(got(&seen).ok);
+    assert_eq!(h.client.auth().session().unwrap().access_token, "a1");
+
+    let seen = h.client.auth().login_apple("apple-code");
+    let request = h.server.next();
+    assert_eq!(
+        request.url,
+        "http://game.test/api/v1/auth/apple/ios/callback"
+    );
+    assert_eq!(parsed(&request.body), json!({ "code": "apple-code" }));
+    h.server.reply(200, &session_reply(2));
+    h.poll();
+    assert!(got(&seen).ok);
+    assert_eq!(h.client.auth().session().unwrap().access_token, "a2");
+}
+
+#[test]
 fn steam_signs_in_with_a_ticket_and_an_answer_with_no_token_signs_nobody_in() {
     let h = Harness::new();
     h.signed_in();
@@ -137,7 +342,8 @@ fn steam_signs_in_with_a_ticket_and_an_answer_with_no_token_signs_nobody_in() {
     let request = h.server.next();
     assert_eq!(request.url, "http://game.test/api/v1/auth/steam/callback");
     assert_eq!(parsed(&request.body), json!({ "code": "14000000" }));
-    assert_eq!(request.header("authorization"), None);
+    // A session held goes along: the server merges it when it is a guest's.
+    assert_eq!(request.header("authorization"), Some("Bearer a1"));
     h.server
         .reply(200, r#"{"data": {"linked": true, "provider": "steam"}}"#);
     h.poll();

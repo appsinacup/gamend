@@ -73,7 +73,9 @@ namespace Gamend
             return _core.Start<Response>(done => Send(false, method, path, body, done));
         }
 
-        internal void Send(bool authenticated, string method, string path, Body body, Action<Response> done)
+        /// <summary>`renewOn401` false: no refresh and second try on a 401, for a sign-in that
+        /// carries a guest's session along, whose 401 is its own answer.</summary>
+        internal void Send(bool authenticated, string method, string path, Body body, Action<Response> done, bool renewOn401 = true)
         {
             lock (_core.Gate)
             {
@@ -84,6 +86,7 @@ namespace Gamend
                     Body = body ?? Body.None,
                     Done = done,
                     Authenticated = authenticated,
+                    Retried = !renewOn401,
                 });
             }
         }

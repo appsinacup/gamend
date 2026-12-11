@@ -8,13 +8,13 @@ Move a server you host yourself to Gamend Cloud from its website: export up to t
 
 ## Before you start
 
-Create the server on Gamend Cloud first, with the same database as the old one: a Postgres dump cannot go onto a SQLite server, or the other way. Use your own repository when you create it if the old server runs your own code, on the same Gamend version or a newer one.
+Create the server on Gamend Cloud first, with the same database as the old one: a Postgres dump cannot go onto a SQLite server, or the other way. A Postgres server can still move to SQLite, the default, by exporting its rows as a `gamend.db` ([below](#a-postgres-server-onto-sqlite)). Use your own repository when you create it if the old server runs your own code, on the same Gamend version or a newer one.
 
 | File | Holds | Where it comes from |
 |---|---|---|
 | `gamend.env` | Settings, with secrets in the clear | **Download .env** on `/admin/settings` |
 | `gamend.dump` | A Postgres database | `pg_dump -Fc` |
-| `gamend.db` | A SQLite database | `gamend export` |
+| `gamend.db` | A SQLite database | `gamend export`, or `Gamend.Release.convert/3` from Postgres |
 | `files.tar` | Stored files, with `storage/` inside | `gamend export` |
 
 Every file is optional and can be as large as the server's disk. A database must be named `.dump` or `.db` and stored files `.tar`.
@@ -42,6 +42,16 @@ mix host.export /path/to/export                             # an Elixir host
 ```
 
 A host deployed with `rebuild.sh` writes all of them with one command: see [Moving to another host](/docs/deployment#moving-to-another-host).
+
+### A Postgres server onto SQLite
+
+`Gamend.Release.convert/3` copies every row of a Postgres database into a new `gamend.db`. Run it in a release of the same version built for SQLite (`GAMEND_DB_ADAPTER=sqlite`), with `GAMEND_DB_SQLITE_PATH` naming a file that does not exist yet:
+
+```bash
+bin/my_app eval 'Gamend.Release.convert("/path/to/export", url: "ecto://user:pass@host/db")'
+```
+
+With `rebuild.sh`, set `EXPORT_DATABASE=sqlite` in `deploy.conf` and `--export` does it for you, writing `gamend.db` in place of `gamend.dump`.
 
 ### Stored files on S3
 

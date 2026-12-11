@@ -51,9 +51,10 @@ Each refusal has its own `error`, so a client says what the site's settings page
 
 | Step | `error` (status) | Means | The site says |
 |---|---|---|---|
-| ticket | `unsupported_content_type` (400) | not PNG, JPEG, WebP or GIF | File is too large or not a supported image. |
-| ticket, confirm | `anonymous_avatar_disabled` (403) | a guest may not set an avatar | Link an email or a sign-in provider to set a custom avatar. |
+| ticket | `unsupported_content_type` (415) | not PNG, JPEG, WebP or GIF | File is too large or not a supported image. |
+| ticket, confirm | `anonymous_avatar_disabled` (403) | a guest may not upload an avatar (`GAMEND_AUTH_ANONYMOUS_CAN_UPLOAD_AVATAR` is off) | Link an email or a sign-in provider to set a custom avatar. |
 | ticket, confirm | `not_found` (404) | `GAMEND_FEATURES_USER_IMAGE_UPLOADS` is off | Avatar uploads are not available. |
+| upload | `missing_param` (400) | no `?token=` | Could not update avatar. |
 | upload | `invalid_token` (403) | not a ticket this server signed | Could not update avatar. |
 | upload | `ticket_expired` (403) | older than its `expires_in` | Could not update avatar. |
 | upload | `key_mismatch` (403) | `?key=` is not the ticket's | Could not update avatar. |
@@ -106,9 +107,9 @@ Gamend.Storage.list_objects(prefix: "icons/", offset: 0, limit: 50)
 ## Operations
 
 - **Admin → Storage** (`/admin/storage`): usage summary (object count and bytes), a paginated object list filterable by key prefix with preview and per-object delete, and a direct upload. Backend-agnostic: the page works the same over local disk and S3.
-- The admin HTTP API mirrors it: `GET` / `DELETE /api/v1/admin/storage` (a page of objects), `GET /api/v1/admin/storage/usage` (count and bytes under a `prefix`), and `PUT` / `GET /api/v1/admin/storage/object`.
+- The admin HTTP API mirrors it: `GET /api/v1/admin/storage` (a page of objects), `DELETE /api/v1/admin/storage?key=…` (one object), `GET /api/v1/admin/storage/usage` (count and bytes under a `prefix`), and `PUT` / `GET /api/v1/admin/storage/object?key=…` (upload at any key, download).
 - Stored avatars whose owner no longer exists are swept automatically; see [Data Retention](/docs/data-retention).
-- An OAuth sign-in stores the provider's avatar URL, and `Gamend.Accounts.AvatarMirror` (queue `storage`) copies the image to `avatars/<user_id>/…` and points `profile_url` at the copy, unless `GAMEND_FEATURES_USER_IMAGE_UPLOADS` is off, when it copies nothing. Until it succeeds, and when it gives up, the provider URL stays in the row and is never shown: pages, realtime payloads and API answers read `User.public_avatar_url/1`, which returns only an avatar under the user's own `avatars/<id>/` key and nil otherwise. A hotlinked provider image would send each viewer's IP to the provider, and a Discord one names the player's Discord account.
+- An OAuth sign-in stores the provider's avatar URL, and `Gamend.Accounts.AvatarMirror` (queue `storage`) copies the image to `avatars/<user_id>/…` and points `profile_url` at the copy, unless `GAMEND_FEATURES_USER_IMAGE_UPLOADS` is off, when it copies nothing. Until it succeeds, and when it gives up, the provider URL stays in the row and is never shown: pages, realtime payloads and API answers read `User.public_avatar_url/1`, which returns an avatar under the user's own `avatars/<id>/` key (while uploads are on), an icon picked or a host's picture (`Gamend.Avatars`), and otherwise the icon the user's id gives them, never a provider's URL. A hotlinked provider image would send each viewer's IP to the provider, and a Discord one names the player's Discord account.
 
 ## Reference
 

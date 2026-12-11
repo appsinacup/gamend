@@ -45,6 +45,8 @@ defmodule GamendWeb.Tls do
   )
 
   setting(:acme_webroot, :string,
-    doc: "Webroot for Let's Encrypt HTTP-01 challenge files. Defaults to /var/www/acme."
+    doc:
+      "Webroot for Let's Encrypt HTTP-01 challenge files. Defaults to /var/www/acme " <>
+        "when GAMEND_TLS_CERTFILE is set; with neither set, no challenge is served."
   )
 end

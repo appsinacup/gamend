@@ -46,7 +46,7 @@ defmodule GamendWeb.Api.V1.AvatarUploadTest do
 
     test "rejects an unsupported content type", %{conn: conn} do
       conn = post(conn, "/api/v1/me/avatar/upload_url", %{content_type: "application/zip"})
-      assert json_response(conn, 400)["error"] == "unsupported_content_type"
+      assert json_response(conn, 415)["error"] == "unsupported_content_type"
     end
   end
 

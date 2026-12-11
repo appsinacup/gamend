@@ -166,11 +166,13 @@ def wrap(text: str, width: int, prefix: str) -> list[str]:
 # Operations that answer a session. `Auth` makes these calls and keeps what
 # they answer; the generated method only makes the call. Not `register`: it
 # answers the new account, and signs nobody in. Its code does
-# (`confirm_registration`).
+# (`confirm_registration`). `sdkgen lint` fails when an operation answers a
+# `SessionResponse` and is not here, or an SDK's `Auth` does not make it.
 SESSION_OPS = {
     "device_login", "login", "refresh_token", "oauth_api_callback",
     "oauth_google_id_token", "oauth_callback_api_apple_ios", "oauth_session_status",
-    "confirm_registration",
+    "confirm_registration", "login_with_code", "reset_password",
+    "confirm_current_user_email_change",
 }
 
 

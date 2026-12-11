@@ -26,7 +26,11 @@ GAMEND_CACHE_MODE=multi
 GAMEND_CACHE_L2=redis
 GAMEND_CACHE_REDIS_URL="redis://redis:6379/0"
 GAMEND_RATELIMIT_BACKEND=redis
+GAMEND_RATELIMIT_REDIS_URL="redis://redis:6379/1"
 ```
+
+The rate-limit counters sit in their own Redis database (`/1`), so clearing
+the cache (`/0`) leaves them alone ([Cache setup](/docs/cache-setup)).
 
 The database adapter is chosen at compile time, so the image has to be built
 for Postgres with the `GAMEND_DB_ADAPTER=postgres` build arg (see
@@ -38,7 +42,7 @@ If you want to use `GAMEND_CACHE_L2=partitioned` under Compose, you also need to
 
 HTTP rate limiting is enforced per client IP using the Hammer library (ETS backend). It protects against brute-force attacks and API abuse.
 
-Configuration is via environment variables. The server reads the real client IP from CF-Connecting-IP (Cloudflare), Fly-Client-IP, or X-Forwarded-For headers.
+Configuration is via environment variables. The server reads the real client IP from CF-Connecting-IP (Cloudflare), Fly-Client-IP, or X-Forwarded-For headers, and only on a request that reached it through a trusted proxy (loopback and private ranges by default, `trusted_proxies` in `GamendWeb.Plugs.RealIp`'s config); a request straight from the internet is counted by its own address.
 
 ```bash
 GAMEND_RATELIMIT_GENERAL_LIMIT=240
@@ -58,4 +62,4 @@ When a client exceeds the limit, the server returns HTTP 429 Too Many Requests w
 
 ### WebSocket & WebRTC rate limiting
 
-WebSocket channel messages are rate-limited per user (60 messages per 10 seconds by default). When exceeded, the channel is closed with a "rate_limited" error. WebRTC DataChannel messages have a separate, higher limit (300 messages per 10 seconds). Exceeding it disconnects the WebRTC peer connection. An unrecognized WebSocket event gets an `unknown_event` error reply; the channel stays open.
+WebSocket channel messages are rate-limited per user (60 messages per 10 seconds by default). When exceeded, the channel is closed with a `rate_limited` error whose `retry_after_ms` says how long to wait before joining again. WebRTC DataChannel messages have a separate, higher limit (300 messages per 10 seconds). Exceeding it disconnects the WebRTC peer connection. An unrecognized WebSocket event gets an `unknown_event` error reply; the channel stays open.

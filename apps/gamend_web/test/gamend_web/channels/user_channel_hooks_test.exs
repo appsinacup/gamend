@@ -177,6 +177,14 @@ defmodule GamendWeb.UserChannelHooksTest do
     assert_reply ref, :error, %{error: "reserved_hook_name"}
   end
 
+  test "call_hook refuses a plugin's declarations", %{socket: socket, plugin: plugin} do
+    for fn_name <-
+          ~w(env_vars notification_types realtime_events realtime_schemas kv_schemas metadata_schemas) do
+      ref = push(socket, "call_hook", %{"plugin" => plugin, "fn" => fn_name, "args" => []})
+      assert_reply ref, :error, %{error: "reserved_hook_name"}
+    end
+  end
+
   test "call_hook returns error for unknown plugin", %{socket: socket} do
     ref =
       push(socket, "call_hook", %{

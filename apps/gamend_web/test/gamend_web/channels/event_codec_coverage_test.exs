@@ -109,6 +109,35 @@ defmodule GamendWeb.EventCodecCoverageTest do
                DateTime.to_unix(~U[2026-08-09 12:00:00Z], :millisecond)
     end
 
+    test "inventory_updated carries the item code Gamend.Inventory broadcasts" do
+      {:ok, iodata} =
+        EventCodec.encode("user:user-1", "inventory_updated", %{
+          item: "sword",
+          quantity: 3,
+          delta: -1
+        })
+
+      decoded = PB.InventoryChange.decode(IO.iodata_to_binary(iodata))
+      assert {decoded.item, decoded.quantity, decoded.delta} == {"sword", 3, -1}
+    end
+
+    test "group_invite_cancelled carries the gone group's title; the others leave it unset" do
+      {:ok, iodata} =
+        EventCodec.encode("user:user-1", "group_invite_cancelled", %{
+          group_id: "grp-1",
+          group_title: "Night Owls"
+        })
+
+      decoded = PB.GroupInviteEvent.decode(IO.iodata_to_binary(iodata))
+      assert {decoded.group_id, decoded.group_title} == {"grp-1", "Night Owls"}
+
+      {:ok, iodata} =
+        EventCodec.encode("user:user-1", "group_invite_accepted", %{group_id: "grp-1"})
+
+      decoded = PB.GroupInviteEvent.decode(IO.iodata_to_binary(iodata))
+      assert {decoded.group_id, decoded.group_title} == {"grp-1", nil}
+    end
+
     test "state_changed matches the bytes the Godot client is tested against" do
       # A Godot client's decoder is hand-written GDScript (the godobuf checkout
       # is a different generator version, so that file cannot be regenerated

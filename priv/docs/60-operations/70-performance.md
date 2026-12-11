@@ -37,6 +37,6 @@ of memory and a 16x range of CPU.
 
 The numbers above are reproducible in about ten minutes on your own hardware,
 and your game's mix of reads and writes matters more than any table here. See
-[Load Testing](load-testing) for the harness, and read its check column before
+[Load Testing](/docs/load-testing) for the harness, and read its check column before
 its latency column: a server that answers quickly with stale data is failing,
 not performing.

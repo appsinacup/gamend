@@ -87,7 +87,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Gamend|Session")
 	bool RestoreSession(const FString& SessionJson);
 
-	/** A player signed in, signed out, or another one signed in. Not called for a token refresh. */
+	/**
+	 * The session was set, refreshed or dropped: a sign-in (any of them, an email change's new session too), each token
+	 * refresh, which rotates the refresh token, and a sign-out (bSignedIn false). With Keep Session off, store
+	 * GetSessionJson() here. To act only when the player changes, compare GetUserId() with the one you saw last.
+	 */
 	UPROPERTY(BlueprintAssignable, Category = "Gamend|Session")
 	FGamendSessionDelegate OnSessionChanged;
 
@@ -140,5 +144,4 @@ private:
 	FString SlotName;
 	FString DeviceId;
 	FString SavedSession;
-	FString LastUserId;
 };

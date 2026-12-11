@@ -57,16 +57,27 @@ The SDK captures tokens for you: after `authenticate_login`,
 `authenticate_device_login`, `authenticate_refresh_token`,
 `authenticate_oauth_session_status` (once it answers a `session`),
 `authenticate_oauth_api_callback`, `authenticate_oauth_google_id_token`,
-`authenticate_oauth_callback_api_apple_ios` or
-`authenticate_confirm_registration` it stores the access and refresh
-tokens, calls `authorize()` itself, and schedules a refresh before expiry. You
-never pass a token to a later call.
+`authenticate_oauth_callback_api_apple_ios`,
+`authenticate_confirm_registration`, `authenticate_reset_password`,
+`authenticate_login_with_code` or `user_confirm_current_user_email_change` it
+stores the access and refresh tokens, calls `authorize()` itself, and
+schedules a refresh before expiry. Each refresh answers a new refresh token,
+whose 30 days start again, and the SDK keeps it, so a game that keeps renewing
+stays signed in. You never pass a token to a later call.
 
 `authenticate_register_email(email, username)` is not a sign-in and takes no
 password: it answers the new account and keeps no session. The server emails
 a link and a six-digit code. Ask the player for the code and a password, then
 `authenticate_confirm_registration(email, code, password)` sets the password
 and signs in; `authenticate_resend_confirmation(email)` sends a new code.
+
+The same six digits sign in without a password and set a forgotten one, so a
+game never sends its player to the website:
+`authenticate_request_login_code(email)` then
+`authenticate_login_with_code(email, code)`, and
+`authenticate_request_password_reset(email)` then
+`authenticate_reset_password(email, code, password)`. A wrong code is
+`invalid_code`; too many are `account_locked`, and the code is void.
 
 Those always sign in, even when a player is signed in already. To add a
 provider to the signed-in account, use the link calls instead:
@@ -120,10 +131,16 @@ reconnects with a refreshed token automatically. Set
 `gamend_api.realtime_format = "protobuf"` before the call for binary frames.
 Topics, events and payloads are in the Realtime guide.
 
-Over the socket, once it is up: `hooks_call_hook_ws`, `kv_subscribe_ws`,
-`kv_unsubscribe_ws`, `results_list_ws`, `results_get_ws`, `results_events_ws`,
-`lobby_get_server_time_ws`, `signaling_broadcast_offer_ws` and
-`signaling_list_users_ws`. Each awaits like a REST call.
+Over the socket, once it is up: `kv_subscribe_ws`, `kv_subscribe_many_ws`
+(an array of `{key, user_id?, lobby_id?}` rows, at most 64, sent as one
+`kv:subscribe_many`), `kv_unsubscribe_ws`, `results_list_ws`,
+`results_get_ws`, `results_events_ws`, `lobby_get_server_time_ws`,
+`signaling_broadcast_offer_ws` and `signaling_list_users_ws`. Each awaits like
+a REST call. `hooks_call_hook_ws` is fire-and-forget and answers only whether
+it was sent.
+
+Server events arrive as signals on the API instance, for example
+`purchase_updated` and `entitlement_changed` (see Payments).
 
 ## Client logs
 

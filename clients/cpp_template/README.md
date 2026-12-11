@@ -172,6 +172,15 @@ chooses and signs in, failing with `invalid_code` for a wrong or spent code;
 once the code proves the inbox: anyone can type any address, and a password
 picked before that would let them into the account its owner confirms.
 
+The other emailed codes sign in the same way: `request_login_code(email)` then
+`login_with_code(email, code)`, `request_password_reset(email)` then
+`reset_password(email, code, password)`, and, for the signed-in player,
+`request_email_change(email, current_password)` then
+`confirm_email_change(code)`, whose answer is a new session because the change
+revokes the old tokens. `login_google(id_token)` and `login_apple(code)` take a
+platform's native Google or Apple sign-in. Each keeps the session it answers
+and calls `on_session_changed`, as a login does.
+
 Keep the session between runs where your platform keeps secrets:
 
 ```cpp

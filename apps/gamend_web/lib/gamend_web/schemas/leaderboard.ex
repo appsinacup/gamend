@@ -44,7 +44,7 @@ defmodule GamendWeb.Schemas.Leaderboard do
       all_time: %Schema{
         type: :boolean,
         description:
-          "Has an all-time ranking (a `best` board with seasons): its records read " <>
+          "Has an all-time ranking (a `best` or `incr` board with seasons): its records read " <>
             "with `all_time=true` rank every season of the slug as one"
       },
       action: %Schema{

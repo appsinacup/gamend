@@ -8,7 +8,7 @@ A party is the group a player brings with them: a pre-lobby unit that outlives a
 
 ## Replacing a party
 
-`POST /parties/:id/replace` takes the same fields as party creation. The current leader gets a fresh party and its first seat. Other players are detached and invites to the old party are cancelled. Failure preserves the original party. Retry with the old ID to avoid affecting its successor.
+`POST /parties/:id/replace` takes the same fields as party creation. The current leader gets a fresh party and its first seat. Other players are detached and invites to the old party are cancelled. Failure preserves the original party. Retry with the old ID to avoid affecting its successor. Only the current leader may call it (403); server code calls `Gamend.Parties.replace_party/3` with the leader, the party and the creation attrs. The party's ready board has its own replacement, `POST /parties/:id/ready_check/:check_id/replace` ([Lobbies](/docs/lobbies#replacing-a-ready-check)).
 
 ## Lifecycle
 
@@ -18,8 +18,8 @@ POST /parties ──► caller becomes leader and first member (max_size 4 by de
 leader invites ──► pending invite ──► accept ──► member joins
                               └─────► decline
 
-leave ──► a leaving leader hands the party to the longest-present member;
-          the last member out takes the party with them
+leave ──► a leaving leader hands the party to the member seated
+          longest; the last member out takes the party with them
 POST /parties/disband ──► leader ends it outright for everyone
 ```
 

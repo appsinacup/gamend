@@ -40,7 +40,9 @@ defmodule GamendWeb.Plugs.RateLimiter do
   # Not `refresh`: a refresh token is a signed secret nobody can guess, so
   # counting it as a sign-in only throttled apps behind one address (a
   # classroom, a carrier) that reopen at once. It is in the general bucket.
-  @auth_paths ~w(login register)
+  # `password`: a reset emails a code and its confirm takes a six-digit guess,
+  # as `register/confirm` and `login/code/confirm` do.
+  @auth_paths ~w(login register password)
   @password_login "login"
   @post "POST"
 
@@ -254,7 +256,7 @@ defmodule GamendWeb.Plugs.RateLimiter do
     """
   end
 
-  # API login, device login and registration — stricter auth bucket
+  # API login, device login, registration and password reset — stricter auth bucket
   defp bucket_for(%{path_info: [ApiSegment.api(), ApiSegment.v1(), path | _]} = _conn, ip)
        when path in @auth_paths do
     auth_bucket(ip)

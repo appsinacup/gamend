@@ -72,7 +72,8 @@ end
 
 A kind with the key `page` replaces core's. A kind whose `ui/0` is nil (or
 missing) is API-only: a game client can file it, the website does not offer
-it.
+it. `description_required?/1` (optional, gets the topic) answers whether a
+report must say something in its description; without it, none must.
 
 ### On `/report`
 
@@ -132,6 +133,10 @@ of regular players) answers `sources/0` with `[ReportSource.host()]`: it is
 not on `/report`, the API neither lists nor takes it, and the host files it
 itself with `Reports.create(params, %{user_id: id, source: ReportSource.host()})`.
 Without `sources/0` a kind is filed from the page and the API (`web`, `api`).
+
+To ask only regular players, read the activity days:
+`Gamend.Analytics.users_seen_on(7)` answers the accounts seen on 7 different
+days or more, and `Analytics.days_seen(user_id)` one account's count.
 
 ### Its own words
 
@@ -221,7 +226,7 @@ Both need a token (a device token is enough). `kinds` answers
 `{data: {kinds: [{key, topics, max_attachments, max_attachment_bytes}]}}`.
 The body of `POST` is the report's
 fields, with images as base64 strings in `attachments`. Answers `201` with
-`{id, kind, status}` (`id` null and `status` `taken` when the kind took it
+`{id, kind, status}` (`id` `""` and `status` `taken` when the kind took it
 elsewhere); `400 invalid_report`, `409 already_reported`,
 `429 report_limit`.
 

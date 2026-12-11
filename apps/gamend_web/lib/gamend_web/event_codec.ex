@@ -674,7 +674,7 @@ defmodule GamendWeb.EventCodec do
 
   defp inventory_change(p),
     do: %PB.InventoryChange{
-      item_code: id_string(get(p, :item_code) || get(p, :code)),
+      item: id_string(get(p, :item)),
       quantity: int_value(get(p, :quantity)),
       delta: int_value(get(p, :delta))
     }
@@ -701,7 +701,12 @@ defmodule GamendWeb.EventCodec do
   defp unix_seconds(value) when is_integer(value), do: value
   defp unix_seconds(_value), do: 0
 
-  defp group_invite(p), do: %PB.GroupInviteEvent{group_id: id_string(get(p, :group_id))}
+  # `group_title` is only in `group_invite_cancelled`; absent stays unset.
+  defp group_invite(p),
+    do: %PB.GroupInviteEvent{
+      group_id: id_string(get(p, :group_id)),
+      group_title: get(p, :group_title)
+    }
 
   defp party_invite(p),
     do: %PB.PartyInviteEvent{

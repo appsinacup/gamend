@@ -835,7 +835,7 @@ defmodule GamendWeb.Api.V1.LobbyControllerTest do
 
       assert_receive %Phoenix.Socket.Broadcast{event: "updated", payload: %{lobby_id: ^id}}
       refute_received %Phoenix.Socket.Broadcast{event: "updated", payload: %{lobby_id: ""}}
-      assert_receive {:lobby_deleted, old_id}
+      assert_receive {:lobby_deleted, old_id, false}
       assert old_id == lobby.id
       assert_receive {:lobby_created, %{id: ^id}}
 

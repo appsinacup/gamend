@@ -37,7 +37,7 @@ defmodule GamendWeb.SignalingChannel do
       "user_joined"   — %{user_id: "...", role: :host | :user}
       "user_rejoined" — %{user_id: "...", role: :host | :user}
       "user_left"     — %{user_id: "..."}
-      "room_closed"   — %{}
+      "room_closed"   — %{room_id: "..."}
   """
 
   use GamendWeb, :channel

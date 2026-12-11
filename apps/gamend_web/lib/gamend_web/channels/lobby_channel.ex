@@ -13,17 +13,17 @@ defmodule GamendWeb.LobbyChannel do
 
   ## Events pushed to clients
 
-  - `"user_joined"` - A user joined the lobby. Payload: `%{user_id: integer}`
-  - `"user_left"` - A user left the lobby. Payload: `%{user_id: integer}`
-  - `"user_kicked"` - A user was kicked from the lobby. Payload: `%{user_id: integer}`
+  - `"user_joined"` - A user joined the lobby. Payload: user brief object plus `user_id`
+  - `"user_left"` - A user left the lobby. Payload: `%{user_id, display_name}`
+  - `"user_kicked"` - A user was kicked from the lobby. Payload: `%{user_id, display_name}`
   - `"user_online"` - A lobby user came online. Payload: user brief object
   - `"user_offline"` - A lobby user went offline. Payload: user brief object
   - `"user_updated"` - A lobby user was updated. Payload: user brief object
   - `"updated"` - The lobby settings were updated. Payload: lobby object
-  - `"host_changed"` - The host changed. Payload: `%{new_host_id: integer}`
+  - `"host_changed"` - The host changed. Payload: `%{new_host_id, display_name}`
   - `"chat_message_created"` - A new chat message. Payload: chat message object
   - `"chat_message_updated"` - A chat message was updated. Payload: chat message object
-  - `"chat_message_deleted"` - A chat message was deleted. Payload: `%{id: integer}`
+  - `"chat_message_deleted"` - A chat message was deleted. Payload: `%{id}`
   """
 
   use GamendWeb, :channel

@@ -2,11 +2,12 @@ defmodule Gamend.Payments.GooglePlayTest do
   @moduledoc """
   The Google Play adapter past a plain one-time purchase
   (`Payments.Providers.Google`): a subscription read from its first line item
-  (status per state, the price in cents, a test purchase marked test), a
-  product refunded or pending, an access token signed from a service account
-  (inline or from a file) when none is configured, the inputs it needs and
-  the errors Google answers, the RTDN push's shared token, and what the admin
-  page is told is configured.
+  (status per state, the price in the currency's minor unit, a test purchase
+  marked test), a product refunded or pending, a purchase acknowledged only
+  once granted, an access token signed from a service account (inline or from
+  a file) when none is configured, the inputs it needs and the errors Google
+  answers, the RTDN push's shared token, and what the admin page is told is
+  configured.
   """
   use ExUnit.Case, async: false
 
@@ -97,7 +98,7 @@ defmodule Gamend.Payments.GooglePlayTest do
       :ok
     end
 
-    test "is read from its first line item: product, price in cents, expiry" do
+    test "is read from its first line item: product, price in minor units, expiry" do
       assert {:ok, result} = validate_subscription(subscription("SUBSCRIPTION_STATE_ACTIVE"))
       assert result["status"] == "completed"
       assert result["product_id"] == "pro_monthly"
@@ -109,6 +110,27 @@ defmodule Gamend.Payments.GooglePlayTest do
 
       assert_received {:play, :get, url, [auth: {:bearer, "ya29_token"}]}
       assert url =~ "/applications/com.example.game/purchases/subscriptionsv2/tokens/sub_token"
+    end
+
+    test "the price is in the currency's minor unit: JPY has none, KWD three" do
+      for {currency, units, nanos, amount} <- [
+            {"JPY", "500", 0, 500},
+            {"KWD", "1", 250_000_000, 1250},
+            {"USD", "0", 990_000_000, 99},
+            {"EUR", 12, 345_000_000, 1235}
+          ] do
+        price = %{"currencyCode" => currency, "units" => units, "nanos" => nanos}
+
+        body =
+          update_in(
+            subscription("SUBSCRIPTION_STATE_ACTIVE"),
+            ["lineItems", Access.at(0), "autoRenewingPlan", "recurringPrice"],
+            fn _ -> price end
+          )
+
+        assert {:ok, %{"currency" => ^currency, "amount" => ^amount}} =
+                 validate_subscription(body)
+      end
     end
 
     test "each state maps to a status" do
@@ -185,16 +207,75 @@ defmodule Gamend.Payments.GooglePlayTest do
                {:error, :timeout}
     end
 
-    test "a failed acknowledgement fails the purchase" do
+    test "validating acknowledges nothing: the server has not decided yet" do
       put_setting(:google_play_auto_acknowledge, "yes")
+      answer(fn :get, _url, _opts -> ok(%{"purchaseState" => 0, "acknowledgementState" => 0}) end)
 
-      answer(fn
-        :get, _url, _opts -> ok(%{"purchaseState" => 0, "acknowledgementState" => 0})
-        :post, _url, _opts -> {:ok, %{status: 500, body: "boom"}}
-      end)
+      assert {:ok, %{"status" => "completed"}} =
+               Google.validate_purchase(nil, %{"productId" => "coins", "token" => "t"})
 
-      assert Google.validate_purchase(nil, %{"productId" => "coins", "token" => "t"}) ==
-               {:error, {:google_play_error, 500, "boom"}}
+      refute_received {:play, :post, _, _}
+    end
+  end
+
+  describe "acknowledging a granted purchase" do
+    setup do
+      put_setting(:google_play_access_token, "ya29_token")
+      put_setting(:google_play_auto_acknowledge, "true")
+      answer(fn :post, _url, _opts -> {:ok, %{status: 204, body: ""}} end)
+      :ok
+    end
+
+    defp product_validation(status, acknowledgement_state) do
+      %{
+        "status" => status,
+        "product_id" => "coins",
+        "original_transaction_id" => "tok",
+        "raw_payload" => %{
+          "google_product_purchase" => %{"acknowledgementState" => acknowledgement_state}
+        }
+      }
+    end
+
+    test "a one-time product goes to the products API" do
+      assert Google.acknowledge(product_validation("completed", 0)) == :ok
+      assert_received {:play, :post, url, [auth: {:bearer, "ya29_token"}, json: %{}]}
+
+      assert url =~
+               "/applications/com.example.game/purchases/products/coins/tokens/tok:acknowledge"
+    end
+
+    test "a subscription goes to the subscriptions API" do
+      body =
+        subscription("SUBSCRIPTION_STATE_ACTIVE", %{
+          "acknowledgementState" => "ACKNOWLEDGEMENT_STATE_PENDING"
+        })
+
+      validation = %{
+        "status" => "completed",
+        "original_transaction_id" => "sub_token",
+        "raw_payload" => %{"google_subscription_purchase" => body}
+      }
+
+      assert Google.acknowledge(validation) == :ok
+      assert_received {:play, :post, url, _opts}
+      assert url =~ "/purchases/subscriptions/pro_monthly/tokens/sub_token:acknowledge"
+    end
+
+    test "one not granted, already acknowledged, or with the setting off is left alone" do
+      assert Google.acknowledge(product_validation("pending", 0)) == :ok
+      assert Google.acknowledge(product_validation("completed", 1)) == :ok
+      put_setting(:google_play_auto_acknowledge, "false")
+      assert Google.acknowledge(product_validation("completed", 0)) == :ok
+      refute_received {:play, :post, _, _}
+    end
+
+    test "a failed acknowledgement refuses nothing" do
+      answer(fn :post, _url, _opts -> {:ok, %{status: 500, body: "boom"}} end)
+
+      assert ExUnit.CaptureLog.capture_log(fn ->
+               assert Google.acknowledge(product_validation("completed", 0)) == :ok
+             end) =~ "not acknowledged"
     end
   end
 

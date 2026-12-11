@@ -12,6 +12,7 @@ A supervised sweeper (`Gamend.Retention`) prunes unbounded tables on a schedule:
 |---|---|---|
 | `GAMEND_RETENTION_CHAT_MESSAGES_DAYS` | `0` | Chat messages older than N days. |
 | `GAMEND_RETENTION_NOTIFICATIONS_DAYS` | `0` | Notifications older than N days. |
+| `GAMEND_RETENTION_SENT_MESSAGES_DAYS` | `30` | The record of each email and push sent (`sent_messages`, Admin → Notifications → Sent; [notifications](/docs/notifications#what-was-sent)). |
 | `GAMEND_RETENTION_PAYMENT_EVENTS_DAYS` | `0` | Payment provider webhook events. Purchases and entitlements are never pruned. |
 | `GAMEND_RETENTION_RESULTS_DAYS` | `0` | Results started more than N days ago, with their events ([results](/docs/results)). |
 | `GAMEND_RETENTION_MATCHMAKING_TICKETS_HOURS` | `24` | Matchmaking tickets in any status — note: hours. |
@@ -26,7 +27,7 @@ A supervised sweeper (`Gamend.Retention`) prunes unbounded tables on a schedule:
 | `GAMEND_RETENTION_UNCONFIRMED_USERS_DAYS` | `30` | Accounts whose only identity is an email never confirmed, inactive for N days. One with a provider login is kept. Find them on the admin Users page with the "Unverified email" filter. |
 | `GAMEND_RETENTION_INACTIVE_USERS_DAYS` | `0` | Accounts with a real identity, after N days of inactivity — see the warning flow below. |
 
-Closed [reports](/docs/reports) and their images are pruned on the reports module's own `retention_days` (180), counted from when each was closed; open ones are kept. Client log *sessions* are pruned on the client-logs module's own settings (`retention_days` 14, `retention_flagged_days` 90, keyed off `last_seen_at`). That prunes the searchable index over sessions, not the log lines, which live in the host's log store on its own retention. And some cleanups have no variable of their own: OAuth sessions older than a day, user tokens past their context's validity, login lockouts whose window and lock have run out, accounts whose owner deleted them once `GAMEND_AUTH_DELETION_GRACE_DAYS` has passed, and stored avatars whose owner no longer exists are always removed. The full variable list, with types and defaults, is in [Settings](/docs/settings).
+Closed [reports](/docs/reports) and their images are pruned on the reports module's own `GAMEND_REPORTS_RETENTION_DAYS` (180), counted from when each was closed; open ones are kept. Daily and weekly quest progress is pruned on `GAMEND_LIMITS_MAX_QUEST_PERIOD_HISTORY` (90 days after its period ended; a completed row stays until it is claimed). Client log *sessions* are pruned on the client-logs module's own settings (`GAMEND_CLIENT_LOGS_RETENTION_DAYS` 14, `GAMEND_CLIENT_LOGS_RETENTION_FLAGGED_DAYS` 90, keyed off `last_seen_at`), with their lobby rows and their frame costs (`client_vitals`); a client's events (`client_events`) on `GAMEND_CLIENT_LOGS_EVENTS_RETENTION_DAYS` (90), and a session is kept while it has events ([client logs](/docs/client-logs#retention)). That prunes the searchable index over sessions, not the log lines, which live in the host's log store on its own retention. And some cleanups have no variable of their own: OAuth sessions older than a day, user tokens past their context's validity, personal API tokens that can never authenticate again (expired, or made before their owner's last password or email change), chat whose lobby, group or party is gone, login lockouts whose window and lock have run out, accounts whose owner deleted them once `GAMEND_AUTH_DELETION_GRACE_DAYS` has passed, and stored avatars whose owner no longer exists are always removed. The full variable list, with types and defaults, is in [Settings](/docs/settings).
 
 ## Abandoned lobbies and parties
 
@@ -39,13 +40,13 @@ Closed [reports](/docs/reports) and their images are pruned on the reports modul
 
 ## Row deletes vs. context deletes
 
-Most classes are plain "rows older than the cutoff". The ones that carry live game state are not: lobby reaping runs through `Lobbies.delete_lobby/1`, seat release through `leave_lobby/1`, party cleanup through `leave_party/1` / `Parties.disband/1`, and account deletion through `Accounts.delete_user/1`, so KV cascades, hooks, host migration and broadcasts all still fire for a swept row exactly as they would for a voluntary one.
+Most classes are plain "rows older than the cutoff". The ones that carry live game state are not: lobby reaping runs through `Lobbies.delete_lobby/1`, seat release through `leave_lobby/1`, party cleanup through `leave_party/1` / `Parties.disband/1`, and account deletion through `Accounts.delete_user/2` (its `by` names the sweep, so the deletion is counted as one), so KV cascades, hooks, host migration and broadcasts all still fire for a swept row exactly as they would for a voluntary one.
 
 The orphaned-avatar sweep is the one class that prunes *object storage* rather than a table: stored avatars whose owner segment no longer matches a user are deleted, but only after a 60-minute grace period (so an object mid-write is never mistaken for an orphan), walking the `avatars/` prefix a page at a time with a per-sweep page ceiling.
 
 ## Inactivity account deletion
 
-With `GAMEND_RETENTION_INACTIVE_USERS_DAYS` set (it defaults to `0`, keep forever; `730` matches what Google and Microsoft use), identified accounts are deleted after that many days of inactivity, and `GAMEND_RETENTION_INACTIVE_USERS_WARN_DAYS` (default `30`) emails a warning that many days before the cutoff. The warning is an Oban job (`Gamend.Accounts.InactivityNotifier`) that stamps `retention_warned_at` in the user's metadata only after a successful send: an un-warned account is one the sweep refuses to delete, so a mail outage postpones a deletion rather than performing a silent one, and only a warning issued after the user's last activity counts. Accounts with no email address cannot be warned and are deleted at the cutoff; admins, and anyone holding a purchase or entitlement, are never swept at any age. Deletion runs through `Accounts.delete_user/1`, so party disband, group handover, storage cleanup and the `after_user_deleted` hook all fire.
+With `GAMEND_RETENTION_INACTIVE_USERS_DAYS` set (it defaults to `0`, keep forever; `730` matches what Google and Microsoft use), identified accounts are deleted after that many days of inactivity, and `GAMEND_RETENTION_INACTIVE_USERS_WARN_DAYS` (default `30`) emails a warning that many days before the cutoff. The warning is an Oban job (`Gamend.Accounts.InactivityNotifier`) that stamps `retention_warned_at` in the user's metadata only after a successful send: an un-warned account is one the sweep refuses to delete, so a mail outage postpones a deletion rather than performing a silent one, and only a warning issued after the user's last activity counts. Accounts with no email address cannot be warned and are deleted at the cutoff; admins, and anyone holding a purchase or entitlement, are never swept at any age. Deletion runs through `Accounts.delete_user/2`, so party disband, group handover, storage cleanup and the `after_user_deleted` hook all fire.
 
 ## Server scripting
 
@@ -54,6 +55,8 @@ Gamend.Retention.run_now()   # sweep immediately; returns per-class deleted coun
 Gamend.Retention.status()    # last run time, duration, per-class results
 Gamend.Retention.prune_all() # one pass, outside the GenServer (tests, scripts)
 ```
+
+A host or plugin bounds a table of its own with a class of its own: `Gamend.Retention.register_class(:my_rows, fn -> count_deleted end)`, or `register_kv_prefix(:daily_results, "daily:", days)` for a `Gamend.KV` key family not written for `days` days (a number, or a function read at every sweep). A registered class runs, is isolated and reports like core's, and cannot replace one of core's.
 
 ## Operations
 

@@ -14,6 +14,10 @@ defmodule GamendWeb.Charts do
   (`format: :percent`, `4.1%`); `nil` is "no value" (a gap in a line, no
   column).
 
+  A chart is a `<figure class="block">`: daisyUI makes a `.card figure` a
+  centred flex row (for a card's picture), which collapses a chart drawn
+  inside a card into one line.
+
       <.bars id="active" title="Active" points={for r <- @series, do: {r.day, r.active}} />
       <.line id="stick" title="Stickiness" points={…} format={:percent} />
       <.spark points={…} />
@@ -35,7 +39,7 @@ defmodule GamendWeb.Charts do
     assigns = assign(assigns, max: max, columns: columns(assigns.points, max, assigns.format))
 
     ~H"""
-    <figure id={@id} class={["min-w-0 space-y-1", @class]}>
+    <figure id={@id} class={["block min-w-0 space-y-1", @class]}>
       <figcaption class="flex items-baseline justify-between gap-2">
         <.eyebrow tag="span">{@title}</.eyebrow>
         <span :if={@summary} class="text-sm tabular-nums text-muted">{@summary}</span>
@@ -92,7 +96,7 @@ defmodule GamendWeb.Charts do
     assigns = assign(assigns, max: max, columns: columns, totals: totals)
 
     ~H"""
-    <figure id={@id} class={["min-w-0 space-y-1", @class]}>
+    <figure id={@id} class={["block min-w-0 space-y-1", @class]}>
       <figcaption class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <.eyebrow tag="span">{@title}</.eyebrow>
         <span class="flex flex-wrap items-center gap-x-3 text-xs text-muted">
@@ -150,7 +154,7 @@ defmodule GamendWeb.Charts do
       )
 
     ~H"""
-    <figure id={@id} class={["min-w-0 space-y-1", @class]}>
+    <figure id={@id} class={["block min-w-0 space-y-1", @class]}>
       <figcaption class="flex items-baseline justify-between gap-2">
         <.eyebrow tag="span">{@title}</.eyebrow>
         <span :if={@summary} class="text-sm tabular-nums text-muted">{@summary}</span>

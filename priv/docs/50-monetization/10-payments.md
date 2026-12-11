@@ -33,6 +33,7 @@ GAMEND_PAYMENTS_STRIPE_PRODUCTION_WEBHOOK_SECRET=whsec_...
 - The webhook secret is not the API key. Copy the webhook signing secret from the Stripe webhook endpoint details after the endpoint exists.
 - The server pins its Stripe API version (`2025-11-17.clover`, the SDK's own); the webhook endpoint should use the same version.
 - Live secret keys may be shown only once when created. Store them in deployment secrets or environment variables, never in source control.
+- `GAMEND_PAYMENTS_STRIPE_MANAGED_PAYMENTS=true` sells through Stripe Managed Payments, with Stripe as merchant of record (it charges and remits the buyer's VAT). Accept its terms and set a tax code on every product in the Stripe Dashboard first.
 
 ### Create a Stripe webhook endpoint
 
@@ -140,7 +141,11 @@ Authenticated users can open /store to test browser purchases. Stripe rows start
 
 Stripe subscription entitlements stay active while the subscription auto-renews. The account page shows Renews with Stripe current_period_end when known, Auto-renews when no provider period end is stored yet, and Cancels after cancel_at_period_end is scheduled.
 
+A renewal that fails (`past_due`) keeps the entitlement `GAMEND_PAYMENTS_STRIPE_PAST_DUE_GRACE_DAYS` (7) past the period it paid for while Stripe retries the card; an `unpaid`, `incomplete` or `paused` subscription keeps none. Set Stripe's failed-payment setting to cancel the subscription when the retries run out.
+
 Cancel renewal calls Stripe and schedules cancellation at period end; it does not revoke access immediately. If a subscription shows no expiry, configure Stripe subscription webhook events and use Admin > Payments > Reconcile Stripe to backfill period data. duration_seconds is only a fallback for custom/non-Stripe flows.
+
+A guest who signs in to an account they already have brings their purchases along: each becomes the account's, so its subscription keeps renewing for the account, and where both hold the same entitlement key the row that lasts longer stays ([Authentication](/docs/authentication#a-guest-who-signs-in)).
 
 Deleting an account cancels its Stripe subscriptions at once, with no refund, through a job that retries while Stripe is unreachable. Its purchases stay as the record of the sale, and later Stripe events about them are ignored.
 
@@ -170,7 +175,7 @@ Stripe refund and dispute events are callbacks. When one takes effect it updates
 
 ### Refunding from the site
 
-A buyer refunds a Stripe purchase from the account page (`/users/settings?tab=payments`, Refund) within `GAMEND_PAYMENTS_REFUND_WINDOW_DAYS` of paying (14 by default; 0 turns it off). An admin refunds any Stripe purchase from Admin > Payments, with no window. The refund is always in full.
+A buyer refunds a Stripe purchase from the account page (`/users/settings?tab=payments`, Refund) within `GAMEND_PAYMENTS_REFUND_WINDOW_DAYS` of paying (14 by default; 0 turns it off), and at most `GAMEND_PAYMENTS_SELF_REFUNDS_PER_ACCOUNT` times over the account's life (1 by default; 0 for no limit), so buy, use and refund cannot repeat; past it the Refund button refuses (`refund_limit_reached`). An admin refunds any Stripe purchase from Admin > Payments, with no window. The refund is always in full.
 
 | Purchase | What happens at Stripe |
 |---|---|
@@ -236,7 +241,7 @@ GAMEND_PAYMENTS_GOOGLE_PLAY_AUTO_ACKNOWLEDGE=true
 1. Create provider SKUs with provider `google` and external ID equal to the Play product ID.
 2. Client validates purchases with `POST /api/v1/payments/validate/google` using `product_id` and `purchase_token`. A product whose kind is `subscription` is checked with the subscriptions API by itself; `purchase_type: "subscription"` says it for a SKU the server does not know.
 3. A subscription is granted while Google says it is active, in its grace period, or cancelled with time left: a cancelled one keeps the entitlement until the period it paid for ends. On hold grants nothing yet, and expired revokes.
-4. With `AUTO_ACKNOWLEDGE` on, the server acknowledges a purchase once it grants it, so a client that crashes before its own acknowledgement does not lose it to Play's three-day refund. A purchase the server refuses is left unacknowledged, and Play refunds it.
+4. With `AUTO_ACKNOWLEDGE` on, the server acknowledges for the client, so one that crashes before its own acknowledgement does not lose the purchase to Play's three-day refund. A purchase, one-time product or subscription, is acknowledged once it is granted, never before: one the server refuses is left unacknowledged, and Play refunds it. An acknowledgement that fails refuses nothing; a revalidation tries again, and for a subscription its next notification does too.
 5. Real-time developer notifications: a Pub/Sub topic that Play publishes to (`google-play-developer-notifications@system.gserviceaccount.com` as Pub/Sub Publisher), and a **push** subscription to `https://your.host/api/v1/payments/webhooks/google?token=<GAMEND_PAYMENTS_GOOGLE_PLAY_RTDN_TOKEN>`. Pub/Sub cannot send a header of yours, so the token goes in the URL. Leave **Enable authentication** off: with it on, Pub/Sub sends its own `Authorization` header, which is read instead of the token and refused. Leave payload unwrapping off. Name the topic in Play Console's monetization setup and press **Send test message**: the endpoint answers `200`.
 
 A plan change, or a resubscribe made in Play's own subscription center, mints a new purchase token linked to the old one. Each token is a purchase of its own, so the new token's notifications find their purchase. When the app never sees the new token, its first notification validates it for the account that held the old one.
@@ -301,11 +306,13 @@ after_entitlement_changed(entitlement)
 before_entitlement_notice(entitlement, notice)
 ```
 
-`after_entitlement_changed` runs on every write of an entitlement, renewals included, so it is the wrong place to tell a player anything. A grant that should be announced asks for it: `notify: true` on `Payments.grant_entitlement/3` or `extend_entitlement/3`, or the Tell user box beside Add days on Admin > Payments. The notice goes through the player's choices for the "Payments" notification group, and repeats collapse: one row per title and one email per subject an hour. `before_entitlement_notice` changes its words, link or group, or returns `{:error, reason}` to send nothing.
+An entitlement can also be given with no purchase (a trial, a reward, support's goodwill): `Payments.grant_entitlement/3` (an `expires_at`, or none), `extend_entitlement/3` (days added to a granted row with an end, from now if it had ended or was revoked) and `revoke_entitlement/3`. A row a purchase made answers `{:error, :purchased}` to the last two: its purchase ends it, or the provider's next sync would undo the change.
+
+`after_entitlement_changed` runs on every write of an entitlement, renewals included, so it is the wrong place to tell a player anything. A grant that should be announced asks for it: `notify: true` on `Payments.grant_entitlement/3` or `extend_entitlement/3`, or the Tell user box beside Add days on Admin > Payments. The notice goes through the player's choices for the "Payments" notification group (or a host group that `includes: ["payments"]`), and repeats collapse: one row per title and one email per subject an hour. `before_entitlement_notice` changes its words, link or group, or returns `{:error, reason}` to send nothing.
 
 `after_purchase_revoked` runs once per purchase ending. One refund reaches the server as several events (`charge.refunded`, `refund.created`, `refund.updated`; a store notification and the client's revalidation), and only the one that ends the purchase runs it; the others are recorded in the purchase's `raw_provider_payload` and change nothing. A later event that ends it differently (a dispute's `revoked` becoming `refunded`) runs it again, with the new status. Deliveries of one webhook event take turns, so a retry arriving while the first is still running waits for it and is then answered as a duplicate.
 
-Default payment hooks mirror payment state into user metadata under payments. Purchase IDs are tracked in payments.purchase_ids, entitlement keys in payments.entitlements, and entitlement IDs in payments.entitlement_ids. Subscription products use the same entitlement metadata and include expires_at in payments.entitlement_details.
+The default hooks module (`Gamend.Hooks.Default`, used when `:hooks_module` names none) mirrors payment state into user metadata under payments; a game that sets its own hooks module and wants the mirror adds it with `config :gamend_core, :host_hook_modules` instead, or calls `Gamend.Hooks.Default`'s payment hooks from its own. Purchase IDs are tracked in payments.purchase_ids, entitlement keys in payments.entitlements, and entitlement IDs in payments.entitlement_ids. Subscription products use the same entitlement metadata and include expires_at in payments.entitlement_details.
 
 Use these hooks for analytics, custom fulfillment, notifications, or external sync.
 
@@ -318,10 +325,10 @@ It is read from `payment_charges`, one row each time money moved (`Gamend.Paymen
 | Row | Written when |
 |---|---|
 | `sale` | a purchase is first fulfilled, with the purchase's amount |
-| `renewal` | Stripe charges a subscription again (`charge.succeeded`, traced to the subscription through its invoice; a renewal, or the first charge when a trial ends), or Apple sends a renewal notification with a new transaction |
+| `renewal` | Stripe charges a subscription again (`charge.succeeded`, traced to the subscription through its invoice; a renewal, or the first charge when a trial ends), Apple sends a renewal notification with a new transaction, or a Google subscription notification finds a new order id (at the plan's recurring price) |
 | `refund` | a refund, a lost dispute or a store refund ends the purchase, and the unused part of a plan refunded on a plan change. A won dispute removes it again |
 
-Each row is written once, however many times its webhook arrives. A Google renewal the client validates is a purchase of its own and counts as a sale. A partial refund made in the Stripe Dashboard ends nothing and is not counted, and an expiry is no refund. An App Store sale or renewal is at the price Apple's signed transaction says the buyer paid, in their storefront's currency, or the SKU's `unit_amount` when it names none. A row with no amount at all counts as a sale and adds nothing. Renewals Stripe charged before this table existed were written over their purchase and are not recovered; the migration fills a sale for every purchase already paid and a refund for every one already refunded. Amounts are what the buyer paid: tax included wherever the store or Stripe Checkout charged it on top, and before the store's commission or Stripe's fees, which this server never sees. Net only takes refunds off.
+Each row is written once, however many times its webhook arrives. A Google renewal the client validates before its notification arrives is a purchase of its own and counts as a sale; the notification then finds that purchase holding the order id and records no renewal, so one order counts once. A Play subscription is at its plan's recurring price in the currency's minor unit (JPY 500 is 500, USD 4.99 is 499, KWD 1.250 is 1250). A partial refund made in the Stripe Dashboard ends nothing and is not counted, and an expiry is no refund. An App Store sale or renewal is at the price Apple's signed transaction says the buyer paid, in their storefront's currency, or the SKU's `unit_amount` when it names none. A row with no amount at all counts as a sale and adds nothing. Renewals Stripe charged before this table existed were written over their purchase and are not recovered; the migration fills a sale for every purchase already paid and a refund for every one already refunded. Amounts are what the buyer paid: tax included wherever the store or Stripe Checkout charged it on top, and before the store's commission or Stripe's fees, which this server never sees. Net only takes refunds off.
 
 ## Reference
 

@@ -11,7 +11,7 @@ defmodule GamendWeb.GroupsChannel do
 
   - `"group_created"` - A new group was created. Payload: group object
   - `"group_updated"` - A group was updated. Payload: group object
-  - `"group_deleted"` - A group was deleted. Payload: `%{id: integer}`
+  - `"group_deleted"` - A group was deleted. Payload: `%{id}`
   """
 
   use GamendWeb, :channel

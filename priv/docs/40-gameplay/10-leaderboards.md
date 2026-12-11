@@ -86,7 +86,10 @@ where it would stand, and the rows behind it are numbered as if it did.
 
 A game client reads the same rankings over the API: `key` on
 `GET /api/v1/leaderboards/{id}/records`, `/records/around/{user_id}` and
-`/records/me` picks one (left out, `""`). Two more reads go with it:
+`/records/me` picks one (left out, `""`). `search` on `/records` keeps the
+rows whose name holds it, each at its rank on the whole ranking, and
+`all_time=true` on `/records` and `/records/me` reads the
+[All time](#all-time) ranking. Two more reads go with it:
 
 | Endpoint | Answers |
 | --- | --- |
@@ -103,11 +106,14 @@ A `:best` or `:incr` board with seasons (a start or an end date,
 as one, ranked per key. A `:best` board's is each player's (or label's) best
 row of them; an `:incr` board's, which counts (km a month), the sum of them. `all_time: true` on
 `list_records/2`, `count_records/2`, `get_user_record/3` and `list_keys/2`
-reads it, from any season's id.
+reads it, from any season's id. A board over the API says whether it has one
+(`all_time`).
 
 Those rows live on a hidden board of their own, `<slug>__all_time`: a submit
-to a season raises it as a `:best` submit does, an edited or deleted season
-row reads its owner's best again, a deleted season refills it. So All time
+to a `:best` season raises it as a `:best` submit does, a submit to an
+`:incr` season writes its owner's sum of every season again (under the
+owner's row lock), an edited or deleted season row reads its owner's row
+again, a deleted season refills it. So All time
 reads like one board, indexed and cached. (Read from the seasons on every
 request, it took a second a page at 100,000 rows.) It is made and filled the
 first time it is asked for; `rebuild_all_time/1` refills it after rows were
@@ -171,6 +177,11 @@ holds position, study or contact data. `payments` is refused. Set the keys
 on create or update, from a plugin, the admin API
 (`POST`/`PATCH /api/v1/admin/leaderboards`) or the admin page; a board takes
 at most `max_leaderboard_user_metadata_keys` (16).
+
+Over the API each row also carries its player's card, as the page draws it
+(`Serializers.player_card/1`): `avatar_url`, and the host's `title`,
+`title_class`, `badge` and `mark` (what it draws on the avatar,
+`config :gamend_web, :user_mark`), each `""` for none and for a label's row.
 
 ## Icons
 

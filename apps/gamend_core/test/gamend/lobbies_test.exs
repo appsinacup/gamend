@@ -610,6 +610,106 @@ defmodule Gamend.LobbiesTest do
       reloaded = Gamend.Repo.get(Gamend.Accounts.User, other.id)
       assert reloaded.lobby_id == matched.id
     end
+
+    # Quick join tries the five oldest candidates. Filtering them by metadata
+    # after the limit let five older lobbies of another mode hide a match.
+    test "quick_join finds a matching lobby behind more than five older ones", %{other: other} do
+      an_hour_ago = DateTime.add(DateTime.utc_now(:second), -3600)
+
+      for n <- 1..6 do
+        h = AccountsFixtures.unconfirmed_user_fixture()
+
+        {:ok, lobby} =
+          Lobbies.create_lobby(%{
+            title: "old-#{n}",
+            host_id: h.id,
+            max_users: 4,
+            metadata: %{mode: "versus"}
+          })
+
+        lobby |> Ecto.Changeset.change(inserted_at: an_hour_ago) |> Gamend.Repo.update!()
+      end
+
+      match_host = AccountsFixtures.unconfirmed_user_fixture()
+
+      {:ok, wanted} =
+        Lobbies.create_lobby(%{
+          title: "coop",
+          host_id: match_host.id,
+          max_users: 4,
+          metadata: %{mode: "coop"}
+        })
+
+      assert {:ok, matched} = Lobbies.quick_join(other, nil, 4, %{"mode" => "coop"})
+      assert matched.id == wanted.id
+    end
+  end
+
+  describe "quick_join metadata values that are not strings" do
+    # The query reads a JSON value as text the way `to_string/1` does: a
+    # boolean as "true" or "false" (SQLite's `->>` alone answers 1 or 0) and a
+    # number as its digits, on both adapters.
+    test "a boolean or a number matches its text" do
+      player = AccountsFixtures.unconfirmed_user_fixture()
+      an_hour_ago = DateTime.add(DateTime.utc_now(:second), -3600)
+
+      {:ok, older} =
+        Lobbies.create_lobby(%{
+          title: "unranked",
+          host_id: AccountsFixtures.unconfirmed_user_fixture().id,
+          max_users: 4,
+          metadata: %{ranked: false, level: 5, ratio: 1.5}
+        })
+
+      older |> Ecto.Changeset.change(inserted_at: an_hour_ago) |> Gamend.Repo.update!()
+
+      {:ok, ranked} =
+        Lobbies.create_lobby(%{
+          title: "ranked",
+          host_id: AccountsFixtures.unconfirmed_user_fixture().id,
+          max_users: 4,
+          metadata: %{ranked: true, level: 5, ratio: 1.5}
+        })
+
+      assert {:ok, matched} =
+               Lobbies.quick_join(player, nil, 4, %{
+                 "ranked" => "true",
+                 "level" => "5",
+                 "ratio" => "1.5"
+               })
+
+      assert matched.id == ranked.id
+
+      other = AccountsFixtures.unconfirmed_user_fixture()
+
+      assert {:ok, matched} =
+               Lobbies.quick_join(other, nil, 4, %{"ranked" => false, "level" => 5})
+
+      assert matched.id == older.id
+    end
+  end
+
+  describe "host handover" do
+    # The host goes to the member seated longest, not the oldest account: a
+    # newer account that sat down first takes the lobby.
+    test "a leaving host hands the lobby to the member seated longest" do
+      host = AccountsFixtures.unconfirmed_user_fixture()
+      old_account = AccountsFixtures.unconfirmed_user_fixture()
+      first_seated = AccountsFixtures.unconfirmed_user_fixture()
+
+      old_account
+      |> Ecto.Changeset.change(inserted_at: DateTime.add(DateTime.utc_now(:second), -86_400))
+      |> Gamend.Repo.update!()
+
+      {:ok, lobby} = Lobbies.create_lobby(%{title: "handover", host_id: host.id, max_users: 4})
+      assert {:ok, _} = Lobbies.join_lobby(first_seated, lobby)
+      assert {:ok, _} = Lobbies.join_lobby(Accounts.get_user(old_account.id), lobby)
+
+      assert {:ok, _} = Lobbies.leave_lobby(host)
+
+      assert Lobbies.get_lobby(lobby.id).host_id == first_seated.id
+      assert is_nil(Gamend.Repo.get(Gamend.Accounts.User, host.id).lobby_joined_at)
+    end
   end
 
   describe "update_lobby_by_host/3 authorization" do
@@ -815,6 +915,26 @@ defmodule Gamend.LobbiesTest do
 
       assert is_binary(updated.password_hash)
       refute updated.password_hash == "hunter22"
+    end
+
+    # The password is hashed before the changeset runs, so `max_lobby_password`
+    # is checked on the plain text or not at all.
+    test "a password longer than max_lobby_password is refused on create and update" do
+      host = AccountsFixtures.unconfirmed_user_fixture()
+      too_long = String.duplicate("p", Gamend.Limits.get(:max_lobby_password) + 1)
+
+      assert {:error, %Ecto.Changeset{} = changeset} =
+               Lobbies.create_lobby(%{title: "long", host_id: host.id, password: too_long})
+
+      assert %{password: [_]} = errors_on(changeset)
+      assert Accounts.get_user(host.id).lobby_id == nil
+
+      {:ok, lobby} = Lobbies.create_lobby(%{title: "short", host_id: host.id})
+
+      assert {:error, %Ecto.Changeset{}} =
+               Lobbies.update_lobby_by_host(host, lobby, %{"password" => too_long})
+
+      assert is_nil(Lobbies.get_lobby(lobby.id).password_hash)
     end
 
     test "a member leaving does not take the host seat from it" do

@@ -85,12 +85,12 @@ That declares `GAMEND_UGC_MAX_UPLOADS`, read with
 | `GAMEND_AUTH_API_TOKEN_MAX_DAYS` | integer | `0` | Longest lifetime a personal API token may have, in days. Applies to existing tokens too, counted from creation. 0 allows tokens that never expire. |
 | `GAMEND_AUTH_ARGON2_MEMORY_LOG2` | integer | `14` | Argon2id memory per hash, as a power of two in KiB — 14 is 16 MiB. Peak use is this times the vCPU count, not times the request rate, because the BEAM runs at most one hash per dirty CPU scheduler. Below 12 (4 MiB) it stops being meaningfully memory-hard. |
 | `GAMEND_AUTH_ARGON2_TIME_COST` | integer | `3` | Argon2id passes over memory. Raise to compensate when lowering memory. |
-| `GAMEND_AUTH_CHANGE_EMAIL_DAYS` | integer | `7` | How long the link confirming a new email address stays valid, in days. |
-| `GAMEND_AUTH_CONFIRM_EMAIL_DAYS` | integer | `7` | How long an email confirmation link stays valid, in days. |
+| `GAMEND_AUTH_CHANGE_EMAIL_DAYS` | integer | `7` | How long the link and the code confirming a new email address stay valid, in days. |
+| `GAMEND_AUTH_CONFIRM_EMAIL_DAYS` | integer | `7` | How long an email confirmation link and the six-digit code a game signs in, registers or resets a password with stay valid, in days. |
 | `GAMEND_AUTH_DELETION_GRACE_DAYS` | integer | `0` | Days between a player deleting their own account and it being deleted. Signing in on the website within that time keeps the account. 0 deletes at once. |
 | `GAMEND_AUTH_DEVICE_AUTH_ENABLED` | boolean | `true` | Allow POST /api/v1/login/device. When on, any unknown device_id creates an anonymous account, and the website may give a signed-out visitor one the same way (`GamendWeb.UserAuth.ensure_user/1`). |
 | `GAMEND_AUTH_GUARDIAN_SECRET_KEY` | string | - | JWT signing key. Defaults to secret_key_base when unset. Secret - never log or commit it. |
-| `GAMEND_AUTH_LOCKOUT_ATTEMPTS` | integer | `10` | Failed passwords and email confirmation codes for one email address that lock its password sign-in and its code. Counted per address across every IP. 0 disables the lockout, which leaves the six-digit codes to the per-IP auth rate limit alone. |
+| `GAMEND_AUTH_LOCKOUT_ATTEMPTS` | integer | `10` | Failed passwords and six-digit codes (registration, sign-in, password reset, email change) for one email address that lock its password sign-in and its code. Counted per address across every IP. 0 disables the lockout, which leaves the six-digit codes to the per-IP auth rate limit alone. |
 | `GAMEND_AUTH_LOCKOUT_MINUTES` | integer | `15` | How long a lock lasts. Emailed login links and provider sign-in still work meanwhile, so the owner is never shut out. |
 | `GAMEND_AUTH_LOCKOUT_WINDOW_MINUTES` | integer | `15` | The failures must fall within this many minutes to lock. |
 | `GAMEND_AUTH_MAGIC_LINK_MINUTES` | integer | `15` | How long an emailed login link stays valid, in minutes. Capped at 60: anyone who can read the email can sign in while the link lives. |
@@ -108,7 +108,7 @@ That declares `GAMEND_UGC_MAX_UPLOADS`, read with
 |---|---|---|---|
 | `GAMEND_JOBS_PRUNE_AFTER_DAYS` | integer | `7` | Days finished, cancelled and discarded jobs are kept before they are deleted. |
 | `GAMEND_JOBS_QUEUE_DEFAULT` | integer | `10` | Per-node concurrent jobs on the default queue. |
-| `GAMEND_JOBS_QUEUE_HOOKS` | integer | `20` | Per-node concurrent jobs on the hooks queue: enqueued and scheduled plugin hooks. |
+| `GAMEND_JOBS_QUEUE_HOOKS` | integer | `20` | Per-node concurrent jobs on the hooks queue: plugin hooks enqueued with `Jobs.enqueue_hook/3` or `enqueue_in/4`. Scheduled hooks (`Gamend.Schedule`) run on the default queue. |
 | `GAMEND_JOBS_QUEUE_MAILERS` | integer | `5` | Per-node concurrent email sends. |
 | `GAMEND_JOBS_QUEUE_STORAGE` | integer | `5` | Per-node concurrent storage jobs, such as avatar mirroring. |
 | `GAMEND_JOBS_QUEUE_WEBHOOKS` | integer | `10` | Per-node concurrent outgoing webhook deliveries. |
@@ -124,7 +124,7 @@ That declares `GAMEND_UGC_MAX_UPLOADS`, read with
 | `GAMEND_CACHE_MAX_MEMORY_MB` | integer | `500` | Most memory each node's local cache may use, in MB. Lower it on a small machine: the default alone is most of a 512 MB instance. |
 | `GAMEND_CACHE_MODE` | atom | `:single` | single (L1 local only) or multi (L1 + a shared L2). |
 | `GAMEND_CACHE_REDIS_POOL_SIZE` | integer | `10` |  |
-| `GAMEND_CACHE_REDIS_URL` | string | - | Redis URL for the shared L2. **Required in production when `GAMEND_CACHE_MODE` is `multi` and `GAMEND_CACHE_L2` is `redis`.** |
+| `GAMEND_CACHE_REDIS_URL` | string | - | Redis URL for the shared L2 (multi mode with l2 redis). Falls back to cluster.redis_url; the boot fails when neither is set. |
 | `GAMEND_CACHE_TTL_MS` | integer | `60000` | How long a cached entity (user, lobby, party, group, KV entry...) is kept, in ms. On a cluster it bounds how stale a node can be when an invalidation is missed. |
 
 
@@ -175,7 +175,7 @@ That declares `GAMEND_UGC_MAX_UPLOADS`, read with
 | `GAMEND_CONTENT_APP_VERSION` | string | - | Version reported in the OpenAPI spec and admin pages. |
 | `GAMEND_CONTENT_GEOIP_DB_PATH` | string | - | MaxMind mmdb file. Defaults to data/GeoLite2-Country.mmdb when present. |
 | `GAMEND_CONTENT_PLUGINS_DIR` | string | `"modules/plugins"` | Directory containing OTP hook plugins. |
-| `GAMEND_CONTENT_STATIC_DIRS` | list | `static,priv/static` | Directories of static files served ahead of the built-in ones (images/, game/, favicon.ico, robots.txt, theme.css), relative to the working directory and searched in order. Each is used when it exists. |
+| `GAMEND_CONTENT_STATIC_DIRS` | list | `static,priv/static` | Directories of static files served ahead of the built-in ones (the top-level entries of `:host_static_paths`: images/, game/, favicon.ico, robots.txt, llms.txt, .well-known/, theme.css), relative to the working directory and searched in order. Each is used when it exists. |
 | `GAMEND_CONTENT_THEME_CONFIG` | string | - | Path to the theme JSON. A single file serves every locale; its text is translated via the gettext `theme` domain. |
 
 
@@ -395,7 +395,7 @@ That declares `GAMEND_UGC_MAX_UPLOADS`, read with
 | `GAMEND_PAYMENTS_APPLE_PRIVATE_KEY` | string | - | Contents of the App Store Connect API key's .p8. Secret - never log or commit it. |
 | `GAMEND_PAYMENTS_ENVIRONMENT` | atom | `:production` | sandbox while validating, production for real transactions. |
 | `GAMEND_PAYMENTS_GOOGLE_PLAY_ACCESS_TOKEN` | string | - | Secret - never log or commit it. |
-| `GAMEND_PAYMENTS_GOOGLE_PLAY_AUTO_ACKNOWLEDGE` | boolean | `false` |  |
+| `GAMEND_PAYMENTS_GOOGLE_PLAY_AUTO_ACKNOWLEDGE` | boolean | `false` | Acknowledge Play purchases for the client once the server grants them (one-time products and subscriptions), so one whose app crashed before its own acknowledgement is not refunded by Play after three days. One the server refuses stays unacknowledged, and Play refunds it. |
 | `GAMEND_PAYMENTS_GOOGLE_PLAY_PACKAGE_NAME` | string | - | Warns if unset once `GAMEND_PAYMENTS_GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` is set. |
 | `GAMEND_PAYMENTS_GOOGLE_PLAY_PUBLISHER_BASE_URL` | string | - |  |
 | `GAMEND_PAYMENTS_GOOGLE_PLAY_RTDN_TOKEN` | string | - | Shared bearer token on the Pub/Sub push webhook. Without it the RTDN endpoint fails closed in production. Secret - never log or commit it. |
@@ -582,7 +582,7 @@ That declares `GAMEND_UGC_MAX_UPLOADS`, read with
 
 | Variable | Type | Default | Notes |
 |---|---|---|---|
-| `GAMEND_TLS_ACME_WEBROOT` | string | - | Webroot for Let's Encrypt HTTP-01 challenge files. Defaults to /var/www/acme. |
+| `GAMEND_TLS_ACME_WEBROOT` | string | - | Webroot for Let's Encrypt HTTP-01 challenge files. Defaults to /var/www/acme when GAMEND_TLS_CERTFILE is set; with neither set, no challenge is served. |
 | `GAMEND_TLS_CERTFILE` | string | - | Path to fullchain.pem (certificate + CA chain). Warns if unset once `GAMEND_TLS_KEYFILE` is set. |
 | `GAMEND_TLS_FORCE` | boolean | - | Redirect HTTP to HTTPS. Off unless set: a host that serves port 80 itself keeps a plain-HTTP twin of every page until you enable it. Read per request by GamendWeb.Plugs.ForceSSL; HSTS is sent on every HTTPS response regardless, by GamendWeb.Plugs.SecurityHeaders. |
 | `GAMEND_TLS_KEYFILE` | string | - | Path to privkey.pem. Warns if unset once `GAMEND_TLS_CERTFILE` is set. |

@@ -37,10 +37,11 @@ A bracket side is an entry, and an entry is a leader (one user). For team tourna
 | POST /api/v1/tournaments/:id/join | Register as entry leader; answers the entry (before_tournament_register hook gates) |
 | DELETE /api/v1/tournaments/:id/join | Withdraw before the draw (before_tournament_leave hook can veto) |
 | GET /api/v1/tournaments/:id/standings | Champions and every entry's placement |
+| GET /api/v1/tournaments/:id/entries | Registered entries, paginated; `?state=` filters by entry state |
 | GET /api/v1/tournaments/:id/bracket | A page of brackets, each with its matches and the entries they name; `?index=` for one |
 | GET /api/v1/tournaments/:id/my_match | The caller's current unresolved match; 404 `no_current_match` when none is waiting |
 
-Registration answers `registration_closed` or `tournament_full` (403) and `already_registered` (409); a hook that rejects answers `rejected` (403) with its reason in `message`. Leaving after the draw answers `already_drawn` (409).
+Registration answers `registration_closed`, `tournament_full` or `account_required` (403) and `already_registered` (409); a hook that rejects answers `rejected` (403) with its reason in `message`. Leaving answers `not_registered` (404) without an entry and `already_drawn` (409) after the draw.
 
 ### Registration and the entry fee
 
@@ -52,7 +53,23 @@ A join takes the seat first and asks the game second. The seat is taken under th
 - `after_tournament_register` fires only for a join the hook allowed.
 - A cancel or a delete inside the hook comes after the seat, as one a moment later would: the join still answers the entry.
 
-Match resolution has no public endpoint: verdicts are server-side (hooks); expose your own call_hook RPC if your flow needs a client trigger. Entry leaders receive tournament_updated, tournament_match_ready, tournament_match_resolved and tournament_finished on their user channel (see WebSocket Channels).
+### Guests
+
+A guest (an account with only a device or a browser) may enter like anyone
+else, and a guest who signs in keeps their entries, seeds, bracket and matches
+(`Tournaments.merge_user_entries/2`; where the account already has its own
+entry, the guest's withdraws or forfeits). A host that wants registered players
+only lists the feature:
+
+```elixir
+config :gamend_core, Gamend.AccountRequired, [:tournaments]
+```
+
+Then a guest's join answers `account_required` (403) before a seat is taken or
+a hook runs, and the tournament page offers Register. An entry a guest already
+holds stays, and leaving is never refused.
+
+Match resolution has no public endpoint: verdicts are server-side (hooks); expose your own call_hook RPC if your flow needs a client trigger. Entry leaders receive tournament_updated, tournament_match_ready, tournament_match_resolved and tournament_finished on their user channel (see [Realtime](/docs/realtime)).
 
 ## Match resolution contract (hooks)
 
@@ -93,12 +110,14 @@ end
 The Tournaments admin page covers create/edit (cron recurrence included), live bracket view and force actions. Every force action is also available over HTTP for admin tooling:
 
 Admin endpoints under `/api/v1/admin/tournaments` cover create, update, delete,
-cancel, draw, finish and match resolution - see [/api/docs](/api/docs).
+cancel, reopen (a cancelled one), draw, finish, the icon and match resolution - see [/api/docs](/api/docs).
 Resolving a match takes `winner_entry_id`; omit it for a double forfeit.
 
 Tournaments carry an optional `icon_url` (set it in the admin form or via the
-API; upload the image through the admin Storage page to host it on the
-server). When unset, the web UI shows the shared default tournament icon and
+API). To host the image on the server, upload it in two steps:
+`POST /api/v1/admin/tournaments/:id/icon/upload_url`, then
+`POST /api/v1/admin/tournaments/:id/icon` with the uploaded key
+([/docs/object-storage](/docs/object-storage)). When unset, the web UI shows the shared default tournament icon and
 the API returns `""` so game clients can apply their own.
 
 ## Reference

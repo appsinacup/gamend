@@ -354,7 +354,8 @@ defmodule GamendWeb.Api.V1.SessionController do
         "sign-in lockout, shared with passwords, and the one that locks it answers " <>
         "`429 account_locked` and voids the code. The password is checked before the code, " <>
         "so a refused one (`422`) costs no attempt. Every earlier token of the account is " <>
-        "revoked.",
+        "revoked. Sent with a guest's access token, the guest's progress is merged into " <>
+        "the account, as `login` merges it.",
     request_body: {
       "Reset code",
       "application/json",
@@ -440,7 +441,9 @@ defmodule GamendWeb.Api.V1.SessionController do
         "signs in. Spaces and a dash in the code are ignored. A wrong, spent or expired " <>
         "code and an address with no account both answer `401 invalid_code`; wrong codes " <>
         "count toward the address's sign-in lockout, shared with passwords, and the one " <>
-        "that locks it answers `429 account_locked` and voids the code.",
+        "that locks it answers `429 account_locked` and voids the code. Sent with a " <>
+        "guest's access token, the guest's progress is merged into the account, as " <>
+        "`login` merges it.",
     request_body: {
       "Login code",
       "application/json",
@@ -480,8 +483,13 @@ defmodule GamendWeb.Api.V1.SessionController do
         GamendWeb.UserAuth.disconnect_sessions(expired_tokens)
 
         case Tokens.refusal(user) do
-          nil -> issue_tokens(conn, user)
-          {status, error_code, message} -> reply_error(conn, status, error_code, message)
+          nil ->
+            # A sign-in like any other: a guest's client brings its progress.
+            UserAuth.merge_guest(conn.assigns[:guest], user)
+            issue_tokens(conn, user)
+
+          {status, error_code, message} ->
+            reply_error(conn, status, error_code, message)
         end
 
       {:error, %Ecto.Changeset{} = changeset} ->

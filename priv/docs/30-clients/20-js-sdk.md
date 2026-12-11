@@ -51,7 +51,9 @@ Every sign-in (email, device, a provider) answers an access token, which lasts
 15 minutes, and a refresh token, which lasts 30 days. The session sends the
 access token with every call made through `gamend.client`, refreshes it a
 minute before it expires, and after a `401` refreshes it and retries the call
-once. Concurrent calls share one refresh.
+once. Concurrent calls share one refresh. Each refresh answers a new refresh
+token, whose 30 days start again, and the session keeps it, so a player who
+keeps playing stays signed in.
 
 ### Keep the session
 
@@ -139,10 +141,14 @@ realtime.disconnect();
 ```
 
 Each event a channel answers has a method returning a promise of the reply:
-`kvSubscribe` and `kvUnsubscribe` (repeated when the channel rejoins),
-`resultsList`, `resultsGet`, `resultsEvents`, `lobbyGetServerTime`, and for a
-`joinSignalingChannel` room `signalingOffer`, `signalingAnswer`,
-`signalingIce`, `signalingBroadcastOffer` and `signalingListUsers`.
+`callHook`, `kvSubscribe`, `kvSubscribeMany` (an array of
+`{key, user_id?, lobby_id?}` rows, at most 64, sent as one
+`kv:subscribe_many`) and `kvUnsubscribe`, `resultsList`, `resultsGet`,
+`resultsEvents`, `lobbyGetServerTime`, and for a `joinSignalingChannel` room
+`signalingOffer`, `signalingAnswer`, `signalingIce`, `signalingBroadcastOffer`
+and `signalingListUsers`. The rows a channel subscribed to are remembered: when
+the user channel rejoins, it sends them again as `kv:subscribe_many`, 64 rows a
+message. `push(event, payload, topic)` sends any other event.
 
 The server checks the token only when the socket connects, and Phoenix
 reconnects on its own after a dropped network, a sleeping laptop or a tab back

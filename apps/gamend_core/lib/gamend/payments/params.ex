@@ -185,7 +185,30 @@ defmodule Gamend.Payments.Params do
   @spec milliunits_to_minor(term(), String.t() | nil) :: non_neg_integer() | nil
   def milliunits_to_minor(price, currency)
       when is_integer(price) and price >= 0 and is_binary(currency),
-      do: round(price / Integer.pow(10, 3 - currency_decimals(currency)))
+      do: scaled_to_minor(price, 3, currency)
 
   def milliunits_to_minor(_price, _currency), do: nil
+
+  @doc """
+  A Google `Money` (whole `units` plus `nanos`, billionths of a unit: 4 and
+  990_000_000 for 4.99) in the currency's minor unit, rounded: `USD 4.99` is
+  499, `JPY 500` is 500, `KWD 1.250` is 1250. Nil when the currency is
+  missing or the price is not a non-negative one.
+  """
+  @spec units_nanos_to_minor(term(), term(), String.t() | nil) :: non_neg_integer() | nil
+  def units_nanos_to_minor(units, nanos, currency)
+      when is_integer(units) and is_integer(nanos) and is_binary(currency) do
+    case units * 1_000_000_000 + nanos do
+      total when total >= 0 -> scaled_to_minor(total, 9, currency)
+      _negative -> nil
+    end
+  end
+
+  def units_nanos_to_minor(_units, _nanos, _currency), do: nil
+
+  # `amount` counts 10^-places of a unit; rounded half up to the minor unit.
+  defp scaled_to_minor(amount, places, currency) do
+    divisor = Integer.pow(10, places - currency_decimals(currency))
+    div(amount + div(divisor, 2), divisor)
+  end
 end

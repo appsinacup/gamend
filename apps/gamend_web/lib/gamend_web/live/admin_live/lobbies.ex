@@ -864,6 +864,7 @@ defmodule GamendWeb.AdminLive.Lobbies do
 
     # The textarea holds JSON. Text that is not a JSON object is refused, not
     # saved as %{} — that would wipe the lobby's metadata behind a success flash.
+    # literal-ok: the form field's name
     case GamendWeb.JsonField.put_parsed(params, "metadata") do
       {:ok, params} -> do_save_lobby(socket, lobby, put_password_hash(params))
       :error -> {:noreply, put_flash(socket, :error, "Metadata must be a JSON object")}
@@ -929,8 +930,14 @@ defmodule GamendWeb.AdminLive.Lobbies do
   end
 
   @impl true
-  def handle_info({event, _payload}, socket)
-      when event in [:lobby_created, :lobby_updated, :lobby_deleted, :lobby_membership_changed] do
+  def handle_info(event, socket)
+      when is_tuple(event) and tuple_size(event) in 2..3 and
+             elem(event, 0) in [
+               :lobby_created,
+               :lobby_updated,
+               :lobby_deleted,
+               :lobby_membership_changed
+             ] do
     {:noreply, reload_lobbies(socket)}
   end
 

@@ -51,7 +51,7 @@ A user with `is_admin` set can open the console; everyone else gets redirected. 
 
 | Page | What it does |
 |---|---|
-| [/admin/payments](/admin/payments) | Products and per-provider product mappings, purchase and entitlement listings, and a reconcile action for a Stripe purchase whose webhook was missed. |
+| [/admin/payments](/admin/payments) | Revenue (lifetime, this month, last month, the last 30 days, net of refunds, per currency, by month, provider and product), products and per-provider product mappings, purchase and entitlement listings, and a reconcile action for a Stripe purchase whose webhook was missed. See [Payments](/docs/payments#revenue). |
 | [/admin/economy](/admin/economy) | Wallets, item stacks and the ledger, searchable by username as well as user id, with grant and spend forms for currency and items. |
 
 ## Data
@@ -61,7 +61,7 @@ A user with `is_admin` set can open the console; everyone else gets redirected. 
 | [/admin/kv](/admin/kv) | The key-value store: filter, create, edit, delete and bulk delete entries. |
 | [/admin/storage](/admin/storage) | Object storage usage, a paginated object list with preview and delete, and a direct upload — the same view whether the backend is local disk or S3/R2. |
 | [/admin/results](/admin/results) | Every play (`Gamend.Results`), filtered by kind, status, player and lobby, with each one's duration and stats by event key; one play opens on its events in order. |
-| [/admin/retention](/admin/retention) | The configured retention windows with per-table row counts, and a manual prune that runs the sweep immediately instead of waiting for the schedule. |
+| [/admin/retention](/admin/retention) | The configured retention windows, the rows the last sweep affected per class, and a manual prune that runs the sweep immediately instead of waiting for the schedule. |
 
 ## System
 
@@ -76,9 +76,10 @@ A user with `is_admin` set can open the console; everyone else gets redirected. 
 | [/admin/rate_limiting](/admin/rate_limiting) | Rate-limiter status and live load across the HTTP, auth, WebSocket and WebRTC buckets. See the [Security guide](/docs/security). |
 | [/admin/bans](/admin/bans) | Every ban, accounts, IP addresses and chat mutes, active and ended: place one (a preset or a number of days, a reason the player sees, and for a mute its scope and a notice to the player), lift one, filter by kind or target. The dashboard's active mutes link opens the mutes. A user's editor on [/admin/users](/admin/users) bans and lifts that account too, and the users list filters on Banned. See the [Security guide](/docs/security#account-bans). |
 | [/admin/geo](/admin/geo) | Traffic by country over 1h/24h/7d/all windows, with the active source shown (MaxMind database or the CF-IPCountry header) and a counter reset. |
-| [/admin/logs](/admin/logs) | The in-memory log ring buffer, filterable by level, module, text, source (server vs client) and session — including uploaded client-log sessions with per-session timelines and flagging. |
+| [/admin/logs](/admin/logs) | The in-memory log ring buffer, filterable by level, module, text, source (server vs client) and session — including uploaded client-log sessions with per-session timelines and flagging. A run's page shows a table per client event; each event name is switched on or off for every client here. |
+| [/admin/vitals](/admin/vitals) | Devices ranked by what their frames cost (frame-weighted p95, the share of frames over 16.7 and 33 ms) and screens by how long they take to open, from clients' `vitals` log lines, filtered by platform, version, build and window. See [Client logs](/docs/client-logs). |
 | [/admin/translations](/admin/translations) | Locale completeness and every translatable string, filterable by domain and status. |
-| [/admin/analytics](/admin/analytics) | DAU / WAU / MAU, new users, D1 / D7 / D30 cohort retention and payer conversion over the last 30 or 90 days. |
+| [/admin/analytics](/admin/analytics) | DAU / WAU / MAU, new users, D1 / D7 / D30 cohort retention (a day counted only once it is over) and payer conversion over the last 30 or 90 days, with tabs for Features, Time (how long accounts spend in the game), Explore, People, Counters and Economy. See [Player analytics](/docs/player-analytics). |
 | [/admin/github](/admin/github) | Every installation of the server's GitHub App: which are suspended and which nothing uses any more. Read-only. |
 
 ## Mounted alongside

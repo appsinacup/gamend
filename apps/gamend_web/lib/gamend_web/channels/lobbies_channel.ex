@@ -6,6 +6,7 @@ defmodule GamendWeb.LobbiesChannel do
 
   Clients may join this topic to receive real-time notifications when lobbies
   are created/updated/deleted or when membership changes occur across lobbies.
+  Hidden lobbies are never sent, as `GET /api/v1/lobbies` never lists them.
   """
 
   use GamendWeb, :channel
@@ -45,6 +46,8 @@ defmodule GamendWeb.LobbiesChannel do
   def handle_in(event, _payload, socket), do: ChannelEvents.unknown(event, socket)
 
   @impl true
+  def handle_info({:lobby_created, %{is_hidden: true}}, socket), do: {:noreply, socket}
+
   def handle_info({:lobby_created, lobby}, socket) do
     payload = Serializers.serialize_lobby(lobby, include_passworded: true)
     push_event(socket, RealtimeEvent.lobby_created(), payload)
@@ -54,22 +57,38 @@ defmodule GamendWeb.LobbiesChannel do
      ChannelUpdates.remember(socket, RealtimeEvent.lobby_updated(), payload.id, payload)}
   end
 
+  # Every `lobbies` event says whether the lobby is hidden (`Gamend.Lobbies`),
+  # so the public list is kept without a lookup. A lobby made hidden leaves it
+  # (`lobby_deleted`), one made visible joins it (`lobby_created`), and one
+  # hidden throughout is never mentioned.
   @impl true
-  def handle_info({:lobby_updated, lobby}, socket) do
+  def handle_info({:lobby_updated, %{is_hidden: true}, true}, socket), do: {:noreply, socket}
+
+  def handle_info({:lobby_updated, %{is_hidden: true, id: lobby_id}, false}, socket) do
+    push_event(socket, RealtimeEvent.lobby_deleted(), %{id: lobby_id})
+    {:noreply, ChannelUpdates.forget(socket, RealtimeEvent.lobby_updated(), lobby_id)}
+  end
+
+  def handle_info({:lobby_updated, lobby, true}, socket),
+    do: handle_info({:lobby_created, lobby}, socket)
+
+  def handle_info({:lobby_updated, lobby, false}, socket) do
     payload = Serializers.serialize_lobby(lobby, include_passworded: true)
     {:noreply, ChannelUpdates.push(socket, RealtimeEvent.lobby_updated(), payload.id, payload)}
   end
 
-  @impl true
-  def handle_info({:lobby_deleted, lobby_id}, socket) do
+  def handle_info({:lobby_deleted, _lobby_id, true}, socket), do: {:noreply, socket}
+
+  def handle_info({:lobby_deleted, lobby_id, false}, socket) do
     push_event(socket, RealtimeEvent.lobby_deleted(), %{id: lobby_id})
     # Prune, so a long-lived list socket doesn't accumulate an entry for every
     # lobby it has ever seen.
     {:noreply, ChannelUpdates.forget(socket, RealtimeEvent.lobby_updated(), lobby_id)}
   end
 
-  @impl true
-  def handle_info({:lobby_membership_changed, lobby_id}, socket) do
+  def handle_info({:lobby_membership_changed, _lobby_id, true}, socket), do: {:noreply, socket}
+
+  def handle_info({:lobby_membership_changed, lobby_id, false}, socket) do
     push_event(socket, RealtimeEvent.lobby_membership_changed(), %{id: lobby_id})
     {:noreply, socket}
   end

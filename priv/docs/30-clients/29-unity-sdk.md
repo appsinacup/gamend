@@ -93,6 +93,14 @@ then; to change anything else (ICE servers, timeouts), subclass it and override
 on every platform (WebGL has none); the Quick Start sample keeps a random id in
 `PlayerPrefs` instead.
 
+Every other way to sign in is the [C# SDK](/docs/csharp-sdk#ways-to-sign-in)'s
+`Auth`: an email and password, Steam, a native Google or Apple token, a
+provider's page, and the emailed six-digit codes (`ConfirmRegistration`,
+`LoginWithCode`, `ResetPassword`, `ConfirmEmailChange`). Each keeps the session
+it answers and fires `OnSessionChanged`. A guest from `LoginDevice` that then
+signs in with an email and password, an emailed code, Steam, Google, Apple or a
+provider's page sends its session along, so its progress joins the account.
+
 ## Calls and realtime
 
 They are the [C# SDK](/docs/csharp-sdk)'s:
@@ -116,8 +124,9 @@ A listener runs inside `Poll`, and what it throws reaches the Console from
 ## Keeping the session
 
 The access token lasts 15 minutes and refreshes itself; the refresh token lasts
-30 days. Keep the session for the next run with `OnSessionChanged`, and hand it
-back with `Restore` before the first call:
+30 days, and each refresh answers a new one whose 30 days start again. Keep the
+session for the next run with `OnSessionChanged`, which fires on every refresh
+too, and hand it back with `Restore` before the first call:
 
 ```csharp
 client.Auth.OnSessionChanged(session =>
@@ -143,7 +152,8 @@ browser's too. The SDK starts no threads, so nothing else changes.
   origins, add the page's.
 - `Auth.SignIn` opens the provider's page with `Application.OpenURL` after a
   reply comes back, not inside a click, and a browser may block that tab.
-  Device, email and Steam sign-in need no page.
+  Device, email, emailed-code, Steam and native Google or Apple sign-in need
+  no page.
 
 ## Without the component
 

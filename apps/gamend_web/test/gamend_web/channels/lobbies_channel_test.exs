@@ -44,4 +44,39 @@ defmodule GamendWeb.LobbiesChannelTest do
     assert_push "lobby_deleted", %{id: id3}
     assert id3 == deleted.id
   end
+
+  test "hidden lobbies never reach the lobbies topic; visibility changes are a delete or a create" do
+    host = AccountsFixtures.user_fixture() |> AccountsFixtures.set_password()
+    member = AccountsFixtures.user_fixture() |> AccountsFixtures.set_password()
+    other = AccountsFixtures.user_fixture() |> AccountsFixtures.set_password()
+    observer = AccountsFixtures.user_fixture() |> AccountsFixtures.set_password()
+    {:ok, token, _} = Guardian.encode_and_sign(observer)
+    {:ok, socket} = connect(UserSocket, %{"token" => token})
+    {:ok, _, _socket} = subscribe_and_join(socket, "lobbies", %{})
+
+    # Hidden throughout: no create, update, membership change or delete.
+    {:ok, hidden} =
+      Lobbies.create_lobby(%{title: "secret-room", host_id: host.id, is_hidden: true})
+
+    {:ok, hidden} = Lobbies.update_lobby_by_host(host, hidden, %{"title" => "Still Secret"})
+    assert {:ok, _} = Lobbies.join_lobby(member, hidden, %{bypass_hidden: true})
+    {:ok, _} = Lobbies.delete_lobby(hidden)
+
+    refute_push "lobby_created", %{}
+    refute_push "lobby_updated", %{}
+    refute_push "lobby_membership_changed", %{}
+    refute_push "lobby_deleted", %{}
+
+    # Visible, then hidden: a delete. Hidden again, then visible: a create.
+    {:ok, shown} = Lobbies.create_lobby(%{title: "open-room", host_id: other.id})
+    shown_id = shown.id
+    assert_push "lobby_created", %{id: ^shown_id}
+
+    {:ok, shown} = Lobbies.update_lobby_by_host(other, shown, %{"is_hidden" => true})
+    assert_push "lobby_deleted", %{id: ^shown_id}
+    refute_push "lobby_updated", %{}
+
+    {:ok, _} = Lobbies.update_lobby_by_host(other, shown, %{"is_hidden" => false})
+    assert_push "lobby_created", %{id: ^shown_id, is_hidden: false}
+  end
 end

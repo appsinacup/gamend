@@ -58,7 +58,7 @@ void Auth::login_device(std::string device_id, AuthCallback done) {
 void Auth::login_email(std::string email, std::string password, AuthCallback done) {
   sign_in_with("/api/v1/login",
                Body::of({{"email", std::move(email)}, {"password", std::move(password)}}),
-               std::move(done));
+               std::move(done), Caller::guest);
 }
 
 void Auth::register_email(std::string email, Callback done) {
@@ -81,7 +81,7 @@ void Auth::confirm_registration(std::string email, std::string code, std::string
                Body::of({{"email", std::move(email)},
                          {"code", std::move(code)},
                          {"password", std::move(password)}}),
-               std::move(done));
+               std::move(done), Caller::guest);
 }
 
 void Auth::resend_confirmation(std::string email, Callback done) {
@@ -89,33 +89,80 @@ void Auth::resend_confirmation(std::string email, Callback done) {
                             Body::of({{"email", std::move(email)}}), std::move(done));
 }
 
-void Auth::login_steam(std::string ticket, AuthCallback done) {
-  sign_in_with("/api/v1/auth/steam/callback", Body::of({{"code", std::move(ticket)}}),
-               std::move(done));
+void Auth::request_login_code(std::string email, Callback done) {
+  core_.rest.send_anonymous("POST", "/api/v1/login/code", Body::of({{"email", std::move(email)}}),
+                            std::move(done));
 }
 
-void Auth::sign_in_with(std::string path, Body body, AuthCallback done) {
-  core_.rest.send_anonymous(
-      "POST", std::move(path), std::move(body), [this, done = std::move(done)](const Response& r) {
-        AuthResult result;
-        if (!r.ok()) {
-          result = failed(r);
-        } else if (auto session = Session::from_json(r.data(), core_.unix_now())) {
-          adopt(*session, true);
-          result.ok = true;
-          result.session = std::move(*session);
-          result.response = r;
-        } else {
-          // A sign-in that answered no token: a link, for one.
-          result = failed(r, "no_session");
-        }
-        if (done) done(result);
-      });
+void Auth::login_with_code(std::string email, std::string code, AuthCallback done) {
+  sign_in_with("/api/v1/login/code/confirm",
+               Body::of({{"email", std::move(email)}, {"code", std::move(code)}}),
+               std::move(done), Caller::guest);
+}
+
+void Auth::request_password_reset(std::string email, Callback done) {
+  core_.rest.send_anonymous("POST", "/api/v1/password/reset",
+                            Body::of({{"email", std::move(email)}}), std::move(done));
+}
+
+void Auth::reset_password(std::string email, std::string code, std::string password,
+                          AuthCallback done) {
+  sign_in_with("/api/v1/password/reset/confirm",
+               Body::of({{"email", std::move(email)},
+                         {"code", std::move(code)},
+                         {"password", std::move(password)}}),
+               std::move(done), Caller::guest);
+}
+
+void Auth::request_email_change(std::string email, std::string current_password,
+                                Callback done) {
+  json params = {{"email", std::move(email)}};
+  if (!current_password.empty()) params["current_password"] = std::move(current_password);
+  core_.rest.send("POST", "/api/v1/me/email", Body::of(std::move(params)), std::move(done));
+}
+
+void Auth::confirm_email_change(std::string code, AuthCallback done) {
+  sign_in_with("/api/v1/me/email/confirm", Body::of({{"code", std::move(code)}}),
+               std::move(done), Caller::player);
+}
+
+void Auth::login_steam(std::string ticket, AuthCallback done) {
+  sign_in_with("/api/v1/auth/steam/callback", Body::of({{"code", std::move(ticket)}}),
+               std::move(done), Caller::guest);
+}
+
+void Auth::login_google(std::string id_token, AuthCallback done) {
+  sign_in_with("/api/v1/auth/google/id_token", Body::of({{"id_token", std::move(id_token)}}),
+               std::move(done), Caller::guest);
+}
+
+void Auth::login_apple(std::string code, AuthCallback done) {
+  sign_in_with("/api/v1/auth/apple/ios/callback", Body::of({{"code", std::move(code)}}),
+               std::move(done), Caller::guest);
+}
+
+void Auth::sign_in_with(std::string path, Body body, AuthCallback done, Caller caller) {
+  auto finish = [this, done = std::move(done)](const Response& r) {
+    AuthResult result;
+    if (!r.ok()) {
+      result = failed(r);
+    } else if (auto session = Session::from_json(r.data(), core_.unix_now())) {
+      adopt(*session, true);
+      result.ok = true;
+      result.session = std::move(*session);
+      result.response = r;
+    } else {
+      // A sign-in that answered no token: a link, for one.
+      result = failed(r, "no_session");
+    }
+    if (done) done(result);
+  };
+  send(caller, "POST", std::move(path), std::move(body), std::move(finish));
 }
 
 void Auth::sign_in(std::string provider, AuthCallback done) {
   auto path = "/api/v1/auth/" + detail::escape(provider);
-  provider_page("GET", path, "/api/v1/auth/session/", false,
+  provider_page("GET", path, "/api/v1/auth/session/", Caller::guest,
                 [this, done = std::move(done)](const Response& r) {
                   AuthResult result;
                   if (!r.error.empty()) {
@@ -136,7 +183,8 @@ void Auth::sign_in(std::string provider, AuthCallback done) {
 
 void Auth::link(std::string provider, Callback done) {
   auto path = "/api/v1/me/providers/" + detail::escape(provider) + "/authorize";
-  provider_page("POST", path, "/api/v1/me/providers/sessions/", true, std::move(done));
+  provider_page("POST", path, "/api/v1/me/providers/sessions/", Caller::player,
+                std::move(done));
 }
 
 void Auth::link_steam(std::string ticket, Callback done) {
@@ -144,16 +192,38 @@ void Auth::link_steam(std::string ticket, Callback done) {
                   std::move(done));
 }
 
-void Auth::send(bool authenticated, std::string_view method, std::string path, Callback done) {
-  if (authenticated) {
-    core_.rest.send(method, std::move(path), Body::none(), std::move(done));
-  } else {
-    core_.rest.send_anonymous(method, std::move(path), Body::none(), std::move(done));
+void Auth::send(Caller caller, std::string_view method, std::string path, Body body,
+                Callback done) {
+  switch (caller) {
+    case Caller::player:
+      return core_.rest.send(method, std::move(path), std::move(body), std::move(done));
+    case Caller::anonymous:
+      return core_.rest.send_anonymous(method, std::move(path), std::move(body), std::move(done));
+    case Caller::guest:
+      // A guest's token past its expiry reads as none, and the guest would
+      // not be merged.
+      return renewed_then([this, method = std::string(method), path = std::move(path),
+                           body = std::move(body), done = std::move(done)]() mutable {
+        core_.rest.send_as_guest(method, std::move(path), std::move(body), std::move(done));
+      });
   }
 }
 
+void Auth::renewed_then(std::function<void()> next) {
+  bool lapsing = false;
+  {
+    std::lock_guard<std::mutex> lock(state_->mutex);
+    const auto& session = state_->session;
+    lapsing = session && !session->refresh_token.empty() && session->expires_at > 0 &&
+              session->expires_at - core_.unix_now() <= kRefreshMargin;
+  }
+  if (!lapsing) return next();
+  refresh_then([next = std::move(next)](bool) { next(); });
+}
+
 void Auth::provider_page(std::string start_method, std::string start_path,
-                         std::string status_path, bool authenticated, Callback finish) {
+                         std::string status_path, Caller start, Callback finish) {
+  const bool authenticated = start == Caller::player;
   cancel_sign_in();
   std::uint64_t attempt = 0;
   {
@@ -170,7 +240,7 @@ void Auth::provider_page(std::string start_method, std::string start_path,
     });
     return;
   }
-  send(authenticated, start_method, std::move(start_path),
+  send(start, start_method, std::move(start_path), Body::none(),
        [this, attempt, status_path = std::move(status_path), authenticated](const Response& r) {
          if (!r.ok()) return end_page(attempt, r);
          auto url = text(r.data(), "authorization_url");
@@ -197,7 +267,7 @@ void Auth::poll_page(std::uint64_t attempt, std::string status_path, bool authen
       std::lock_guard<std::mutex> lock(state_->mutex);
       if (attempt != state_->page_attempt) return;
     }
-    send(authenticated, "GET", status_path,
+    send(authenticated ? Caller::player : Caller::anonymous, "GET", status_path, Body::none(),
          [this, attempt, status_path, authenticated, deadline](const Response& r) {
            if (r.ok()) {
              auto status = text(r.data(), "status");

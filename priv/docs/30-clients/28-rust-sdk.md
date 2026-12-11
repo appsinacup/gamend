@@ -51,6 +51,45 @@ A call answers a `Ticket`, completed in `poll()`. Read it with `try_take()`, or
 `.await` it, since it is a `Future`. `Client` is `Send + Sync`, so it can be a
 Bevy `Resource`.
 
+The session refreshes itself, and each refresh answers a new refresh token,
+whose 30 days start again. `client.auth().session_changes()` drains every
+sign-in, refresh and sign-out (`None`) since the last call: save the latest
+where your platform keeps secrets and hand it to `client.auth().restore` on the
+next run.
+
+### Ways to sign in
+
+`Auth` signs in with a device id (`login_device`), an email and password
+(`login_email`), a Steam session ticket (`login_steam`), a Google ID token or an
+Apple authorization code from the platform's native sign-in (`login_google`,
+`login_apple`), and a provider's page (`sign_in("google")`, through
+`Config::open_url`). `link` and `link_steam` add a provider to the signed-in
+account instead. A guest (a device sign-in) that signs in with `login_email`,
+`confirm_registration`, `login_with_code`, `reset_password`, `login_steam`,
+`login_google`, `login_apple` or `sign_in` sends its session along, renewed first if it lapsed, so the server
+merges what the guest did into the account ([guests](/docs/authentication#a-guest-who-signs-in)).
+
+`register_email(email)` (`register_email_as(email, username)`) makes an account
+and is not a sign-in: the server emails it a six-digit code, and
+`confirm_registration(email, code, password)` sets its password and signs in
+(`resend_confirmation(email)` sends a new code). The other emailed codes work
+the same way, a request that always succeeds whether or not the address has an
+account, then the code:
+
+| Request | Then | Answers |
+|---|---|---|
+| `request_login_code(email)` | `login_with_code(email, code)` | a sign-in, with no password |
+| `request_password_reset(email)` | `reset_password(email, code, password)` | the new password set, and a sign-in |
+| `request_email_change(email, current_password)` | `confirm_email_change(code)` | the signed-in account's new address |
+
+Each of these that answers a session keeps it as a login does, and
+`session_changes()` reports it: `confirm_email_change` too, since the change
+revokes the account's tokens and answers new ones. An empty `current_password`
+sends none, for an account without one. A wrong code fails with `invalid_code`
+(`wrong_code` for an email change), too many with `account_locked`. The same
+operations on `client.api()` (`authentication_login_with_code`, ...) only make
+the call and keep nothing.
+
 ## Calls and replies
 
 ```rust

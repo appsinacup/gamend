@@ -26,10 +26,13 @@ defmodule Gamend.Cache.Settings do
     doc: "redis or partitioned. Only used when mode is multi; partitioned needs clustering."
   )
 
+  # Not `required:`: the URL may come from `cluster.redis_url` instead, which a
+  # requirement on this setting alone cannot see. `GamendWeb.HostRuntime`
+  # fails the boot when multi + redis has neither.
   setting(:redis_url, :string,
-    required: :prod,
-    when: [{[:cache, :mode], :multi}, {[:cache, :l2], :redis}],
-    doc: "Redis URL for the shared L2."
+    doc:
+      "Redis URL for the shared L2 (multi mode with l2 redis). Falls back to " <>
+        "cluster.redis_url; the boot fails when neither is set."
   )
 
   setting(:redis_pool_size, :integer, default: 10)

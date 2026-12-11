@@ -30,11 +30,13 @@ Clients never write KV. Writes come from server scripting or the admin API. The 
 - `:admin_only`: admins only
 - `:server_only`: no client reads at all
 
-When several plugins implement the hook their decisions are intersected, and incompatible restrictions (or a hook that errors) fail closed to `:server_only`. Server-side `Gamend.KV.get/2` is unaffected; the hook governs only the client surface.
+When several plugins implement the hook their decisions are intersected, and incompatible restrictions (or a hook that errors) fail closed to `:server_only`. Server-side `Gamend.KV.get/2` is unaffected; the hook governs only the client surface. Whether a caller passes a level is `Gamend.KV.read_allowed?/4` (`access`, caller, `user_id`, `lobby_id`), the one rule the REST read and the socket share.
 
 ## Realtime subscriptions
 
-The same hook decision gates the socket. A client pushes `"kv:subscribe"` with `key` and optional `user_id` / `lobby_id` on its user channel; the reply carries the current row, and from then on every change to that entry arrives as a `kv_updated` (with the new value) or `kv_deleted` event. `"kv:unsubscribe"` stops them.
+The same hook decision gates the socket. A client pushes `"kv:subscribe"` with `key` and optional `user_id` / `lobby_id` on its user channel; the reply carries the current row (`data` and `metadata`, or `missing: true` where there is none yet), and from then on every change to that entry arrives as a `kv_updated` (with the new value) or `kv_deleted` event. `"kv:unsubscribe"` stops them.
+
+`"kv:subscribe_many"` with `rows` (a list of `{key, user_id, lobby_id}`) subscribes to many rows in one message, which costs one hit of the socket's rate limit rather than one a row: what a client sends on reconnect. The reply is `{rows: [...]}`, each answered as `kv:subscribe` would be, in order; a row the caller may not read answers `error` on its own and the rest still subscribe. At most 64 rows a message (`too_many_rows`), and one socket holds at most 64 subscriptions in all: a new row past that answers `too_many_subscriptions` (from `kv:subscribe` too), while asking again for a row already held answers as before. The JavaScript client has it as `kvSubscribeMany(rows)` and resends its rows that way when the user channel rejoins; the Godot client as `kv_subscribe_many_ws(rows)`.
 
 ## Godot client
 
@@ -83,6 +85,10 @@ Gamend.KV.put("progress", %{level: 3}, %{}, user_id: user.id)
 # Have a process react to changes; it then receives
 # {:kv_updated, %{key: _, data: _, ...}} and {:kv_deleted, %{key: _, ...}}
 Gamend.KV.subscribe("match_state", lobby_id: lobby.id)
+
+# Tell subscribers of a change that is not a write (a round's clock held in
+# memory): the same kv_updated a put sends, with nothing stored.
+Gamend.KV.announce("round_clock", %{"ends_at_ms" => ends_at}, lobby_id: lobby.id)
 
 Gamend.KV.list_entries(user_id: user.id, page: 1, page_size: 50)
 Gamend.KV.count_entries(lobby_id: lobby.id)

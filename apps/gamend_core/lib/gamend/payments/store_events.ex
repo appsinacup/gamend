@@ -214,6 +214,13 @@ defmodule Gamend.Payments.StoreEvents do
   # Play's order id for each renewal is the first one with a suffix
   # (`GPA.…..0`, `GPA.…..1`): a new one on a purchase already sold is a
   # renewal's charge, at the plan's recurring price.
+  #
+  # Never also a sale: one order id is one purchase row
+  # (`purchases_unique_provider_transaction`). A client that validated it
+  # first made the newest purchase of the token, which is the one this
+  # notification finds, already holding it; one validating it after finds
+  # this purchase holding it and is answered as seen. A race between the two
+  # loses the update of `provider_transaction_id` to the index, before this.
   defp record_google_renewal(
          %Purchase{status: PurchaseStatus.completed(), provider_transaction_id: before},
          %Purchase{} = updated,

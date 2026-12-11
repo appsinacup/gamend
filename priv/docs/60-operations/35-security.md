@@ -82,7 +82,7 @@ GAMEND_RATELIMIT_BACKEND=redis
 GAMEND_RATELIMIT_REDIS_URL=redis://localhost:6379
 ```
 
-Denied requests are counted in the `gamend_rate_limit_denies_total` metric, tagged by bucket; see [Metrics & Observability](/docs/observability). Live status and the IP-ban controls are on [/admin/rate_limiting](/admin/rate_limiting).
+Denied requests are counted in the `gamend_rate_limit_denies_total` metric, tagged by `scope` (the limiter bucket); see [Metrics & Observability](/docs/observability). Live status and the IP-ban controls are on [/admin/rate_limiting](/admin/rate_limiting).
 
 ## Captcha
 
@@ -100,7 +100,9 @@ With the keys unset, dev and test fall back to Cloudflare's published dummy pair
 
 Every response carries baseline headers (`nosniff`, `SAMEORIGIN` framing, a strict referrer policy, a deny-by-default permissions policy, and same-origin resource policy), and every HTTPS response gets a one-year HSTS header. In production the `x-request-id` response header is stripped so internal correlation ids do not leak; the id stays available for log correlation.
 
-Browser pages run under a strict Content-Security-Policy (no inline or third-party scripts). Two scopes carry their own slightly wider policies: Swagger UI at `/api/docs`, which is public unless `GAMEND_FEATURES_OPENAPI=false`, and the admin-only Oban Web. When the captcha is enabled the policy is widened at request time to admit the Turnstile script, so deployments that never enable it keep exactly the strict policy.
+Browser pages run under a strict Content-Security-Policy (no inline or third-party scripts). Its `script-src` adds `'inline-speculation-rules'`, which admits only the JSON speculation rules `live_nav.js` writes to prefetch a pressed link's page, never a script. Two scopes carry their own slightly wider policies: Swagger UI at `/api/docs`, which is public unless `GAMEND_FEATURES_OPENAPI=false`, and the admin-only Oban Web. When the captcha is enabled the policy is widened at request time to admit the Turnstile script, so deployments that never enable it keep exactly the strict policy.
+
+`/content/<collection>/*` (the pictures a blog post or the changelog links) serves media files only: images, audio and video by extension (`Gamend.Content.asset_path/2`), never a markdown source, a `.env` or a database lying in the same folder.
 
 ## CORS
 

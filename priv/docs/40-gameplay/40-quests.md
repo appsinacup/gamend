@@ -8,7 +8,7 @@ One engine for achievements, dailies, seasonal events, quest lines and redemptio
 
 | Setting | What it does |
 |---|---|
-| reset | When progress restarts: `never`, `daily`, `weekly`, `monthly`, `interval` with `reset_interval_days` (biweekly = 14, any cadence), or `repeat` (again the moment it is claimed, no clock). Every period boundary is 00:00 on the server's clock, the same instant for every player. That is UTC unless `GAMEND_CLOCK_TIME_ZONE` names a zone (`Asia/Shanghai`): on UTC a daily rolls over at noon in New Zealand and the previous afternoon on the US west coast. Show players a countdown rather than a reset time. `config :gamend_core, :quest_clock, :player` turns each player's periods over on their own clock instead (the server's when theirs is unknown). |
+| reset | When progress restarts: `never`, `daily`, `weekly`, `monthly`, `interval` with `reset_interval_days` (biweekly = 14, any cadence), or `repeat` (again the moment it is claimed, no clock). Every period boundary is 00:00 on the server's clock, the same instant for every player. That is UTC unless `GAMEND_CLOCK_TIME_ZONE` names a zone (`Asia/Shanghai`): on UTC a daily rolls over at noon in New Zealand and the previous afternoon on the US west coast. Show players a countdown rather than a reset time. `config :gamend_core, :quest_clock, :player` turns each player's periods over on their own clock instead (the server's when theirs is unknown). An unknown zone stops the boot; `starts_at` / `ends_at` and every timestamp stay UTC. |
 | starts_at / ends_at | Availability window. Set them and it is an "event". |
 | prerequisite_quest_key | Must be completed first. Set it and it is a "chain" — hidden and frozen until unlocked. |
 | category | Free-form label for your UI tabs. No engine behavior. |
@@ -86,13 +86,32 @@ A quest can carry both a category and a group key; they are unrelated. A chain
 inside a group collapses as a chain first, then contributes its surviving entry
 to the group.
 
+## What the host adds to a card
+
+A quest is one text for everyone. Four optional `{Module, :function}` settings
+under `config :gamend_core` let the host say more per viewer, each called with
+the user id (`nil` for a visitor) and the quest:
+
+| Setting | Answers | Shown |
+|---|---|---|
+| `:quest_visibility_filter` | the quests this viewer may see (called with the list) | every listing; progress still counts on a hidden one |
+| `:quest_action` | `{label, path}`: a button's words and a path on this site | the card links there when nothing is to claim; API `action` (`label`, `path`) |
+| `:quest_note` | `%{label: ..., items: [%{name: ..., flag: ...}]}` about the viewer's own standing | under the description; API `note` |
+| `:quest_lock_filter` | why this viewer cannot claim it yet, a short label | a lock badge; API `lock` (empty when none) |
+
+A lock is only a label: `before_quest_claim` still decides what pays, so
+return the lock from the same condition the veto tests. A path that is not
+one leading `/` (a URL, `//…`) and an empty label are dropped. The web page
+draws a reward with `config :gamend_web, :reward_component, {Module, :function}`
+when the host has its own look for it.
+
 ## Redemption codes
 
 A code is a way to finish a quest: reward codes for an event, invitation keys for a test server. Tick **Only by code** on a quest (`code_only: true`), and only a code finishes it. [Redemption codes](/docs/redemption-codes) has the steps.
 
 ## Progress is server-authoritative
 
-Clients cannot advance their own quests, except with a code the server issued. There is no endpoint for it. Core reports login, chat_message, score_submitted, lobby_joined and match_won; your game reports the rest from hooks:
+Clients cannot advance their own quests, except with a code the server issued. There is no endpoint for it. Core reports login, chat_message, score_submitted, lobby_joined and match_won (a [tournament](/docs/tournaments) match's winner, with `tournament_id` in the meta); your game reports the rest, its own match wins included, from hooks:
 
 ```elixir
 Gamend.Quests.report_event(user_id, "enemy_killed", 1, %{"map" => "desert"})

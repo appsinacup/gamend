@@ -157,6 +157,14 @@ Stripe's checkout page takes the site's look from the theme: `title` is the name
 "brand_color": "#B84A00"
 ```
 
+## Email logo
+
+Every email the site sends carries its logo, `title` and `brand_color` (`GamendWeb.MailLayout`). Mail clients drop SVG and WebP, so a theme whose `logo` is one names a PNG, JPEG or GIF as `email_logo`; with neither, the email's header is the name alone.
+
+```json
+"email_logo": "/images/logo-mail.png"
+```
+
 ## Contact email
 
 The contact_email field is the address the Privacy Policy, Data Deletion and Terms pages give for privacy and deletion requests, as a mailto link. App stores and data-protection rules expect a real address there. Without it, those pages only say to use "support channels".
@@ -261,7 +269,7 @@ Settings on the navigation object itself change its shape:
 
 | Setting | Value | Effect |
 |---|---|---|
-| `layout` | `"sidebar"` | The plain `primary_links` go down the page's start edge from `md` up, each its icon and its label: open (14rem) from `xl`, a rail (6rem, the label under the icon) below it and on a full-screen page. Collapse at its foot folds it to the rail, and the browser remembers it, as it does the theme. Below `md` the same links are a tab bar along the bottom of the screen, and the top bar keeps the logo, what is pinned that is not one of them, the language and the menu. Groups, `render` entries and `readonly` badges stay in the bar. |
+| `layout` | `"sidebar"` | The plain `primary_links` go down the page's start edge from `md` up, each its icon and its label: open (14rem) from `xl` (1280px), a rail (6rem, the label under the icon) below it and on a full-screen page, with no Collapse button there, so a page keeps its width. From `xl` up Collapse at its foot folds it to the rail, and the browser remembers it, as it does the theme. Below `md` the same links are a tab bar along the bottom of the screen, and the top bar keeps the logo, what is pinned that is not one of them, the language and the menu. Groups, `render` entries and `readonly` badges stay in the bar. |
 | `layout` | `"auto"` | The bar with every link wherever one of its stages fits the window, and the sidebar (the tab bar on a phone) only where none does: the bar then keeps the rest, as with `"sidebar"`. `<html data-nav>` holds `side` while the sidebar shows. |
 | `sizes` | `{"0": "rail", "1536": "sidebar"}` | With `"layout": "auto"`: a fixed table instead of the fit, what the navigation is from each window width (px) on. `"bar"`: the links in the top bar (spelled out where they fit, else its menu). `"rail"`: the sidebar collapsed, with no Expand. `"sidebar"`: open or collapsed as the reader leaves it, open by default. Below `md` a sidebar mode is the phone's tab bar, and `"bar"` the top bar with its menu. |
 | `menu_button` | `"account"` | The menu opens from the reader's avatar (a person for a visitor) instead of the three lines. |
@@ -284,6 +292,7 @@ Settings on the navigation object itself change its shape:
 | `admin_only` | boolean | Shortcut for auth="admin" on links or dropdown groups. |
 | `count` | string | A `{Module.fun}` token: `fun/1` gets the reader's scope and returns how many things wait for them there (quests to claim). Drawn as a red number after the label, like unread notifications; nothing at 0. A dropdown group shows its items' total. |
 | `tone` | string | A name your stylesheet colours: give `[data-tone="<name>"]` a `--nav-tone` (one per theme). The link's icon takes it, and the page's own link a tint of it instead of the primary fill. A page's button with no `style` takes the same `tone` for its icon. Core sets no colours. |
+| `status` | string | A `{Module.fun}` token: `fun/1` gets the reader's scope and returns a heroicon name or `"spinner"` (a game's search running), or `{icon, label}` with a msgid a screen reader says and a hover shows, or `{icon, label, deadline}` with a clock beside the icon running down to `deadline` (Unix ms). Drawn where the `count` would be, while there is none; with nothing to say its place is kept, hidden. |
 | `show` | string | A `{Module.fun}` token: `fun/1` gets the reader's scope and returns `false` to leave the link out for that reader (a link a player opens as they get to it). Anything else, or no token, shows it. |
 | `mobile` | string | `"pinned"`: in a phone's bar beside the menu, not inside it. `"hidden"`: left out of the phone's tab bar (`"layout": "sidebar"`); a link that also claims its pages (`"active"`) lights there instead, and on a tie the link with fewer `"active"` prefixes wins. |
 
@@ -311,9 +320,22 @@ Example: grouped public links plus admin-only account entry:
 }
 ```
 
+### Live status, and the host's view on every page
+
+A view changes a link's `status` without redrawing the nav: `push_event(socket, "nav_status", %{key: "Play", icon: "hero-magnifying-glass-solid", label: "Searching"})`. `key` is the entry's `label` as configured (its `data-nav-status`), `icon` `""` clears it, and an optional `deadline` (with `now`, the server's time) runs the clock, and `href` changes where the link leads. Every copy of that link (bar, sidebar, tab bar, menu) changes, and no other (`app.js`). The chip takes `--nav-status-bg`, `--nav-status-fg`, `--nav-status-ring` and `--nav-status-ring-width` from your `:root`, else the link's `tone`.
+
+`config :gamend_web, :online_view, MyHostLive` mounts that LiveView in the root layout for a signed-in reader (`HostLayouts.online_view/0`), outside the page's own: a LiveView page shares its socket, a controller page opens one for it, and a move between LiveViews keeps it. It is rendered without the page's `live_session` and gets the page's `locale` in its session. It is where a host marks the player online (`Gamend.Accounts.Online.watch/2`) or pushes `nav_status` from any page.
+
+Two more knobs on the bar:
+
+- `config :gamend_web, :breadcrumbs, false` draws no breadcrumb trail in the navbar; the trail still sets each page's Back link.
+- `--nav-reserve` on `#main-navbar` (px) keeps room in the header's row for a page's own (a heading the bar lies over): the auto layout falls to its icons, its avatar or its menu first (`navbar_fit.js`). Change it, then dispatch `gamend:side`.
+
 ## Core's stylesheet
 
 Everything core's pages need comes from one stylesheet in the package, `assets/css/gamend.css`, so your `app.css` holds only your own look. It brings Tailwind, core's sources (so the classes in its templates are generated), Phoenix's loading variants and `dark`, heroicons (`hero-*`), core's classes, and the base styles of core's pages: the Inter font, the background icons' drift, Markdown pages, changelog pills, 44px touch targets, iOS zoom and docs code.
+
+Every dialog, popover, daisyUI modal and open `<details class="dropdown">` dims the page under it with one colour, `--backdrop`; set it on `:root` to restyle them all. A tap on the dim only closes the menu.
 
 Core's classes: `btn-surface` (the second button), `card-hover` (a card under the pointer), `text-muted` (the second text tone, and daisyUI's grey labels in it), `max-w-narrow` (the one narrow width) and `nudge` (below).
 

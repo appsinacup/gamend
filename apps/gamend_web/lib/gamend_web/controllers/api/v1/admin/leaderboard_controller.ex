@@ -164,7 +164,8 @@ defmodule GamendWeb.Api.V1.Admin.LeaderboardController do
        }},
     responses: [
       ok: {"Upload ticket", "application/json", UploadTicketResponse},
-      bad_request: Schemas.error("Not an image type the server takes (unsupported_content_type)"),
+      unsupported_media_type:
+        Schemas.error("Not an image type the server takes (unsupported_content_type)"),
       not_found: Schemas.error("Not found")
     ]
   )

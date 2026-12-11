@@ -72,8 +72,45 @@ class GAMEND_EXPORT Auth {
   /// Email a `register_email` account a new code; only the newest works.
   /// Always succeeds, whether or not the address has an account waiting.
   void resend_confirmation(std::string email, Callback done = {});
+  /// Email six digits that `login_with_code` signs in with: an emailed
+  /// magic link, for a game with no page to open one in. Only the newest code
+  /// works. Always succeeds, whether or not the address has an account.
+  void request_login_code(std::string email, Callback done = {});
+  /// Sign in with the code `request_login_code` emailed. Fails with
+  /// `invalid_code` for a wrong, spent or expired code (or an address with no
+  /// account), `account_locked` after too many wrong ones.
+  void login_with_code(std::string email, std::string code, AuthCallback done = {});
+  /// A password forgotten: email six digits that `reset_password` takes with
+  /// the new password. Only the newest code works. Always succeeds, whether
+  /// or not the address has an account.
+  void request_password_reset(std::string email, Callback done = {});
+  /// Set a new password with the code `request_password_reset` emailed, and
+  /// sign in. Every earlier token of the account is revoked. Fails with
+  /// `invalid_code`, `account_locked`, or `validation_failed` for a password
+  /// the server refuses, which costs no attempt.
+  void reset_password(std::string email, std::string code, std::string password,
+                      AuthCallback done = {});
+  /// Ask to change the signed-in account's email (a guest's first one too):
+  /// the new address is emailed six digits for `confirm_email_change`, and
+  /// nothing changes until they come back. `current_password` is required
+  /// when the account has a password (`invalid_current_password`); empty
+  /// sends none.
+  void request_email_change(std::string email, std::string current_password = {},
+                            Callback done = {});
+  /// Take the new address with the code `request_email_change` emailed. The
+  /// change revokes the account's tokens, so the answer is a new session,
+  /// adopted as a sign-in's is. Fails with `wrong_code` (422, not 401: the
+  /// session is still good) or `account_locked`.
+  void confirm_email_change(std::string code, AuthCallback done = {});
   /// A Steam session ticket (`ISteamUser::GetAuthTicketForWebApi`, hex).
   void login_steam(std::string ticket, AuthCallback done = {});
+  /// A Google ID token from the platform's own Google sign-in (Android,
+  /// iOS, the web's): no page to open. Its audience must be one of the
+  /// server's Google client ids.
+  void login_google(std::string id_token, AuthCallback done = {});
+  /// The authorization code of the native Sign in with Apple flow (iOS,
+  /// macOS): no page to open.
+  void login_apple(std::string code, AuthCallback done = {});
   /// Sign in through a provider (`google`, `discord`, `apple`, ...): opens
   /// its page with `Config::open_url`, then asks the server every
   /// `sign_in_poll` whether the player finished, until `sign_in_timeout`.
@@ -117,7 +154,19 @@ class GAMEND_EXPORT Auth {
   /// Refresh (joining one in flight), then `next(true)`; `next(false)`
   /// when there is no refresh token or the refresh failed.
   void refresh_then(std::function<void(bool refreshed)> next);
-  void sign_in_with(std::string path, Body body, AuthCallback done);
+  /// Who a call goes as. `guest`: a sign-in the server merges a guest into
+  /// (`login`, `register/confirm`, the code sign-ins, `/auth/*`), sent with the
+  /// session held, if any, renewed first when it lapses, and never refreshed on
+  /// a 401: the server reads the token only when it is a guest's, ignores any
+  /// other, and a 401 there is the sign-in's own answer.
+  enum class Caller { anonymous, guest, player };
+
+  /// POST `body` to `path` and adopt the session it answers.
+  void sign_in_with(std::string path, Body body, AuthCallback done,
+                    Caller caller = Caller::anonymous);
+  /// Renew a session that has lapsed, or lapses within a minute, then
+  /// `next`, whatever the renewal answered.
+  void renewed_then(std::function<void()> next);
   void adopt(Session session, bool notify);
   void clear();
   void schedule_refresh();
@@ -125,12 +174,15 @@ class GAMEND_EXPORT Auth {
   /// session id until the player is done there. `finish` gets the completed
   /// status reply, or a reply whose `error` says why not. One page at a time:
   /// a second cancels the first.
+  /// `start` sends the first call; the polls go as the player only when it
+  /// is `player` (a link).
   void provider_page(std::string start_method, std::string start_path, std::string status_path,
-                     bool authenticated, Callback finish);
+                     Caller start, Callback finish);
   void poll_page(std::uint64_t attempt, std::string status_path, bool authenticated,
                  std::chrono::milliseconds deadline);
   void end_page(std::uint64_t attempt, Response response);
-  void send(bool authenticated, std::string_view method, std::string path, Callback done);
+  void send(Caller caller, std::string_view method, std::string path, Body body,
+            Callback done);
 
   detail::Core& core_;
   std::unique_ptr<State> state_;

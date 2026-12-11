@@ -38,7 +38,7 @@ keeps doing what `generate_balaur.py` does.
 | Godot | openapi-generator (`gdscript`), as today | Existing; fixups shrink once names exist |
 | Python, Go | openapi-generator | Tools, bots, load tests — generated code is fine there |
 | C++ | our generator | The C++ targets bind a transport (`cpp-restsdk` needs cpprestsdk, in maintenance mode) — ours must be pluggable |
-| Rune (Balaur), Lua, GML | our generator | No target exists, or it is untyped and a thin table-in/table-out layer is the idiom |
+| Balaur, Lua, GML | our generator | No target exists, or it is untyped and a thin table-in/table-out layer is the idiom |
 
 **Our generator is one tool with several emitters.** `clients/sdkgen/` reads
 the document and the events table into a shared model (`model.py`:

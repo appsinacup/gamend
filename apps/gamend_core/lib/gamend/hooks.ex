@@ -776,6 +776,7 @@ defmodule Gamend.Hooks do
       :env_vars,
       :notification_types,
       :realtime_events,
+      :realtime_schemas,
       :kv_schemas,
       :metadata_schemas
     ])

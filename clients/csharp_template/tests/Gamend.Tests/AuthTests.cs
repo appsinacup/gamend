@@ -122,6 +122,187 @@ namespace Gamend.Tests
         }
 
         [Fact]
+        public void SignInTheServerMergesAGuestOnSendsTheSessionHeldAlong()
+        {
+            var h = new Harness();
+            h.SignedIn();
+            var seen = See.Task(h.Client.Auth.LoginEmail("ann@example.com", "wrong"));
+            var request = h.Server.Next;
+            Assert.Equal("http://game.test/api/v1/login", request.Url);
+            Assert.Equal("Bearer a1", FakeHttp.Header(request, "authorization"));
+            // The sign-in's own 401: no refresh, no second try.
+            h.Server.Reply(401, Q("{'error': 'invalid_credentials'}"));
+            h.Client.Poll();
+            Assert.Equal(1, seen.Calls);
+            Assert.Equal("invalid_credentials", seen.Last.Error);
+            Assert.Equal(0, h.Server.Pending);
+            Assert.Equal("a1", h.Client.Auth.Session.AccessToken);
+
+            h.Client.Auth.ConfirmRegistration("ann@example.com", "042137", "secret-pass");
+            Assert.Equal("Bearer a1", FakeHttp.Header(h.Server.Next, "authorization"));
+            h.Server.Reply(401, Q("{'error': 'invalid_code'}"));
+            h.Client.Poll();
+            h.Client.Auth.LoginGoogle("google-jwt");
+            Assert.Equal("Bearer a1", FakeHttp.Header(h.Server.Next, "authorization"));
+            h.Server.Reply(401, Q("{'error': 'invalid_token'}"));
+            h.Client.Poll();
+
+            h.Client.Auth.LoginWithCode("ann@example.com", "042137");
+            Assert.Equal("Bearer a1", FakeHttp.Header(h.Server.Next, "authorization"));
+            h.Server.Reply(401, Q("{'error': 'invalid_code'}"));
+            h.Client.Poll();
+            h.Client.Auth.ResetPassword("ann@example.com", "042137", "new-pass");
+            Assert.Equal("Bearer a1", FakeHttp.Header(h.Server.Next, "authorization"));
+            h.Server.Reply(401, Q("{'error': 'invalid_code'}"));
+            h.Client.Poll();
+            Assert.Equal(0, h.Server.Pending);
+
+            // Device sign-in merges no guest, and goes without it.
+            h.Client.Auth.LoginDevice("device-123");
+            Assert.Equal("", FakeHttp.Header(h.Server.Next, "authorization"));
+        }
+
+        [Fact]
+        public void ProviderSignInStartsWithTheSessionHeldAndPollsWithoutIt()
+        {
+            var h = new Harness();
+            h.SignedIn();
+            h.Client.Auth.SignIn("google");
+            Assert.Equal("Bearer a1", FakeHttp.Header(h.Server.Next, "authorization"));
+            h.Server.Reply(200, Q("{'data': {'authorization_url': 'https://accounts.test/o', 'session_id': 's1'}}"));
+            h.Client.Poll();
+            h.AdvanceSeconds(1);
+            Assert.Equal(1, h.Server.Pending);
+            Assert.Equal("", FakeHttp.Header(h.Server.Next, "authorization"));
+        }
+
+        [Fact]
+        public void GuestsLapsingSessionIsRenewedBeforeItIsSentAlong()
+        {
+            var h = new Harness();
+            h.SignedIn(30);
+            h.Client.Auth.LoginEmail("ann@example.com", "secret-pass");
+            Assert.Equal("http://game.test/api/v1/refresh", h.Server.Next.Url);
+            h.Server.Reply(200, SessionReply(2));
+            h.Client.Poll();
+            var request = h.Server.Next;
+            Assert.Equal("http://game.test/api/v1/login", request.Url);
+            Assert.Equal("Bearer a2", FakeHttp.Header(request, "authorization"));
+        }
+
+        [Fact]
+        public void EmailedLoginCodeSignsInAndTheSessionIsKept()
+        {
+            var h = new Harness();
+            var asked = See.Task(h.Client.Auth.RequestLoginCode("ann@example.com"));
+            var request = h.Server.Next;
+            Assert.Equal("http://game.test/api/v1/login/code", request.Url);
+            Same(J("{'email': 'ann@example.com'}"), Json.Parse(request.BodyText));
+            h.Server.Reply(200, Q("{'ok': true}"));
+            h.Client.Poll();
+            Assert.True(asked.Last.Ok);
+            Assert.False(h.Client.Auth.SignedIn);
+
+            var seen = See.Task(h.Client.Auth.LoginWithCode("ann@example.com", "042137"));
+            request = h.Server.Next;
+            Assert.Equal("http://game.test/api/v1/login/code/confirm", request.Url);
+            Same(J("{'email': 'ann@example.com', 'code': '042137'}"), Json.Parse(request.BodyText));
+            Assert.Equal("", FakeHttp.Header(request, "authorization"));
+            h.Server.Reply(200, SessionReply());
+            h.Client.Poll();
+            h.Client.Poll();
+            Assert.True(seen.Last.Ok);
+            Assert.True(h.Client.Auth.SignedIn);
+            Assert.Single(h.Changes);
+            Assert.Equal("a1", h.Changes[0].AccessToken);
+        }
+
+        [Fact]
+        public void PasswordResetSetsTheNewPasswordAndSignsIn()
+        {
+            var h = new Harness();
+            h.Client.Auth.RequestPasswordReset("ann@example.com");
+            var request = h.Server.Next;
+            Assert.Equal("http://game.test/api/v1/password/reset", request.Url);
+            Same(J("{'email': 'ann@example.com'}"), Json.Parse(request.BodyText));
+            h.Server.Reply(200, Q("{'ok': true}"));
+            h.Client.Poll();
+
+            var seen = See.Task(h.Client.Auth.ResetPassword("ann@example.com", "042137", "new-pass"));
+            request = h.Server.Next;
+            Assert.Equal("http://game.test/api/v1/password/reset/confirm", request.Url);
+            Same(J("{'email': 'ann@example.com', 'code': '042137', 'password': 'new-pass'}"), Json.Parse(request.BodyText));
+            h.Server.Reply(200, SessionReply());
+            h.Client.Poll();
+            h.Client.Poll();
+            Assert.True(seen.Last.Ok);
+            Assert.True(h.Client.Auth.SignedIn);
+            Assert.Single(h.Changes);
+        }
+
+        [Fact]
+        public void EmailChangeAsksAsThePlayerAndAdoptsTheSessionItsCodeAnswers()
+        {
+            var h = new Harness();
+            h.SignedIn();
+            h.Client.Auth.RequestEmailChange("new@example.com", "secret-pass");
+            var request = h.Server.Next;
+            Assert.Equal("http://game.test/api/v1/me/email", request.Url);
+            Same(J("{'email': 'new@example.com', 'current_password': 'secret-pass'}"), Json.Parse(request.BodyText));
+            Assert.Equal("Bearer a1", FakeHttp.Header(request, "authorization"));
+            h.Server.Reply(200, Q("{'ok': true}"));
+            h.Client.Poll();
+
+            h.Client.Auth.RequestEmailChange("new@example.com");
+            Same(J("{'email': 'new@example.com'}"), Json.Parse(h.Server.Next.BodyText));
+            h.Server.Reply(200, Q("{'ok': true}"));
+            h.Client.Poll();
+
+            var seen = See.Task(h.Client.Auth.ConfirmEmailChange("000000"));
+            request = h.Server.Next;
+            Assert.Equal("http://game.test/api/v1/me/email/confirm", request.Url);
+            Same(J("{'code': '000000'}"), Json.Parse(request.BodyText));
+            Assert.Equal("Bearer a1", FakeHttp.Header(request, "authorization"));
+            h.Server.Reply(422, Q("{'error': 'wrong_code'}"));
+            h.Client.Poll();
+            Assert.False(seen.Last.Ok);
+            Assert.Equal("wrong_code", seen.Last.Error);
+            Assert.Equal("a1", h.Client.Auth.Session.AccessToken);
+
+            seen.Watch(h.Client.Auth.ConfirmEmailChange("042137"));
+            h.Server.Reply(200, SessionReply(2));
+            h.Client.Poll();
+            h.Client.Poll();
+            Assert.True(seen.Last.Ok);
+            Assert.Equal("a2", h.Client.Auth.Session.AccessToken);
+            Assert.Single(h.Changes);
+            Assert.Equal("r2", h.Changes[0].RefreshToken);
+        }
+
+        [Fact]
+        public void NativeGoogleOrAppleSignInPostsItsTokenAndKeepsTheSession()
+        {
+            var h = new Harness();
+            var seen = See.Task(h.Client.Auth.LoginGoogle("google-jwt"));
+            var request = h.Server.Next;
+            Assert.Equal("http://game.test/api/v1/auth/google/id_token", request.Url);
+            Same(J("{'id_token': 'google-jwt'}"), Json.Parse(request.BodyText));
+            h.Server.Reply(200, SessionReply());
+            h.Client.Poll();
+            Assert.True(seen.Last.Ok);
+            Assert.Equal("a1", h.Client.Auth.Session.AccessToken);
+
+            seen.Watch(h.Client.Auth.LoginApple("apple-code"));
+            request = h.Server.Next;
+            Assert.Equal("http://game.test/api/v1/auth/apple/ios/callback", request.Url);
+            Same(J("{'code': 'apple-code'}"), Json.Parse(request.BodyText));
+            h.Server.Reply(200, SessionReply(2));
+            h.Client.Poll();
+            Assert.True(seen.Last.Ok);
+            Assert.Equal("a2", h.Client.Auth.Session.AccessToken);
+        }
+
+        [Fact]
         public void SteamSignsInWithATicketAndAnAnswerWithNoTokenSignsNobodyIn()
         {
             var h = new Harness();
@@ -130,7 +311,8 @@ namespace Gamend.Tests
             var request = h.Server.Next;
             Assert.Equal("http://game.test/api/v1/auth/steam/callback", request.Url);
             Same(J("{'code': '14000000'}"), Json.Parse(request.BodyText));
-            Assert.Equal("", FakeHttp.Header(request, "authorization"));
+            // A session held goes along: the server merges it when it is a guest's.
+            Assert.Equal("Bearer a1", FakeHttp.Header(request, "authorization"));
             // An answer with no token signed nobody in.
             h.Server.Reply(200, Q("{'data': {'linked': true, 'provider': 'steam'}}"));
             h.Client.Poll();

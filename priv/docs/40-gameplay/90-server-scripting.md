@@ -12,13 +12,13 @@ Hooks can be written in **Elixir** (this guide), in **GDScript** (see [GDScript 
 
 ## Add a lifecycle callback
 
-Implement the behaviour in a hooks module:
+Implement the behaviour in a hooks module. `use Gamend.Hooks` gives every callback a default, so you write only the ones you need:
 
 ```elixir
 # your_hook_module.ex
 
 defmodule MyApp.HooksImpl do
-    @behaviour Gamend.Hooks
+    use Gamend.Hooks
 
     @impl true
     def after_user_register(user) do
@@ -84,7 +84,7 @@ Other "before" hooks follow the same pattern: `before_lobby_create/1`, `before_l
 
 ### Declaring what your plugin contributes
 
-Three optional callbacks tell the server what your game adds, so it shows up in the admin Runtime and Settings pages next to the built-in surface instead of being invisible. Notification codes are enforced: the server never reads a notification's type, so an undeclared code would be delivered and silently ignored by every client. It is rejected at write time instead. Realtime events are enforced at the push site for the same reason. Env vars are declaration only, since a plugin can always read one directly.
+Four optional callbacks tell the server what your game adds, so it shows up in the admin Runtime and Settings pages next to the built-in surface instead of being invisible. Notification codes are enforced: the server never reads a notification's type, so an undeclared code would be delivered and silently ignored by every client. It is rejected at write time instead. Realtime events are enforced at the push site for the same reason. Env vars are declaration only, since a plugin can always read one directly.
 
 ```elixir
 def notification_types do
@@ -93,6 +93,12 @@ end
 
 def realtime_events do
   %{"quest_progress" => "An objective counter moved"}
+end
+
+# Optional: a declared event's Protobuf message (a `use Protobuf` module),
+# for sockets connected with ?format=protobuf.
+def realtime_schemas do
+  %{"quest_progress" => MyGame.QuestProgress}
 end
 
 def env_vars do
@@ -112,6 +118,12 @@ Gamend.Config.get("MYGAME_TUTORIAL")   # true (boolean)
 # user:<id> channel, so the client needs no new subscription.
 Gamend.Realtime.push_to_user(user.id, "quest_progress", %{id: 7, step: 2})
 ```
+
+`realtime_schemas/0` maps events the plugin itself declares in
+`realtime_events/0` to their message modules: a protobuf client gets that
+event on its user channel as the message, and as JSON when it has no schema
+or the payload carries a key the message lacks. A schema for an undeclared
+event, or a module that is not a Protobuf message, is logged and ignored.
 
 Codes and event names are global: if two plugins declare the same one, the first in name order wins and the loser is logged. See example_hook for a working set.
 
@@ -255,7 +267,7 @@ Hooks modules can also export arbitrary functions:
 
 ```elixir
 defmodule MyApp.HooksImpl do
-  @behaviour Gamend.Hooks
+  use Gamend.Hooks
 
   def hello_world(name) do
     {:ok, "Hello, #{name}!"}
@@ -332,6 +344,8 @@ def after_startup do
 end
 ```
 
+Hours and cron fields are read on the server's clock: UTC unless `GAMEND_CLOCK_TIME_ZONE` names a zone. See [Background jobs](/docs/background-jobs).
+
 ### Virtual economy (wallets)
 
 Grant and spend virtual currency from hooks. Currencies are free-form codes; every change is atomic and recorded in a ledger, so two concurrent spends can never overspend:
@@ -366,8 +380,8 @@ end
 
 ### What works, and what to avoid
 
-- Keep hooks fast and resilient: avoid long blocking work in the main request path. Use `Task.start` for background processing.
-- When returning values from lifecycle hooks, prefer a `{:ok, map}` shape for "before" hooks that may modify attrs. Return `{:error, reason}` to reject flows; domain code will convert to `{:hook_rejected, reason}`.
+- Keep hooks fast and resilient: avoid long blocking work in the main request path. Use `Task.start` for best-effort background work, and `Gamend.Jobs.enqueue_hook/3` for work that must survive a restart or retry on failure ([background jobs](/docs/background-jobs)).
+- When returning values from lifecycle hooks, prefer a `{:ok, map}` shape for "before" hooks that may modify attrs. Return `{:error, reason}` to reject flows; domain code will convert to `{:hook_rejected, reason}`, and the API answers it `403 rejected` with the reason as `message` (a string as written, anything else `inspect`ed), so return words a player can read.
 - Do not return structs as hook results intended to be used as params; always return plain maps when you intend to pass modified params into changesets.
 - Tests that modify global plugin configuration (eg. `GAMEND_CONTENT_PLUGINS_DIR` ) should run serially (`async: false`) and restore env via `on_exit` to avoid cross-test races.
 - Be careful modifying user or lobby data from hooks: reuse high-level domain functions (eg. `Gamend.Accounts.update_user/2`, `Gamend.Lobbies.update_lobby/2` ) so changes are validated and broadcast consistently.
@@ -439,7 +453,7 @@ A complete, runnable example is in
 
 ## Every hook
 
-87 callbacks, all optional; implement only what you need. A `before_*`
+90 callbacks, all optional; implement only what you need. A `before_*`
 hook returns `{:ok, value}` to continue (optionally rewriting the value) or
 `{:error, reason}` to reject the operation. An `after_*` hook runs once the
 change is committed and its return value is ignored.

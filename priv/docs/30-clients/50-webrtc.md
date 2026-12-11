@@ -19,9 +19,9 @@ either, both, or neither.
 ## Server as peer
 
 SDP/ICE is exchanged over the already-authenticated `user:<id>` channel, so
-there is no separate WebRTC auth. One PeerConnection per user, spawned on the
-first `webrtc:offer` and linked to the channel process, so it dies with the
-WebSocket. Both transports coexist: WS keeps notifications and chat, WebRTC
+there is no separate WebRTC auth. One PeerConnection per user channel, spawned
+on `webrtc:offer` (a new offer replaces the old one) and linked to the channel
+process, so it dies with the WebSocket. Both transports coexist: WS keeps notifications and chat, WebRTC
 carries high-frequency game data.
 
 ```text
@@ -153,12 +153,16 @@ recomputed from the lobby on every read, so a host change applies immediately.
 | S → C | `offer` / `answer` / `ice` | `{sdp \| candidate, from_user_id}` |
 | S → C | `user_joined` / `user_rejoined` | `{user_id, role}` |
 | S → C | `user_left` | `{user_id}` |
-| S → C | `room_closed` | `{}` |
+| S → C | `room_closed` | `{room_id}` |
 
 On join the server pushes one `user_joined` per peer already connected. Rate
 limits per user: 300 msgs / 10 s overall, plus a separate 150 / 30 s budget for
-ICE so candidate bursts cannot starve offers. `webrtc:*` and signaling events
-stay JSON even on protobuf sockets.
+ICE so candidate bursts cannot starve offers (`GAMEND_RATELIMIT_SIGNALING_WS_LIMIT`
+and `GAMEND_RATELIMIT_SIGNALING_ICE_LIMIT`, with their `_WINDOW_MS`). On a
+protobuf socket the server's `webrtc:*` events and the signaling events arrive
+as protobuf messages (`WebrtcAnswer`, `WebrtcIce`, `SignalingSdp`,
+`SignalingIce`, ...), as every other event does; join and push replies stay
+JSON.
 
 In Godot, `GamendSignalingClient` owns the peer connections and leaves the
 topology to you: connect on `peer_joined` for mesh, or only to the host's

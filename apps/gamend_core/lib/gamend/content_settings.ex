@@ -22,7 +22,7 @@ defmodule Gamend.ContentSettings do
   setting(:static_dirs, :list,
     default: ["static", "priv/static"],
     doc:
-      "Directories of static files served ahead of the built-in ones (images/, game/, favicon.ico, robots.txt, theme.css), relative to the working directory and searched in order. Each is used when it exists."
+      "Directories of static files served ahead of the built-in ones (the top-level entries of `:host_static_paths`: images/, game/, favicon.ico, robots.txt, llms.txt, .well-known/, theme.css), relative to the working directory and searched in order. Each is used when it exists."
   )
 
   setting(:geoip_db_path, :string,

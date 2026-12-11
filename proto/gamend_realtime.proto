@@ -232,9 +232,11 @@ message LobbyStateChanged {
 }
 
 // "group_invite_accepted", "group_invite_cancelled", "group_join_request_approved",
-// "group_join_request_rejected".
+// "group_join_request_rejected". `group_title` is sent on "group_invite_cancelled"
+// only: the group is gone by then, so the id alone names nothing.
 message GroupInviteEvent {
   string group_id = 1;
+  optional string group_title = 2;
 }
 
 // "party_invite_accepted", "party_invite_declined", "party_invite_cancelled".
@@ -254,7 +256,7 @@ message WalletChange {
 
 // "inventory_updated". `delta` is signed, like WalletChange.
 message InventoryChange {
-  string item_code = 1;
+  string item = 1;
   int64 quantity = 2;
   sint64 delta = 3;
 }

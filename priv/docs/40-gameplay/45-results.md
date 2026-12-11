@@ -63,7 +63,7 @@ An event is one insert, and `finish/1` one update that only matches an open row,
 
 ## Visibility
 
-The words are KV's ([KV](/docs/key-value)): `public`, `owner_only` (the default), `lobby_members_only`, `owner_or_lobby_member`, `admin_only`, `server_only`. "Lobby member" is a player seated in the result's lobby now. An admin reads every result. The writer picks the visibility when the play starts, since the writer is the server.
+The words are KV's ([KV](/docs/key-value)): `public`, `owner_only` (the default), `lobby_members_only`, `owner_or_lobby_member`, `admin_only`, `server_only`. "Lobby member" is a player seated in the result's lobby now. An admin reads every result but a `server_only` one, which no client reads; the admin page and the admin API read them all. The writer picks the visibility when the play starts, since the writer is the server.
 
 ## Reading, over the socket
 

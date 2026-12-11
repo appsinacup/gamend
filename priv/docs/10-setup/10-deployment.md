@@ -72,6 +72,8 @@ docker compose up -d
 
 The server will be available at http://localhost:4000 by default. Database migrations run automatically on startup.
 
+The `Dockerfile` is generated (`mix gamend.gen.dockerfile`) and has two targets. A bare `docker build .` builds `release`, an OTP release on the small runtime image; `full` is the builder running `mix phx.server`. The compose files name theirs (`target: full`), and `docker-compose.release.yml` switches it to `release`.
+
 ## Verify the deployment
 
 Check that the server is running:
@@ -93,7 +95,10 @@ docker compose logs -f app
 
 ## Data retention
 
-A sweep runs every 6 hours and prunes tables that would otherwise grow forever.
+A sweep runs every 6 hours (`GAMEND_RETENTION_INTERVAL_HOURS`) and prunes
+tables that would otherwise grow forever; the classes that hold live state
+(offline lobby and party seats, abandoned lobbies and parties) are swept every
+minute (`GAMEND_RETENTION_LIVE_INTERVAL_SECONDS`).
 Each class has its own window; `0` keeps that class forever. The current values
 and their variables are in the [Settings](/docs/settings) guide
 under **Retention**; the last run and its per-class counts are on
@@ -163,6 +168,12 @@ the app first for the last one, so no write lands after the copy.
 Every file is mode 600. Keep the folder off shared disks and delete it after
 the import.
 
+A Postgres host moving to SQLite sets `EXPORT_DATABASE=sqlite` in
+`deploy.conf`: in place of `gamend.dump` the export writes `gamend.db`, every
+row of the running `db` copied through the schemas' own types
+(`Gamend.Release.convert/3`), in a SQLite build of the checkout it makes first.
+The two must be on the same migrations, so deploy the version you export.
+
 Without `rebuild.sh`, the app copies its own SQLite database and stored files
 into a folder, beside a running server too:
 
@@ -173,7 +184,15 @@ mix host.export /path/to/export                             # an Elixir host
 ```
 
 On Postgres these copy the stored files only: run `pg_dump -Fc` where the
-database is. Objects on S3 are not copied, since they are already off the host.
+database is, or, for a SQLite `gamend.db`, `Gamend.Release.convert/3` in a
+release built with `GAMEND_DB_ADAPTER=sqlite`, `GAMEND_DB_SQLITE_PATH` naming a
+file that does not exist yet:
+
+```bash
+bin/my_app eval 'Gamend.Release.convert("/path/to/export", url: "ecto://user:pass@host/db")'
+```
+
+Objects on S3 are not copied, since they are already off the host.
 `--no-files` (`files: false` for a release) leaves the stored files out.
 
 - **Restoring on your own host:**

@@ -145,6 +145,22 @@ pub(crate) fn send(
     );
 }
 
+/// With the bearer token, but without the refresh on 401: a sign-in that
+/// carries a guest's session along, whose 401 is its own answer.
+pub(crate) fn send_as_guest(core: &mut Core, method: &str, path: String, body: Body, done: Done) {
+    start(
+        core,
+        Call {
+            method: method.to_string(),
+            path,
+            body,
+            done,
+            authenticated: true,
+            retried: true,
+        },
+    );
+}
+
 fn carries_body(method: &str) -> bool {
     matches!(method, "POST" | "PUT" | "PATCH")
 }

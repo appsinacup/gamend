@@ -46,7 +46,11 @@ Failure pins. Both carry an `FGamendResult`: `Data` is the answer as JSON,
 |---|---|
 | Gamend Login Device | Signs in with a device id; given none, one the plugin makes and keeps |
 | Gamend Login Email, Login Steam, Sign In | An email and password, a Steam ticket, or a provider's page (`google`, `discord`, ...) in the browser |
+| Gamend Login Google, Login Apple | A Google ID token or an Apple authorization code from the platform's native sign-in |
 | Gamend Register Email, Confirm Registration | A new account, then the six-digit code from its email and a password |
+| Gamend Request Login Code, Login With Code | A six-digit code emailed, then a sign-in with it and no password |
+| Gamend Request Password Reset, Reset Password | A code for a forgotten password, then the new password, which signs in |
+| Gamend Request Email Change, Confirm Email Change | A code to the new address (with the current password, when the account has one), then the change, which answers a new session |
 | Gamend Logout | Revokes the session |
 | Gamend Get Me | The player's account |
 | Gamend Quick Join Lobby, Create Lobby, List Lobbies, Join Lobby, Leave Lobby | Lobbies |
@@ -55,6 +59,16 @@ Failure pins. Both carry an `FGamendResult`: `Data` is the answer as JSON,
 | Gamend Call Hook | A server hook, over the realtime connection |
 | Gamend Push | An event to a joined channel, and its reply |
 | Gamend Call API | Any other operation, by method and path |
+
+Every node that signs in keeps the session, Confirm Email Change too: the
+change revokes the account's tokens and answers new ones. A guest from Login
+Device that then signs in with Login Email, Confirm Registration, Login With
+Code, Reset Password, Login Steam, Login Google, Login Apple or Sign In sends
+its session along, so what the guest
+did joins the account. The Request nodes
+succeed whether or not the address has an account. A wrong code fails with
+`invalid_code` (`wrong_code` for an email change), too many with
+`account_locked`.
 
 The **Gamend Json** nodes read and build that JSON: **Get String**, **Get
 Integer**, **Get Items** and the rest take a dotted path
@@ -93,10 +107,16 @@ through `auth().on_session_changed`, which takes one listener: use its
 ## Sessions
 
 With Keep Session on, the session goes into the save slot, refresh token
-included and unencrypted, and comes back on the next run. To keep it
-somewhere safer, turn Keep Session off, store `GetSessionJson()` and hand it
-back to `RestoreSession`. Each extra player of a multiplayer PIE session gets
-a slot of its own, so it signs in as someone else.
+included and unencrypted, and comes back on the next run. Each refresh answers
+a new refresh token, whose 30 days start again, and the slot is written again
+with it. To keep it somewhere safer, turn Keep Session off, store
+`GetSessionJson()` and hand it back to `RestoreSession`. **On Session Changed**
+fires whenever the session is set, refreshed or dropped (`bSignedIn` false), as
+every Gamend SDK's does, so store `GetSessionJson()` there each time. It fires
+on a refresh with the same player, so a Blueprint that should act only when
+the player changes compares `GetUserId()` with the one it saw last. Each extra
+player of a multiplayer PIE session gets a slot of its own, so it signs in as
+someone else.
 
 WebRTC is not in the plugin: Unreal has no DataChannel module to build it on.
 Hooks go over the realtime connection.

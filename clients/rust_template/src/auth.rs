@@ -102,10 +102,20 @@ impl Auth {
     }
 
     fn sign_in_with(&self, path: &'static str, body: serde_json::Value) -> Ticket<AuthResult> {
-        self.shared.start(|core, ticket| {
-            rest::send(
+        self.sign_in_as(Caller::Anonymous, path, body)
+    }
+
+    // POST `body` to `path` and adopt the session it answers.
+    fn sign_in_as(
+        &self,
+        caller: Caller,
+        path: &'static str,
+        body: serde_json::Value,
+    ) -> Ticket<AuthResult> {
+        self.shared.start(move |core, ticket| {
+            send_as(
                 core,
-                false,
+                caller,
                 "POST",
                 path.to_string(),
                 Body::of(body),
@@ -121,7 +131,8 @@ impl Auth {
     }
 
     pub fn login_email(&self, email: &str, password: &str) -> Ticket<AuthResult> {
-        self.sign_in_with(
+        self.sign_in_as(
+            Caller::Guest,
             "/api/v1/login",
             json!({ "email": email, "password": password }),
         )
@@ -149,10 +160,19 @@ impl Auth {
     }
 
     fn anonymous(&self, path: &'static str, body: serde_json::Value) -> Ticket<Response> {
-        self.shared.start(|core, ticket| {
+        self.post(false, path, body)
+    }
+
+    fn post(
+        &self,
+        authenticated: bool,
+        path: &'static str,
+        body: serde_json::Value,
+    ) -> Ticket<Response> {
+        self.shared.start(move |core, ticket| {
             rest::send(
                 core,
-                false,
+                authenticated,
                 "POST",
                 path.to_string(),
                 Body::of(body),
@@ -172,7 +192,8 @@ impl Auth {
         code: &str,
         password: &str,
     ) -> Ticket<AuthResult> {
-        self.sign_in_with(
+        self.sign_in_as(
+            Caller::Guest,
             "/api/v1/register/confirm",
             json!({ "email": email, "code": code, "password": password }),
         )
@@ -184,9 +205,96 @@ impl Auth {
         self.anonymous("/api/v1/register/resend", json!({ "email": email }))
     }
 
+    /// Email six digits that `login_with_code` signs in with: an emailed magic
+    /// link, for a game with no page to open one in. Only the newest code works.
+    /// Always succeeds, whether or not the address has an account.
+    pub fn request_login_code(&self, email: &str) -> Ticket<Response> {
+        self.anonymous("/api/v1/login/code", json!({ "email": email }))
+    }
+
+    /// Sign in with the code `request_login_code` emailed. Fails with
+    /// `invalid_code` for a wrong, spent or expired code (or an address with no
+    /// account), `account_locked` after too many wrong ones.
+    pub fn login_with_code(&self, email: &str, code: &str) -> Ticket<AuthResult> {
+        self.sign_in_as(
+            Caller::Guest,
+            "/api/v1/login/code/confirm",
+            json!({ "email": email, "code": code }),
+        )
+    }
+
+    /// A password forgotten: email six digits that `reset_password` takes with
+    /// the new password. Only the newest code works. Always succeeds, whether or
+    /// not the address has an account.
+    pub fn request_password_reset(&self, email: &str) -> Ticket<Response> {
+        self.anonymous("/api/v1/password/reset", json!({ "email": email }))
+    }
+
+    /// Set a new password with the code `request_password_reset` emailed, and
+    /// sign in. Every earlier token of the account is revoked. Fails with
+    /// `invalid_code`, `account_locked`, or `validation_failed` for a password
+    /// the server refuses, which costs no attempt.
+    pub fn reset_password(&self, email: &str, code: &str, password: &str) -> Ticket<AuthResult> {
+        self.sign_in_as(
+            Caller::Guest,
+            "/api/v1/password/reset/confirm",
+            json!({ "email": email, "code": code, "password": password }),
+        )
+    }
+
+    /// Ask to change the signed-in account's email (a guest's first one too):
+    /// the new address is emailed six digits for `confirm_email_change`, and
+    /// nothing changes until they come back. `current_password` is required
+    /// when the account has a password (`invalid_current_password`); empty
+    /// sends none.
+    pub fn request_email_change(&self, email: &str, current_password: &str) -> Ticket<Response> {
+        let mut body = json!({ "email": email });
+        if !current_password.is_empty() {
+            body["current_password"] = json!(current_password);
+        }
+        self.post(true, "/api/v1/me/email", body)
+    }
+
+    /// Take the new address with the code `request_email_change` emailed. The
+    /// change revokes the account's tokens, so the answer is a new session,
+    /// adopted as a sign-in's is. Fails with `wrong_code` (422, not 401: the
+    /// session is still good) or `account_locked`.
+    pub fn confirm_email_change(&self, code: &str) -> Ticket<AuthResult> {
+        self.sign_in_as(
+            Caller::Player,
+            "/api/v1/me/email/confirm",
+            json!({ "code": code }),
+        )
+    }
+
     /// A Steam session ticket (`GetAuthTicketForWebApi`, hex).
     pub fn login_steam(&self, ticket: &str) -> Ticket<AuthResult> {
-        self.sign_in_with("/api/v1/auth/steam/callback", json!({ "code": ticket }))
+        self.sign_in_as(
+            Caller::Guest,
+            "/api/v1/auth/steam/callback",
+            json!({ "code": ticket }),
+        )
+    }
+
+    /// A Google ID token from the platform's own Google sign-in (Android, iOS,
+    /// the web's): no page to open. Its audience must be one of the server's
+    /// Google client ids.
+    pub fn login_google(&self, id_token: &str) -> Ticket<AuthResult> {
+        self.sign_in_as(
+            Caller::Guest,
+            "/api/v1/auth/google/id_token",
+            json!({ "id_token": id_token }),
+        )
+    }
+
+    /// The authorization code of the native Sign in with Apple flow (iOS,
+    /// macOS): no page to open.
+    pub fn login_apple(&self, code: &str) -> Ticket<AuthResult> {
+        self.sign_in_as(
+            Caller::Guest,
+            "/api/v1/auth/apple/ios/callback",
+            json!({ "code": code }),
+        )
     }
 
     /// Sign in through a provider (`google`, `discord`, `apple`, ...): opens its
@@ -201,7 +309,7 @@ impl Auth {
                 "GET",
                 path,
                 "/api/v1/auth/session/",
-                false,
+                Caller::Guest,
                 Box::new(move |core, r| {
                     let session = if r.error.is_empty() {
                         Session::from_json(field(r.data(), "session"), core.unix_now())
@@ -239,7 +347,7 @@ impl Auth {
                 "POST",
                 path,
                 "/api/v1/me/providers/sessions/",
-                true,
+                Caller::Player,
                 Box::new(move |core, reply| core.complete(ticket, reply)),
             );
         })
@@ -357,6 +465,54 @@ fn send_page(core: &mut Core, authenticated: bool, method: &str, path: String, d
     rest::send(core, authenticated, method, path, Body::none(), done);
 }
 
+// Who a call goes as. `Guest`: a sign-in the server merges a guest into
+// (`login`, `register/confirm`, the code sign-ins, `/auth/*`), sent with the
+// session held, if any, renewed first when it lapses, and never refreshed on a
+// 401: the server reads the token only when it is a guest's, ignores any other,
+// and a 401 there is the sign-in's own answer.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Caller {
+    Anonymous,
+    Guest,
+    Player,
+}
+
+fn send_as(
+    core: &mut Core,
+    caller: Caller,
+    method: &'static str,
+    path: String,
+    body: Body,
+    done: Done,
+) {
+    match caller {
+        Caller::Anonymous => rest::send(core, false, method, path, body, done),
+        Caller::Player => rest::send(core, true, method, path, body, done),
+        // A guest's token past its expiry reads as none, and the guest would
+        // not be merged.
+        Caller::Guest => renewed_then(
+            core,
+            Box::new(move |core| rest::send_as_guest(core, method, path, body, done)),
+        ),
+    }
+}
+
+// Renew a session that has lapsed, or lapses within a minute, then `next`,
+// whatever the renewal answered.
+fn renewed_then(core: &mut Core, next: Box<dyn FnOnce(&mut Core) + Send>) {
+    let now = core.unix_now();
+    let lapsing = core.auth.session.as_ref().is_some_and(|session| {
+        !session.refresh_token.is_empty()
+            && session.expires_at > 0
+            && session.expires_at - now <= REFRESH_MARGIN
+    });
+    if lapsing {
+        refresh_then(core, Box::new(move |core, _| next(core)));
+    } else {
+        next(core);
+    }
+}
+
 // Open the page `start_path` answers, then poll `status_path` + its session id
 // until the player is done there. `finish` gets the completed status reply, or a
 // reply whose `error` says why not. One page at a time: a second cancels the
@@ -366,9 +522,11 @@ fn provider_page(
     start_method: &'static str,
     start_path: String,
     status_path: &'static str,
-    authenticated: bool,
+    start: Caller,
     finish: Done,
 ) {
+    // The polls go as the player only for a link.
+    let authenticated = start == Caller::Player;
     cancel_sign_in(core);
     core.auth.page_attempt += 1;
     let attempt = core.auth.page_attempt;
@@ -380,11 +538,12 @@ fn provider_page(
         });
         return;
     }
-    send_page(
+    send_as(
         core,
-        authenticated,
+        start,
         start_method,
         start_path,
+        Body::none(),
         Box::new(move |core, mut r| {
             if !r.ok() {
                 return end_page(core, attempt, r);

@@ -200,8 +200,9 @@ defmodule GamendWeb.LobbyLive.IndexTest do
     for message <- [
           {:lobby_created, lobby},
           {:lobby_updated, lobby},
-          {:lobby_deleted, lobby.id},
-          {:lobby_membership_changed, lobby.id},
+          {:lobby_updated, lobby, false},
+          {:lobby_deleted, lobby.id, false},
+          {:lobby_membership_changed, lobby.id, false},
           {:user_joined, lobby.id, admin.id},
           {:user_left, lobby.id, admin.id},
           {:user_kicked, lobby.id, Ecto.UUID.generate()},

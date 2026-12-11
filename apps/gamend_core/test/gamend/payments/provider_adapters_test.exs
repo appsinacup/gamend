@@ -802,8 +802,11 @@ defmodule Gamend.Payments.ProviderAdaptersTest do
     assert url =~
              "/applications/com.example.game/purchases/products/coins_google/tokens/google_token_1"
 
+    # Acknowledged once granted, never as it is validated.
+    refute_received {:google_post, _url, _opts}
+    assert Google.acknowledge(result) == :ok
     assert_received {:google_post, ack_url, [auth: {:bearer, "ya29_test_token"}, json: %{}]}
-    assert ack_url =~ ":acknowledge"
+    assert ack_url =~ "/purchases/products/coins_google/tokens/google_token_1:acknowledge"
 
     notification = %{
       "version" => "1.0",

@@ -28,10 +28,15 @@ defmodule Gamend.Lobbies do
 
   This module broadcasts the following events:
 
-  - `"lobbies"` topic (global lobby list changes):
-    - `{:lobby_created, lobby}` - a new lobby was created
-    - `{:lobby_updated, lobby}` - a lobby was updated
-    - `{:lobby_deleted, lobby_id}` - a lobby was deleted
+  - `"lobbies"` topic (global lobby list changes). Each event says whether the
+    lobby is hidden, so a subscriber showing the public list drops it without a
+    lookup:
+    - `{:lobby_created, lobby}` - a new lobby was created (`lobby.is_hidden`)
+    - `{:lobby_updated, lobby, was_hidden?}` - a lobby was updated; `lobby` is
+      the row after the write and `was_hidden?` the visibility before it, so a
+      lobby going hidden or visible is told apart from an ordinary update
+    - `{:lobby_deleted, lobby_id, hidden?}` - a lobby was deleted
+    - `{:lobby_membership_changed, lobby_id, hidden?}` - a lobby's members changed
 
   - `"lobby:<lobby_id>"` topic (per-lobby membership changes):
     - `{:user_joined, lobby_id, user_id}` - a user joined the lobby
@@ -60,6 +65,7 @@ defmodule Gamend.Lobbies do
   alias Gamend.Lock
   alias Gamend.Lock.Local
   alias Gamend.Repo
+  alias Gamend.Repo.AdvisoryLock
   alias Gamend.Types
 
   require Gamend.Chat.ChatType, as: ChatType
@@ -132,15 +138,26 @@ defmodule Gamend.Lobbies do
   # display name. One lobby_created with a lobby-browser screen open on 1000
   # clients was 1000 user reads. Resolve it once here, from the same cache
   # those reads would have hit.
-  defp load_host({tag, %Lobby{host: %Ecto.Association.NotLoaded{}, host_id: host_id} = lobby})
+  defp load_host({tag, %Lobby{} = lobby}), do: {tag, with_host(lobby)}
+  defp load_host({tag, %Lobby{} = lobby, was_hidden?}), do: {tag, with_host(lobby), was_hidden?}
+  defp load_host(event), do: event
+
+  defp with_host(%Lobby{host: %Ecto.Association.NotLoaded{}, host_id: host_id} = lobby)
        when is_binary(host_id) do
     case Accounts.get_user(host_id) do
-      %User{} = host -> {tag, %{lobby | host: host}}
-      _ -> {tag, lobby}
+      %User{} = host -> %{lobby | host: host}
+      _ -> lobby
     end
   end
 
-  defp load_host(event), do: event
+  defp with_host(lobby), do: lobby
+
+  # A lobby gone before the event is read (`nil`) counts as hidden: there is
+  # nothing left for the public list to show.
+  defp broadcast_membership_changed(lobby_id, lobby) do
+    hidden? = match?(%Lobby{is_hidden: true}, lobby) or is_nil(lobby)
+    broadcast_lobbies({:lobby_membership_changed, lobby_id, hidden?})
+  end
 
   defp broadcast_lobby(lobby_id, event) do
     Gamend.Broadcast.publish("lobby:#{lobby_id}", event)
@@ -675,7 +692,7 @@ defmodule Gamend.Lobbies do
       AfterCommit.defer(fn ->
         run_before_lobby_leave(user.id, source)
         clear_lobby_scoped_kv(user.id, source.id)
-        broadcast_leave_result({:ok, leave}, source.id, user.id)
+        broadcast_leave_result({:ok, leave}, source, user.id)
         maybe_run_after_lobby_leave({:ok, leave}, user.id, source)
         announce_join(moved, current, current.id)
       end)
@@ -703,7 +720,11 @@ defmodule Gamend.Lobbies do
       from u in User, where: u.id == ^user_id and u.lobby_id == ^source_id and is_nil(u.party_id)
 
     case Repo.compare_and_set(query,
-           set: [lobby_id: target_id, updated_at: DateTime.utc_now(:second)]
+           set: [
+             lobby_id: target_id,
+             lobby_joined_at: DateTime.utc_now(),
+             updated_at: DateTime.utc_now(:second)
+           ]
          ) do
       {:ok, user} -> {:ok, user}
       {:error, :precondition_failed} -> {:error, :state_changed}
@@ -875,8 +896,12 @@ defmodule Gamend.Lobbies do
   end
 
   defp prepare_lobby_create(attrs) do
-    attrs = attrs |> normalize_changeset_params() |> maybe_hash_password()
+    with {:ok, attrs} <- attrs |> normalize_changeset_params() |> hash_password() do
+      prepare_lobby_create_attrs(attrs)
+    end
+  end
 
+  defp prepare_lobby_create_attrs(attrs) do
     # A title is a display name and never unique: two lobbies may share one,
     # and a caller's title is kept as given. With none (a key that is absent,
     # nil or blank), the lobby gets a generated `lobby-<n>`.
@@ -1098,7 +1123,7 @@ defmodule Gamend.Lobbies do
         Gamend.AfterCommit.defer(fn ->
           with_members = %{updated | memberships: get_lobby_members(updated.id)}
           broadcast_lobby(updated.id, {:lobby_updated, with_members})
-          broadcast_lobbies({:lobby_updated, updated})
+          broadcast_lobbies({:lobby_updated, updated, lobby.is_hidden})
         end)
 
         {:ok, updated}
@@ -1189,7 +1214,7 @@ defmodule Gamend.Lobbies do
       }
 
       broadcast_lobby(updated.id, {:lobby_state_changed, payload})
-      broadcast_lobbies({:lobby_updated, updated})
+      broadcast_lobbies({:lobby_updated, updated, updated.is_hidden})
 
       {:ok, updated}
     end
@@ -1319,7 +1344,7 @@ defmodule Gamend.Lobbies do
     _ =
       Repo.update_all(
         from(u in User, where: u.lobby_id == ^lobby_id),
-        set: [lobby_id: nil]
+        set: [lobby_id: nil, lobby_joined_at: nil]
       )
 
     _ = KV.delete_lobby_entries(lobby_id)
@@ -1341,7 +1366,7 @@ defmodule Gamend.Lobbies do
       end)
 
       _ = invalidate_lobby_cache(deleted.id)
-      broadcast_lobbies({:lobby_deleted, deleted.id})
+      broadcast_lobbies({:lobby_deleted, deleted.id, deleted.is_hidden})
 
       Gamend.Async.run(fn ->
         Gamend.Chat.cleanup_chat(ChatType.lobby(), deleted.id)
@@ -1387,7 +1412,7 @@ defmodule Gamend.Lobbies do
 
         %User{lobby_id: nil} = user ->
           user
-          |> Ecto.Changeset.change(%{lobby_id: lobby_id})
+          |> Ecto.Changeset.change(%{lobby_id: lobby_id, lobby_joined_at: DateTime.utc_now()})
           |> Repo.update()
 
         %User{} ->
@@ -1411,7 +1436,7 @@ defmodule Gamend.Lobbies do
 
   defp announce_join(user, lobby, lobby_id) do
     broadcast_lobby(lobby_id, {:user_joined, lobby_id, user.id})
-    broadcast_lobbies({:lobby_membership_changed, lobby_id})
+    broadcast_membership_changed(lobby_id, lobby)
 
     Gamend.Async.run(fn ->
       Gamend.Hooks.internal_call(:after_lobby_join, [user, lobby])
@@ -1434,7 +1459,9 @@ defmodule Gamend.Lobbies do
     previous_lobby_id = user.lobby_id
 
     from(u in User, where: u.id == ^user.id and u.lobby_id == ^previous_lobby_id)
-    |> Repo.compare_and_set(set: [lobby_id: nil, updated_at: DateTime.utc_now(:second)])
+    |> Repo.compare_and_set(
+      set: [lobby_id: nil, lobby_joined_at: nil, updated_at: DateTime.utc_now(:second)]
+    )
     |> case do
       {:error, :precondition_failed} ->
         {:error, :not_in_lobby}
@@ -1480,7 +1507,9 @@ defmodule Gamend.Lobbies do
       Lock.serialize(:lobby, lobby_id, fn ->
         unseat =
           from(u in User, where: u.id == ^user_id and u.lobby_id == ^lobby_id)
-          |> Repo.update_all(set: [lobby_id: nil, updated_at: DateTime.utc_now(:second)])
+          |> Repo.update_all(
+            set: [lobby_id: nil, lobby_joined_at: nil, updated_at: DateTime.utc_now(:second)]
+          )
 
         case unseat do
           {1, _} -> handle_host_transfer(Repo.get(Lobby, lobby_id), user_id, membership.id)
@@ -1499,7 +1528,7 @@ defmodule Gamend.Lobbies do
     _ = Gamend.ReadyChecks.remove_member(lobby_id, user_id)
 
     result
-    |> broadcast_leave_result(lobby_id, user_id)
+    |> broadcast_leave_result(lobby, user_id)
     |> maybe_run_after_lobby_leave(user_id, lobby)
   end
 
@@ -1534,20 +1563,17 @@ defmodule Gamend.Lobbies do
       remaining =
         Repo.all(
           from u in Gamend.Accounts.User,
-            where: u.lobby_id == ^lobby.id and u.id != ^membership_id,
-            order_by: u.inserted_at,
-            limit: 1
+            where: u.lobby_id == ^lobby.id and u.id != ^membership_id
         )
 
-      case remaining do
+      case Enum.sort_by(remaining, &seat_order/1) do
         [%Gamend.Accounts.User{id: new_host_id} | _] ->
           _ = Repo.update(Ecto.Changeset.change(lobby, %{host_id: new_host_id}))
           _ = invalidate_lobby_cache(lobby.id)
           {:host_changed, new_host_id}
 
         [] ->
-          # no members left - delete lobby (its snapshot was gathered before
-          # the transaction, `prepare_emptied_capture/3`)
+          # no members left - delete lobby
           _ = Repo.delete(lobby)
           _ = invalidate_lobby_cache(lobby.id)
           :lobby_deleted
@@ -1557,7 +1583,16 @@ defmodule Gamend.Lobbies do
     end
   end
 
-  defp broadcast_leave_result(result, lobby_id, user_id) do
+  # The member seated longest first. A seat taken before `lobby_joined_at`
+  # existed has none: it is older than every seat that has one, and those
+  # order among themselves by the account's age.
+  defp seat_order(%User{lobby_joined_at: nil, inserted_at: inserted_at}),
+    do: {0, DateTime.to_unix(inserted_at, :microsecond)}
+
+  defp seat_order(%User{lobby_joined_at: joined_at}),
+    do: {1, DateTime.to_unix(joined_at, :microsecond)}
+
+  defp broadcast_leave_result(result, %Lobby{id: lobby_id} = lobby, user_id) do
     case result do
       {:ok, :lobby_deleted} ->
         Gamend.Async.run(fn -> Gamend.Chat.cleanup_chat(ChatType.lobby(), lobby_id) end)
@@ -1565,7 +1600,7 @@ defmodule Gamend.Lobbies do
         _ = invalidate_lobby_cache(lobby_id)
         maybe_broadcast_user_updated(user_id)
         maybe_broadcast_member_updated(user_id)
-        broadcast_lobbies({:lobby_deleted, lobby_id})
+        broadcast_lobbies({:lobby_deleted, lobby_id, lobby.is_hidden})
         result
 
       {:ok, {:host_changed, new_host_id}} ->
@@ -1575,7 +1610,7 @@ defmodule Gamend.Lobbies do
         maybe_broadcast_member_updated(user_id)
         broadcast_lobby(lobby_id, {:user_left, lobby_id, user_id})
         broadcast_lobby(lobby_id, {:host_changed, lobby_id, new_host_id})
-        broadcast_lobbies({:lobby_membership_changed, lobby_id})
+        broadcast_membership_changed(lobby_id, lobby)
         updated_lobby = get_lobby(lobby_id)
 
         if updated_lobby do
@@ -1592,7 +1627,7 @@ defmodule Gamend.Lobbies do
         maybe_broadcast_user_updated(user_id)
         maybe_broadcast_member_updated(user_id)
         broadcast_lobby(lobby_id, {:user_left, lobby_id, user_id})
-        broadcast_lobbies({:lobby_membership_changed, lobby_id})
+        broadcast_membership_changed(lobby_id, lobby)
         result
 
       _ ->
@@ -1699,7 +1734,7 @@ defmodule Gamend.Lobbies do
             end)
 
             broadcast_lobby(lobby.id, {:user_kicked, lobby.id, membership.id})
-            broadcast_lobbies({:lobby_membership_changed, lobby.id})
+            broadcast_membership_changed(lobby.id, lobby)
 
             # Notify the kicked user
             lobby_title = lobby.title || ""
@@ -1738,7 +1773,9 @@ defmodule Gamend.Lobbies do
            true <- can_manage_lobby?(host_user, current),
            {1, _} <-
              from(u in User, where: u.id == ^target_id and u.lobby_id == ^lobby_id)
-             |> Repo.update_all(set: [lobby_id: nil, updated_at: DateTime.utc_now(:second)]) do
+             |> Repo.update_all(
+               set: [lobby_id: nil, lobby_joined_at: nil, updated_at: DateTime.utc_now(:second)]
+             ) do
         Repo.get!(User, target_id)
       else
         nil -> Repo.rollback(:not_found)
@@ -1823,13 +1860,14 @@ defmodule Gamend.Lobbies do
           {:ok, Lobby.t()} | {:error, :not_host | :too_small | Ecto.Changeset.t() | term()}
   def update_lobby_by_host(%User{} = user, %Lobby{} = lobby, attrs) do
     if can_manage_lobby?(user, lobby) do
-      attrs = attrs |> take_client_update_fields() |> maybe_hash_password()
-      new_max = Map.get(attrs, "max_users") || Map.get(attrs, :max_users)
+      with {:ok, attrs} <- attrs |> take_client_update_fields() |> hash_password() do
+        new_max = Map.get(attrs, "max_users") || Map.get(attrs, :max_users)
 
-      if is_nil(new_max) do
-        update_lobby(lobby, attrs)
-      else
-        validate_and_update_max_users(lobby, attrs, new_max)
+        if is_nil(new_max) do
+          update_lobby(lobby, attrs)
+        else
+          validate_and_update_max_users(lobby, attrs, new_max)
+        end
       end
     else
       {:error, :not_host}
@@ -1874,22 +1912,44 @@ defmodule Gamend.Lobbies do
   # spends ~250ms of CPU on every join attempt, ten times Argon2id's here, and
   # a join is something any signed-in player can repeat. A bcrypt hash still
   # verifies.
-  defp maybe_hash_password(attrs) when is_map(attrs) do
-    cond do
-      Map.has_key?(attrs, "password") and attrs["password"] != nil ->
-        Map.put(attrs, "password_hash", PasswordHash.hash(attrs["password"]))
-        |> Map.delete("password")
+  #
+  # The plain password is capped at `max_lobby_password` before it is hashed:
+  # the hash has a fixed length, so the changeset cannot see the original.
+  defp hash_password(attrs) when is_map(attrs) do
+    case password_key(attrs) do
+      nil ->
+        {:ok, attrs}
 
-      Map.has_key?(attrs, :password) and attrs[:password] != nil ->
-        Map.put(attrs, :password_hash, PasswordHash.hash(attrs[:password]))
-        |> Map.delete(:password)
+      key ->
+        password = Map.fetch!(attrs, key)
+        max = Gamend.Limits.get(:max_lobby_password)
 
-      true ->
-        attrs
+        if is_binary(password) and String.length(password) > max do
+          {:error, password_too_long(max)}
+        else
+          hash_key = if is_binary(key), do: "password_hash", else: :password_hash
+
+          {:ok, attrs |> Map.delete(key) |> Map.put(hash_key, PasswordHash.hash(password))}
+        end
     end
   end
 
-  defp maybe_hash_password(other), do: other
+  defp hash_password(other), do: {:ok, other}
+
+  defp password_key(attrs) do
+    Enum.find(["password", :password], &(Map.get(attrs, &1) != nil))
+  end
+
+  defp password_too_long(max) do
+    %Lobby{}
+    |> Ecto.Changeset.change()
+    |> Ecto.Changeset.add_error(:password, "should be at most %{count} character(s)",
+      count: max,
+      validation: :length,
+      kind: :max,
+      type: :string
+    )
+  end
 
   defp normalize_changeset_params(attrs) when is_map(attrs) do
     keys = Map.keys(attrs)
@@ -1956,6 +2016,10 @@ defmodule Gamend.Lobbies do
           from(l in q, where: l.max_users == ^max_users)
         end
 
+      # The metadata filter is in the query, before the limit: filtered after
+      # it, five older lobbies with other metadata hid every one that matched.
+      q = where_metadata_matches(q, metadata)
+
       # order candidates deterministically by insertion time and limit how many we try
       max_candidates = 5
 
@@ -2002,6 +2066,42 @@ defmodule Gamend.Lobbies do
   # from `Gamend.Query`, which clamps to the *configured* `max_page_size` — the
   # hard-coded 1000 here ignored it.
   defp paginate(q, opts), do: q |> Gamend.Query.maybe_page(opts) |> Repo.all()
+
+  @doc false
+  # `lobby_matches_metadata?/2` as a query condition, so a quick join limits
+  # the candidates that match rather than matching the first few: every key
+  # given a non-nil value is present in the lobby's metadata and its text holds
+  # that value. The text is the JSON value's (`->>`), which is also what
+  # `to_string/1` gives for strings, numbers and, on Postgres, booleans.
+  # SQLite's `->>` answers a boolean as 1 or 0, so there the JSON text (`->`)
+  # names it `true` or `false`, as `to_string/1` does. The candidates still
+  # pass `lobby_matches_metadata?/2`.
+  @spec where_metadata_matches(Ecto.Queryable.t(), map() | nil) :: Ecto.Query.t()
+  def where_metadata_matches(query, metadata) do
+    (metadata || %{})
+    |> Enum.reject(fn {_key, value} -> is_nil(value) end)
+    |> Enum.reduce(from(l in query), fn {key, value}, q ->
+      from(l in q, where: ^metadata_holds(to_string(key), to_string(value)))
+    end)
+  end
+
+  defp metadata_holds(key, value) do
+    if AdvisoryLock.postgres?() do
+      dynamic([l], fragment("strpos(? ->> CAST(? AS TEXT), ?) > 0", l.metadata, ^key, ^value))
+    else
+      dynamic(
+        [l],
+        fragment(
+          "instr(CASE ? -> CAST(? AS TEXT) WHEN 'true' THEN 'true' WHEN 'false' THEN 'false' ELSE ? ->> CAST(? AS TEXT) END, ?) > 0",
+          l.metadata,
+          ^key,
+          l.metadata,
+          ^key,
+          ^value
+        )
+      )
+    end
+  end
 
   @doc false
   def lobby_matches_metadata?(lobby, metadata) do

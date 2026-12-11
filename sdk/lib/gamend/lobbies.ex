@@ -28,10 +28,15 @@ defmodule Gamend.Lobbies do
 
   This module broadcasts the following events:
 
-  - `"lobbies"` topic (global lobby list changes):
-    - `{:lobby_created, lobby}` - a new lobby was created
-    - `{:lobby_updated, lobby}` - a lobby was updated
-    - `{:lobby_deleted, lobby_id}` - a lobby was deleted
+  - `"lobbies"` topic (global lobby list changes). Each event says whether the
+    lobby is hidden, so a subscriber showing the public list drops it without a
+    lookup:
+    - `{:lobby_created, lobby}` - a new lobby was created (`lobby.is_hidden`)
+    - `{:lobby_updated, lobby, was_hidden?}` - a lobby was updated; `lobby` is
+      the row after the write and `was_hidden?` the visibility before it, so a
+      lobby going hidden or visible is told apart from an ordinary update
+    - `{:lobby_deleted, lobby_id, hidden?}` - a lobby was deleted
+    - `{:lobby_membership_changed, lobby_id, hidden?}` - a lobby's members changed
 
   - `"lobby:<lobby_id>"` topic (per-lobby membership changes):
     - `{:user_joined, lobby_id, user_id}` - a user joined the lobby

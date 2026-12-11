@@ -83,7 +83,7 @@ After deploying with the secrets:
 ## What Gamend stores
 
 The GitHub user id (`users.github_id`, GitHub's integer id as a string), the
-name (falling back to the login), the avatar, and the primary email from
+login as the display name, the avatar, and the primary email from
 `/user/emails` when the App may read it — marked verified only when GitHub says
 so, which is what lets the sign-in attach to an existing account with that
 email. A profile whose email cannot be read signs in with no email.

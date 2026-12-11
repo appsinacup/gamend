@@ -504,18 +504,25 @@ defmodule GamendWeb.LobbyLive.Index do
     {:noreply, refresh_lobbies(socket)}
   end
 
+  # `lobbies` sends the visibility before the write too; the joined lobby's own
+  # topic sends the lobby alone.
+  @impl true
+  def handle_info({:lobby_updated, _lobby, _was_hidden?}, socket) do
+    {:noreply, refresh_lobbies(socket)}
+  end
+
   @impl true
   def handle_info({:lobby_updated, _lobby}, socket) do
     {:noreply, refresh_lobbies(socket)}
   end
 
   @impl true
-  def handle_info({:lobby_deleted, _lobby_id}, socket) do
+  def handle_info({:lobby_deleted, _lobby_id, _hidden?}, socket) do
     {:noreply, refresh_lobbies(socket)}
   end
 
   @impl true
-  def handle_info({:lobby_membership_changed, _lobby_id}, socket) do
+  def handle_info({:lobby_membership_changed, _lobby_id, _hidden?}, socket) do
     {:noreply, refresh_lobbies(socket)}
   end
 

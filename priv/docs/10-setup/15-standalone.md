@@ -169,11 +169,13 @@ following steps:
 |---|---|---|
 | `version` | `server-latest` | Release tag to install |
 | `adapter` | `sqlite` | `postgres` also needs `GAMEND_DB_URL` in `env` and a Postgres service |
+| `project` | `$RUNNER_TEMP/gamend-project` | The project folder, created if missing |
 | `starter` | `default` | Template for the project; empty for none |
 | `port` | `4000` | |
 | `env` | | Extra `KEY=VALUE` lines for the project's `.env` |
 | `seed` | | Arguments for `gamend demo.seed`, run once the server is up |
 | `start` | `true` | `false` only installs and creates the project |
+| `timeout` | `120` | Seconds to wait for the server to answer |
 
 Its outputs are `url` and `project`, the folder to run `gamend` commands in.
 

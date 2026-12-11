@@ -182,7 +182,7 @@ defmodule Gamend.Friends do
       Gamend.Notifications.admin_create_notification(f.target_id, f.requester_id, %{
         "title" => "#{target_name} declined your friend request",
         "content" => "",
-        "metadata" => %{"type" => "friend_rejected", "friendship_id" => f.id}
+        "metadata" => %{"type" => NotificationType.friend_rejected(), "friendship_id" => f.id}
       })
 
     :ok

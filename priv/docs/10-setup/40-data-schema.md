@@ -20,10 +20,14 @@ touch and the invariants that are not visible from a type.
 These hold everywhere, so the tables below list only what is specific to them:
 
 - **Ids** are UUIDv7 strings — time-ordered, so they sort chronologically.
+  A schema that `use Gamend.Schema` types its id and foreign keys as
+  `Ecto.UUID`; the id column is `NOT NULL` on SQLite as on Postgres.
 - **Timestamps** are always UTC. Every table has `inserted_at`, except
   `results` and `result_events` (`started_at` and `elapsed_ms` say when);
   append-only tables (`ledger_entries`, `inventory_ledger`, `users_tokens`,
-  `user_activity_days`, `tournament_brackets`) have no `updated_at`.
+  `user_activity_days`, `tournament_brackets`, `client_events`,
+  `client_session_lobbies`, `analytics_events`, `sent_messages`,
+  `notification_digest_items`) have no `updated_at`.
 - **`metadata`** is a free-form JSON map you own. Core never interprets it.
 - **Foreign keys** cascade on delete unless noted, so removing a user removes
   their rows.
@@ -47,8 +51,10 @@ These hold everywhere, so the tables below list only what is specific to them:
 | `token_version` | integer | Bump to revoke every JWT the user holds |
 | `lobby_id` | FK lobbies | Current lobby, nullable. **Not** cleared on disconnect |
 | `party_id` | FK parties | Current party, nullable |
+| `lobby_joined_at` `party_joined_at` | utc_datetime_usec | When the lobby or party seat was taken, written with `lobby_id` / `party_id`; orders host and leader handover |
 | `confirmed_at` | utc_datetime | Email confirmation |
 | `deletion_scheduled_at` | utc_datetime | When an account its owner deleted goes, under `GAMEND_AUTH_DELETION_GRACE_DAYS`; null otherwise |
+| `preferences` | map | Notification choices per group and channel (`Gamend.Notifications.Preferences`). Private: never sent to other players, and not `metadata` |
 | `metadata` | map | Yours |
 
 ## lobbies
@@ -133,7 +139,7 @@ the two directions of joining, each with a `status`.
 
 | Column | Type | Notes |
 |---|---|---|
-| `key` | string | Namespaced by the schema patterns a plugin registers |
+| `key` | string | Free-form; unique within its scope (global, a user's, a lobby's, or a user's in a lobby) |
 | `user_id` | FK users | Set for user-scoped keys |
 | `lobby_id` | FK lobbies | Set for lobby-scoped keys; deleted with the lobby |
 | `value` | map | The stored JSON |
@@ -212,12 +218,14 @@ host sets `:quest_clock` to `:player`.
 | `operator` | enum | `set` / `best` / `incr` / `decr`, default `best` |
 | `starts_at` / `ends_at` | utc_datetime | Optional window; null `ends_at` = open |
 | `user_metadata_keys` | string[] | Paths into `users.metadata` each row carries (`player.pass_level`); `[]` for none. JSON on SQLite |
+| `hidden` | boolean | Left out of every public listing; still read by id or slug. Default `false` |
 
 | leaderboard_records | Type | Notes |
 |---|---|---|
 | `leaderboard_id` | FK leaderboards | |
 | `user_id` | FK users | Nullable — a record may belong to a label instead |
 | `label` | string | Team or arbitrary entrant name |
+| `key` | string | Splits the board into separate rankings, each ranked on its own; `""` by default. Unique with `(leaderboard_id, user_id)` or `(leaderboard_id, label)` |
 | `score` | integer | Combined per the board's `operator` |
 | `rank` | integer | Virtual, not stored: computed when records are read |
 
@@ -351,7 +359,7 @@ ledger is the audit trail; the balance is a cache of it.
 | Table | Holds | Guide |
 |---|---|---|
 | `users_tokens` | Session, magic-link and email-change tokens, pruned on their own expiry | Authentication |
-| `oauth_sessions` | In-flight OAuth handshakes, pruned daily | Authentication |
+| `oauth_sessions` | In-flight OAuth handshakes, pruned once a day old | Authentication |
 | `login_lockouts` | Failed passwords per email address (a SHA-256 of it, never the address) and the lock they set, pruned once both run out | Authentication |
 | `bans` | IP address, account and chat bans (mutes): end, reason, who placed and lifted them; kept as history after they end, pruned by retention | Security |
 | `matchmaking_tickets` | Queue state, one per player (a party's tickets share its id); the lobby a host's ticket fills (`lobby_id`) | Matchmaking |
@@ -361,6 +369,10 @@ ledger is the audit trail; the balance is a cache of it.
 | `purchases`, `entitlements`, `store_products`, `provider_products`, `provider_events`, `reconciliation_cursors` | Store catalogue, receipts and provider webhooks | Payments |
 | `payment_charges` | Each time money moved for a purchase (sale, renewal, refund): what revenue is read from | Payments |
 | `push_tokens` | Device tokens for push, pruned when stale | Push notifications |
+| `notification_digest_items` | Notices waiting for a user's next digest email; a row goes when its digest is sent | Notifications |
+| `client_sessions` | One row per run of the game on a device, the index of its log lines | [Client logs](/docs/client-logs) |
+| `client_events` | A client log entry that names an event (`name`, `data`), one row each, pruned after `GAMEND_CLIENT_LOGS_EVENTS_RETENTION_DAYS` | [Client logs](/docs/client-logs) |
+| `client_vitals` | Frame and screen-open timings from a client's `vitals` lines, one row per run and screen, pruned with its session (Admin → Vitals) | [Client logs](/docs/client-logs) |
 | `user_activity_days` | One row per user per UTC day seen; source of DAU and D1/D7/D30 | Player analytics |
 | `analytics_daily_counts` | One row per `(day, key)` game-defined counter, incremented in place | Player analytics |
 

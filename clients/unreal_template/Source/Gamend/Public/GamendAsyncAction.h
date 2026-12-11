@@ -54,6 +54,38 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Gamend|Session", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Gamend Confirm Registration"))
 	static UGamendAsyncAction* ConfirmRegistration(UObject* WorldContextObject, const FString& Email, const FString& Code, const FString& Password);
 
+	/** Sign in with a Google ID token from the platform's own Google sign-in: no browser page. Its audience must be one of the server's Google client ids. */
+	UFUNCTION(BlueprintCallable, Category = "Gamend|Session", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Gamend Login Google"))
+	static UGamendAsyncAction* LoginGoogle(UObject* WorldContextObject, const FString& IdToken);
+
+	/** Sign in with the authorization code of the native Sign in with Apple flow (iOS, macOS): no browser page. */
+	UFUNCTION(BlueprintCallable, Category = "Gamend|Session", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Gamend Login Apple"))
+	static UGamendAsyncAction* LoginApple(UObject* WorldContextObject, const FString& Code);
+
+	/** Email six digits for "Gamend Login With Code". Succeeds whether or not the address has an account. */
+	UFUNCTION(BlueprintCallable, Category = "Gamend|Session", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Gamend Request Login Code"))
+	static UGamendAsyncAction* RequestLoginCode(UObject* WorldContextObject, const FString& Email);
+
+	/** Sign in with the code "Gamend Request Login Code" emailed. Error: invalid_code, account_locked. */
+	UFUNCTION(BlueprintCallable, Category = "Gamend|Session", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Gamend Login With Code"))
+	static UGamendAsyncAction* LoginWithCode(UObject* WorldContextObject, const FString& Email, const FString& Code);
+
+	/** A password forgotten: email six digits for "Gamend Reset Password". Succeeds whether or not the address has an account. */
+	UFUNCTION(BlueprintCallable, Category = "Gamend|Session", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Gamend Request Password Reset"))
+	static UGamendAsyncAction* RequestPasswordReset(UObject* WorldContextObject, const FString& Email);
+
+	/** Set a new password with the code "Gamend Request Password Reset" emailed, and sign in. Error: invalid_code, account_locked, validation_failed. */
+	UFUNCTION(BlueprintCallable, Category = "Gamend|Session", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Gamend Reset Password"))
+	static UGamendAsyncAction* ResetPassword(UObject* WorldContextObject, const FString& Email, const FString& Code, const FString& Password);
+
+	/** Ask to change the signed-in account's email: the new address is emailed six digits for "Gamend Confirm Email Change". CurrentPassword: required when the account has one, empty otherwise. */
+	UFUNCTION(BlueprintCallable, Category = "Gamend|Session", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Gamend Request Email Change"))
+	static UGamendAsyncAction* RequestEmailChange(UObject* WorldContextObject, const FString& Email, const FString& CurrentPassword);
+
+	/** Take the new address with the code "Gamend Request Email Change" emailed. The change revokes the old tokens and answers a new session, which is kept as a sign-in's is. Error: wrong_code, account_locked. */
+	UFUNCTION(BlueprintCallable, Category = "Gamend|Session", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Gamend Confirm Email Change"))
+	static UGamendAsyncAction* ConfirmEmailChange(UObject* WorldContextObject, const FString& Code);
+
 	/** Revoke the session on the server, then forget it here, whatever the server answered. */
 	UFUNCTION(BlueprintCallable, Category = "Gamend|Session", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Gamend Logout"))
 	static UGamendAsyncAction* Logout(UObject* WorldContextObject);

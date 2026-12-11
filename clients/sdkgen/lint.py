@@ -8,7 +8,9 @@ operations and schemas, the events the socket sends (`clients/events.json`) and
 the events it answers (`clients/commands.json`). The C++ and Balaur SDKs are
 checked through what their emitters write, the Godot and JavaScript clients
 through their hand-written halves. What openapi-generator writes is not in the
-repository, so `--generated` reads it where it lies on disk.
+repository, so `--generated` reads it where it lies on disk. One more check
+holds the SDKs that keep the session by hand (C++, C#, Rust): every operation
+that answers a session is one their `Auth` makes, so what it answers is kept.
 
 Exits 1 and names what is missing. A new operation, schema or event fails here
 until each SDK has it.
@@ -24,7 +26,7 @@ import cpp
 import csharp
 import rust
 import ts
-from model import CLIENTS, Model, is_envelope
+from model import CLIENTS, SESSION_OPS, Model, is_envelope, refs
 
 GODOT = CLIENTS / "gamend_template"
 GODOT_OUT = CLIENTS / "godot"
@@ -381,9 +383,52 @@ def commands(report: Report, model: Model) -> None:
     report.need(surface, "Balaur", events, lambda e: f'"{e}"' in written)
 
 
+# What `Auth` is written in, per SDK whose session is kept by hand.
+AUTH_SOURCES = {
+    "C++": CLIENTS / "cpp_template" / "src" / "auth.cpp",
+    "C#": CLIENTS / "csharp_template" / "src" / "Gamend" / "Auth.cs",
+    "Rust": CLIENTS / "rust_template" / "src" / "auth.rs",
+}
+SESSION_REPLIES = {"SessionResponse", "OAuthSessionStatusResponse"}
+
+
+def session_operations(report: Report, model: Model) -> None:
+    """Every operation that answers a session is one `Auth` makes, so what it
+    answers is kept, and the game told, as a login's is. A path parameter is
+    whatever `Auth` puts there (`steam` in `/auth/{provider}/callback`)."""
+    answering = sorted(
+        op.get("operationId", "")
+        for item in model.spec["paths"].values()
+        for method, op in item.items()
+        if isinstance(op, dict)
+        and any(
+            name in SESSION_REPLIES
+            for code, reply in op.get("responses", {}).items()
+            if code.startswith("2")
+            for name in refs(reply)
+        )
+    )
+    unlisted = [i for i in answering if i not in SESSION_OPS]
+    if unlisted:
+        report.problems.append(
+            f"session operations: answer a session but are not in SESSION_OPS: {', '.join(unlisted)}"
+        )
+    paths = {op["id"]: op["path"] for op in model.ops if op["id"] in SESSION_OPS}
+    surface = f"session operations ({len(paths)})"
+    for sdk, source in AUTH_SOURCES.items():
+        written = source.read_text()
+
+        def made(op_id: str, written: str = written) -> bool:
+            parts = re.split(r"\{[^}]+\}", paths[op_id])
+            return f'"{parts[0]}' in written and (not parts[-1] or f'{parts[-1]}"' in written)
+
+        report.need(surface, sdk, paths, made)
+
+
 def run(model: Model, generated: bool) -> int:
     report = Report()
     operations(report, model, generated)
+    session_operations(report, model)
     schemas(report, model, generated)
     server_events(report, model)
     commands(report, model)

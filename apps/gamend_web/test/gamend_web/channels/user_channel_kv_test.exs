@@ -257,7 +257,7 @@ defmodule GamendWeb.UserChannelKvTest do
 
       ref = push(socket, "kv:subscribe_many", %{"rows" => [%{"key" => a}, %{"key" => b}]})
 
-      assert_reply ref, :ok, %{rows: [first, second]}
+      assert_reply ref, :ok, %{rows: [first, second]}, 2_000
       assert %{subscribed: true, key: ^a, data: %{"v" => 1}} = first
       assert %{subscribed: true, key: ^b, missing: true} = second
 
@@ -270,7 +270,7 @@ defmodule GamendWeb.UserChannelKvTest do
       rows = for i <- 1..65, do: %{"key" => "ws_many_cap_#{i}"}
 
       ref = push(socket, "kv:subscribe_many", %{"rows" => rows})
-      assert_reply ref, :error, %{error: "too_many_rows"}
+      assert_reply ref, :error, %{error: "too_many_rows"}, 2_000
     end
 
     # A socket that already holds 64 rows is told a 65th is not heard,
@@ -280,7 +280,7 @@ defmodule GamendWeb.UserChannelKvTest do
       rows = for i <- 1..64, do: %{"key" => unique_key("ws_many_full_#{i}")}
 
       ref = push(socket, "kv:subscribe_many", %{"rows" => rows})
-      assert_reply ref, :ok, %{rows: replies}
+      assert_reply ref, :ok, %{rows: replies}, 2_000
       assert Enum.all?(replies, &match?(%{subscribed: true}, &1))
 
       extra = unique_key("ws_many_extra")

@@ -40,6 +40,11 @@ GAMEND_CACHE_REDIS_URL="redis://:password@host:6379/0"
 GAMEND_CACHE_L2=partitioned
 ```
 
+`GAMEND_CACHE_REDIS_URL` takes TLS and ACL credentials in the URL: `rediss://`
+connects over TLS, and `redis://user:password@host:6379/0` signs in as an ACL
+user (`Redix.URI`). Without it the cache falls back to `GAMEND_CLUSTER_REDIS_URL`; with neither set,
+`GAMEND_CACHE_L2=redis` fails the boot.
+
 Redis stores entries in a shared Redis server. Partitioned L2 shards entries
 across the app nodes' ETS tables and uses Erlang distribution to reach each
 key's owner.

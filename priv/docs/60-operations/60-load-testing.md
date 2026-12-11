@@ -79,7 +79,7 @@ saturation, meaning work is queueing rather than going faster. Falling req/s mea
 A laptop number is only good for comparing the same laptop before and after a
 change: k6 and the server share your cores. For a figure you intend to quote,
 run the server on its own machine with the generator in the same region, which
-is what the matrix below does. [Performance](performance) has those numbers.
+is what the matrix below does. [Performance](/docs/performance) has those numbers.
 
 ## Running the matrix on Fly
 

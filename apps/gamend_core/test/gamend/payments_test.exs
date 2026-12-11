@@ -39,6 +39,32 @@ defmodule Gamend.PaymentsTest do
     end
   end
 
+  # Play's products API for the real Google adapter: one-time purchases
+  # unacknowledged, every acknowledgement answered 204.
+  defmodule PlayProductsAPI do
+    def get(url, _opts) do
+      [token, "tokens", product_id | _] = url |> String.split("/") |> Enum.reverse()
+
+      {:ok,
+       %{
+         status: 200,
+         body: %{
+           "productId" => product_id,
+           "orderId" => "GPA." <> token,
+           "purchaseToken" => token,
+           "purchaseState" => 0,
+           "purchaseType" => 0,
+           "acknowledgementState" => 0
+         }
+       }}
+    end
+
+    def post(url, _opts) do
+      send(self(), {:play_acknowledged, url})
+      {:ok, %{status: 204, body: ""}}
+    end
+  end
+
   defmodule NoopPaymentHooks do
     use Gamend.TestSupport.NoopHooks
   end
@@ -427,6 +453,68 @@ defmodule Gamend.PaymentsTest do
       assert purchase.id == pending.id
       assert purchase.status == "completed"
       assert Payments.has_entitlement?(user.id, "battle_pass")
+    end
+  end
+
+  describe "Google Play acknowledgement" do
+    setup do
+      settings = Application.get_env(:gamend_core, Gamend.Payments.Settings)
+      client = Application.get_env(:gamend_core, :payments_http_client)
+
+      on_exit(fn ->
+        restore_env(Gamend.Payments.Settings, settings)
+        restore_env(:payments_http_client, client)
+      end)
+
+      Application.put_env(:gamend_core, :payment_provider_adapters,
+        apple: StoreAdapter,
+        google: Gamend.Payments.Providers.Google,
+        steam: StoreAdapter
+      )
+
+      Application.put_env(:gamend_core, :payments_http_client, PlayProductsAPI)
+
+      Application.put_env(:gamend_core, Gamend.Payments.Settings,
+        environment: :sandbox,
+        google_play_package_name: "com.example.game",
+        google_play_access_token: "ya29_token",
+        google_play_auto_acknowledge: true
+      )
+
+      :ok
+    end
+
+    test "a one-time product is acknowledged once granted, and one refused is not" do
+      user = AccountsFixtures.user_fixture()
+      {_product, coins} = create_consumable_provider_product("google", "coins")
+
+      assert {:ok, %{purchase: %Purchase{status: "completed"}}} =
+               Payments.validate_store_purchase(user, "google", %{
+                 "product_id" => coins.external_id,
+                 "purchase_token" => "granted_token"
+               })
+
+      assert_received {:play_acknowledged, url}
+      assert url =~ "/purchases/products/#{coins.external_id}/tokens/granted_token:acknowledge"
+
+      # The pass is held already (through Apple), so Play's purchase of it is
+      # refused and left for Play to refund.
+      {_apple, apple_pass} = create_entitlement_provider_product("apple", "pass")
+      {_google, google_pass} = create_entitlement_provider_product("google", "pass")
+
+      assert {:ok, _} =
+               Payments.validate_store_purchase(user, "apple", %{
+                 "product_id" => apple_pass.external_id,
+                 "transaction_id" => "apple_tx_held_pass"
+               })
+
+      assert {:error, :already_owned} =
+               Payments.validate_store_purchase(user, "google", %{
+                 "product_id" => google_pass.external_id,
+                 "purchase_token" => "refused_token"
+               })
+
+      refute_received {:play_acknowledged, _url}
     end
   end
 

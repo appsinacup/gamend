@@ -613,6 +613,7 @@ defmodule GamendWeb.AdminLive.Parties do
 
     # Text that is not a JSON object is refused rather than saved as %{},
     # which would wipe the party's metadata behind a success flash.
+    # literal-ok: the form field's name
     case GamendWeb.JsonField.put_parsed(params, "metadata") do
       {:ok, params} ->
         case Parties.admin_update_party(party, params) do

@@ -3306,6 +3306,11 @@ class GroupInviteEvent:
 		service.field = __group_id
 		data[__group_id.tag] = service
 		
+		__group_title = PBField.new("group_title", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 2, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __group_title
+		data[__group_title.tag] = service
+		
 	var data = {}
 	
 	var __group_id: PBField
@@ -3318,6 +3323,17 @@ class GroupInviteEvent:
 		__group_id.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
 	func set_group_id(value : String) -> void:
 		__group_id.value = value
+	
+	var __group_title: PBField
+	func has_group_title() -> bool:
+		return data[2].state == PB_SERVICE_STATE.FILLED
+	func get_group_title() -> String:
+		return __group_title.value
+	func clear_group_title() -> void:
+		data[2].state = PB_SERVICE_STATE.UNFILLED
+		__group_title.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_group_title(value : String) -> void:
+		__group_title.value = value
 	
 	func _to_string() -> String:
 		return PBPacker.message_to_string(data)
@@ -3481,10 +3497,10 @@ class InventoryChange:
 	func _init():
 		var service
 		
-		__item_code = PBField.new("item_code", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 1, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		__item = PBField.new("item", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 1, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
 		service = PBServiceField.new()
-		service.field = __item_code
-		data[__item_code.tag] = service
+		service.field = __item
+		data[__item.tag] = service
 		
 		__quantity = PBField.new("quantity", PB_DATA_TYPE.INT64, PB_RULE.OPTIONAL, 2, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT64])
 		service = PBServiceField.new()
@@ -3498,16 +3514,16 @@ class InventoryChange:
 		
 	var data = {}
 	
-	var __item_code: PBField
-	func has_item_code() -> bool:
+	var __item: PBField
+	func has_item() -> bool:
 		return data[1].state == PB_SERVICE_STATE.FILLED
-	func get_item_code() -> String:
-		return __item_code.value
-	func clear_item_code() -> void:
+	func get_item() -> String:
+		return __item.value
+	func clear_item() -> void:
 		data[1].state = PB_SERVICE_STATE.UNFILLED
-		__item_code.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
-	func set_item_code(value : String) -> void:
-		__item_code.value = value
+		__item.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_item(value : String) -> void:
+		__item.value = value
 	
 	var __quantity: PBField
 	func has_quantity() -> bool:

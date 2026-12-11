@@ -1100,8 +1100,14 @@ defmodule Gamend.Parties do
         nil ->
           {:error, :not_found}
 
-        %User{party_id: current} = user when is_nil(current) or current == party_id ->
-          user |> Ecto.Changeset.change(%{party_id: party_id}) |> Repo.update()
+        # Already seated here keeps the seat it has, and how long it has had it.
+        %User{party_id: ^party_id} = user ->
+          {:ok, user}
+
+        %User{party_id: nil} = user ->
+          user
+          |> Ecto.Changeset.change(%{party_id: party_id, party_joined_at: DateTime.utc_now()})
+          |> Repo.update()
 
         %User{} ->
           {:error, :already_in_party}
@@ -1441,6 +1447,10 @@ defmodule Gamend.Parties do
       else
         from(l in q, where: l.max_users == ^max_users)
       end
+
+    # Matched in the query, before the limit, so older lobbies with other
+    # metadata cannot hide one that matches.
+    q = Lobbies.where_metadata_matches(q, metadata)
 
     # Only consider lobbies that have at least party_size free slots
     q =
@@ -1876,7 +1886,7 @@ defmodule Gamend.Parties do
     members = get_party_members(party.id)
 
     from(u in User, where: u.party_id == ^party.id)
-    |> Repo.update_all(set: [party_id: nil])
+    |> Repo.update_all(set: [party_id: nil, party_joined_at: nil])
 
     cancel_pending_invites_for_party(party.id)
 
@@ -1919,7 +1929,9 @@ defmodule Gamend.Parties do
   # The leader leaving hands the party to whoever else is in it, the way a lobby
   # hands over its host — losing the whole party because one player left (or
   # dropped, once retention releases their seat) punished everyone else for it.
-  # Longest-present member first, the same order lobby migration uses.
+  # The member seated longest first (`party_joined_at`), the same order lobby
+  # migration uses; a seat taken before that column existed is older than any
+  # that has one, and those order by the account's age.
   #
   # With nobody left there is nothing to hand over, and an empty party is just a
   # row: disband as before.
@@ -1932,7 +1944,12 @@ defmodule Gamend.Parties do
     outcome =
       Lock.serialize(:party, party.id, fn ->
         current = Repo.get(Party, party.id)
-        others = Enum.reject(get_party_members(party.id), &(&1.id == user.id))
+
+        others =
+          party.id
+          |> get_party_members()
+          |> Enum.reject(&(&1.id == user.id))
+          |> Enum.sort_by(&seat_order/1)
 
         cond do
           is_nil(current) ->
@@ -1979,6 +1996,12 @@ defmodule Gamend.Parties do
     end
   end
 
+  defp seat_order(%User{party_joined_at: nil, inserted_at: inserted_at}),
+    do: {0, DateTime.to_unix(inserted_at, :microsecond)}
+
+  defp seat_order(%User{party_joined_at: joined_at}),
+    do: {1, DateTime.to_unix(joined_at, :microsecond)}
+
   # The party was read before the lock; deleted since, the update has no row.
   defp promote_party_leader(%Party{} = party, successor_id) when is_binary(successor_id) do
     Repo.rescue_stale(:not_found, fn ->
@@ -1993,7 +2016,9 @@ defmodule Gamend.Parties do
   # another party since being read, is left where they are now.
   defp unseat!(user_id, party_id) do
     from(u in User, where: u.id == ^user_id and u.party_id == ^party_id)
-    |> Repo.update_all(set: [party_id: nil, updated_at: DateTime.utc_now(:second)])
+    |> Repo.update_all(
+      set: [party_id: nil, party_joined_at: nil, updated_at: DateTime.utc_now(:second)]
+    )
     |> case do
       {1, _} -> :ok
       {0, _} -> Repo.rollback(:not_in_party)
@@ -2020,7 +2045,9 @@ defmodule Gamend.Parties do
   # copy whose party is gone, and a player seated elsewhere since keeps it.
   defp clear_party_id(%User{} = user) do
     from(u in User, where: u.id == ^user.id and u.party_id == ^user.party_id)
-    |> Repo.compare_and_set(set: [party_id: nil, updated_at: DateTime.utc_now(:second)])
+    |> Repo.compare_and_set(
+      set: [party_id: nil, party_joined_at: nil, updated_at: DateTime.utc_now(:second)]
+    )
     |> case do
       {:error, :precondition_failed} ->
         {:error, :not_in_party}
@@ -2141,7 +2168,7 @@ defmodule Gamend.Parties do
             |> Repo.all()
 
           from(u in User, where: u.party_id == ^party_id)
-          |> Repo.update_all(set: [party_id: nil])
+          |> Repo.update_all(set: [party_id: nil, party_joined_at: nil])
 
           cancel_pending_invites_for_party(party_id)
 

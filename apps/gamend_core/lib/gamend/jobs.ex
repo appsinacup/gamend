@@ -58,7 +58,10 @@ defmodule Gamend.Jobs do
 
   setting(:queue_hooks, :integer,
     default: 20,
-    doc: "Per-node concurrent jobs on the hooks queue: enqueued and scheduled plugin hooks."
+    doc:
+      "Per-node concurrent jobs on the hooks queue: plugin hooks enqueued with " <>
+        "`Jobs.enqueue_hook/3` or `enqueue_in/4`. Scheduled hooks (`Gamend.Schedule`) run " <>
+        "on the default queue."
   )
 
   setting(:queue_mailers, :integer,

@@ -50,7 +50,7 @@ defmodule Gamend.LobbyScopedKvTest do
     assert Repo.reload(member).lobby_id == lobby.id
     assert Repo.reload(other_host).lobby_id == other_lobby.id
     assert ready(member, lobby) == %{"value" => true}
-    refute_receive {:lobby_deleted, _}
+    refute_receive {:lobby_deleted, _, _}
     refute_received {:lobby_created, _}
     refute_received %Phoenix.Socket.Broadcast{event: "updated"}
   end

@@ -42,4 +42,4 @@ A new name gets a new token, so it needs its own `TXT` record. Changing or remov
 
 ## Running Gamend yourself
 
-Set `GAMEND_HTTP_HOST` to your name, and list any others in `GAMEND_HTTP_OTHER_HOSTS`. Your own proxy handles the certificates. See [Deployment](/docs/deployment).
+Set `GAMEND_HTTP_HOST` to your name, and list any others in `GAMEND_HTTP_OTHER_HOSTS`. The certificate is yours to get: the server serves it itself (`GAMEND_TLS_*`), or a proxy in front does. See [Deployment](/docs/deployment#https).

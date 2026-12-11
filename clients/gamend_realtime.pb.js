@@ -6827,6 +6827,7 @@ export const gamend = $root.gamend = (() => {
                  * Properties of a GroupInviteEvent.
                  * @typedef {Object} gamend.realtime.v1.GroupInviteEvent.$Properties
                  * @property {string|null} [group_id] GroupInviteEvent group_id
+                 * @property {string|null} [group_title] GroupInviteEvent group_title
                  * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
                  */
 
@@ -6867,6 +6868,23 @@ export const gamend = $root.gamend = (() => {
                 GroupInviteEvent.prototype.group_id = "";
 
                 /**
+                 * GroupInviteEvent group_title.
+                 * @member {string|null|undefined} group_title
+                 * @memberof gamend.realtime.v1.GroupInviteEvent
+                 * @instance
+                 */
+                GroupInviteEvent.prototype.group_title = null;
+
+                // OneOf field names bound to virtual getters and setters
+                let $oneOfFields;
+
+                // Virtual OneOf for proto3 optional field
+                $Object.defineProperty(GroupInviteEvent.prototype, "_group_title", {
+                    get: $util.oneOfGetter($oneOfFields = ["group_title"]),
+                    set: $util.oneOfSetter($oneOfFields)
+                });
+
+                /**
                  * Encodes the specified GroupInviteEvent message. Does not implicitly {@link gamend.realtime.v1.GroupInviteEvent.verify|verify} messages.
                  * @function encode
                  * @memberof gamend.realtime.v1.GroupInviteEvent
@@ -6884,6 +6902,8 @@ export const gamend = $root.gamend = (() => {
                         throw $Error("max depth exceeded");
                     if (message.group_id != null && $Object.hasOwnProperty.call(message, "group_id") && message.group_id !== "")
                         writer.uint32(/* id 1, wireType 2 =*/10).string(message.group_id);
+                    if (message.group_title != null && $Object.hasOwnProperty.call(message, "group_title"))
+                        writer.uint32(/* id 2, wireType 2 =*/18).string(message.group_title);
                     if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                         for (let i = 0; i < message.$unknowns.length; ++i)
                             writer.raw(message.$unknowns[i]);
@@ -6937,6 +6957,13 @@ export const gamend = $root.gamend = (() => {
                                     delete message.group_id;
                                 continue;
                             }
+                        case 2: {
+                                if (wireType !== 2)
+                                    break;
+                                message.group_title = reader.stringVerify();
+                                message._group_title = "group_title";
+                                continue;
+                            }
                         }
                         reader.skipType(wireType, _depth, tag);
                         if (!reader.discardUnknown) {
@@ -6975,6 +7002,8 @@ export const gamend = $root.gamend = (() => {
                     if (object.group_id != null)
                         if (typeof object.group_id !== "string" || object.group_id.length)
                             message.group_id = $String(object.group_id);
+                    if (object.group_title != null)
+                        message.group_title = $String(object.group_title);
                     return message;
                 };
 
@@ -6999,6 +7028,8 @@ export const gamend = $root.gamend = (() => {
                         object.group_id = "";
                     if (message.group_id != null && $Object.hasOwnProperty.call(message, "group_id"))
                         object.group_id = message.group_id;
+                    if (message.group_title != null && $Object.hasOwnProperty.call(message, "group_title"))
+                        object.group_title = message.group_title;
                     return object;
                 };
 
@@ -7565,7 +7596,7 @@ export const gamend = $root.gamend = (() => {
                 /**
                  * Properties of an InventoryChange.
                  * @typedef {Object} gamend.realtime.v1.InventoryChange.$Properties
-                 * @property {string|null} [item_code] InventoryChange item_code
+                 * @property {string|null} [item] InventoryChange item
                  * @property {number|Long|null} [quantity] InventoryChange quantity
                  * @property {number|Long|null} [delta] InventoryChange delta
                  * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
@@ -7600,12 +7631,12 @@ export const gamend = $root.gamend = (() => {
                 };
 
                 /**
-                 * InventoryChange item_code.
-                 * @member {string} item_code
+                 * InventoryChange item.
+                 * @member {string} item
                  * @memberof gamend.realtime.v1.InventoryChange
                  * @instance
                  */
-                InventoryChange.prototype.item_code = "";
+                InventoryChange.prototype.item = "";
 
                 /**
                  * InventoryChange quantity.
@@ -7639,8 +7670,8 @@ export const gamend = $root.gamend = (() => {
                         _depth = 0;
                     if (_depth > $util.recursionLimit)
                         throw $Error("max depth exceeded");
-                    if (message.item_code != null && $Object.hasOwnProperty.call(message, "item_code") && message.item_code !== "")
-                        writer.uint32(/* id 1, wireType 2 =*/10).string(message.item_code);
+                    if (message.item != null && $Object.hasOwnProperty.call(message, "item") && message.item !== "")
+                        writer.uint32(/* id 1, wireType 2 =*/10).string(message.item);
                     if (message.quantity != null && $Object.hasOwnProperty.call(message, "quantity") && (typeof message.quantity === "object" ? message.quantity.low || message.quantity.high : message.quantity !== 0))
                         writer.uint32(/* id 2, wireType 0 =*/16).int64(message.quantity);
                     if (message.delta != null && $Object.hasOwnProperty.call(message, "delta") && (typeof message.delta === "object" ? message.delta.low || message.delta.high : message.delta !== 0))
@@ -7693,9 +7724,9 @@ export const gamend = $root.gamend = (() => {
                                 if (wireType !== 2)
                                     break;
                                 if ((value = reader.stringVerify()).length)
-                                    message.item_code = value;
+                                    message.item = value;
                                 else
-                                    delete message.item_code;
+                                    delete message.item;
                                 continue;
                             }
                         case 2: {
@@ -7751,9 +7782,9 @@ export const gamend = $root.gamend = (() => {
                     if (_depth > $util.recursionLimit)
                         throw $Error("max depth exceeded");
                     let message = new $root.gamend.realtime.v1.InventoryChange();
-                    if (object.item_code != null)
-                        if (typeof object.item_code !== "string" || object.item_code.length)
-                            message.item_code = $String(object.item_code);
+                    if (object.item != null)
+                        if (typeof object.item !== "string" || object.item.length)
+                            message.item = $String(object.item);
                     if (object.quantity != null)
                         if (typeof object.quantity === "object" ? object.quantity.low || object.quantity.high : $Number(object.quantity) !== 0)
                             if ($util.Long)
@@ -7795,7 +7826,7 @@ export const gamend = $root.gamend = (() => {
                         throw $Error("max depth exceeded");
                     let object = {};
                     if (options.defaults) {
-                        object.item_code = "";
+                        object.item = "";
                         if ($util.Long) {
                             let long = new $util.Long(0, 0, false);
                             object.quantity = options.longs === $String ? long.toString() : options.longs === $Number ? long.toNumber() : typeof $BigInt !== "undefined" && options.longs === $BigInt ? long.toBigInt() : long;
@@ -7807,8 +7838,8 @@ export const gamend = $root.gamend = (() => {
                         } else
                             object.delta = options.longs === $String ? "0" : typeof $BigInt !== "undefined" && options.longs === $BigInt ? $BigInt("0") : 0;
                     }
-                    if (message.item_code != null && $Object.hasOwnProperty.call(message, "item_code"))
-                        object.item_code = message.item_code;
+                    if (message.item != null && $Object.hasOwnProperty.call(message, "item"))
+                        object.item = message.item;
                     if (message.quantity != null && $Object.hasOwnProperty.call(message, "quantity"))
                         if (typeof $BigInt !== "undefined" && options.longs === $BigInt)
                             object.quantity = typeof message.quantity === "number" ? $BigInt(message.quantity) : $util.Long.fromBits(message.quantity.low >>> 0, message.quantity.high >>> 0, false).toBigInt();

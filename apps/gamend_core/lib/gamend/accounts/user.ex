@@ -17,7 +17,9 @@ defmodule Gamend.Accounts.User do
           # Nil for rows written before the column had a default.
           metadata: map() | nil,
           lobby_id: Ecto.UUID.t() | nil,
+          lobby_joined_at: DateTime.t() | nil,
           party_id: Ecto.UUID.t() | nil,
+          party_joined_at: DateTime.t() | nil,
           is_online: boolean(),
           last_seen_at: DateTime.t() | nil,
           birth_year: integer() | nil,
@@ -88,6 +90,13 @@ defmodule Gamend.Accounts.User do
 
     # party membership via users.party_id (each user can be in one party)
     belongs_to :party, Gamend.Parties.Party
+
+    # When the seats above were taken, written by the statement that writes
+    # `lobby_id` / `party_id`: a leaving host or leader hands over to the
+    # member seated longest. Server-side only, never serialized. Nil for a
+    # seat taken before the columns existed (the account's age stands in).
+    field :lobby_joined_at, :utc_datetime_usec
+    field :party_joined_at, :utc_datetime_usec
 
     timestamps(type: :utc_datetime)
   end

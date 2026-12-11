@@ -34,6 +34,10 @@ func after_user_register(user):
 		"content": "You start with " + str(bonus) + " gold.",
 		"metadata": {"type": "my_game_welcome", "tier": tier},
 	})
+
+# A notification's type must be declared, or the write is refused.
+func notification_types():
+	return {"my_game_welcome": "Sent to a new account"}
 ```
 
 Every callback in the [`Gamend.Hooks`](https://docs.gamend.org/Gamend.Hooks.html)

@@ -62,12 +62,12 @@ Schedules are distributed-safe with no application-level locks: a single per-min
 
 ## Queues
 
-Six queues, sized in `config :gamend_core, Oban`:
+Six queues. Each size is a per-node setting, `GAMEND_JOBS_QUEUE_<NAME>` (`GAMEND_JOBS_QUEUE_HOOKS`) and `GAMEND_PUSH_QUEUE_CONCURRENCY` for `push`, which wins over `config :gamend_core, Oban`; a queue a host adds to that config keeps its own size:
 
 | Queue | Concurrency | What runs there |
 |---|---|---|
 | `hooks` | 20 | Everything from `enqueue_hook`/`enqueue_in` |
-| `default` | 10 | Scheduled callbacks, ready-check expiry, the schedule tick |
+| `default` | 10 | Scheduled callbacks, the schedule tick, ready-check and ban expiry, cancelling a deleted account's subscriptions |
 | `push` | 10 | Push notification fan-out and per-device delivery |
 | `webhooks` | 10 | Provisioned for hosts; no core worker enqueues to it today |
 | `mailers` | 5 | Account email, e.g. inactivity warnings |
@@ -78,7 +78,8 @@ The engine is picked at boot from the adapter in the Repo's configuration: Postg
 ## Operations
 
 - [/admin/oban](/admin/oban) is the full Oban Web dashboard — queues, running and retryable jobs, errors — admin-gated like the rest of the console.
-- Finished jobs are kept for 7 days (`Oban.Plugins.Pruner`, `max_age` one week), so a job that failed on Friday can still be inspected on Monday.
+- Finished jobs are kept for 7 days (`Oban.Plugins.Pruner`, `GAMEND_JOBS_PRUNE_AFTER_DAYS`), so a job that failed on Friday can still be inspected on Monday.
+- A job cut off by a restart is rescued after 30 minutes (`Oban.Plugins.Lifeline`) instead of staying `executing` for ever. A host with an Oban config of its own adds `{Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)}` to its plugins.
 - Jobs live in your database: there is no extra broker to deploy, and a backup of the database is a backup of the queue.
 
 ## Reference

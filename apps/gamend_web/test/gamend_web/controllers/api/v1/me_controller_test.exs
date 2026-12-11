@@ -78,6 +78,22 @@ defmodule GamendWeb.Api.V1.MeControllerTest do
       assert %{"id" => id, "username" => "new.handle"} = json_response(conn, 200)["data"]
       assert id == user.id
     end
+
+    # Taken is a conflict, as sign-up answers it; malformed stays 422.
+    test "a username another account has is 409, a malformed one 422", %{conn: conn} do
+      taken = Gamend.AccountsFixtures.user_fixture()
+      user = Gamend.AccountsFixtures.user_fixture()
+      {:ok, token, _} = Guardian.encode_and_sign(user)
+      conn = put_req_header(conn, "authorization", "Bearer " <> token)
+
+      assert %{"error" => "validation_failed", "errors" => %{"username" => [_ | _]}} =
+               conn
+               |> patch("/api/v1/me/username", %{username: taken.username})
+               |> json_response(409)
+
+      assert %{"error" => "validation_failed"} =
+               conn |> patch("/api/v1/me/username", %{username: "a"}) |> json_response(422)
+    end
   end
 
   describe "a before_user_update hook that refuses" do

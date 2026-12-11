@@ -107,7 +107,12 @@ Signing in never links: `Link(provider)` and `LinkSteam(ticket)` add a provider
 to the signed-in account. Registering is not a sign-in either, and takes no
 password: `RegisterEmail(email)` makes the account, and
 `ConfirmRegistration(email, code, password)` takes the emailed code, sets the
-password and signs in.
+password and signs in. The other emailed codes sign in the same way:
+`RequestLoginCode` then `LoginWithCode`, `RequestPasswordReset` then
+`ResetPassword`, and `RequestEmailChange` then `ConfirmEmailChange`, whose
+answer is a new session because the change revokes the old tokens.
+`LoginGoogle(idToken)` and `LoginApple(code)` take a platform's native Google or
+Apple sign-in. Each keeps the session it answers and calls `OnSessionChanged`.
 
 Keep the session between runs where your platform keeps secrets:
 

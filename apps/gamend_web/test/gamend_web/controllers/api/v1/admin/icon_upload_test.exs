@@ -116,7 +116,7 @@ defmodule GamendWeb.Api.V1.Admin.IconUploadTest do
            |> post(~p"/api/v1/admin/#{segment}/#{id}/icon/upload_url", %{
              "content_type" => "application/x-msdownload"
            })
-           |> json_response(400)
+           |> json_response(415)
   end
 
   test "confirming a real upload sets icon_url", %{conn: conn} do

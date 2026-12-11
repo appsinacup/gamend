@@ -8,7 +8,7 @@ Ticket-based queueing that turns waiting players into hidden, locked lobbies. A 
 
 ## Changing an active search
 
-`POST /matchmaking/tickets/:id/replace` takes the same fields as joining the queue. A solo player or party leader submits their own queued ticket ID. The replacement starts at the back of the new queue. A failed request keeps the old search and its place. Already claimed or stale tickets return `409 state_changed`.
+`POST /matchmaking/tickets/:id/replace` takes the same fields as joining the queue. A solo player or party leader submits their own queued ticket ID. The replacement starts at the back of the new queue. A failed request keeps the old search and its place. Already claimed or stale tickets return `409 state_changed`. The old tickets are cancelled with reason `replaced`, and the new ones are announced with `ticket_queued`. Server code calls `Gamend.Matchmaking.replace_ticket/5` (user, ticket id, `match_params`, `min_players`, `max_players`); `before_matchmaking_join/2` runs on the replacement as on a join.
 
 ## How a match forms
 
@@ -38,7 +38,7 @@ A ticket may set its own min_players and max_players; one that leaves them out g
 
 Parameters match exactly: a ticket queued with map=dust2 never joins one with map=inferno. Skill bands, regions or modes are therefore encoded by the game client (or a server hook) as parameter values, and each distinct combination forms its own queue.
 
-Blacklists are applied while the group is being formed, not after: two players who have blocked each other are never put in the same match, and each is matched with someone else instead. A player blocked with everyone ahead of them in the queue is skipped over rather than allowed to stall the players behind them. See the Friends & Blacklist guide.
+Blacklists are applied while the group is being formed, not after: two players who have blocked each other are never put in the same match, and each is matched with someone else instead. A player blocked with everyone ahead of them in the queue is skipped over rather than allowed to stall the players behind them. See [Friends](/docs/friends).
 
 ## Backfill: filling your lobby
 
@@ -153,7 +153,9 @@ longer sees, so a queued ticket always belongs to someone who can be seated.
 queued ────► matched      lobby created; match_id points at it
    │
    └───────► cancelled    player left the queue, disconnected,
-                          went offline, or an admin cancelled it
+                          went offline, replaced it, declined or
+                          missed an accept, could not be seated,
+                          or an admin cancelled it
 ```
 
 ## Server hooks
@@ -240,7 +242,8 @@ Closing the user channel cancels the player's tickets at once, so a disconnect l
 - The Admin → Matchmaking page shows live queue depths and the ticket list, with per-ticket force-cancel and a manual sweep trigger.
 - Admin HTTP: GET /api/v1/admin/matchmaking/tickets, GET /api/v1/admin/matchmaking/stats and DELETE /api/v1/admin/matchmaking/tickets/:id. The manual sweep is on the admin page only; there is no HTTP route for it.
 - Tuning via env vars: GAMEND_LIMITS_MATCHMAKING_TICK_MS (sweep interval), GAMEND_LIMITS_MATCHMAKING_TIMEOUT_MS (wait before a below-max group forms), GAMEND_LIMITS_MATCHMAKING_OFFLINE_GRACE_MS (how long a disconnected player keeps their place), GAMEND_LIMITS_MAX_MATCHMAKING_PLAYERS, GAMEND_LIMITS_MAX_MATCHMAKING_PARAMS_SIZE.
-- Multi-instance safe: every node runs the worker, but the sweep body is serialized cluster-wide by an advisory lock, so exactly one node forms matches per tick.
+- Multi-instance safe: every node runs the worker, but the sweep body is serialized cluster-wide by an advisory lock, so exactly one node forms matches per tick. A sweep seats up to 8 formed matches at once, so one slow `matchmaking_seat_match/1` does not hold up the rest.
+- Ticket rows in any status are deleted once older than GAMEND_RETENTION_MATCHMAKING_TICKETS_HOURS (24 by default; [data retention](/docs/data-retention)).
 
 ## Ready checks
 
@@ -249,6 +252,8 @@ A ready check asks a set of players to each answer before something proceeds. A 
 A player is in at most one open check per lane: the match lane (a lobby ready-up or a matchmaking accept) and the party lane (the party's ready board, opened with POST /parties/ready_check). So answering needs no id, only a scope: GET /me/ready_check returns `{"data": {"lobby": …, "party": …}}`, each the open check or null (answering a lane with no open check is 404 `no_open_check`), and POST /me/ready_check with {"ready": true} or false answers one, with `"scope": "lobby"` (the default, which also answers a matchmaking accept) or `"scope": "party"`. Members see each other's states; the four events ready_check_started, ready_check_updated, ready_check_passed and ready_check_failed arrive on the lobby channel for a lobby check, on the party channel for a party check, and on the user channel for a matchmaking accept.
 
 What core does on failure is nothing. A declined or timed-out check kicks nobody, deletes no lobby and moves no lobby state. It records who did not answer and stops there. The host can kick them with the kick they already have, or your after_ready_check_failed hook can decide. Likewise a passed check starts no match by itself: call Lobbies.transition_state/3 from after_ready_check_passed, and gate your own start in before_lobby_state_change with ReadyChecks.passed?/1.
+
+Opening a check while one is pending resets it: the old board is cancelled and a fresh one written. To replace only the board a client saw, so a retry cannot wipe a newer one, name it: `POST /lobbies/:id/ready_check/:check_id/replace` (or `/parties/...`), 404 when that check has resolved or been replaced, and the old check and its answers kept on any failure ([Lobbies](/docs/lobbies#replacing-a-ready-check)). Server code: `ReadyChecks.reset/3` and `ReadyChecks.replace/4`.
 
 Tuning: GAMEND_LIMITS_READY_CHECK_TIMEOUT_MS (default 15s answering window; a host may override it per check) and GAMEND_LIMITS_MAX_READY_CHECK_PARTICIPANTS. The Admin → Matchmaking page lists recent checks with their outcomes and a force-cancel, mirrored at /api/v1/admin/ready_checks.
 

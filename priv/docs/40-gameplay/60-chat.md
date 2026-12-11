@@ -59,9 +59,13 @@ The following diagram shows the flow when a chat message is sent:
                                 hook + send notifications ──► "notification_created"
 
   PATCH /chat/messages/:id ► 1. Verify ownership (sender_id)
-                             2. Update content/metadata
-                             3. Invalidate cache
-                             4. PubSub broadcast ──────────► "chat_message_updated"
+                                and access
+                             2. Mute and word filter
+                             3. Run before_chat_message hook
+                                (with message_id)
+                             4. Update content/metadata
+                             5. Invalidate cache
+                             6. PubSub broadcast ──────────► "chat_message_updated"
 
   DELETE /chat/messages/:id ► 1. Verify ownership
                               2. Delete from DB
@@ -118,7 +122,7 @@ Gamend.Chat.send_message(%{user: user}, %{
   "metadata" => %{"color" => "blue"}
 })
 
-# List messages (paginated, cached with 60s TTL)
+# List messages (paginated, cached for GAMEND_CACHE_TTL_MS, 60 s by default)
 Gamend.Chat.list_messages("lobby", lobby_id, page: 1, page_size: 50)
 
 # List friend messages (bidirectional)
@@ -255,6 +259,12 @@ checked as written and with `.`, `_` and `-` read as spaces, so an `exact`
 word is found inside `bad_word.42`.
 
 Names already taken before a word was listed stay until they change.
+`mix gamend.names.sweep` lists every username, display name, group title or
+description and lobby title the blocklist now refuses; with `--apply` a
+username is replaced with a generated one and a display name is cleared,
+while groups and lobbies are only listed for a moderator to rename. In a
+release, `bin/<app> rpc "Gamend.Accounts.NameSweep.run()"`
+(`run(apply: true)` to change them).
 
 ## Working the report queue
 
@@ -389,7 +399,8 @@ end
 
 ## Caching
 
-Message listings are cached using Nebulex with version-based invalidation. When a message is sent, edited, or deleted, the cache version for that chat is incremented, automatically invalidating stale cached results. Cache TTL is 60 seconds.
+Message listings are cached using Nebulex with version-based invalidation. When a message is sent, edited, or deleted, the cache version for that chat is incremented, automatically invalidating stale cached results. Entries live for
+`GAMEND_CACHE_TTL_MS` (60 seconds by default).
 
 ## Access rules
 
@@ -398,7 +409,8 @@ Message listings are cached using Nebulex with version-based invalidation. When 
 - **Party chat:** User must currently be in the party (user.party_id matches)
 - **Friend chat:** Users must have an accepted friendship and neither can have blocked the other
 - Edit/Delete: Only the message sender can modify or delete their own messages (returns 403 otherwise)
-- Messages have a maximum content length of 4096 characters
+- Messages have a maximum content length of 4096 characters (`GAMEND_LIMITS_MAX_CHAT_CONTENT`)
+- Each player sends at most `GAMEND_LIMITS_MAX_CHAT_MESSAGES_PER_DAY` messages (5000) in a rolling 24 hours; past it a send answers 429 `chat_daily_limit`
 - Metadata is optional and stored as a JSON map
 - Slow mode: lobbies and groups have a slowdown field (seconds, 0 = off); sending again within the window returns {:error, :slowdown}
 - Muted senders: a global mute silences every chat type, a scoped mute only that lobby, group or party; sending returns {:error, :muted}, and a blocked word returns {:error, :blocked_content}

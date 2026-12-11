@@ -561,6 +561,7 @@ defmodule GamendWeb.AdminLive.Groups do
 
     # Text that is not a JSON object is refused rather than saved as %{},
     # which would wipe the group's metadata behind a success flash.
+    # literal-ok: the form field's name
     case GamendWeb.JsonField.put_parsed(params, "metadata") do
       {:ok, params} -> do_save_group(socket, group, params)
       :error -> {:noreply, put_flash(socket, :error, "Metadata must be a JSON object")}

@@ -187,16 +187,16 @@ Each player gets it in the `announcements` group: on the site always, by phone u
 
 A user chooses per **group** and per **channel** (`in_app`, `email`, `push`) on the settings page's Notifications tab, and can turn off all email, all push, or everything. `Gamend.Notifications.Preferences` holds the choices in the user's private `preferences` (never in `metadata`, which friends and lobbies see).
 
-| Group | Types | Default | The user may change |
+| Group (its row) | Types | Default | The user may change |
 |---|---|---|---|
-| `account` | sign-in links, email changes | email | nothing: it is how the account works |
-| `social` | `friend_*`, `group_*`, `party_*`, `lobby_kicked` | in-app + push | email, push |
-| `chat` | `chat_friend`, `chat_group`, `chat_lobby`, `chat_party` | in-app + push | push |
-| `quests` | `quest_completed` | in-app | push |
-| `reports` | `report_resolved`, `chat_report_resolved`, `chat_warning`, `chat_mute` | in-app + email + push, email weekly but for a warning or mute | email, push |
-| `moderation` | `report`, `chat_report` (admins only, chosen on `/admin/notifications`) | in-app + email + push | email, push |
-| `payments` | an entitlement granted with `notify: true` ([payments](../50-monetization/10-payments.md)) | in-app + email | email, push |
-| `announcements` | `announcement` ([sent to every player](#send-to-every-player)) | in-app + push | email, push |
+| `account` (Account) | sign-in links, email changes | email | nothing: it is how the account works |
+| `social` (Friends) | `friend_*`, `group_*`, `party_*`, `lobby_kicked` | in-app + push | email, push |
+| `chat` (Chat messages) | `chat_friend`, `chat_group`, `chat_lobby`, `chat_party` | in-app + push | push |
+| `quests` (Quests) | `quest_completed` | in-app | push |
+| `reports` (Your reports) | `report_resolved`, `chat_report_resolved`, `chat_warning`, `chat_mute` | in-app + email + push, email weekly but for a warning or mute | email, push |
+| `moderation` (Reports to review) | `report`, `chat_report` (admins only, chosen on `/admin/notifications`) | in-app + email + push | email, push |
+| `payments` (Payments) | an entitlement granted with `notify: true` ([payments](/docs/payments)) | in-app + email | email, push |
+| `announcements` (News) | `announcement` ([sent to every player](#send-to-every-player)) | in-app + push | email, push |
 
 A type in no group (a moderator's notice) is always pushed. A host adds its own groups in config:
 
@@ -216,7 +216,7 @@ config :gamend_core, :notification_groups, [
 
 An entry with a core group's key changes only that group's defaults: `%{key: "announcements", defaults: %{"email" => true}}` emails news to every player who has not turned it off.
 
-To send one, the server calls `Gamend.Notifications.notify(user_id, group, attrs)` with `"title"`, `"content"`, an optional `"url"` (a path on the site, shown as the notification's Open button), an optional `"image"` (a path on the site or a URL, drawn in the email) and optional `"subject"`/`"text"` for the email. Each channel the user left on gets it: the in-app row (sender = recipient, so a repeated title refreshes one row), a push, and an email job (`GamendWeb.Workers.NotificationEmail`, on the `mailers` queue). The email ends with a one-click unsubscribe link and carries `List-Unsubscribe` + `List-Unsubscribe-Post` headers, so a mail client's own Unsubscribe button works.
+To send one, the server calls `Gamend.Notifications.notify(user_id, group, attrs)` with `"title"`, `"content"`, an optional `"type"` (a registered code), an optional `"url"` (a path on the site, shown as the notification's Open button), an optional `"image"` (a path on the site or a URL, drawn in the email) and optional `"subject"`/`"text"` for the email; `"site_only" => true` writes the row and sends no push or email. Each channel the user left on gets it: the in-app row (sender = recipient, so a repeated title refreshes one row), a push, and an email job (`GamendWeb.Workers.NotificationEmail`, on the `mailers` queue). The email ends with a one-click unsubscribe link and carries `List-Unsubscribe` + `List-Unsubscribe-Post` headers, so a mail client's own Unsubscribe button works.
 
 ### How an email looks
 

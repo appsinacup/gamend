@@ -215,6 +215,19 @@ defmodule GamendWeb.AbuseLimitsTest do
       assert refresh.().status == 401
     end
 
+    test "a password reset's code is a guess, counted in the auth bucket" do
+      reset = fn ->
+        post(%{build_conn() | remote_ip: {198, 51, 100, 27}}, "/api/v1/password/reset/confirm", %{
+          "email" => "nobody@example.com",
+          "code" => "000000",
+          "password" => "a long enough password"
+        })
+      end
+
+      refute reset.().status == 429
+      assert reset.().status == 429
+    end
+
     test "a device login keeps its charge: it can make an account" do
       device_login = fn ->
         post(%{build_conn() | remote_ip: {198, 51, 100, 26}}, "/api/v1/login/device", %{

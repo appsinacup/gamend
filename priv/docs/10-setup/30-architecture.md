@@ -101,6 +101,10 @@ High-level overview of how the platform is structured, from clients down to the 
   Quests module    ──────►  "quests"                     ──►  Admin LiveViews
   KV module        ──────►  "kv:{scope}:{key}"           ──►  UserChannel (kv:subscribe)
   Tournaments      ──────►  "tournaments:user:{id}"      ──►  UserChannel
+  Matchmaking,     ──────►  "matchmaking:user:{id}"      ──►  UserChannel
+  ReadyChecks
+  Economy module   ──────►  "economy:user:{id}"          ──►  UserChannel
+  Inventory module ──────►  "inventory:user:{id}"        ──►  UserChannel
   Payments module  ──────►  "user:{id}"                  ──►  LiveViews (purchases/entitlements)
   Signaling module ──────►  "signaling:{lobby_id}"       ──►  SignalingChannel (presence)
   Signaling module ──────►  "signaling:{lobby_id}:{uid}" ──►  SignalingChannel (one peer's
@@ -221,6 +225,15 @@ values are documented in the
 | Object storage | [`Gamend.Storage`](https://docs.gamend.org/Gamend.Storage.html) |
 | WebRTC signaling rooms | [`Gamend.Signaling`](https://docs.gamend.org/Gamend.Signaling.html) |
 | Ready checks | [`Gamend.ReadyChecks`](https://docs.gamend.org/Gamend.ReadyChecks.html) |
+| Match seating | [`Gamend.MatchSeating`](https://docs.gamend.org/Gamend.MatchSeating.html) |
+| Ratings (Elo, Glicko-2) | [`Gamend.Rating`](https://docs.gamend.org/Gamend.Rating.html) |
+| Results of a play | [`Gamend.Results`](https://docs.gamend.org/Gamend.Results.html) |
+| Reports | [`Gamend.Reports`](https://docs.gamend.org/Gamend.Reports.html) |
+| Bans | [`Gamend.Bans`](https://docs.gamend.org/Gamend.Bans.html) |
+| Client logs and vitals | [`Gamend.ClientLogs`](https://docs.gamend.org/Gamend.ClientLogs.html) |
+| Player analytics | [`Gamend.Analytics`](https://docs.gamend.org/Gamend.Analytics.html) |
+| Emails and pushes sent | [`Gamend.Sent`](https://docs.gamend.org/Gamend.Sent.html) |
+| The server's time zone | [`Gamend.Clock`](https://docs.gamend.org/Gamend.Clock.html) |
 | Background and cron jobs | [`Gamend.Jobs`](https://docs.gamend.org/Gamend.Jobs.html), [`Gamend.Schedule`](https://docs.gamend.org/Gamend.Schedule.html) |
 | Plugin hooks | [`Gamend.Hooks`](https://docs.gamend.org/Gamend.Hooks.html) |
 

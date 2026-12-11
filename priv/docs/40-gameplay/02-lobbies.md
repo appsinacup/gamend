@@ -16,8 +16,9 @@ POST /lobbies creates a lobby with the caller as host and first member; POST /lo
 | `is_locked` | Nobody can join, and the lobby cannot be spectated. Server-side code may pass `bypass_lock`; no player-facing surface does. |
 | `password` | Stored as an Argon2id hash, like account passwords (older bcrypt hashes still verify); join must carry the password. Quick join never considers passworded lobbies. |
 | `max_users` | Seat cap (default 8), enforced under the lobby's advisory lock. Shrinking it below the current member count is refused with `too_small`. |
+| `title` | Goes through the chat word filter: a title with a `block` or `mask` word is refused (422), as a username is ([Chat](/docs/chat)). |
 
-POST /lobbies/quick_join finds a room instead of asking the player to pick one: it tries the oldest visible, unlocked, passwordless candidates whose max_users and metadata match the request, skips any that are full, that hold someone the player blocked or is blocked by, or that the game's before_lobby_join hook rejects, and creates a fresh lobby with the caller as host when none will take them.
+POST /lobbies/quick_join finds a room instead of asking the player to pick one: it tries the five oldest visible, unlocked, passwordless lobbies whose max_users and metadata match the request (a metadata value matches when the lobby's value at that key contains it), skips any that are full, that hold someone the player blocked or is blocked by, or that the game's before_lobby_join hook rejects, and creates a fresh lobby with the caller as host when none will take them.
 
 All three endpoints are party-aware: a party leader calling them brings the whole party in atomically, and a non-leader party member gets 403 in_party - see [/docs/parties](/docs/parties).
 
@@ -26,8 +27,8 @@ All three endpoints are party-aware: a party leader calling them brings the whol
 ```text
 create  ──► caller becomes host and first member
 join    ──► user_joined on the lobby channel
-leave   ──► a leaving host hands the lobby to the longest-present
-            member (host_changed); the last member out deletes it
+leave   ──► a leaving host hands the lobby to the member seated
+            longest (host_changed); the last member out deletes it
 kick    ──► host removes a member (never themselves); the target
             is notified with a lobby_kicked notification
 disband ──► host deletes the lobby outright; every member is detached
@@ -39,11 +40,13 @@ Authority over a lobby - editing it, moving its state, kicking, disbanding, open
 
 `POST /lobbies/:id/replace` takes the same fields as lobby creation. The current host gets a fresh lobby ID and its first seat. Other players are detached and any party stays intact. A failed request keeps the old lobby, its members and its scoped data. Pass the original lobby ID on retries so they cannot replace the newly created lobby.
 
-Replacement runs the normal create and delete hooks. The lobby list receives `lobby_deleted` and `lobby_created` after the transaction commits. The host's user update contains the new lobby ID.
+Replacement runs the normal create and delete hooks. The lobby list receives `lobby_deleted` and `lobby_created` after the transaction commits. The host's user update contains the new lobby ID. Only the current host of a host-managed lobby may call it (403 `not_host`); a retry with an ID already replaced answers 404.
+
+Server code calls `Gamend.Lobbies.replace_lobby/2`, which works on any lobby, hostless ones included: the old host is seated in the replacement unless the attrs name another `host_id`, or `nil` for none.
 
 ## Moving between lobbies
 
-`POST /lobbies/:id/move` moves a solo player to the destination `:id`. Send `from_lobby_id` and an optional destination `password`. The usual join rules apply. If the destination refuses the player, they keep their source seat. Matchmaking uses the same atomic move when it seats a solo player in a different lobby.
+`POST /lobbies/:id/move` moves a solo player to the destination `:id`. Send `from_lobby_id` and an optional destination `password`. The usual join rules apply. If the destination refuses the player, they keep their source seat. A player in a party cannot move alone (403 `in_party`), and one no longer seated in `from_lobby_id` gets 404 `not_in_lobby`. Server code calls `Gamend.Lobbies.move_lobby/4`, with the same bypass options as `join_lobby/3`. Matchmaking uses the same atomic move when it seats a solo player in a different lobby.
 
 ## Replacing a ready check
 
@@ -59,7 +62,7 @@ Reaching `ended` deletes nothing: a game that finishes a match deletes the lobby
 
 ## Spectators
 
-A non-member can watch a public lobby - not hidden, not locked - by joining its `lobby:{lobby_id}` channel. Spectators receive every event members do (membership, updates, state changes, chat) but can write nothing, and a player seated in a *different* lobby cannot spectate at all (`must_spectate_own_lobby`). Spectator presence follows the channel process and is counted cluster-wide, so the `spectator_count` on GET /lobbies/:id survives disconnects and node failures with no cleanup path to forget.
+A non-member can watch a public lobby - not hidden, not locked, no password - by joining its `lobby:{lobby_id}` channel. Spectators receive every event members do (membership, updates, state changes, chat) but can write nothing. A player seated in a *different* lobby cannot spectate at all (`must_spectate_own_lobby`), and a lobby that cannot be watched answers `not_spectatable`. Spectator presence follows the channel process and is counted cluster-wide, so the `spectator_count` on GET /lobbies/:id survives disconnects and node failures with no cleanup path to forget.
 
 ## Matchmaking lobbies
 
@@ -77,7 +80,7 @@ Endpoints live under `/api/v1/lobbies` - see [/api/docs](/api/docs). What the sp
 
 ## Realtime events
 
-Members and spectators listen on `lobby:{lobby_id}`: `updated`, `user_joined`, `user_left`, `user_kicked`, `user_online`, `user_offline`, `user_updated`, `host_changed`, `state_changed`, the four `ready_check_*` events and the three `chat_message_*` events. A lobby browser listens on the `lobbies` topic instead: `lobby_created`, `lobby_updated`, `lobby_deleted` and `lobby_membership_changed` - hidden lobbies never appear there. See the Realtime guide.
+Members and spectators listen on `lobby:{lobby_id}`: `updated`, `user_joined`, `user_left`, `user_kicked`, `user_online`, `user_offline`, `user_updated`, `host_changed`, `state_changed`, the four `ready_check_*` events, the three `chat_message_*` events and the three `result_*` events ([Results](/docs/results)). A lobby browser listens on the `lobbies` topic instead: `lobby_created`, `lobby_updated`, `lobby_deleted` and `lobby_membership_changed` - hidden lobbies never appear there. A lobby made hidden is answered `lobby_deleted` and one made visible `lobby_created`, so a browser's list needs no other rule. See the Realtime guide.
 
 ## Server scripting
 

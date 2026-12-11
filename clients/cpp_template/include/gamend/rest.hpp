@@ -63,7 +63,12 @@ class GAMEND_EXPORT Rest {
   void refuse(std::string_view call, std::string_view field, Callback done);
 
  private:
+  friend class Auth;
   struct Call;
+
+  /// With the bearer token, but without the refresh on 401: a sign-in that
+  /// carries a guest's session along, whose 401 is its own answer.
+  void send_as_guest(std::string_view method, std::string path, Body body, Callback done);
   void start(std::shared_ptr<Call> call);
   void finish(const std::shared_ptr<Call>& call, HttpResponse reply);
 

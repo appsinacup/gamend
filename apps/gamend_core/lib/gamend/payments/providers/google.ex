@@ -64,13 +64,15 @@ defmodule Gamend.Payments.Providers.Google do
   end
 
   @doc """
-  Acknowledges a subscription the server granted, as a one-time product is
-  when it is validated: Play refunds one nobody acknowledged within three
-  days, and a client that crashed between the grant and its own
-  acknowledgement would lose it. Only after the grant, so a purchase the
-  server refused stays unacknowledged and is refunded. A failure refuses
-  nothing: the purchase is granted, the client acknowledges as well, and
-  Play's next notification about it tries again. Logged.
+  Acknowledges a purchase the server granted, a one-time product or a
+  subscription: Play refunds one nobody acknowledged within three days, and a
+  client that crashed between the grant and its own acknowledgement would
+  lose it. Only after the grant (`Payments.validate_store_purchase/3` calls
+  this once the purchase is completed), so a purchase the server refused
+  stays unacknowledged and Play refunds it. A failure refuses nothing: the
+  purchase is granted, the client acknowledges as well, and a revalidation
+  (or, for a subscription, Play's next notification about it) tries again.
+  Logged.
   """
   def acknowledge(
         %{
@@ -83,33 +85,52 @@ defmodule Gamend.Payments.Providers.Google do
         } = validation
       )
       when is_binary(token) do
-    with true <- auto_acknowledge?(),
-         {:ok, line_item} <- first_line_item(body),
+    with {:ok, line_item} <- first_line_item(body),
          product_id when is_binary(product_id) <-
-           line_item["productId"] || validation["product_id"],
-         {:ok, package_name} <- package_name(),
-         {:ok, access_token} <- access_token(%{}),
-         {:ok, _body} <-
-           post_json(acknowledge_url(package_name, product_id, token), access_token, %{}) do
-      :ok
+           line_item["productId"] || validation["product_id"] do
+      send_acknowledgement(:subscriptions, product_id, token)
     else
-      false ->
-        :ok
-
-      reason ->
-        Logger.warning("google play: subscription not acknowledged: #{inspect(reason)}")
-        :ok
+      reason -> log_unacknowledged(reason)
     end
+  end
+
+  # Play's v1 products API: `acknowledgementState` 0 is not yet acknowledged.
+  def acknowledge(%{
+        "status" => PurchaseStatus.completed(),
+        "original_transaction_id" => token,
+        "product_id" => product_id,
+        "raw_payload" => %{"google_product_purchase" => %{"acknowledgementState" => 0}}
+      })
+      when is_binary(token) and is_binary(product_id) do
+    send_acknowledgement(:products, product_id, token)
   end
 
   def acknowledge(_validation), do: :ok
 
-  defp acknowledge_url(package_name, product_id, token) do
+  defp send_acknowledgement(kind, product_id, token) do
+    with true <- auto_acknowledge?(),
+         {:ok, package_name} <- package_name(),
+         {:ok, access_token} <- access_token(%{}),
+         {:ok, _body} <-
+           post_json(acknowledge_url(kind, package_name, product_id, token), access_token, %{}) do
+      :ok
+    else
+      false -> :ok
+      reason -> log_unacknowledged(reason)
+    end
+  end
+
+  defp log_unacknowledged(reason) do
+    Logger.warning("google play: purchase not acknowledged: #{inspect(reason)}")
+    :ok
+  end
+
+  defp acknowledge_url(kind, package_name, product_id, token) do
     encoded_package = URI.encode(package_name, &URI.char_unreserved?/1)
     encoded_product = URI.encode(product_id, &URI.char_unreserved?/1)
     encoded_token = URI.encode(token, &URI.char_unreserved?/1)
 
-    "#{publisher_base_url()}/applications/#{encoded_package}/purchases/subscriptions/#{encoded_product}/tokens/#{encoded_token}:acknowledge"
+    "#{publisher_base_url()}/applications/#{encoded_package}/purchases/#{kind}/#{encoded_product}/tokens/#{encoded_token}:acknowledge"
   end
 
   def verify_webhook(raw_body, authorization_header) when is_binary(raw_body) do
@@ -135,8 +156,9 @@ defmodule Gamend.Payments.Providers.Google do
     url =
       "#{publisher_base_url()}/applications/#{encoded_package}/purchases/products/#{encoded_product}/tokens/#{encoded_token}"
 
-    with {:ok, body} <- get_json(url, access_token),
-         :ok <- maybe_acknowledge_product(package_name, product_id, token, access_token, body) do
+    # Not acknowledged here: the server has not decided yet, and one it
+    # refuses must stay unacknowledged for Play to refund it (`acknowledge/1`).
+    with {:ok, body} <- get_json(url, access_token) do
       {:ok,
        %{
          "product_id" => body["productId"] || product_id,
@@ -181,24 +203,6 @@ defmodule Gamend.Payments.Providers.Google do
          "expires_at" => line_item["expiryTime"],
          "raw_payload" => %{"google_subscription_purchase" => body}
        }}
-    end
-  end
-
-  defp maybe_acknowledge_product(package_name, product_id, token, access_token, body) do
-    if auto_acknowledge?() and body["acknowledgementState"] == 0 do
-      encoded_package = URI.encode(package_name, &URI.char_unreserved?/1)
-      encoded_product = URI.encode(product_id, &URI.char_unreserved?/1)
-      encoded_token = URI.encode(token, &URI.char_unreserved?/1)
-
-      url =
-        "#{publisher_base_url()}/applications/#{encoded_package}/purchases/products/#{encoded_product}/tokens/#{encoded_token}:acknowledge"
-
-      case post_json(url, access_token, %{}) do
-        {:ok, _body} -> :ok
-        {:error, reason} -> {:error, reason}
-      end
-    else
-      :ok
     end
   end
 
@@ -254,10 +258,15 @@ defmodule Gamend.Payments.Providers.Google do
 
   defp recurring_currency(_line_item), do: nil
 
-  defp recurring_amount(%{"autoRenewingPlan" => %{"recurringPrice" => price}}) do
-    units = price["units"] |> parse_int(0)
-    nanos = price["nanos"] |> parse_int(0)
-    units * 100 + div(nanos, 10_000_000)
+  # In the currency's minor unit, as every amount is kept: JPY has none, so
+  # `units: 500` is 500, not 50000; KWD has three.
+  defp recurring_amount(%{"autoRenewingPlan" => %{"recurringPrice" => price}})
+       when is_map(price) do
+    Params.units_nanos_to_minor(
+      parse_int(price["units"], 0),
+      parse_int(price["nanos"], 0),
+      price["currencyCode"]
+    )
   end
 
   defp recurring_amount(_line_item), do: nil

@@ -120,7 +120,13 @@ Signing in never links: `link(provider)` and `link_steam(ticket)` add a provider
 to the signed-in account. Registering is not a sign-in either, and takes no
 password: `register_email(email)` makes the account, and
 `confirm_registration(email, code, password)` takes the emailed code, sets the
-password and signs in.
+password and signs in. The other emailed codes sign in the same way:
+`request_login_code` then `login_with_code`, `request_password_reset` then
+`reset_password`, and `request_email_change` then `confirm_email_change`, whose
+answer is a new session because the change revokes the old tokens.
+`login_google(id_token)` and `login_apple(code)` take a platform's native Google
+or Apple sign-in. Each keeps the session it answers and reports it in
+`session_changes()`.
 
 Keep the session between runs where your platform keeps secrets:
 

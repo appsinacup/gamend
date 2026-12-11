@@ -70,11 +70,17 @@ Callbacks run inside `poll()`, on the thread that calls it, never on a
 network thread. That is where your game can touch its own state safely.
 
 Besides a device id, `Auth` signs in with an email and password
-(`login_email`), a Steam session ticket (`login_steam`),
-and any configured provider (`sign_in("google")`), which opens the provider's
-page through `config.open_url` and waits for the player to finish. Signing in
-never links: `link("google")` and `link_steam(ticket)` add a provider to the
-signed-in account.
+(`login_email`), a Steam session ticket (`login_steam`), a Google ID token or
+an Apple authorization code from the platform's native sign-in
+(`login_google(id_token)`, `login_apple(code)`), and any configured provider
+(`sign_in("google")`), which opens the provider's page through
+`config.open_url` and waits for the player to finish. Signing in never links:
+`link("google")` and `link_steam(ticket)` add a provider to the signed-in
+account. A guest (a device sign-in) that signs in with `login_email`,
+`confirm_registration`, `login_with_code`, `reset_password`, `login_steam`,
+`login_google`, `login_apple` or `sign_in` sends its session along, renewed first if it lapsed, so the server
+merges what the guest did into the account ([guests](/docs/authentication#a-guest-who-signs-in));
+the server ignores any other account's token there.
 
 `register_email` makes an account and is not a sign-in: it takes no password,
 its callback gets the new account (`models::Registration`), and the session
@@ -82,6 +88,23 @@ does not change. The server emails a link and a six-digit code. The game asks
 for the code and a password and calls `confirm_registration(email, code,
 password)`, which signs in; `resend_confirmation(email)` sends a new code. A
 player who opens the link instead sets the password on the website.
+
+The other emailed codes work the same way: a request that always succeeds,
+whether or not the address has an account, then the six digits.
+
+| Request | Then | Answers |
+|---|---|---|
+| `request_login_code(email)` | `login_with_code(email, code)` | a sign-in, with no password |
+| `request_password_reset(email)` | `reset_password(email, code, password)` | the new password set, and a sign-in |
+| `request_email_change(email, current_password)` | `confirm_email_change(code)` | the signed-in account's new address |
+
+Every call that answers a session keeps it as a login does: it becomes the
+session the calls send, the refresh is scheduled, the socket follows, and
+`on_session_changed` hears it. That includes `confirm_email_change`: the change
+revokes the account's tokens, so its answer is a new session. A wrong code is
+`invalid_code` (`wrong_code` for an email change), and too many wrong ones
+`account_locked`. The same operations on `api()` (`authentication_login_with_code`,
+...) only make the call: what they answer is not kept.
 
 ### Private CA bundles
 
@@ -142,8 +165,10 @@ sent: the callback gets an error naming it.
 The access token lasts 15 minutes and the refresh token 30 days, unless the
 server sets otherwise. The SDK reads the access token's lifetime from
 `expires_in` and refreshes it before it lapses, and once more if a call answers
-`401`. To stay signed in across runs, keep what `on_session_changed` hands you
-and give it back to `restore`:
+`401`. Each refresh answers a new refresh token, whose 30 days start again; the
+SDK keeps it and calls `on_session_changed` with the new session. To stay
+signed in across runs, keep what `on_session_changed` hands you each time and
+give it back to `restore`:
 
 ```cpp
 client.auth().on_session_changed([](const std::optional<gamend::Session>& s) {

@@ -2,7 +2,7 @@
 
 # Gamend
 
-**Open source Elixir game server with authentication, users, lobbies, groups, parties, friends, chat, notifications, quests, leaderboards, tournaments, payments, server scripting and an admin portal with HTTP, WebSocket, and WebRTC support and SDKs for Godot, Unity, Unreal, C++, C#, Rust, JavaScript/TypeScript and Rune (Balaur).**
+**Open source Elixir game server with authentication, users, lobbies, groups, parties, friends, chat, notifications, quests, leaderboards, tournaments, payments, server scripting and an admin portal with HTTP, WebSocket, and WebRTC support and SDKs for Godot, Unity, Unreal, C++, C#, Rust, JavaScript/TypeScript and Balaur.**
 
 Game + Backend = Gamend
 
@@ -17,7 +17,7 @@ Your game still renders and simulates, but server-side scripting means real logi
 server: hooks in Elixir fire on your events, so scoring, rewards, matchmaking
 rules and validation are decided somewhere the player cannot edit. Background and
 scheduled jobs run there too. Connect from Godot, Unity, Unreal, C++, C#, Rust,
-JavaScript or Rune (Balaur), or over plain HTTP.
+JavaScript or Balaur, or over plain HTTP.
 
 It is written in Elixir — the language behind Discord's messaging — which is why
 one small server holds tens of thousands of connections. **You run it on your
@@ -46,13 +46,17 @@ Full per-size tables, the operations breakdown, and how to reproduce any of it:
 - **Chat** — Lobby, group, party, and friend DMs with read cursors and unread counts
 - **Notifications** — Typed notifications for all social events, read/unread, real-time delivery
 - **Push Notifications** — FCM + APNs-direct mobile push, routed per device token; notifications reach offline players, with zero-config log delivery in dev
-- **Quests / Progression** — One event-driven engine: achievements (permanent quests), daily/weekly quests, event windows, chains; exactly-once rewards into the economy
+- **Quests / Progression** — One event-driven engine: achievements (permanent quests), daily/weekly quests, event windows, chains; exactly-once rewards into the economy; redemption codes and activation keys; resets on one server time zone
 - **Leaderboards** — Global and per-user rankings
+- **Tournaments** — Scheduled and recurring tournaments with brackets
+- **Matchmaking** — Queues a party joins as one unit, ready checks, and Elo / Glicko-2 ratings for teams and free-for-alls
+- **Results** — One record per play per player, with the events the game writes as it happens
 - **Payments** — Stripe Checkout, Google Play, App Store, and Steam provider flows with receipt validation, webhooks, entitlements, refunds, and admin tools
-- **Key-Value Store** — Server-side key-value storage with access control hooks
+- **Key-Value Store** — Server-side key-value storage with access control hooks, live subscriptions, and computed rows the server works out from other state
 - **Server Scripting** — hooks on server events (login, lobby created, quest completed, etc.) in **Elixir**, **GDScript** (compiled, not interpreted), or any BEAM language
 - **Background Jobs** — Durable, retryable background and scheduled (cron) jobs from server hooks, on Postgres or SQLite
 - **Economy & Inventory** — Virtual-currency wallets (`gold`, `gems`, …) with an atomic, auditable ledger, plus item stacks (`health_potion`, …); server-authoritative grant/spend/consume with live balance updates
+- **Client Logs** — A game's log lines in the same stream as the server's, by session, with per-device and per-screen frame vitals
 - **Object Storage** — Avatar/UGC uploads with a pluggable backend: local disk or any S3-compatible service (AWS S3, Cloudflare R2, MinIO, …)
 - **Admin Portal** — Built-in web dashboard for managing all resources
 
@@ -62,13 +66,13 @@ The Godot, Balaur, C++, C#, Unity and Rust SDKs and the Unreal plugin are rebuil
 on every change to `main` and attached to the [`latest` release](https://github.com/appsinacup/gamend/releases/tag/latest).
 
 - [Godot SDK](https://gamend.org/docs/godot-sdk) — also on the [Godot Asset Library](https://godotengine.org/asset-library/asset/4510)
-- [Rune SDK (Balaur)](https://github.com/appsinacup/gamend/releases/download/latest/balaur_addons.zip) — Rune scripts for the Balaur engine, one module per API area
+- [Balaur SDK](https://github.com/appsinacup/gamend/releases/download/latest/balaur_addons.zip) — Balaur Script modules for the Balaur engine, one per API area, with typed models and replies checked against the OpenAPI document
 - [C++ SDK](https://gamend.org/docs/cpp-sdk) — C++17, pluggable transports, no exceptions or RTTI required
 - [Unreal plugin](https://gamend.org/docs/unreal-sdk) — Unreal Engine 5, on the C++ SDK: a game instance subsystem, Blueprint nodes and realtime events (beta)
 - [C# SDK](https://gamend.org/docs/csharp-sdk) — on [NuGet](https://www.nuget.org/packages/Gamend); netstandard2.1, pluggable transports, no threads or reflection
 - [Unity SDK](https://gamend.org/docs/unity-sdk) — the C# SDK as a Unity package (`org.gamend.sdk`), WebGL included
 - [Rust SDK](https://gamend.org/docs/rust-sdk) — on [crates.io](https://crates.io/crates/gamend); stable Rust, pluggable transports, core builds for wasm32
-- [JavaScript SDK](https://www.npmjs.com/package/@ughuuu/gamend) — with TypeScript types
+- [JavaScript SDK](https://gamend.org/docs/js-sdk) — on [npm](https://www.npmjs.com/package/@ughuuu/gamend), with TypeScript types
 - [Elixir SDK](sdk/) — Stub modules for IDE autocomplete in custom hooks
 
 ## Download and run

@@ -65,6 +65,12 @@ that ended or paid, never the ones still running.
   error.
 - Everything else is read straight from the owning tables.
 
+Counters and kept events are gathered in memory and written in batches every
+10 seconds (`Gamend.Analytics.Buffer`, `flush_ms`), so a page view costs no
+write of its own; up to one window is lost if the node crashes, and a graceful
+stop flushes. Past 50,000 waiting events a new one is dropped and counted as
+`analytics.dropped`.
+
 ## The admin pages and the catalogue
 
 `/admin/analytics` is tabs, every filter in the URL:
@@ -73,6 +79,7 @@ that ended or paid, never the ones still running.
 |---|---|
 | Overview | DAU / WAU / MAU, stickiness, D1 / D7 / D30 (rated Low / Fair / Good against the catalogue's bands, the meaning on hover), payers; charts of active accounts, returning and new, and of new accounts; return visits, activation, weekly cohorts, the funnel and money; what the numbers mean; the per-day table |
 | Features | Every event, grouped by the catalogue: accounts today / 7 / 30 days, first-timers and their D1 / D7 / D30, events |
+| Time | How long accounts spend in the game, over 7 / 30 / 90 days: the average and median per account on a day it came and over the window, the total, per day, how the account-days spread, and where the time goes, by area and detail (a play's kind) |
 | Explore | One event, a group or all, over 7 / 30 / 90 days: filters on any dimension, events and accounts per day (and the counter, visitors included), averages and rates of its numbers, a breakdown by any dimension, the rows page by page |
 | People | One account: kind, days seen (13 weeks), events by name and one by one, coin ledger |
 | Counters | Every counter family, grouped, with a sparkline and its dimensions |
@@ -93,12 +100,29 @@ is activated), `funnel` (steps of `{:counter, keys}`, `:new_accounts`,
 `:registered`, `{:entitlement, keys}`, `{:entitlement_paid, keys}` (of those
 given the key, the ones who paid after it: a trial's last step) or
 `:payers`), `trial_keys`, `traits` (`[%{field, label}]`, the fields the
-tabs filter accounts by) and
+tabs filter accounts by), `time` (how the Time tab reads the rows, below) and
 `bands` (`%{d1: {fair, good}}`, over core's consumer-app defaults:
 stickiness 10% / 20%, D1 10% / 25%, D7 5% / 12%, D30 2% / 6%). Without a
 catalogue, every name is filed under its first two segments and labelled
 with itself. `Gamend.Analytics.Explore` is the query side, usable from a host's
 own pages.
+
+### Time spent
+
+The Time tab collects nothing of its own (`Gamend.Analytics.TimeSpent`).
+Every row an account leaves is a moment it was there: its analytics events,
+the start of each play (`results.started_at`) and each move in one
+(`result_events.elapsed_ms`). Sorted per account, the gap from one moment to
+the next is time spent when it is at most `idle_seconds` (300); a longer one
+is the account away. Each gap is filed under the area of the moment it began:
+a play's under `results` (`"plays"`, its detail the play's `kind`), an event
+named in `dim` (`{field, [event names]}`) under that field's value, any other
+event under its catalogue group; `areas` (`%{raw => area}`) merges them and
+`labels` names them. `spans` (`[{first, last}]` event names, a test started
+and finished with nothing stored between) counts from the first to the last,
+up to `span_seconds` (7,200). The numbers are a floor: the time after an
+account's last moment of a visit is not counted, and a visitor with no
+account leaves no rows.
 
 Reporting a counter from a plugin:
 
@@ -146,7 +170,8 @@ anything about a match or a level once it is over, since a lobby is usually
 deleted when the match ends (matches started / finished / abandoned per day,
 per mode, solo vs group), and the funnel around any gate your game adds.
 
-Not recorded by core; add a counter or a table if you need it: session length
-and peak concurrency history; onboarding funnel steps; shop opens / SKU views /
+Not recorded by core; add a counter or a table if you need it: exact session
+length (the Time tab's is a floor, read from the rows) and peak concurrency
+history; onboarding funnel steps; shop opens / SKU views /
 checkout abandons; push delivery/open outcomes; per-user platform, country or
 acquisition channel for segmenting retention.

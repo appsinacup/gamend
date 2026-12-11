@@ -488,6 +488,36 @@ defmodule Gamend.SettingsTest do
     end
   end
 
+  describe "the real cache provider" do
+    setup do
+      previous = Application.get_env(:gamend_core, Gamend.Cache.Settings)
+      previous_cluster = Application.get_env(:gamend_core, Gamend.Cluster)
+
+      on_exit(fn ->
+        for {module, value} <- [
+              {Gamend.Cache.Settings, previous},
+              {Gamend.Cluster, previous_cluster}
+            ] do
+          if value,
+            do: Application.put_env(:gamend_core, module, value),
+            else: Application.delete_env(:gamend_core, module)
+        end
+      end)
+
+      :ok
+    end
+
+    # The cache's Redis URL falls back to the cluster's, so a deploy that sets
+    # only `GAMEND_CLUSTER_REDIS_URL` must boot.
+    test "multi + redis with only the cluster's Redis URL boots in prod" do
+      Application.put_env(:gamend_core, Gamend.Cache.Settings, mode: :multi, l2: :redis)
+      Application.put_env(:gamend_core, Gamend.Cluster, redis_url: "redis://localhost:6379/0")
+
+      {failures, _warnings} = Settings.validate(:prod)
+      refute Enum.any?(failures, &(&1 =~ "GAMEND_CACHE_"))
+    end
+  end
+
   defp definition(key), do: Enum.find(Sample.__settings__(), &(&1.key == key))
 
   # Real providers contribute warnings of their own, so every assertion here

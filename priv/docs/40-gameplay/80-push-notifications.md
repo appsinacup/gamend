@@ -46,7 +46,7 @@ GAMEND_PUSH_APNS_ENV=production           # or sandbox
 
 ### Sending from a hook
 
-There is no public send endpoint: pushes originate server-side. Delivery is queued per device with retries; dead tokens the provider reports are disabled automatically. Friend/chat/system notifications already bridge to push on their own: an offline recipient with a registered device gets pinged without any extra code. before_push_send/2 lets a plugin veto or rewrite any push per recipient (opt-out, quiet hours); after_push_sent/3 observes per-device outcomes; see Server-side scripting.
+There is no public send endpoint: pushes originate server-side. Delivery is queued per device with retries; dead tokens the provider reports are disabled automatically. Friend/chat/system notifications already bridge to push on their own: a recipient with a registered device gets pinged without any extra code, when they left push on for the notification's group ([notifications](/docs/notifications#what-each-user-gets-and-where)). before_push_send/2 lets a plugin veto or rewrite any push per recipient (opt-out, quiet hours); after_push_sent/3 observes per-device outcomes; see Server-side scripting.
 
 ```elixir
 Gamend.Push.send_to_user(user_id, %{
@@ -61,6 +61,8 @@ Gamend.Push.send_to_user(user_id, %{
 # Broadcasts fan out through the job queue in chunks.
 Gamend.Push.send_to_users(user_ids, %{"title" => "Event starts now!"})
 ```
+
+Every push sent is recorded for Admin → Notifications → Sent ([what was sent](/docs/notifications#what-was-sent)). A plugin's push says what it is with the third argument, `kind:` (a `Gamend.Sent.SentKind`, `other` by default), `group:` (its notification group) and `batch:` (the announcement it is part of): `Gamend.Push.send_to_user(user_id, message, kind: "notification", group: "streak")`.
 
 ### Operations
 

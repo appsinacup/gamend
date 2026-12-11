@@ -358,6 +358,27 @@ defmodule Gamend.PartiesTest do
       assert Accounts.get_user(member1.id).party_id == party.id
     end
 
+    # The party goes to the member seated longest, not the oldest account: a
+    # newer account that joined first leads.
+    test "a leaving leader hands the party to the member seated longest", %{
+      leader: leader,
+      member1: first_seated,
+      member2: old_account
+    } do
+      old_account
+      |> Ecto.Changeset.change(inserted_at: DateTime.add(DateTime.utc_now(:second), -86_400))
+      |> Gamend.Repo.update!()
+
+      {:ok, party} = Parties.create_party(leader, %{max_size: 4})
+      assert {:ok, _} = Parties.admin_add_member(party, first_seated.id)
+      assert {:ok, _} = Parties.admin_add_member(party, old_account.id)
+
+      assert {:ok, :left} = Parties.leave_party(leader)
+
+      assert Parties.get_party(party.id).leader_id == first_seated.id
+      assert is_nil(Gamend.Repo.get(Gamend.Accounts.User, leader.id).party_joined_at)
+    end
+
     test "the last member leaving disbands the party", %{leader: leader} do
       {:ok, party} = Parties.create_party(leader, %{})
 
@@ -789,6 +810,54 @@ defmodule Gamend.PartiesTest do
     end
 
     defp flush_asked, do: asked()
+  end
+
+  describe "a quick join with metadata" do
+    # Five candidates are tried. Filtered by metadata after the limit, five
+    # older lobbies of another mode hid the one that matched.
+    test "finds a matching lobby behind more than five older ones", %{
+      leader: leader,
+      member1: member1
+    } do
+      {:ok, party} = Parties.create_party(leader, %{max_size: 4})
+      add_member_to_party(member1, party)
+      set_all_online([leader, member1])
+
+      an_hour_ago = DateTime.add(DateTime.utc_now(:second), -3600)
+
+      for n <- 1..6 do
+        host = AccountsFixtures.unconfirmed_user_fixture()
+
+        {:ok, lobby} =
+          Lobbies.create_lobby(%{
+            title: "party-old-#{n}",
+            host_id: host.id,
+            max_users: 6,
+            metadata: %{mode: "versus"}
+          })
+
+        lobby |> Ecto.Changeset.change(inserted_at: an_hour_ago) |> Gamend.Repo.update!()
+      end
+
+      host = AccountsFixtures.unconfirmed_user_fixture()
+
+      {:ok, wanted} =
+        Lobbies.create_lobby(%{
+          title: "party-coop",
+          host_id: host.id,
+          max_users: 6,
+          metadata: %{mode: "coop"}
+        })
+
+      assert {:ok, lobby} =
+               Parties.quick_join_with_party(leader, %{
+                 max_users: 6,
+                 metadata: %{"mode" => "coop"}
+               })
+
+      assert lobby.id == wanted.id
+      assert Accounts.get_user(member1.id).lobby_id == wanted.id
+    end
   end
 
   describe "a quick join past a lobby with a block" do

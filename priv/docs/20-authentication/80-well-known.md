@@ -18,4 +18,5 @@ Example files are included in that folder with a .example suffix.
 ## Serving rules & notes
 
 - Served at: https://your-domain/.well-known/assetlinks.json and https://your-domain/.well-known/apple-app-site-association
-- After adding or updating these files, restart or redeploy so they are included in the release
+- Both are served as `application/json` (`GamendWeb.Plugs.WellKnown`), the extensionless Apple file included
+- The file is read on every request. A project's own copy in its static overlay (`GAMEND_CONTENT_STATIC_DIRS`, `static/` then `priv/static/` in the working directory) wins over the built-in one and is served as soon as it is saved; one built into a release needs a rebuild and redeploy

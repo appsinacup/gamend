@@ -12,7 +12,7 @@ Clients connect via WebSocket and join channels to receive real-time events. Sev
 
 - **UserChannel** (`user:{user_id}`) — personal channel: friend updates/presence, notifications, KV subscriptions, user profile updates
 - **LobbyChannel** (`lobby:{lobby_id}`) — per-lobby: member join/leave/kick, lobby settings, host changes
-- **LobbiesChannel** (`lobbies`) — global lobby list: lobby created/updated/deleted/membership changed
+- **LobbiesChannel** (`lobbies`) — global lobby list: lobby created/updated/deleted/membership changed (excludes hidden)
 - **GroupChannel** (`group:{group_id}`) — per-group: member join/leave/kick, promote/demote, join request decisions
 - **GroupsChannel** (`groups`) — global group list: group created/updated/deleted (excludes hidden)
 - **PartyChannel** (`party:{party_id}`) — per-party: member join/leave, party settings, disbanded
@@ -43,7 +43,7 @@ gamend::Client client(std::move(config));
 client.realtime().connect();
 ```
 
-- Decoded protobuf payloads keep the JSON field names, with two documented differences: timestamps are unix-millisecond integers (last_seen_at_ms, inserted_at_ms, ...) instead of ISO 8601 strings, and metadata/data values arrive already parsed.
+- Decoded protobuf payloads keep the JSON field names, with these differences: timestamps are unix-millisecond integers (last_seen_at_ms, inserted_at_ms, ...) instead of ISO 8601 strings, except `chat_muted`'s `expires_at_seconds` (unix seconds); and metadata/data values arrive already parsed.
 - Gamend's registered server events have Protobuf mappings. Join and push replies stay JSON. Game plugins may register Protobuf schemas for their own events.
 - The format is negotiated per connection, so JSON and protobuf clients coexist freely on the same server.
 
@@ -61,6 +61,7 @@ Free-form values (metadata, KV data, hook payloads) are JSON in the database and
 | party metadata | message PartyMeta | by name, at plugin load |
 | a hook's request/reply | message <FnName>Request + <FnName>Reply | by name, at plugin load |
 | KV data for a key | any message + kv_schemas/0 mapping | explicit: exact key or "prefix*" pattern |
+| a user-channel event your plugin pushes | any message + realtime_schemas/0 mapping | explicit: event name |
 
 KV keys are open-ended, so unlike the fixed names above there is no naming convention; the hooks module exports the mapping itself (exact keys win over prefixes, longest prefix wins). KV entry metadata always stays JSON. Overrides: metadata_schemas/0 remaps or disables the Meta conventions. Scoping: hook schemas are namespaced per plugin; metadata entities and the KV keyspace are global, so explicit registrations beat conventions, and on a conflict the first plugin in name order wins (losers are logged, and an explicit nil disables an entity for the whole deployment).
 
@@ -94,7 +95,15 @@ realtime.registerMetaSchema('user', UserMeta)
 GamendProto.register_meta_schema("user", MyGamePb.UserMeta)
 ```
 
-- Safety: if a stored metadata map does not match the registered schema (extra keys, wrong types), that push falls back to JSON, so mismatches cost bytes, never data.
+A plugin's own events (declared in `realtime_events/0` and sent with `Gamend.Realtime.push_to_user/3`) map to their messages in `realtime_schemas/0`, keyed by event name; a protobuf socket then gets that event as the message's binary, which the client decodes with the same message:
+
+```elixir
+def realtime_schemas do
+  %{"quest_progress" => MyGame.V1.QuestProgress}
+end
+```
+
+- Safety: if a stored metadata map does not match the registered schema (extra keys, wrong types), that push falls back to JSON, so mismatches cost bytes, never data. A plugin event whose payload has a key its message lacks goes as JSON too.
 - Clients without a registered schema receive the raw bytes as metadata_pb and can decode them however they like.
 
 ## Event payload reference
@@ -106,7 +115,7 @@ Detailed payload shapes for every event pushed from the server to the client, gr
 | Event | When | Payload |
 |---|---|---|
 | updated | Profile changes, on join | {id, email, profile_url, metadata, username, display_name, lobby_id, party_id, is_online, last_seen_at, linked_providers, has_password} |
-| notification_created | New notification / all on join | {id, sender_id, sender_name, recipient_id, title, content, group, metadata, read, inserted_at} |
+| notification_created | New notification / all on join | {id, sender_id, sender_name, recipient_id, title, content, icon_url, group, metadata, read, inserted_at} |
 | notifications_read | The unread count moved on any of the user's devices: notifications marked read (their ids), or unread ones deleted (no ids) | {ids, unread_count} |
 | friend_updated | Friend presence/profile changes; full list on join | {friends: {"<user_id>": {user_id, friendship_id, id, username, display_name, profile_url, metadata, is_online, is_activated, last_seen_at}}} |
 | kv_updated / kv_deleted | Subscribed KV entry changed (see kv:subscribe) | {key, user_id, lobby_id, data, metadata} / {key, user_id, lobby_id} |
@@ -121,7 +130,7 @@ Detailed payload shapes for every event pushed from the server to the client, gr
 | result_event | Something happened in a play of the user's | {result_id, event} |
 | result_ended | A play of the user's ended | the result |
 | tournament_updated / tournament_finished | A tournament the user entered changed state | {tournament_id, slug, state} |
-| tournament_match_ready / tournament_match_resolved | The user's tournament match became playable / got a verdict | {tournament_id, slug, match_id, round, deadline, winner_entry_id} |
+| tournament_match_ready / tournament_match_resolved | The user's tournament match became playable / got a verdict | {tournament_id, slug, match_id, round, deadline_at, winner_entry_id} |
 | chat_message_created | Friend DM received | {id, content, metadata, sender_id, sender_name, chat_type, chat_ref_id, inserted_at} |
 | chat_message_updated | Friend DM edited | {id, content, metadata, sender_id, sender_name, chat_type, chat_ref_id, inserted_at} |
 | chat_message_deleted | Friend DM deleted | {id} |
@@ -143,13 +152,17 @@ The `webrtc:*` events on this channel are on the [WebRTC](/docs/webrtc) page.
 change to a friendship is its own event above, and a request, an accept and a
 reject also create a `notification_created`.
 
-The UserChannel also accepts a "call_hook" push from the client to invoke server-side plugin hooks with a reply.
+### Client-to-server commands
+
+What a client may push, and what each key holds, is `GamendWeb.RealtimeCommands` (`clients/commands.json`, which every SDK is held to). On `user:{user_id}`: `call_hook` (a plugin function, answered in the reply), `kv:subscribe`, `kv:subscribe_many` and `kv:unsubscribe` ([Key-Value Store](/docs/key-value#realtime-subscriptions)), `results:list`, `results:get` and `results:events` ([Results](/docs/results)), and `webrtc:offer`, `webrtc:ice` and `webrtc:close` ([WebRTC](/docs/webrtc)). On `lobby:{lobby_id}`: `get_server_time`, the server's clock in unix milliseconds. The `signaling:{lobby_id}` commands are on the WebRTC page.
+
+A payload is checked against its row before the channel acts on it: a missing key or a value of the wrong type is answered `{"error": "validation_failed", "errors": {"<key>": ["..."]}}`, the shape a 422 has over HTTP, and the channel stays joined.
 
 ### LobbyChannel `lobby:{lobby_id}`
 
 | Event | When | Payload |
 |---|---|---|
-| updated | Lobby settings changed, on join | {id, title, host_id, host_name, hostless, max_users, is_hidden, is_locked, metadata, members (+ spectator on join)} |
+| updated | Lobby settings changed, on join | {id, title, host_id, host_name, hostless, max_users, is_hidden, is_locked, state, state_changed_at, metadata, members (+ spectator on join)} |
 | user_joined | A user joined the lobby | {user_id, id, username, display_name, profile_url, metadata, is_online, is_activated, last_seen_at} |
 | user_left | A user left the lobby | {user_id, display_name} |
 | user_kicked | A user was kicked | {user_id, display_name} |
@@ -168,16 +181,16 @@ The UserChannel also accepts a "call_hook" push from the client to invoke server
 
 | Event | When | Payload |
 |---|---|---|
-| lobby_created | New lobby created | {id, title, host_id, host_name, hostless, max_users, is_hidden, is_locked, metadata, is_passworded} |
-| lobby_updated | Lobby settings changed | {id, title, host_id, host_name, hostless, max_users, is_hidden, is_locked, metadata, is_passworded} |
-| lobby_deleted | Lobby deleted | {id} |
-| lobby_membership_changed | Member count changed | {id} |
+| lobby_created | New lobby created, or a hidden one made visible (excludes hidden) | {id, title, host_id, host_name, hostless, max_users, is_hidden, is_locked, state, state_changed_at, metadata, is_passworded} |
+| lobby_updated | Lobby settings or state changed (excludes hidden) | {id, title, host_id, host_name, hostless, max_users, is_hidden, is_locked, state, state_changed_at, metadata, is_passworded} |
+| lobby_deleted | Lobby deleted, or made hidden (excludes lobbies hidden throughout) | {id} |
+| lobby_membership_changed | Member count changed (excludes hidden) | {id} |
 
 ### GroupChannel `group:{group_id}`
 
 | Event | When | Payload |
 |---|---|---|
-| updated | Group settings changed, on join | {id, title, description, type, max_members, creator_id, creator_name, metadata} |
+| updated | Group settings changed, on join | {id, title, slug, description, icon_url, type, max_members, creator_id, creator_name, metadata} |
 | member_joined | New member joined | {group_id, user_id, display_name} |
 | member_left | Member left | {group_id, user_id, display_name} |
 | member_kicked | Member kicked | {group_id, user_id, display_name} |
@@ -196,8 +209,8 @@ The UserChannel also accepts a "call_hook" push from the client to invoke server
 
 | Event | When | Payload |
 |---|---|---|
-| group_created | New group created (excludes hidden) | {id, title, description, type, max_members, creator_id, creator_name, metadata} |
-| group_updated | Group settings changed (excludes hidden) | {id, title, description, type, max_members, creator_id, creator_name, metadata} |
+| group_created | New group created (excludes hidden) | {id, title, slug, description, icon_url, type, max_members, creator_id, creator_name, metadata} |
+| group_updated | Group settings changed (excludes hidden) | {id, title, slug, description, icon_url, type, max_members, creator_id, creator_name, metadata} |
 | group_deleted | Group deleted | {id} |
 
 ### PartyChannel `party:{party_id}`
@@ -240,7 +253,7 @@ The UserChannel also accepts a "call_hook" push from the client to invoke server
 ## Delivery details
 
 - All broadcasts are fire-and-forget; subscribers don't acknowledge receipt
-- In a cluster, PubSub automatically distributes messages across nodes via pg2/Phoenix.PubSub.PG2
+- In a cluster, PubSub automatically distributes messages across nodes (`Phoenix.PubSub.PG2`, over Erlang's `:pg`)
 - WebSocket connections are authenticated on socket connect, not on channel join: the socket needs a valid JWT access token (a refresh token is refused), and a connection without one is rejected before any channel can be joined
 - A socket that sends nothing for `GAMEND_REALTIME_SOCKET_TIMEOUT_MS` (default 5 minutes) is closed. The default is long because browsers pause a background tab's game loop, heartbeats included; a hard disconnect still ends the socket at once. A single frame larger than `GAMEND_REALTIME_SOCKET_MAX_FRAME_BYTES` (default 128 KB) is refused
 - Friend DMs are broadcast to both the sorted-pair topic and each user's personal topic, so the recipient receives the message even without subscribing to the friend chat topic directly.

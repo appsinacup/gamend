@@ -805,6 +805,21 @@ defmodule GamendWeb.Api.V1.SessionControllerTest do
                Gamend.KV.get("progress", user_id: body["data"]["user_id"])
     end
 
+    test "by an emailed login code brings the guest's progress to the account", %{user: user} do
+      {_guest_id, token} = guest()
+      assert json_response(post(build_conn(), "/api/v1/login/code", %{email: user.email}), 200)
+      code = login_code(user.email)
+
+      body =
+        token
+        |> as()
+        |> post("/api/v1/login/code/confirm", %{email: user.email, code: code})
+        |> json_response(200)
+
+      assert body["data"]["user_id"] == user.id
+      assert {:ok, %{value: %{"km" => 42}}} = Gamend.KV.get("progress", user_id: user.id)
+    end
+
     test "with no guest's token signs in as before", %{user: user} do
       {guest_id, _token} = guest()
       {:ok, account_token, _claims} = Guardian.encode_and_sign(user)

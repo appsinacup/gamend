@@ -77,6 +77,11 @@ MIGTAgEAMBMGByq...your key content...
 
 The private key is the whole `.p8` file, in one quoted value. Where a value must fit on one line, write each line break as `\n`.
 
+`GAMEND_OAUTH_APPLE_CLIENT_ID` (the Service ID) serves the website and
+`POST /api/v1/auth/apple/callback`; `GAMEND_OAUTH_APPLE_IOS_CLIENT_ID` (the
+app's Bundle ID) serves a native iOS sign-in, `POST /api/v1/auth/apple/ios/callback`.
+A server missing the one a request needs answers `503 apple_not_configured`.
+
 ## Test Apple sign-in
 
 After deploying with the secrets:

@@ -95,7 +95,11 @@ defmodule Gamend.Payments.Settings do
       "Shared bearer token on the Pub/Sub push webhook. Without it the RTDN endpoint fails closed in production."
   )
 
-  setting(:google_play_auto_acknowledge, :boolean, default: false)
+  setting(:google_play_auto_acknowledge, :boolean,
+    default: false,
+    doc:
+      "Acknowledge Play purchases for the client once the server grants them (one-time products and subscriptions), so one whose app crashed before its own acknowledgement is not refunded by Play after three days. One the server refuses stays unacknowledged, and Play refunds it."
+  )
 
   # ── Apple App Store Server API ──────────────────────────
   @app_store [:apple_bundle_id, :apple_issuer_id, :apple_key_id]

@@ -38,6 +38,16 @@ void Rest::send_anonymous(std::string_view method, std::string path, Body body, 
   start(std::move(call));
 }
 
+void Rest::send_as_guest(std::string_view method, std::string path, Body body, Callback done) {
+  auto call = std::make_shared<Call>();
+  call->method = std::string(method);
+  call->path = std::move(path);
+  call->body = std::move(body);
+  call->done = std::move(done);
+  call->retried = true;
+  start(std::move(call));
+}
+
 void Rest::refuse(std::string_view call, std::string_view field, Callback done) {
   std::string message = std::string(call) + " needs `" + std::string(field) + "`";
   core_.log(LogLevel::Error, "gamend: " + message);

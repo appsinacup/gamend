@@ -208,7 +208,6 @@ bool UGamendSubsystem::RestoreSession(const FString& SessionJson)
 
 	// restore() reports no change, so this does what SessionChanged would.
 	Client->auth().restore(*Session);
-	LastUserId = GamendUnreal::ToFString(Session->user_id);
 	if (GetDefault<UGamendSettings>()->bConnectOnSignIn)
 	{
 		Connect();
@@ -230,13 +229,9 @@ void UGamendSubsystem::SessionChanged(const gamend::Session* Session)
 		Connect();
 	}
 
-	// A refresh changes the tokens, not who is playing.
-	const FString UserId = Session ? GamendUnreal::ToFString(Session->user_id) : FString();
-	if (UserId != LastUserId)
-	{
-		LastUserId = UserId;
-		OnSessionChanged.Broadcast(Session != nullptr);
-	}
+	// Every change, a refresh included: a refresh rotates the refresh token,
+	// and a game that keeps the session itself must store the new one.
+	OnSessionChanged.Broadcast(Session != nullptr);
 }
 
 void UGamendSubsystem::Connect()

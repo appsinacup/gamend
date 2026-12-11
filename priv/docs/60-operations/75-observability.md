@@ -16,12 +16,12 @@ The server exposes three windows into itself: Prometheus metrics at `/metrics`, 
 | Phoenix | HTTP request count, duration and status by route |
 | Ecto | Query count, duration and queue time per source |
 | Application | App version, git SHA, uptime |
-| Geo | `gamend_geo_requests_total` — requests by ISO country code (`XX` for unknown) |
-| Cache | `gamend_cache_reads_total` (hit/miss by key prefix), `gamend_rate_limit_denies_total` (by bucket), `gamend_async_overload_total` |
+| Geo | `gamend_geo_requests_total` — requests by ISO country code (`XX` for unknown) and client kind (`class`: `human`, `search`, …); `gamend_crawler_requests_total` and `gamend_crawler_rate_limited_total` (429s), by kind and crawler name |
+| Cache | `gamend_cache_reads_total` (hit/miss by key prefix), `gamend_rate_limit_denies_total` (by bucket, the `scope` tag), `gamend_async_overload_total` (async tasks run inline because the task supervisor was full) |
 
 ### Gating the endpoint
 
-`/metrics` reveals routes, traffic volumes and error rates, so it is gated: loopback always scrapes freely, and once `GAMEND_OBSERVABILITY_METRICS_TOKEN` is set, every non-loopback request (including private and Docker-internal addresses) must send `Authorization: Bearer <token>`. With no token configured, private-range addresses are allowed without auth as a dev/compose convenience.
+`/metrics` reveals routes, traffic volumes and error rates, so it is gated: loopback always scrapes freely, and once `GAMEND_OBSERVABILITY_METRICS_TOKEN` is set, every non-loopback request (including private and Docker-internal addresses) must send `Authorization: Bearer <token>`. With no token configured, private-range addresses are allowed without auth as a dev/compose convenience, and every other caller gets `401`.
 
 ```yaml
 scrape_configs:
@@ -49,6 +49,8 @@ GAMEND_OBSERVABILITY_LOG_FILE_MAX_FILES=5          # ~50MB total
 ```
 
 `GAMEND_OBSERVABILITY_LOG_LEVEL` sets the application level, and `GAMEND_OBSERVABILITY_ACCESS_LOG_LEVEL` controls per-request access logs (`off` silences them).
+
+A request over 200 ms (`config :gamend_web, :slow_request_threshold_ms`) logs a warning with its query and body, at most a kilobyte of each, secrets filtered (`GamendWeb.Plugs.RequestTimer`). The duration starts before the body arrives, so the body says how long it took to read: `Slow Request: POST /visit body=%{…} (read in 2950.113ms) took 3003.062ms` is a client slow to send, not a slow handler.
 
 ## Health
 

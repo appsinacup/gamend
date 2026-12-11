@@ -993,7 +993,8 @@ defmodule GamendWeb.Api.V1.GroupController do
     },
     responses: [
       ok: {"Upload ticket", "application/json", UploadTicketResponse},
-      bad_request: Schemas.error("Not an image type the server takes (unsupported_content_type)"),
+      unsupported_media_type:
+        Schemas.error("Not an image type the server takes (unsupported_content_type)"),
       forbidden: Schemas.error("Not a group admin"),
       unauthorized: Schemas.error("Not authenticated"),
       not_found: Schemas.error("Group not found")

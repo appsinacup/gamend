@@ -337,6 +337,7 @@ defmodule Gamend.Realtime.V1.GroupInviteEvent do
     syntax: :proto3
 
   field :group_id, 1, type: :string, json_name: "groupId"
+  field :group_title, 2, proto3_optional: true, type: :string, json_name: "groupTitle"
 end
 
 defmodule Gamend.Realtime.V1.PartyInviteEvent do
@@ -372,7 +373,7 @@ defmodule Gamend.Realtime.V1.InventoryChange do
     protoc_gen_elixir_version: "0.17.0",
     syntax: :proto3
 
-  field :item_code, 1, type: :string, json_name: "itemCode"
+  field :item, 1, type: :string
   field :quantity, 2, type: :int64
   field :delta, 3, type: :sint64
 end

@@ -16,6 +16,7 @@ defmodule GamendWeb.AdminLive.Analytics do
   alias Gamend.Analytics
   alias Gamend.Analytics.Catalog
   alias Gamend.Analytics.Segment
+  alias Gamend.Payments.Params
 
   require GamendWeb.FilterValue, as: FilterValue
   require GamendWeb.UrlParam, as: UrlParam
@@ -494,12 +495,13 @@ defmodule GamendWeb.AdminLive.Analytics do
     "background-color: color-mix(in oklab, var(--color-primary) #{strength}%, transparent)"
   end
 
-  # Revenue by currency, in major units.
+  # Revenue by currency, in major units: the currency's own decimals (JPY has
+  # none), as the payments pages show it.
   defp revenue_text([]), do: "0"
 
   defp revenue_text(revenue) do
     Enum.map_join(revenue, ", ", fn {currency, minor} ->
-      "#{String.upcase(to_string(currency))} #{:erlang.float_to_binary(minor / 100, decimals: 2)}"
+      Params.format_amount(minor, to_string(currency))
     end)
   end
 end

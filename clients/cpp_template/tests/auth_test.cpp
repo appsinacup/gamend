@@ -124,6 +124,184 @@ TEST_CASE("a new code is asked for with the address alone") {
   CHECK(seen.last.ok());
 }
 
+TEST_CASE("a sign-in the server merges a guest on sends the session held along") {
+  Harness h;
+  h.signed_in();
+  SeenAuth seen;
+  h.client->auth().login_email("ann@example.com", "wrong", seen.callback());
+  auto request = h.server->next();
+  CHECK(request.url == "http://game.test/api/v1/login");
+  CHECK(FakeHttp::header(request, "authorization") == "Bearer a1");
+  // The sign-in's own 401: no refresh, no second try.
+  h.server->reply(401, R"({"error": "invalid_credentials"})");
+  h.client->poll();
+  CHECK(seen.calls == 1);
+  CHECK(seen.last.error == "invalid_credentials");
+  CHECK(h.server->pending() == 0);
+  CHECK(h.client->auth().session()->access_token == "a1");
+
+  h.client->auth().confirm_registration("ann@example.com", "042137", "secret-pass", nullptr);
+  CHECK(FakeHttp::header(h.server->next(), "authorization") == "Bearer a1");
+  h.server->reply(401, R"({"error": "invalid_code"})");
+  h.client->poll();
+  h.client->auth().login_google("google-jwt", nullptr);
+  CHECK(FakeHttp::header(h.server->next(), "authorization") == "Bearer a1");
+  h.server->reply(401, R"({"error": "invalid_token"})");
+  h.client->poll();
+
+  h.client->auth().login_with_code("ann@example.com", "042137", nullptr);
+  CHECK(FakeHttp::header(h.server->next(), "authorization") == "Bearer a1");
+  h.server->reply(401, R"({"error": "invalid_code"})");
+  h.client->poll();
+  h.client->auth().reset_password("ann@example.com", "042137", "new-pass", nullptr);
+  CHECK(FakeHttp::header(h.server->next(), "authorization") == "Bearer a1");
+  h.server->reply(401, R"({"error": "invalid_code"})");
+  h.client->poll();
+  CHECK(h.server->pending() == 0);
+
+  // Device sign-in merges no guest, and goes without it.
+  h.client->auth().login_device("device-123", nullptr);
+  CHECK(FakeHttp::header(h.server->next(), "authorization").empty());
+}
+
+TEST_CASE("a provider sign-in starts with the session held, and polls without it") {
+  Harness h;
+  h.signed_in();
+  h.client->auth().sign_in("google", nullptr);
+  CHECK(FakeHttp::header(h.server->next(), "authorization") == "Bearer a1");
+  h.server->reply(200, R"({"data": {"authorization_url": "https://accounts.test/o", "session_id": "s1"}})");
+  h.client->poll();
+  h.advance(seconds(1));
+  REQUIRE(h.server->pending() == 1);
+  CHECK(FakeHttp::header(h.server->next(), "authorization").empty());
+}
+
+TEST_CASE("a guest's lapsing session is renewed before it is sent along") {
+  Harness h;
+  h.signed_in(30);
+  SeenAuth seen;
+  h.client->auth().login_email("ann@example.com", "secret-pass", seen.callback());
+  auto request = h.server->next();
+  CHECK(request.url == "http://game.test/api/v1/refresh");
+  h.server->reply(200, harness::session_reply(2));
+  h.client->poll();
+  request = h.server->next();
+  CHECK(request.url == "http://game.test/api/v1/login");
+  CHECK(FakeHttp::header(request, "authorization") == "Bearer a2");
+}
+
+TEST_CASE("an emailed login code signs in, and the session is kept") {
+  Harness h;
+  Seen asked;
+  h.client->auth().request_login_code("ann@example.com", asked.callback());
+  auto request = h.server->next();
+  CHECK(request.url == "http://game.test/api/v1/login/code");
+  CHECK(json::parse(request.body) == json{{"email", "ann@example.com"}});
+  h.server->reply(200, R"({"ok": true})");
+  h.client->poll();
+  CHECK(asked.last.ok());
+  CHECK_FALSE(h.client->auth().signed_in());
+
+  SeenAuth seen;
+  h.client->auth().login_with_code("ann@example.com", "042137", seen.callback());
+  request = h.server->next();
+  CHECK(request.url == "http://game.test/api/v1/login/code/confirm");
+  CHECK(json::parse(request.body) == json{{"email", "ann@example.com"}, {"code", "042137"}});
+  CHECK(FakeHttp::header(request, "authorization").empty());
+  h.server->reply(200, harness::session_reply());
+  h.client->poll();
+  h.client->poll();
+  CHECK(seen.last.ok);
+  CHECK(h.client->auth().signed_in());
+  REQUIRE(h.changes.size() == 1);
+  CHECK(h.changes.back()->access_token == "a1");
+}
+
+TEST_CASE("a password reset sets the new password and signs in") {
+  Harness h;
+  h.client->auth().request_password_reset("ann@example.com", nullptr);
+  auto request = h.server->next();
+  CHECK(request.url == "http://game.test/api/v1/password/reset");
+  CHECK(json::parse(request.body) == json{{"email", "ann@example.com"}});
+  h.server->reply(200, R"({"ok": true})");
+  h.client->poll();
+
+  SeenAuth seen;
+  h.client->auth().reset_password("ann@example.com", "042137", "new-pass", seen.callback());
+  request = h.server->next();
+  CHECK(request.url == "http://game.test/api/v1/password/reset/confirm");
+  CHECK(json::parse(request.body) ==
+        json{{"email", "ann@example.com"}, {"code", "042137"}, {"password", "new-pass"}});
+  h.server->reply(200, harness::session_reply());
+  h.client->poll();
+  h.client->poll();
+  CHECK(seen.last.ok);
+  CHECK(h.client->auth().signed_in());
+  CHECK(h.changes.size() == 1);
+}
+
+TEST_CASE("an email change asks as the player and adopts the session its code answers") {
+  Harness h;
+  h.signed_in();
+  h.client->auth().request_email_change("new@example.com", "secret-pass");
+  auto request = h.server->next();
+  CHECK(request.url == "http://game.test/api/v1/me/email");
+  CHECK(json::parse(request.body) ==
+        json{{"email", "new@example.com"}, {"current_password", "secret-pass"}});
+  CHECK(FakeHttp::header(request, "authorization") == "Bearer a1");
+  h.server->reply(200, R"({"ok": true})");
+  h.client->poll();
+
+  h.client->auth().request_email_change("new@example.com");
+  CHECK(json::parse(h.server->next().body) == json{{"email", "new@example.com"}});
+  h.server->reply(200, R"({"ok": true})");
+  h.client->poll();
+
+  SeenAuth seen;
+  h.client->auth().confirm_email_change("000000", seen.callback());
+  request = h.server->next();
+  CHECK(request.url == "http://game.test/api/v1/me/email/confirm");
+  CHECK(json::parse(request.body) == json{{"code", "000000"}});
+  CHECK(FakeHttp::header(request, "authorization") == "Bearer a1");
+  h.server->reply(422, R"({"error": "wrong_code"})");
+  h.client->poll();
+  CHECK_FALSE(seen.last.ok);
+  CHECK(seen.last.error == "wrong_code");
+  CHECK(h.client->auth().session()->access_token == "a1");
+
+  h.client->auth().confirm_email_change("042137", seen.callback());
+  h.server->next();
+  h.server->reply(200, harness::session_reply(2));
+  h.client->poll();
+  h.client->poll();
+  CHECK(seen.last.ok);
+  CHECK(h.client->auth().session()->access_token == "a2");
+  REQUIRE(h.changes.size() == 1);
+  CHECK(h.changes.back()->refresh_token == "r2");
+}
+
+TEST_CASE("a native Google or Apple sign-in posts its token and keeps the session") {
+  Harness h;
+  SeenAuth seen;
+  h.client->auth().login_google("google-jwt", seen.callback());
+  auto request = h.server->next();
+  CHECK(request.url == "http://game.test/api/v1/auth/google/id_token");
+  CHECK(json::parse(request.body) == json{{"id_token", "google-jwt"}});
+  h.server->reply(200, harness::session_reply());
+  h.client->poll();
+  CHECK(seen.last.ok);
+  CHECK(h.client->auth().session()->access_token == "a1");
+
+  h.client->auth().login_apple("apple-code", seen.callback());
+  request = h.server->next();
+  CHECK(request.url == "http://game.test/api/v1/auth/apple/ios/callback");
+  CHECK(json::parse(request.body) == json{{"code", "apple-code"}});
+  h.server->reply(200, harness::session_reply(2));
+  h.client->poll();
+  CHECK(seen.last.ok);
+  CHECK(h.client->auth().session()->access_token == "a2");
+}
+
 TEST_CASE("Steam signs in with a ticket; an answer with no token signs nobody in") {
   Harness h;
   h.signed_in();
@@ -132,7 +310,8 @@ TEST_CASE("Steam signs in with a ticket; an answer with no token signs nobody in
   auto request = h.server->next();
   CHECK(request.url == "http://game.test/api/v1/auth/steam/callback");
   CHECK(json::parse(request.body) == json{{"code", "14000000"}});
-  CHECK(FakeHttp::header(request, "authorization").empty());
+  // A session held goes along: the server merges it when it is a guest's.
+  CHECK(FakeHttp::header(request, "authorization") == "Bearer a1");
   // An answer with no token signed nobody in.
   h.server->reply(200, R"({"data": {"linked": true, "provider": "steam"}})");
   h.client->poll();

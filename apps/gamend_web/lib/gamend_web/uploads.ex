@@ -48,7 +48,7 @@ defmodule GamendWeb.Uploads do
         GamendWeb.Reply.reply_data(conn, sign_local_ticket(ticket, key, content_type))
 
       {:error, reason} ->
-        error(conn, :bad_request, to_string(reason))
+        GamendWeb.Reply.reply_reason(conn, reason)
     end
   end
 

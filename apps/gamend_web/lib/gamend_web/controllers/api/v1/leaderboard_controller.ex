@@ -40,8 +40,8 @@ defmodule GamendWeb.Api.V1.LeaderboardController do
         "the default ranking when left out. A board's `metadata.views` names its keys."
   ]
 
-  # A board with an all-time ranking (`all_time` on it: a `best` board with
-  # seasons) reads every season of its slug as one ranking when asked.
+  # A board with an all-time ranking (`all_time` on it: a `best` or `incr`
+  # board with seasons) reads every season of its slug as one ranking when asked.
   @all_time_param [
     in: :query,
     schema: %Schema{type: :boolean, default: false},

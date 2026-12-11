@@ -76,6 +76,7 @@ Hooks fire around create, update, join, leave, kick and delete (`before_group_cr
 - Slugs: every group has one, its name in a URL, made from the title unless given (`"Crimson Order"` is `crimson-order`, a creator's second of it `crimson-order-2`, `"红色军团"` is `红色军团`) and unique among its creator's groups. The page's URL names a group as `<owner>/<slug>` with the creator's username (`Gamend.Groups.full_slug/1`, `get_group_by_full_slug/1`); an admin may change it.
 - Icons: a group's `icon_url` is an uploaded image or one of the site's icons, `/icons/<name>.svg`, any heroicon by name (`Gamend.Icons`). The groups page offers 30 to pick (`Gamend.Icons.picks/0`), which an account may pick as its avatar too (unless the host offers its own pictures, `Gamend.Avatars`), and over HTTP create and update take any of them as `icon_url` (update takes no other URL; an image goes through the upload). A group given none gets one of the 30 at random; the website's forms start a new group from a random title (`Swift Otter`) and icon.
 - Limits: GAMEND_LIMITS_MAX_GROUP_MEMBERS caps a group's `max_members`, GAMEND_LIMITS_MAX_GROUPS_CREATED_PER_USER caps how many groups one user can found, GAMEND_LIMITS_MAX_GROUPS_PER_USER caps memberships per user, and GAMEND_LIMITS_MAX_GROUP_TITLE / GAMEND_LIMITS_MAX_GROUP_DESCRIPTION cap the strings.
+- Names: a title or description with a `block` or `mask` word of the chat word filter is refused (`is not allowed` on the field), as a player's name is ([Chat](/docs/chat#names)).
 
 ## Reference
 

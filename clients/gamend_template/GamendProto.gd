@@ -105,7 +105,7 @@ static func decode_event(topic: String, event: String, data: PackedByteArray) ->
 			})
 		"inventory_updated":
 			return _decode(PB.InventoryChange.new(), data, func(m): return {
-				"item_code": m.get_item_code(), "quantity": m.get_quantity(), "delta": m.get_delta()
+				"item": m.get_item(), "quantity": m.get_quantity(), "delta": m.get_delta()
 			})
 		"purchase_updated":
 			return _decode(PB.Purchase.new(), data, func(m): return {
@@ -163,7 +163,7 @@ static func decode_event(topic: String, event: String, data: PackedByteArray) ->
 				"friend_updated":
 					return _friend_update(data)
 				"group_invite_accepted", "group_invite_cancelled", "group_join_request_approved", "group_join_request_rejected":
-					return _decode(PB.GroupInviteEvent.new(), data, func(m): return {"group_id": m.get_group_id()})
+					return _decode(PB.GroupInviteEvent.new(), data, _group_invite_to_dict)
 				"party_invite_accepted", "party_invite_declined", "party_invite_cancelled":
 					return _decode(PB.PartyInviteEvent.new(), data, func(m): return {"party_id": m.get_party_id(), "user_id": m.get_user_id()})
 				"tournament_updated", "tournament_finished":
@@ -264,6 +264,14 @@ static func decode_event(topic: String, event: String, data: PackedByteArray) ->
 
 
 ## "account_banned": no `expires_at_ms` is a ban for good.
+## The group_invite_* events; only "group_invite_cancelled" names the gone group.
+static func _group_invite_to_dict(m) -> Dictionary:
+	var d := {"group_id": m.get_group_id()}
+	if m.has_group_title():
+		d["group_title"] = m.get_group_title()
+	return d
+
+
 static func _account_ban_to_dict(m) -> Dictionary:
 	var d := {"reason": m.get_reason()}
 	if m.has_expires_at_ms():

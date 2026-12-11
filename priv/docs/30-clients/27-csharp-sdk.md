@@ -52,8 +52,41 @@ Call `client.Poll()` once per frame on the game thread. Every task completes
 there, so an `await` continues on that thread and can touch game state. Do not
 add `ConfigureAwait(false)`, which sends the continuation elsewhere.
 
-The session refreshes itself. Save `client.Auth.Session` where your platform
-keeps secrets and hand it to `client.Auth.Restore` on the next run.
+The session refreshes itself, and each refresh answers a new refresh token,
+whose 30 days start again. Save the session `client.Auth.OnSessionChanged`
+hands you, each time, where your platform keeps secrets, and hand it to
+`client.Auth.Restore` on the next run.
+
+### Ways to sign in
+
+`Auth` signs in with a device id (`LoginDevice`), an email and password
+(`LoginEmail`), a Steam session ticket (`LoginSteam`), a Google ID token or an
+Apple authorization code from the platform's native sign-in (`LoginGoogle`,
+`LoginApple`), and a provider's page (`SignIn("google")`, through
+`Config.OpenUrl`). `Link` and `LinkSteam` add a provider to the signed-in
+account instead. A guest (a device sign-in) that signs in with `LoginEmail`,
+`ConfirmRegistration`, `LoginWithCode`, `ResetPassword`, `LoginSteam`,
+`LoginGoogle`, `LoginApple` or `SignIn` sends its session along, renewed first if it lapsed, so the server merges what
+the guest did into the account ([guests](/docs/authentication#a-guest-who-signs-in)).
+
+`RegisterEmail(email)` makes an account and is not a sign-in: the server
+emails it a six-digit code, and `ConfirmRegistration(email, code, password)`
+sets its password and signs in (`ResendConfirmation(email)` sends a new code).
+The other emailed codes work the same way, a request that always succeeds
+whether or not the address has an account, then the code:
+
+| Request | Then | Answers |
+|---|---|---|
+| `RequestLoginCode(email)` | `LoginWithCode(email, code)` | a sign-in, with no password |
+| `RequestPasswordReset(email)` | `ResetPassword(email, code, password)` | the new password set, and a sign-in |
+| `RequestEmailChange(email, currentPassword)` | `ConfirmEmailChange(code)` | the signed-in account's new address |
+
+Each of these that answers a session keeps it as a login does, and
+`OnSessionChanged` hears it: `ConfirmEmailChange` too, since the change revokes
+the account's tokens and answers new ones. A wrong code fails with
+`invalid_code` (`wrong_code` for an email change), too many with
+`account_locked`. The same operations on `client.Api`
+(`AuthenticationLoginWithCode`, ...) only make the call and keep nothing.
 
 ## Calls and replies
 

@@ -890,12 +890,14 @@ defmodule Gamend.Accounts do
 
   setting(:confirm_email_days, :integer,
     default: 7,
-    doc: "How long an email confirmation link stays valid, in days."
+    doc:
+      "How long an email confirmation link and the six-digit code a game signs in, " <>
+        "registers or resets a password with stay valid, in days."
   )
 
   setting(:change_email_days, :integer,
     default: 7,
-    doc: "How long the link confirming a new email address stays valid, in days."
+    doc: "How long the link and the code confirming a new email address stay valid, in days."
   )
 
   setting(:sudo_mode_minutes, :integer,
@@ -915,7 +917,8 @@ defmodule Gamend.Accounts do
   setting(:lockout_attempts, :integer,
     default: 10,
     doc:
-      "Failed passwords and email confirmation codes for one email address that lock its " <>
+      "Failed passwords and six-digit codes (registration, sign-in, password reset, email " <>
+        "change) for one email address that lock its " <>
         "password sign-in and its code. Counted per address across every IP. 0 disables " <>
         "the lockout, which leaves the six-digit codes to the per-IP auth rate limit alone."
   )

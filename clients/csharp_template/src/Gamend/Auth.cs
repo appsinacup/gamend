@@ -73,7 +73,7 @@ namespace Gamend
 
         public Task<AuthResult> LoginEmail(string email, string password)
         {
-            return SignInWith("/api/v1/login", new JObject { ["email"] = email, ["password"] = password });
+            return SignInWith("/api/v1/login", new JObject { ["email"] = email, ["password"] = password }, Caller.Guest);
         }
 
         /// <summary>A new account with an email, and no password yet. Not a sign-in: the session
@@ -103,7 +103,7 @@ namespace Gamend
         public Task<AuthResult> ConfirmRegistration(string email, string code, string password)
         {
             return SignInWith("/api/v1/register/confirm",
-                new JObject { ["email"] = email, ["code"] = code, ["password"] = password });
+                new JObject { ["email"] = email, ["code"] = code, ["password"] = password }, Caller.Guest);
         }
 
         /// <summary>Email a `RegisterEmail` account a new code; only the newest works. Always
@@ -113,16 +113,125 @@ namespace Gamend
             return _core.Rest.SendAnonymous("POST", "/api/v1/register/resend", Body.Of(new JObject { ["email"] = email }));
         }
 
+        /// <summary>Email six digits that `LoginWithCode` signs in with: an emailed magic link, for
+        /// a game with no page to open one in. Only the newest code works. Always succeeds, whether
+        /// or not the address has an account.</summary>
+        public Task<Response> RequestLoginCode(string email)
+        {
+            return _core.Rest.SendAnonymous("POST", "/api/v1/login/code", Body.Of(new JObject { ["email"] = email }));
+        }
+
+        /// <summary>Sign in with the code `RequestLoginCode` emailed. Fails with `invalid_code` for a
+        /// wrong, spent or expired code (or an address with no account), `account_locked` after too
+        /// many wrong ones.</summary>
+        public Task<AuthResult> LoginWithCode(string email, string code)
+        {
+            return SignInWith("/api/v1/login/code/confirm", new JObject { ["email"] = email, ["code"] = code }, Caller.Guest);
+        }
+
+        /// <summary>A password forgotten: email six digits that `ResetPassword` takes with the new
+        /// password. Only the newest code works. Always succeeds, whether or not the address has an
+        /// account.</summary>
+        public Task<Response> RequestPasswordReset(string email)
+        {
+            return _core.Rest.SendAnonymous("POST", "/api/v1/password/reset", Body.Of(new JObject { ["email"] = email }));
+        }
+
+        /// <summary>Set a new password with the code `RequestPasswordReset` emailed, and sign in.
+        /// Every earlier token of the account is revoked. Fails with `invalid_code`,
+        /// `account_locked`, or `validation_failed` for a password the server refuses, which costs
+        /// no attempt.</summary>
+        public Task<AuthResult> ResetPassword(string email, string code, string password)
+        {
+            return SignInWith("/api/v1/password/reset/confirm",
+                new JObject { ["email"] = email, ["code"] = code, ["password"] = password }, Caller.Guest);
+        }
+
+        /// <summary>Ask to change the signed-in account's email (a guest's first one too): the new
+        /// address is emailed six digits for `ConfirmEmailChange`, and nothing changes until they
+        /// come back. `currentPassword` is required when the account has a password
+        /// (`invalid_current_password`); empty sends none.</summary>
+        public Task<Response> RequestEmailChange(string email, string currentPassword = "")
+        {
+            var body = new JObject { ["email"] = email };
+            if (!string.IsNullOrEmpty(currentPassword)) body["current_password"] = currentPassword;
+            return _core.Rest.Send("POST", "/api/v1/me/email", Body.Of(body));
+        }
+
+        /// <summary>Take the new address with the code `RequestEmailChange` emailed. The change
+        /// revokes the account's tokens, so the answer is a new session, adopted as a sign-in's is.
+        /// Fails with `wrong_code` (422, not 401: the session is still good) or
+        /// `account_locked`.</summary>
+        public Task<AuthResult> ConfirmEmailChange(string code)
+        {
+            return SignInWith("/api/v1/me/email/confirm", new JObject { ["code"] = code }, Caller.Player);
+        }
+
         /// <summary>A Steam session ticket (`GetAuthTicketForWebApi`, hex).</summary>
         public Task<AuthResult> LoginSteam(string ticket)
         {
-            return SignInWith("/api/v1/auth/steam/callback", new JObject { ["code"] = ticket });
+            return SignInWith("/api/v1/auth/steam/callback", new JObject { ["code"] = ticket }, Caller.Guest);
         }
 
-        private Task<AuthResult> SignInWith(string path, JObject body)
+        /// <summary>A Google ID token from the platform's own Google sign-in (Android, iOS, the
+        /// web's): no page to open. Its audience must be one of the server's Google client
+        /// ids.</summary>
+        public Task<AuthResult> LoginGoogle(string idToken)
+        {
+            return SignInWith("/api/v1/auth/google/id_token", new JObject { ["id_token"] = idToken }, Caller.Guest);
+        }
+
+        /// <summary>The authorization code of the native Sign in with Apple flow (iOS, macOS): no
+        /// page to open.</summary>
+        public Task<AuthResult> LoginApple(string code)
+        {
+            return SignInWith("/api/v1/auth/apple/ios/callback", new JObject { ["code"] = code }, Caller.Guest);
+        }
+
+        // Who a call goes as. `Guest`: a sign-in the server merges a guest into
+        // (`login`, `register/confirm`, the code sign-ins, `/auth/*`), sent
+        // with the session held, if any, renewed first when it lapses, and
+        // never refreshed on a 401: the server reads the token only when it is
+        // a guest's, ignores any other, and a 401 there is the sign-in's own
+        // answer.
+        private enum Caller
+        {
+            Anonymous,
+            Guest,
+            Player,
+        }
+
+        private void SendAs(Caller caller, string method, string path, Body body, Action<Response> done)
+        {
+            if (caller != Caller.Guest)
+            {
+                _core.Rest.Send(caller == Caller.Player, method, path, body, done);
+                return;
+            }
+            // A guest's token past its expiry reads as none, and the guest
+            // would not be merged.
+            RenewedThen(() => _core.Rest.Send(true, method, path, body, done, false));
+        }
+
+        // Renew a session that has lapsed, or lapses within a minute, then
+        // `next`, whatever the renewal answered.
+        private void RenewedThen(Action next)
+        {
+            var lapsing = _session != null && _session.RefreshToken.Length > 0 && _session.ExpiresAt > 0
+                && _session.ExpiresAt - _core.UnixNow() <= RefreshMargin;
+            if (!lapsing)
+            {
+                next();
+                return;
+            }
+            RefreshThen(_ => next());
+        }
+
+        // POST `body` to `path` and adopt the session it answers.
+        private Task<AuthResult> SignInWith(string path, JObject body, Caller caller = Caller.Anonymous)
         {
             return _core.Start<AuthResult>(done =>
-                _core.Rest.Send(false, "POST", path, Body.Of(body), r =>
+                SendAs(caller, "POST", path, Body.Of(body), r =>
                 {
                     AuthResult result;
                     var session = r.Ok ? Session.FromJson(r.Data, _core.UnixNow()) : null;
@@ -152,7 +261,7 @@ namespace Gamend
         {
             var path = "/api/v1/auth/" + Query.Escape(provider);
             return _core.Start<AuthResult>(done =>
-                ProviderPage("GET", path, "/api/v1/auth/session/", false, r =>
+                ProviderPage("GET", path, "/api/v1/auth/session/", Caller.Guest, r =>
                 {
                     AuthResult result;
                     var session = r.Error.Length == 0 ? Session.FromJson(Json.Field(r.Data, "session"), _core.UnixNow()) : null;
@@ -181,7 +290,7 @@ namespace Gamend
         {
             var path = "/api/v1/me/providers/" + Query.Escape(provider) + "/authorize";
             return _core.Start<Response>(done =>
-                ProviderPage("POST", path, "/api/v1/me/providers/sessions/", true, done));
+                ProviderPage("POST", path, "/api/v1/me/providers/sessions/", Caller.Player, done));
         }
 
         /// <summary>Link Steam to the signed-in account with a session ticket. Answers the current
@@ -194,9 +303,11 @@ namespace Gamend
         // Open the page `startPath` answers, then poll `statusPath` + its session
         // id until the player is done there. `finish` gets the completed status
         // reply, or a reply whose `Error` says why not. One page at a time: a
-        // second cancels the first.
-        private void ProviderPage(string startMethod, string startPath, string statusPath, bool authenticated, Action<Response> finish)
+        // second cancels the first. `start` sends the first call; the polls go
+        // as the player only when it is `Player` (a link).
+        private void ProviderPage(string startMethod, string startPath, string statusPath, Caller start, Action<Response> finish)
         {
+            var authenticated = start == Caller.Player;
             CancelSignIn();
             var attempt = ++_pageAttempt;
             _onPage = true;
@@ -206,7 +317,7 @@ namespace Gamend
                 _core.Post(() => EndPage(attempt, new Response { Error = "no open_url configured" }));
                 return;
             }
-            _core.Rest.Send(authenticated, startMethod, startPath, Body.None, r =>
+            SendAs(start, startMethod, startPath, Body.None, r =>
             {
                 if (!r.Ok)
                 {

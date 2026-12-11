@@ -272,7 +272,8 @@ defmodule GamendWeb.Api.V1.MeController do
         "non-consecutive . _ - separators, starting and ending on a letter or digit. Letters keep to " <>
         "one script, except that Latin mixes with Chinese, Japanese or Korean; a host may replace " <>
         "these rules. " <>
-        "Answers 422 validation_failed when the username is malformed or already taken.",
+        "Answers 422 validation_failed when the username is malformed, and 409 " <>
+        "validation_failed when another account already has it.",
     request_body: {
       "Username payload",
       "application/json",
@@ -288,6 +289,7 @@ defmodule GamendWeb.Api.V1.MeController do
     responses: [
       ok: {"Username updated", "application/json", CurrentUserResponse},
       forbidden: Schemas.error("A game hook refused the change (rejected)"),
+      conflict: Schemas.error("Another account has this username (validation_failed)"),
       unprocessable_entity: Schemas.error("Validation failed"),
       unauthorized: Schemas.error("Not authenticated")
     ]
@@ -300,8 +302,9 @@ defmodule GamendWeb.Api.V1.MeController do
       {:ok, user} ->
         reply_data(conn, current_user(user))
 
+      # Taken is 409, as sign-up answers it; malformed is 422.
       {:error, %Ecto.Changeset{} = changeset} ->
-        unprocessable(conn, changeset)
+        unprocessable_or_conflict(conn, changeset)
 
       # A `before_user_update` hook refusing the name (a reserved word,
       # profanity) said why in words or a code: the username's error, so the
@@ -338,7 +341,8 @@ defmodule GamendWeb.Api.V1.MeController do
     security: [%{"authorization" => []}],
     responses: [
       ok: {"Upload ticket", "application/json", UploadTicketResponse},
-      bad_request: Schemas.error("Not an image type the server takes (unsupported_content_type)"),
+      unsupported_media_type:
+        Schemas.error("Not an image type the server takes (unsupported_content_type)"),
       forbidden: Schemas.error("A guest may not upload one (anonymous_avatar_disabled)"),
       unauthorized: Schemas.error("Not authenticated")
     ]

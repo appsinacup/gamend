@@ -83,7 +83,8 @@ has one) emails the new address the page's link and six digits, and
 `POST /api/v1/me/email/confirm` (`code`) takes the address. A guest adds its
 first address the same way. The first answers `{"ok": true}` also for an
 address another account has, which is sent nothing, and sends at most one
-email a minute; a bad address or the account's own is `422`. The second
+email a minute; a bad address or the account's own is `422`, and a missing or
+wrong `current_password` `401 invalid_current_password`. The second
 confirms the account, ends its tokens as any email change does, and answers
 a new session; a wrong, spent or expired code is `422 wrong_code` (not a
 `401`, which a client would answer by renewing), and wrong codes count
@@ -92,8 +93,11 @@ Either the link or the code changes the address, and the other stops
 working. The Balaur SDK confirms with `client::confirm_email_change`, which
 opens the new session.
 
-A taken email or username is `409`, and a plugin that refuses the sign-up is
-`403 registration_refused`. The first account on a server is the admin. The
+A taken username is `409`; a taken email is not, as above. An address mail
+cannot be sent to (`ana@gmail`, a trailing or doubled dot) is `422`, "must
+look like name@example.com" (`Gamend.Accounts.EmailAddress`), at sign-up, an
+email change and a provider's sign-in alike. A plugin that refuses the
+sign-up is `403 registration_refused`. The first account on a server is the admin. The
 browser form confirms it as it is created and signs it in, since a fresh
 server may have no mail set up yet; from a game client it confirms with its
 email like any other.
@@ -159,7 +163,7 @@ The website signs in with a session cookie rather than JWTs. The windows are set
 | `GAMEND_AUTH_SESSION_DAYS` | `14` | A browser session and its remember-me cookie. An active session is renewed once it is half this old, so only an idle one runs out. |
 | `GAMEND_AUTH_MAGIC_LINK_MINUTES` | `15` | An emailed login link. Capped at 60: whoever can read the email can sign in while it lives. |
 | `GAMEND_AUTH_CONFIRM_EMAIL_DAYS` | `7` | The link and the code that confirm a new account's email. |
-| `GAMEND_AUTH_CHANGE_EMAIL_DAYS` | `7` | The link that confirms a changed email address. |
+| `GAMEND_AUTH_CHANGE_EMAIL_DAYS` | `7` | The link and the code that confirm a changed email address. |
 | `GAMEND_AUTH_SUDO_MODE_MINUTES` | `10` | How recently a user must have signed in to open the settings that change their password or email. Submitting the form is allowed ten minutes more. |
 
 ### A guest who signs in
@@ -171,9 +175,12 @@ A guest (an account with no email and no provider, made for a visitor's first sa
 | The host's own data | The `merge_user_data/2` hook runs first and merges what the host understands, by its own rules |
 | Other KV keys | Moved where the account has none; a key both have stays the account's |
 | Wallets, inventory | Moved: taken off the guest and added to the account's in one transaction, so a coin the guest spends meanwhile is not also moved |
-| Entitlements granted without a purchase | Added to the account, and the later end wins. One the account had revoked stays revoked; one a purchase made stays with the guest |
+| Purchases and the entitlements they made | Moved (`Gamend.Payments.move_purchases/2`): a subscription goes on renewing for the account and is not cancelled with the guest. A key both hold keeps the row that lasts longer |
+| Entitlements granted without a purchase | Added to the account, and the later end wins. One the account had revoked stays revoked |
 | Leaderboard records | `best` boards keep the better score, `incr` boards add, `set` and `decr` only where the account has none |
 | Quest progress | Moved for quest periods the account has not played |
+| Tournament entries | Moved for tournaments the account has not entered, bracket and matches with them; beside the account's own entry the guest's is withdrawn or forfeited |
+| Play results | Moved: the guest's plays join the account's history |
 | Activity days, analytics events, content reports, notifications | Moved |
 | `users.metadata`, `users.preferences` | Keys the account lacks |
 
@@ -185,6 +192,7 @@ A game client's guest merges the same way. The API's sign-ins read the guest's a
 |---|---|
 | `POST /api/v1/login` | the email's |
 | `POST /api/v1/register/confirm` | the one `POST /api/v1/register` made, which so gets all the guest did |
+| `POST /api/v1/login/code/confirm`, `/api/v1/password/reset/confirm` | the email's |
 | `GET /api/v1/auth/{provider}`, then its poll | the provider's, found or made; the guest is kept with the started session |
 | `POST /api/v1/auth/{provider}/callback`, `/api/v1/auth/google/id_token`, `/api/v1/auth/apple/ios/callback` | the provider's, found or made |
 
@@ -205,7 +213,7 @@ The per-IP auth rate limit caps how fast one machine can guess, not guesses spre
 
 While locked, the password is not checked at all: `POST /api/v1/login` answers `429 account_locked` with a `Retry-After` header, and the browser form says to try again later. An address with no account counts and locks exactly like one with an account, so the lock never reveals which addresses are registered.
 
-A wrong registration code (`POST /api/v1/register/confirm`) counts as a failure too, and a locked address refuses codes as it refuses passwords. The failure that locks it also voids the account's code, so each new email gives a guesser only a few tries at six digits. With the lockout off, codes are left to the per-IP rate limit alone.
+A wrong emailed code counts as a failure too (`POST /api/v1/register/confirm`, `/password/reset/confirm`, `/login/code/confirm`; an email change's code, `POST /api/v1/me/email/confirm`, toward the new address), and a locked address refuses codes as it refuses passwords. The failure that locks it also voids the account's code, so each new email gives a guesser only a few tries at six digits. With the lockout off, codes are left to the per-IP rate limit alone.
 
 Only password sign-in and codes are locked. An emailed login link, the confirmation link and provider sign-ins still work, so someone failing at a player's password cannot shut the player out. An admin can lift a lock from the user's page in **Admin → Users**.
 
@@ -221,7 +229,7 @@ On the date, the retention sweep deletes the account with `Gamend.Accounts.delet
 
 The settings page asks why, before **Delete account**: a list of common reasons (`Gamend.Accounts.DeletionReason`), optional and never free text. **Admin → Analytics → Accounts** counts what was said and who deleted, with no account attached:
 
-- `accounts.deletion_requested`, split by `reason`, once per request: a scheduled deletion the player cancels still counts. The API's `DELETE /api/v1/me` takes no reason, so it counts with none.
+- `accounts.deletion_requested`, split by `reason`, once per request: a scheduled deletion the player cancels still counts. `DELETE /api/v1/me` takes the same optional `reason`, one of the list's keys (`not_using`, `not_for_me`, `other_app`, `problems`, `privacy`, `other`); any other value is `422 validation_failed` and deletes nothing.
 - `accounts.deleted`, split by `by` (`Gamend.Accounts.DeletedBy`): `self`, `admin`, `guest_merge`, `orphan` (a provider-only account removed while linking its provider) and the retention sweeps, `anonymous`, `unconfirmed` and `inactive`.
 
 ## OAuth: browser redirect (polling)
@@ -245,7 +253,8 @@ For game clients that can't handle OAuth natively. The client opens a browser, t
 `session` is the same `Session` email login answers, served once: later polls
 say `completed` with `session: null`. A sign-in the server refuses ends as
 `status: "error"` with a code in `error` (`account_not_activated`,
-`sign_in_failed`, `authentication_failed`) and prose in `message`.
+`deletion_scheduled`, `sign_in_failed`, `authentication_failed`) and prose in
+`message`.
 
 ## OAuth: direct code exchange
 
@@ -271,7 +280,8 @@ on the request changes nothing; linking is its own endpoint.
 Usernames and display names are UTF-8 (`utf8`) Unicode, in any language.
 Every account has a unique `username` handle: chosen at sign-up (`username` on
 `POST /api/v1/register`) or generated from the display name, and changed with
-`PATCH /api/v1/me/username`. It is 3-32 letters or digits of any language,
+`PATCH /api/v1/me/username`. It is 3-32 letters or digits of any language (by
+default: `GAMEND_LIMITS_MIN_USERNAME`, `GAMEND_LIMITS_MAX_USERNAME`),
 joined by single `.` `_` `-` separators. It is stored NFKC-normalized
 ([UAX #15](https://www.unicode.org/reports/tr15/)) and lowercased, so `Wang`,
 `ＷＡＮＧ` and `wang` are one name.
@@ -291,15 +301,22 @@ letter or separator (`丨`, `一`) is no more confusable than `1` and `-`, which
 any ASCII handle holds, so `tom一号` is fine.
 
 A refused handle answers `422 validation_failed` with the rule it broke in
-`errors.username`. Display names have none of these rules.
+`errors.username`; one another account already has is `409 validation_failed`,
+at sign-up and on `PATCH /api/v1/me/username` alike. Display names have none of these rules. Both go through the
+chat word filter: a username or display name with a `block` or `mask` word is
+refused, and one a provider or device brings is dropped at login
+([Chat](/docs/chat#names)).
 
 A plugin replaces these rules with the `validate_username/1` hook, to keep
 handles to ASCII say, as GitHub and Discord do: it
 receives the normalized handle and answers `:ok`, `{:error, message}` (shown
 to the player) or `:default` for core's rules. Core keeps only length,
-uniqueness and the absence of invisible characters. For a policy on top of
-core's — banned words, reserved names — `before_user_update` refuses a
-player's change with its own message and `before_user_register` swaps the
+uniqueness, the absence of invisible characters and the word filter, which no
+plugin can lift. For a policy on top of
+core's — reserved names, say — `before_user_update` refuses a
+player's change with its own message (the settings page shows it; over the
+API a username refused with a string or an atom is `422` with it in
+`errors.username`, any other veto `403 rejected`) and `before_user_register` swaps the
 generated handle at sign-up; a sign-up always ends with a valid handle, so a
 plugin bug never locks a player out. Details in the
 [server scripting guide](/docs/server-scripting).

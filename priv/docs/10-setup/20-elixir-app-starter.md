@@ -72,6 +72,20 @@ If you create a starter repository, keep the runtime shell small. Copy the host 
 
 Do not think of gamend_web as something you trim file-by-file inside the dependency. If you want less product surface, remove routes, links, and host-owned pages from your starter app. If you want more, add host routes and new app code alongside the shared modules.
 
+Your router mounts core's routes with the macros of `GamendWeb.Router.Shared`; leave a macro out and that whole surface is gone. To drop one page, give its macro `except:`, a literal list checked at compile time, and core's links to that page go with it:
+
+```elixir
+gamend_api_routes(except: [:payments_catalog, :stripe_checkout, :report])
+gamend_signed_in_routes(except: [:chat, :store, :groups, :friends])
+gamend_current_user_routes(on_mount, except: [:groups, :tournaments, :redeem, :report, :play])
+```
+
+A page that lives in two macros (`:groups`, `:report`) is left out of both. To serve your own page instead, leave core's out and route yours at the same path in the macro's `do` block. There are no settings that switch a page off: the old `GAMEND_FEATURES_WEB_*` and `GAMEND_REPORTS_ENABLED` variables are no longer read, and a build whose config still sets one of the old `GamendWeb.Features` keys to `false` (`web_chat`, `play`, `stripe_checkout_api`, …) fails to compile and says what to write.
+
+## Stylesheet
+
+Your `assets/css/app.css` starts with `@import "../vendor/gamend/gamend.css";`, which brings Tailwind, core's sources, heroicons and core's classes. The `:gamend_assets` compiler (`compilers: Mix.compilers() ++ [:gamend_assets]` in `mix.exs`) writes `assets/vendor/gamend/` on every compile; add that folder to `.gitignore`. Details are in [Theme](/docs/theme#cores-stylesheet).
+
 ### Recommended long-term setup
 
 A dedicated starter repository is better than asking users to clone the whole upstream repo and delete pieces. The starter repo should own the runnable host and developer workflow, while upstream releases provide reusable core and web packages.

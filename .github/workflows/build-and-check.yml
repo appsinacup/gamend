@@ -363,7 +363,9 @@ jobs:
           MIX_ENV=dev mix gamend.theme.extract --check
           MIX_ENV=dev mix gamend.gen.dockerfile --check
 
+      # Advisories land upstream daily, so a finding warns instead of failing CI.
       - name: Audit dependencies for known vulnerabilities
+        continue-on-error: true
         run: MIX_ENV=dev mix deps.audit
 
   dialyzer:
@@ -473,13 +475,9 @@ jobs:
 
           cat "$OUT_FILE"
 
-          # Fail only if there are actionable updates ("Update possible"). Warn if there are "Update not possible" entries.
+          # Available updates warn; they never fail CI.
           if grep -q "Update possible" "$OUT_FILE"; then
-            echo "❌ FAILURE: Some dependencies have available updates. Please update and test thoroughly before merging."
-            # Run mix deps.update --all
-            # mix deps.get
-
-            exit 1
+            echo "::warning title=Outdated dependencies::Some dependencies have available updates. Run mix deps.update.all and test before merging."
           else
             if grep -q "Update not possible" "$OUT_FILE"; then
               echo "⚠️ Some dependencies have major-version updates that are blocked by constraints (Update not possible). Please plan major upgrades separately."

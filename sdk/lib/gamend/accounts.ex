@@ -2037,6 +2037,38 @@ defmodule Gamend.Accounts do
   end
 
   @doc ~S"""
+    One of the host's pictures as the user's avatar, or its default icon
+    (`Gamend.Avatars.pickable?/1`), as the host's picker page sets it once it
+    has checked the picture is theirs to wear: stored in `profile_url` like
+    an icon, the uploaded pictures it replaces gone from storage. Refused:
+    `:unknown_picture` for any other URL.
+    
+  """
+  @spec pick_avatar_picture(Gamend.Accounts.User.t(), String.t()) ::
+          {:ok, Gamend.Accounts.User.t()} | {:error, :unknown_picture | Ecto.Changeset.t()}
+  def pick_avatar_picture(_user, _url) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error),
+          do: {:error, reason},
+          else:
+            {:ok,
+             %Gamend.Accounts.User{
+               id: 0,
+               email: "",
+               display_name: nil,
+               metadata: %{},
+               is_admin: false,
+               inserted_at: ~U[1970-01-01 00:00:00Z],
+               updated_at: ~U[1970-01-01 00:00:00Z]
+             }}
+
+      _ ->
+        raise "Gamend.Accounts.pick_avatar_picture/2 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Aggregate player counts for the public stats endpoint.
     
     Every field is derived, never a counter: a counter would put a write on the

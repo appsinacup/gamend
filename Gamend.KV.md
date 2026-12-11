@@ -85,6 +85,16 @@ Payload returned by `get/1` and `get/2`.
 
 Value stored for a key. This is an arbitrary map and should contain JSON-serializable data.
 
+# `announce`
+
+```elixir
+@spec announce(String.t(), term(), keyword()) :: :ok | {:error, term()}
+```
+
+`data` heard as `key`'s new value by its subscribers (`subscribe/2`, a
+client's `kv:subscribe`), a `kv_updated` with nothing written: for a row a
+writer holds in memory and writes later. `opts`: `:user_id`, `:lobby_id`.
+
 # `count_entries`
 
 ```elixir
@@ -229,6 +239,22 @@ Store `value` with optional `metadata` at `key`.
 When using the 4-arity, supported options include `user_id: id` or `lobby_id: id` to scope
 the entry.
 Returns `{:ok, entry}` on success or `{:error, changeset}` on validation failure.
+
+# `read_allowed?`
+
+```elixir
+@spec read_allowed?(
+  atom(),
+  Gamend.Accounts.User.t() | nil,
+  String.t() | nil,
+  String.t() | nil
+) ::
+  boolean()
+```
+
+Whether `caller` may read an entry under `access` (what `before_kv_get/2`
+answered), for the entry of `user_id` / `lobby_id`. The one rule for the
+REST read and the socket's `kv:get` / `kv:subscribe`.
 
 # `refresh`
 

@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1602">
+    <meta name="project" content="gamend_core v1.1.1605">
 
 
-    <title>Gamend.KV — gamend_core v1.1.1602</title>
+    <title>Gamend.KV — gamend_core v1.1.1605</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-5773EF1C.js"></script>
+    <script defer src="dist/sidebar_items-D9460F61.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1602
+          v1.1.1605
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />KV</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1602)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1605)</small>
 
     </h1>
 
@@ -192,6 +192,18 @@ through <a href="#get/2"><code class="inline">get/2</code></a> like a stored one
   <h3>
     <a href="#functions">Functions</a>
   </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#announce/3" data-no-tooltip="" translate="no">announce(key, data, opts \\ [])</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p><code class="inline">data</code> heard as <code class="inline">key</code>'s new value by its subscribers (<a href="#subscribe/2"><code class="inline">subscribe/2</code></a>, a
+client's <code class="inline">kv:subscribe</code>), a <code class="inline">kv_updated</code> with nothing written: for a row a
+writer holds in memory and writes later. <code class="inline">opts</code>: <code class="inline">:user_id</code>, <code class="inline">:lobby_id</code>.</p></div>
+
+    </div>
 
     <div class="summary-row">
       <div class="summary-signature">
@@ -314,6 +326,18 @@ which nothing else ever trims. Hand it to the retention sweep with
       </div>
 
         <div class="summary-synopsis"><p>Store <code class="inline">value</code> with optional <code class="inline">metadata</code> at <code class="inline">key</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#read_allowed?/4" data-no-tooltip="" translate="no">read_allowed?(arg1, caller, user_id, lobby_id)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Whether <code class="inline">caller</code> may read an entry under <code class="inline">access</code> (what <code class="inline">before_kv_get/2</code>
+answered), for the entry of <code class="inline">user_id</code> / <code class="inline">lobby_id</code>. The one rule for the
+REST read and the socket's <code class="inline">kv:get</code> / <code class="inline">kv:subscribe</code>.</p></div>
 
     </div>
 
@@ -578,6 +602,38 @@ Returns <code class="inline">{:ok, entry}</code>, <code class="inline">{:error, 
     </h2>
 
     <div class="functions-list">
+<section class="detail" id="announce/3">
+
+    <span id="announce/2"></span>
+
+  <div class="detail-header">
+    <a href="#announce/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">announce(key, data, opts \\ [])</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L132" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> announce(<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">keyword</a>()) :: :ok | {:error, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}</pre>
+
+      </div>
+
+<p><code class="inline">data</code> heard as <code class="inline">key</code>'s new value by its subscribers (<a href="#subscribe/2"><code class="inline">subscribe/2</code></a>, a
+client's <code class="inline">kv:subscribe</code>), a <code class="inline">kv_updated</code> with nothing written: for a row a
+writer holds in memory and writes later. <code class="inline">opts</code>: <code class="inline">:user_id</code>, <code class="inline">:lobby_id</code>.</p>
+  </section>
+</section>
 <section class="detail" id="count_entries/1">
 
     <span id="count_entries/0"></span>
@@ -590,7 +646,7 @@ Returns <code class="inline">{:ok, entry}</code>, <code class="inline">{:error, 
       <h1 class="signature" translate="no">count_entries(opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L464" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L509" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -618,7 +674,7 @@ Returns <code class="inline">{:ok, entry}</code>, <code class="inline">{:error, 
       <h1 class="signature" translate="no">create_entry(attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L516" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L561" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -651,7 +707,7 @@ with <code class="inline">{:error, :too_many_entries}</code>. <a href="#put/4"><
       <h1 class="signature" translate="no">delete(key, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L315" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L360" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -679,7 +735,7 @@ with <code class="inline">{:error, :too_many_entries}</code>. <a href="#put/4"><
       <h1 class="signature" translate="no">delete_entry(id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L635" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L680" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -707,7 +763,7 @@ with <code class="inline">{:error, :too_many_entries}</code>. <a href="#put/4"><
       <h1 class="signature" translate="no">delete_lobby_entries(lobby_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L340" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L385" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -738,7 +794,7 @@ the lobby's lock. Returns the number of entries deleted.</p>
       <h1 class="signature" translate="no">delete_user_lobby_entries(user_id, lobby_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L370" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L415" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -770,7 +826,7 @@ Entries scoped to the lobby alone, or to the user alone, are left untouched.</p>
       <h1 class="signature" translate="no">get(key, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L201" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L246" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -799,7 +855,7 @@ Returns <code class="inline">{:ok, %{value: map(), metadata: map()}}</code> when
       <h1 class="signature" translate="no">get_entry(id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L501" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L546" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -830,7 +886,7 @@ Returns the <code class="inline">Entry</code> struct or <code class="inline">nil
       <h1 class="signature" translate="no">list_entries(opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L413" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L458" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -865,7 +921,7 @@ row of a key family, use <a href="#stream_prefix/2"><code class="inline">stream_
       <h1 class="signature" translate="no">prune_prefix(prefix, days, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L662" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L707" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -901,7 +957,7 @@ cache and its scope's listing are invalidated, as <a href="#delete/2"><code clas
       <h1 class="signature" translate="no">put(key, value, metadata \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L232" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L277" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -930,7 +986,7 @@ cache and its scope's listing are invalidated, as <a href="#delete/2"><code clas
       <h1 class="signature" translate="no">put(key, value, metadata, opts)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L246" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L291" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -951,6 +1007,42 @@ the entry.
 Returns <code class="inline">{:ok, entry}</code> on success or <code class="inline">{:error, changeset}</code> on validation failure.</p>
   </section>
 </section>
+<section class="detail" id="read_allowed?/4">
+
+  <div class="detail-header">
+    <a href="#read_allowed?/4" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">read_allowed?(arg1, caller, user_id, lobby_id)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L104" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> read_allowed?(
+  <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">atom</a>(),
+  <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>() | nil,
+  <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | nil,
+  <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | nil
+) ::
+  <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>()</pre>
+
+      </div>
+
+<p>Whether <code class="inline">caller</code> may read an entry under <code class="inline">access</code> (what <code class="inline">before_kv_get/2</code>
+answered), for the entry of <code class="inline">user_id</code> / <code class="inline">lobby_id</code>. The one rule for the
+REST read and the socket's <code class="inline">kv:get</code> / <code class="inline">kv:subscribe</code>.</p>
+  </section>
+</section>
 <section class="detail" id="refresh/2">
 
     <span id="refresh/1"></span>
@@ -963,7 +1055,7 @@ Returns <code class="inline">{:ok, entry}</code> on success or <code class="inli
       <h1 class="signature" translate="no">refresh(key, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L826" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L871" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -995,7 +1087,7 @@ it wakes sees what was written.</p>
       <h1 class="signature" translate="no">stream_prefix(prefix, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L698" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L743" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1068,7 +1160,7 @@ every part is the family's (<a href="#subscribe_family/2"><code class="inline">s
       <h1 class="signature" translate="no">subscribe_family(family, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L106" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L151" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1103,7 +1195,7 @@ channel does it for the parts a client subscribes to.</p>
       <h1 class="signature" translate="no">unsubscribe(key, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L125" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L170" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1133,7 +1225,7 @@ channel does it for the parts a client subscribes to.</p>
       <h1 class="signature" translate="no">unsubscribe_family(family, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L114" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L159" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1161,7 +1253,7 @@ channel does it for the parts a client subscribes to.</p>
       <h1 class="signature" translate="no">update_entry(id, attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L577" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv.ex#L622" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1192,9 +1284,9 @@ Returns <code class="inline">{:ok, entry}</code>, <code class="inline">{:error, 
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1602">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1605">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1602">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1605">Hex Preview</a>
 
             </span>
 

@@ -261,14 +261,6 @@ fields a form needs, so a GitHub response shape change stays out here.
 One repository of a user's installation, by GitHub's id: GitHub's answer,
 so a host binds only a repository the installation really reaches.
 
-# `unlink_installation`
-
-```elixir
-@spec unlink_installation(Gamend.Accounts.User.t(), integer()) :: :ok
-```
-
-Forget one of a user's installations. The App stays installed on GitHub.
-
 # `usage`
 
 ```elixir

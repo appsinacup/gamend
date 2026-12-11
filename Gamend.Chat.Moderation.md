@@ -109,14 +109,6 @@ Delete every blocklist entry with the given `lang` tag. Returns the count.
 
 Fetch one blocklist entry.
 
-# `get_mute`
-
-```elixir
-@spec get_mute(Ecto.UUID.t()) :: Gamend.Bans.Ban.t() | nil
-```
-
-Fetch one mute.
-
 # `hits`
 
 ```elixir

@@ -1,4 +1,4 @@
-# gamend_core v1.1.1602 - API Reference
+# gamend_core v1.1.1605 - API Reference
 
 ## Modules
 
@@ -63,7 +63,7 @@ request an IP ban covers and each chat message a mute covers.
 - [Gamend.Bans.ExpiryWorker](Gamend.Bans.ExpiryWorker.md): Tells of a ban's end when it runs out (`Gamend.Bans.expire/1`): the
 `after_ban_lifted/1` hook, and `account_unbanned` for an account.
 - [Gamend.Bans.Sync](Gamend.Bans.Sync.md): Keeps the node-local ban table (`Gamend.Bans.Cache`) in step with the
-database and the other app instances.
+database and the other app instances (`Gamend.CacheSync`).
 - [Gamend.Broadcast](Gamend.Broadcast.md): PubSub broadcasts that must never take the caller down with them.
 - [Gamend.Captcha](Gamend.Captcha.md): Human verification for the unauthenticated browser forms, via
 [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/).
@@ -132,6 +132,8 @@ guard can name one, and `all/0` for `validate_inclusion/3`.
 
 - [Gamend.Parse](Gamend.Parse.md): Parsing and normalizing values that arrive from outside: request bodies, form
 params, hook arguments, JSON.
+- [Gamend.Periodic](Gamend.Periodic.md): A supervised job run on a timer: `use Gamend.Periodic, first: ms, what: "..."`
+and define `run/0` (the job) and `every_ms/0` (the wait after each run).
 - [Gamend.Placeholder](Gamend.Placeholder.md): The words a field holds when it has no real value to show.
 
 - [Gamend.Policy](Gamend.Policy.md): One question — "may this user do this to this thing?" — asked the same way
@@ -338,9 +340,9 @@ bans, cached by `Gamend.Bans.Cache`.)
   - [Gamend.Chat.Moderation.Notices](Gamend.Chat.Moderation.Notices.md): The notifications chat moderation sends: alerting admins that a report landed,
 warning a player, telling a player they were muted, and telling a reporter
 what came of their report.
-  - [Gamend.Chat.Moderation.Sync](Gamend.Chat.Moderation.Sync.md): Keeps the node-local word blocklist (`Gamend.Chat.Moderation.Cache`) in sync
-with the database and the other app instances. Mutes are chat bans, kept in
-step by `Gamend.Bans.Sync`.
+  - [Gamend.Chat.Moderation.Sync](Gamend.Chat.Moderation.Sync.md): Keeps the node-local word blocklist (`Gamend.Chat.Moderation.Cache`) in step
+with the database and the other app instances (`Gamend.CacheSync`). Mutes
+are chat bans, kept in step by `Gamend.Bans.Sync`.
   - [Gamend.Chat.ReadCursor](Gamend.Chat.ReadCursor.md): Ecto schema for the `chat_read_cursors` table.
   - [Gamend.Chat.Report](Gamend.Chat.Report.md): Ecto schema for the `chat_reports` table — a player- or filter-filed report
 about a chat message.
@@ -663,7 +665,10 @@ two Pigeon dispatchers.
   - [Gamend.Hooks](Gamend.Hooks.md): Behaviour for application-level hooks / callbacks.
   - [Gamend.Hooks.Declarations](Gamend.Hooks.Declarations.md): Registry of what a plugin *declares* it contributes, for observability and
 validation.
-  - [Gamend.Hooks.Default](Gamend.Hooks.Default.md): Default no-op implementation for Gamend.Hooks
+  - [Gamend.Hooks.Default](Gamend.Hooks.Default.md): The hooks with no hooks module configured: every callback's default
+(`use Gamend.Hooks`), and the payment hooks keeping the user's `payments`
+metadata (what was bought, what is held).
+
   - [Gamend.Hooks.DynamicRpcs](Gamend.Hooks.DynamicRpcs.md): Runtime registry for *dynamic* RPC function names exported by hook plugins.
   - [Gamend.Hooks.HookSchemas](Gamend.Hooks.HookSchemas.md): Registry of game-defined protobuf schemas for typed hooks, plus the
 argument/result conversion that makes typed hooks callable from every
@@ -693,6 +698,8 @@ runtime config; `Gamend.Cache` itself holds the assembled structure.
   - [Gamend.Cache.Stats](Gamend.Cache.Stats.md): Lightweight in-memory counters for cache effectiveness and overload signals,
 aggregated from telemetry events
   - [Gamend.Cache.Sync](Gamend.Cache.Sync.md): Applies cache invalidations broadcast by other app instances.
+  - [Gamend.CacheSync](Gamend.CacheSync.md): A node-local ETS mirror kept in step with the database and the other app
+instances: `use Gamend.CacheSync, cache: Cache, tag: :bans, what: "..."`.
   - [Gamend.Config](Gamend.Config.md): Typed reads of environment variables a plugin declared via `env_vars/0`.
   - [Gamend.Jobs](Gamend.Jobs.md): Durable background jobs, backed by Oban.
   - [Gamend.Limits](Gamend.Limits.md): Central module for configurable validation limits.

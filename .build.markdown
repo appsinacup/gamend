@@ -68,6 +68,7 @@ Gamend.Cache.Settings.md
 Gamend.Cache.Stats.md
 Gamend.Cache.Sync.md
 Gamend.Cache.md
+Gamend.CacheSync.md
 Gamend.Captcha.md
 Gamend.Chat.ChatReportStatus.md
 Gamend.Chat.ChatType.md
@@ -256,6 +257,7 @@ Gamend.Payments.StripeStatus.md
 Gamend.Payments.StripeSweeper.md
 Gamend.Payments.Upgrades.md
 Gamend.Payments.md
+Gamend.Periodic.md
 Gamend.Placeholder.md
 Gamend.Policy.md
 Gamend.Presence.md

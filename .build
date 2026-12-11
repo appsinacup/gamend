@@ -69,6 +69,7 @@ Gamend.Cache.Settings.html
 Gamend.Cache.Stats.html
 Gamend.Cache.Sync.html
 Gamend.Cache.html
+Gamend.CacheSync.html
 Gamend.Captcha.html
 Gamend.Chat.ChatReportStatus.html
 Gamend.Chat.ChatType.html
@@ -257,6 +258,7 @@ Gamend.Payments.StripeStatus.html
 Gamend.Payments.StripeSweeper.html
 Gamend.Payments.Upgrades.html
 Gamend.Payments.html
+Gamend.Periodic.html
 Gamend.Placeholder.html
 Gamend.Policy.html
 Gamend.Presence.html
@@ -391,8 +393,8 @@ dist/lato-latin-700-normal-2XVSBPG4.woff2
 dist/lato-latin-ext-400-normal-N27NCBWW.woff2
 dist/lato-latin-ext-700-normal-Q2L5DVMW.woff2
 dist/remixicon-ZWU5GQ4X.woff2
-dist/search_data-69EB4079.js
-dist/sidebar_items-5773EF1C.js
+dist/search_data-858E6D0D.js
+dist/sidebar_items-D9460F61.js
 index.html
 readme.html
 search.html

@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1602">
+    <meta name="project" content="gamend_core v1.1.1605">
 
 
-    <title>Gamend.Chat.Moderation.Sync — gamend_core v1.1.1602</title>
+    <title>Gamend.Chat.Moderation.Sync — gamend_core v1.1.1605</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-5773EF1C.js"></script>
+    <script defer src="dist/sidebar_items-D9460F61.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1602
+          v1.1.1605
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Chat.<wbr />Moderation.<wbr />Sync</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1602)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1605)</small>
 
     </h1>
 
@@ -114,16 +114,10 @@ gamend_core
 
 
     <section id="moduledoc">
-<p>Keeps the node-local word blocklist (<a href="Gamend.Chat.Moderation.Cache.html"><code class="inline">Gamend.Chat.Moderation.Cache</code></a>) in sync
-with the database and the other app instances. Mutes are chat bans, kept in
-step by <a href="Gamend.Bans.Sync.html"><code class="inline">Gamend.Bans.Sync</code></a>.</p><p>After init it imports the game's own lists not in the database yet
-(<a href="Gamend.Chat.Moderation.html#import_game_lists/0"><code class="inline">Gamend.Chat.Moderation.import_game_lists/0</code></a>) and loads the blocklist into
-ETS; afterwards it applies changes
-broadcast by other instances on
-<a href="Gamend.Chat.Moderation.Cache.html#topic/0"><code class="inline">Gamend.Chat.Moderation.Cache.topic/0</code></a>. Events originating on this node are
-skipped — the writer already applied them locally.</p><p>The initial load runs in <code class="inline">handle_continue</code> and retries rather than failing the
-boot: <code class="inline">init/1</code> must not couple application startup to the database being
-reachable (e.g. during a rolling restart on an unmigrated table).</p>
+<p>Keeps the node-local word blocklist (<a href="Gamend.Chat.Moderation.Cache.html"><code class="inline">Gamend.Chat.Moderation.Cache</code></a>) in step
+with the database and the other app instances (<a href="Gamend.CacheSync.html"><code class="inline">Gamend.CacheSync</code></a>). Mutes
+are chat bans, kept in step by <a href="Gamend.Bans.Sync.html"><code class="inline">Gamend.Bans.Sync</code></a>.</p><p>Its load first imports the game's own lists not in the database yet
+(<a href="Gamend.Chat.Moderation.html#import_game_lists/0"><code class="inline">Gamend.Chat.Moderation.import_game_lists/0</code></a>).</p>
     </section>
 
 </div>
@@ -182,7 +176,7 @@ reachable (e.g. during a rolling restart on an unmigrated table).</p>
       <h1 class="signature" translate="no">child_spec(init_arg)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/sync.ex#L19" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/sync.ex#L11" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -206,7 +200,7 @@ reachable (e.g. during a rolling restart on an unmigrated table).</p>
       <h1 class="signature" translate="no">start_link(opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/sync.ex#L28" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/sync.ex#L11" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -227,9 +221,9 @@ reachable (e.g. during a rolling restart on an unmigrated table).</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1602">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1605">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1602">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1605">Hex Preview</a>
 
             </span>
 

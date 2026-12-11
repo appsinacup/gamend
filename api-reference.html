@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1602">
+    <meta name="project" content="gamend_core v1.1.1605">
 
 
-    <title>API Reference — gamend_core v1.1.1602</title>
+    <title>API Reference — gamend_core v1.1.1605</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-5773EF1C.js"></script>
+    <script defer src="dist/sidebar_items-D9460F61.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1602
+          v1.1.1605
         </div>
       </div>
     </div>
@@ -92,7 +92,7 @@ gamend_core
 
 <div id="top-content">
   <div class="heading-with-actions top-heading">
-    <h1>API Reference <small class="app-vsn">gamend_core v#1.1.1602</small></h1>
+    <h1>API Reference <small class="app-vsn">gamend_core v#1.1.1605</small></h1>
 <a href="api-reference.md" title="Copy Markdown (hold Ctrl/Cmd and click it to open as Markdown)" class="copy-markdown icon-action" rel="help">
   <i class="ri-markdown-line" aria-hidden="true"></i>
   <span class="sr-only">Copy Markdown</span>
@@ -737,7 +737,7 @@ request an IP ban covers and each chat message a mute covers.</p></div>
   </div>
 
     <div class="summary-synopsis"><p>Keeps the node-local ban table (<a href="Gamend.Bans.Cache.html"><code class="inline">Gamend.Bans.Cache</code></a>) in step with the
-database and the other app instances.</p></div>
+database and the other app instances (<a href="Gamend.CacheSync.html"><code class="inline">Gamend.CacheSync</code></a>).</p></div>
 
 </div>
 <div class="summary-row">
@@ -821,6 +821,16 @@ aggregated from telemetry events</p></div>
   </div>
 
     <div class="summary-synopsis"><p>Applies cache invalidations broadcast by other app instances.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="Gamend.CacheSync.html" translate="no">Gamend.<wbr />CacheSync</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>A node-local ETS mirror kept in step with the database and the other app
+instances: <code class="inline">use Gamend.CacheSync, cache: Cache, tag: :bans, what: &quot;...&quot;</code>.</p></div>
 
 </div>
 <div class="summary-row">
@@ -942,9 +952,9 @@ what came of their report.</p></div>
 
   </div>
 
-    <div class="summary-synopsis"><p>Keeps the node-local word blocklist (<a href="Gamend.Chat.Moderation.Cache.html"><code class="inline">Gamend.Chat.Moderation.Cache</code></a>) in sync
-with the database and the other app instances. Mutes are chat bans, kept in
-step by <a href="Gamend.Bans.Sync.html"><code class="inline">Gamend.Bans.Sync</code></a>.</p></div>
+    <div class="summary-synopsis"><p>Keeps the node-local word blocklist (<a href="Gamend.Chat.Moderation.Cache.html"><code class="inline">Gamend.Chat.Moderation.Cache</code></a>) in step
+with the database and the other app instances (<a href="Gamend.CacheSync.html"><code class="inline">Gamend.CacheSync</code></a>). Mutes
+are chat bans, kept in step by <a href="Gamend.Bans.Sync.html"><code class="inline">Gamend.Bans.Sync</code></a>.</p></div>
 
 </div>
 <div class="summary-row">
@@ -1459,7 +1469,9 @@ validation.</p></div>
 
   </div>
 
-    <div class="summary-synopsis"><p>Default no-op implementation for Gamend.Hooks</p></div>
+    <div class="summary-synopsis"><p>The hooks with no hooks module configured: every callback's default
+(<code class="inline">use Gamend.Hooks</code>), and the payment hooks keeping the user's <code class="inline">payments</code>
+metadata (what was bought, what is held).</p></div>
 
 </div>
 <div class="summary-row">
@@ -2607,6 +2619,16 @@ hand-copying a checklist</p></div>
 subscription to a one-off purchase (lifetime) of the same entitlement.
 Never for a per-subject product (<code class="inline">Payments.per_subject?/1</code>): each subject's
 purchase stands alone.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="Gamend.Periodic.html" translate="no">Gamend.<wbr />Periodic</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>A supervised job run on a timer: <code class="inline">use Gamend.Periodic, first: ms, what: &quot;...&quot;</code>
+and define <code class="inline">run/0</code> (the job) and <code class="inline">every_ms/0</code> (the wait after each run).</p></div>
 
 </div>
 <div class="summary-row">
@@ -3830,9 +3852,9 @@ marker that accepts one.</p></div>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1602">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1605">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1602">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1605">Hex Preview</a>
 
             </span>
 

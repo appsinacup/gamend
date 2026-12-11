@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1602">
+    <meta name="project" content="gamend_core v1.1.1605">
 
 
-    <title>Gamend.GitHub.API — gamend_core v1.1.1602</title>
+    <title>Gamend.GitHub.API — gamend_core v1.1.1605</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-5773EF1C.js"></script>
+    <script defer src="dist/sidebar_items-D9460F61.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1602
+          v1.1.1605
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />GitHub.<wbr />API</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1602)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1605)</small>
 
     </h1>
 
@@ -190,16 +190,6 @@ for an hour.</p></div>
 
     <div class="summary-row">
       <div class="summary-signature">
-        <a href="#create_check_run/3" data-no-tooltip="" translate="no">create_check_run(installation_token, repo, attrs)</a>
-
-      </div>
-
-        <div class="summary-synopsis"><p>Create a check run on <code class="inline">repo</code> (<code class="inline">owner/name</code>). Answers GitHub's object.</p></div>
-
-    </div>
-
-    <div class="summary-row">
-      <div class="summary-signature">
         <a href="#exchange_code/4" data-no-tooltip="" translate="no">exchange_code(code, client_id, client_secret, redirect_uri)</a>
 
       </div>
@@ -236,16 +226,6 @@ for an hour.</p></div>
 
         <div class="summary-synopsis"><p>Mint an installation token. Answers the token and when it expires, so the
 caller can cache it for exactly as long as it is worth caching.</p></div>
-
-    </div>
-
-    <div class="summary-row">
-      <div class="summary-signature">
-        <a href="#update_check_run/4" data-no-tooltip="" translate="no">update_check_run(installation_token, repo, check_run_id, attrs)</a>
-
-      </div>
-
-        <div class="summary-synopsis"><p>Overwrite a check run's state. Every field named is replaced.</p></div>
 
     </div>
 
@@ -386,7 +366,7 @@ than a raise that left the job that asked running.</p>
       <h1 class="signature" translate="no">convert_manifest(code)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/github/api.ex#L179" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/github/api.ex#L167" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -405,34 +385,6 @@ than a raise that left the job that asked running.</p>
 slug, client pair, webhook secret and private key, in one answer. No
 credential goes with it: the code is the credential, and it is good once,
 for an hour.</p>
-  </section>
-</section>
-<section class="detail" id="create_check_run/3">
-
-  <div class="detail-header">
-    <a href="#create_check_run/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
-      <i class="ri-link-m" aria-hidden="true"></i>
-    </a>
-    <div class="heading-with-actions">
-      <h1 class="signature" translate="no">create_check_run(installation_token, repo, attrs)</h1>
-
-
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/github/api.ex#L160" class="icon-action" rel="help nofollow" aria-label="View Source">
-          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
-        </a>
-
-    </div>
-  </div>
-
-  <section class="docstring">
-
-      <div class="specs">
-
-          <pre translate="no"><span class="attribute">@spec</span> create_check_run(<a href="#t:token/0">token</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()) :: <a href="#t:result/0">result</a>()</pre>
-
-      </div>
-
-<p>Create a check run on <code class="inline">repo</code> (<code class="inline">owner/name</code>). Answers GitHub's object.</p>
   </section>
 </section>
 <section class="detail" id="exchange_code/4">
@@ -552,34 +504,6 @@ anyway, so a runaway here costs requests, never data.</p>
 caller can cache it for exactly as long as it is worth caching.</p>
   </section>
 </section>
-<section class="detail" id="update_check_run/4">
-
-  <div class="detail-header">
-    <a href="#update_check_run/4" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
-      <i class="ri-link-m" aria-hidden="true"></i>
-    </a>
-    <div class="heading-with-actions">
-      <h1 class="signature" translate="no">update_check_run(installation_token, repo, check_run_id, attrs)</h1>
-
-
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/github/api.ex#L166" class="icon-action" rel="help nofollow" aria-label="View Source">
-          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
-        </a>
-
-    </div>
-  </div>
-
-  <section class="docstring">
-
-      <div class="specs">
-
-          <pre translate="no"><span class="attribute">@spec</span> update_check_run(<a href="#t:token/0">token</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">integer</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()) :: <a href="#t:result/0">result</a>()</pre>
-
-      </div>
-
-<p>Overwrite a check run's state. Every field named is replaced.</p>
-  </section>
-</section>
 <section class="detail" id="user_installations/1">
 
   <div class="detail-header">
@@ -617,9 +541,9 @@ caller can cache it for exactly as long as it is worth caching.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1602">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1605">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1602">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1605">Hex Preview</a>
 
             </span>
 

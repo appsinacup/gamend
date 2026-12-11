@@ -60,14 +60,6 @@ slug, client pair, webhook secret and private key, in one answer. No
 credential goes with it: the code is the credential, and it is good once,
 for an hour.
 
-# `create_check_run`
-
-```elixir
-@spec create_check_run(token(), String.t(), map()) :: result()
-```
-
-Create a check run on `repo` (`owner/name`). Answers GitHub's object.
-
 # `exchange_code`
 
 ```elixir
@@ -106,14 +98,6 @@ anyway, so a runaway here costs requests, never data.
 
 Mint an installation token. Answers the token and when it expires, so the
 caller can cache it for exactly as long as it is worth caching.
-
-# `update_check_run`
-
-```elixir
-@spec update_check_run(token(), String.t(), integer(), map()) :: result()
-```
-
-Overwrite a check run's state. Every field named is replaced.
 
 # `user_installations`
 

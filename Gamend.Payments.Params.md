@@ -31,6 +31,15 @@ How many decimals `currency`'s minor unit has: 2 for most, 0 for JPY, 3 for KWD.
 
 A `DateTime` as ISO-8601; `nil` for anything else.
 
+# `format_amount`
+
+```elixir
+@spec format_amount(integer() | nil, String.t() | nil) :: String.t()
+```
+
+An amount in `currency`'s minor unit as people read it: `USD 4.99`, `JPY
+500`, `KWD 1.250`. Nil amount `-`; no currency, the bare number.
+
 # `merge_payload`
 
 ```elixir

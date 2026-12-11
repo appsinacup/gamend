@@ -463,14 +463,6 @@ This must be called *before* `Repo.delete(user)` so that the membership
 rows still exist (the DB cascade would silently delete them otherwise
 without running the admin-transfer / empty-group logic).
 
-# `invalidate_group_cache_public`
-
-```elixir
-@spec invalidate_group_cache_public(Ecto.UUID.t()) :: :ok
-```
-
-Public wrapper for cache invalidation (used by admin controller).
-
 # `invite_anyone?`
 
 ```elixir

@@ -6,6 +6,10 @@
 // when the thing timed is over (`nav_status` with no deadline).
 
 let frame = 0
+// When the chips were last drawn: the frames between only ask for the next
+// one, as the text changes once a second (a quarter is close enough).
+let drawnAt = 0
+const REDRAW_MS = 250
 
 /** `m:ss` of `ms` left, never below 0:00 (the server draws the same). */
 export function clockText(ms) {
@@ -25,10 +29,15 @@ export function syncNavClocks(doc = document) {
 
 function tick(doc) {
   frame = 0
-  const chips = doc.querySelectorAll("[data-nav-deadline]")
-  if (chips.length === 0) return
   const now = Date.now()
-  for (const chip of chips) draw(chip, now)
+
+  if (now - drawnAt >= REDRAW_MS) {
+    const chips = doc.querySelectorAll("[data-nav-deadline]")
+    if (chips.length === 0) return
+    drawnAt = now
+    for (const chip of chips) draw(chip, now)
+  }
+
   frame = requestAnimationFrame(() => tick(doc))
 }
 

@@ -1769,14 +1769,16 @@ defmodule GamendWeb.HostLayoutNavigation do
   # the server's time when drawn, so a clock off by minutes reads the same).
   defp count_pill(assigns) do
     deadline = is_map(assigns.status) && assigns.status["deadline"]
-    now = System.system_time(:millisecond)
 
+    # The server's time only with a clock to run: a pill with none keeps
+    # `now` nil, so its redraws send nothing new.
     assigns =
-      assign(assigns,
-        deadline: if(is_integer(deadline), do: deadline),
-        now: now,
-        clock: if(is_integer(deadline), do: clock_text(deadline - now))
-      )
+      if is_integer(deadline) do
+        now = System.system_time(:millisecond)
+        assign(assigns, deadline: deadline, now: now, clock: clock_text(deadline - now))
+      else
+        assign(assigns, deadline: nil, now: nil, clock: nil)
+      end
 
     ~H"""
     <span

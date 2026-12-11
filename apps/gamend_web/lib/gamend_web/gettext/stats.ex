@@ -138,7 +138,7 @@ defmodule GamendWeb.Gettext.Stats do
             []
           else
             path = Path.join(po_dir, filename)
-            parse_strings(domain, path)
+            entries(domain, path)
           end
         end)
         |> maybe_filter_status(status_filter)
@@ -162,6 +162,23 @@ defmodule GamendWeb.Gettext.Stats do
         |> Enum.filter(&String.ends_with?(&1, ".po"))
         |> Enum.sort()
         |> Enum.map(&String.trim_trailing(&1, ".po"))
+
+      {:error, _} ->
+        []
+    end
+  end
+
+  # A file's entries, parsed once while it stays as it is (its mtime and
+  # size in the key): the page parsed every locale's every file on each
+  # mount and each filter or search (2026-12-11: 800 ms a visit).
+  defp entries(domain, path) do
+    case File.stat(path, time: :posix) do
+      {:ok, %File.Stat{mtime: mtime, size: size}} ->
+        Gamend.Cache.cached(
+          {__MODULE__, :entries, path, mtime, size},
+          [ttl: Gamend.Cache.ttl()],
+          fn -> parse_strings(domain, path) end
+        )
 
       {:error, _} ->
         []
@@ -223,23 +240,16 @@ defmodule GamendWeb.Gettext.Stats do
   end
 
   defp domain_stats(domain, path) do
-    case Expo.PO.parse_file(path) do
-      {:ok, %Expo.Messages{messages: messages}} ->
-        # Filter out the header entry (empty msgid)
-        entries = Enum.reject(messages, &header?/1)
-        total = length(entries)
-        translated = Enum.count(entries, &translated?/1)
+    entries = entries(domain, path)
+    total = length(entries)
+    translated = Enum.count(entries, & &1.translated?)
 
-        %{
-          domain: domain,
-          translated: translated,
-          total: total,
-          percent: if(total > 0, do: Float.round(translated / total * 100, 1), else: 0.0)
-        }
-
-      {:error, _} ->
-        %{domain: domain, translated: 0, total: 0, percent: 0.0}
-    end
+    %{
+      domain: domain,
+      translated: translated,
+      total: total,
+      percent: if(total > 0, do: Float.round(translated / total * 100, 1), else: 0.0)
+    }
   end
 
   defp header?(%Expo.Message.Singular{msgid: [""]}), do: true

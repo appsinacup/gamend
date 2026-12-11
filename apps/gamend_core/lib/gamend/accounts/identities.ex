@@ -507,11 +507,7 @@ defmodule Gamend.Accounts.Identities do
 
     case Repo.update(changeset) do
       {:ok, %User{} = updated_user} ->
-        Accounts.invalidate_user_cache(user)
-        Accounts.invalidate_user_cache(updated_user)
-        Accounts.invalidate_users_stats_cache()
-        # Broadcast user update to user channel
-        Accounts.broadcast_user_update(updated_user)
+        Accounts.user_written(user, updated_user)
 
         {:ok, maybe_mirror_avatar(updated_user)}
 
@@ -552,11 +548,7 @@ defmodule Gamend.Accounts.Identities do
 
     case Repo.update(changeset) do
       {:ok, %User{} = updated_user} ->
-        Accounts.invalidate_user_cache(user)
-        Accounts.invalidate_user_cache(updated_user)
-        Accounts.invalidate_users_stats_cache()
-        # Broadcast user update to user channel
-        Accounts.broadcast_user_update(updated_user)
+        Accounts.user_written(user, updated_user)
         {:ok, updated_user}
 
       {:error, changeset} ->
@@ -598,11 +590,7 @@ defmodule Gamend.Accounts.Identities do
 
         case user |> Ecto.Changeset.change(changes) |> Repo.update() do
           {:ok, %User{} = updated_user} ->
-            Accounts.invalidate_user_cache(user)
-            Accounts.invalidate_user_cache(updated_user)
-            Accounts.invalidate_users_stats_cache()
-            # Broadcast user update to user channel
-            Accounts.broadcast_user_update(updated_user)
+            Accounts.user_written(user, updated_user)
             {:ok, updated_user}
 
           {:error, changeset} ->
@@ -662,11 +650,7 @@ defmodule Gamend.Accounts.Identities do
            |> Ecto.Changeset.change(changes)
            |> Repo.update() do
         {:ok, updated_user} ->
-          Accounts.invalidate_user_cache(user)
-          Accounts.invalidate_user_cache(updated_user)
-          Accounts.invalidate_users_stats_cache()
-          # Broadcast user update to user channel
-          Accounts.broadcast_user_update(updated_user)
+          Accounts.user_written(user, updated_user)
           {:ok, updated_user}
 
         error ->

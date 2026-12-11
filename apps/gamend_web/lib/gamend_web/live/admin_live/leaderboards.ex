@@ -1,6 +1,8 @@
 defmodule GamendWeb.AdminLive.Leaderboards do
   use GamendWeb, :live_view
 
+  alias GamendWeb.AdminSelection
+
   alias Gamend.Leaderboards
   alias Gamend.Leaderboards.Leaderboard
   alias Gamend.Leaderboards.Record
@@ -477,39 +479,16 @@ defmodule GamendWeb.AdminLive.Leaderboards do
 
   event("toggle_select", id: :uuid)
   @impl true
-  def handle_event("toggle_select", %{"id" => id}, socket) do
-    id = to_string(id)
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-
-    selected =
-      if MapSet.member?(selected, id) do
-        MapSet.delete(selected, id)
-      else
-        MapSet.put(selected, id)
-      end
-
-    {:noreply,
-     socket
-     |> assign(:selected_ids, selected)
-     |> sync_selected_ids(leaderboard_ids(socket.assigns.leaderboards))}
-  end
+  def handle_event("toggle_select", %{"id" => id}, socket),
+    do:
+      {:noreply, AdminSelection.toggle(socket, id, leaderboard_ids(socket.assigns.leaderboards))}
 
   event("toggle_select_all")
   @impl true
-  def handle_event("toggle_select_all", _params, socket) do
-    leaderboards = socket.assigns.leaderboards || []
-    ids = leaderboard_ids(leaderboards)
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-
-    selected =
-      if ids != [] and MapSet.size(selected) == length(ids) do
-        MapSet.new()
-      else
-        MapSet.new(ids)
-      end
-
-    {:noreply, assign(socket, :selected_ids, selected)}
-  end
+  def handle_event("toggle_select_all", _params, socket),
+    do:
+      {:noreply,
+       AdminSelection.toggle_all(socket, leaderboard_ids(socket.assigns.leaderboards || []))}
 
   event("bulk_delete")
   @impl true
@@ -904,17 +883,11 @@ defmodule GamendWeb.AdminLive.Leaderboards do
     |> assign(:record_counts, Leaderboards.count_records_by_board(leaderboard_ids(leaderboards)))
     |> assign(:count, count)
     |> assign(:total_pages, total_pages)
-    |> sync_selected_ids(leaderboard_ids(leaderboards))
+    |> AdminSelection.keep(leaderboard_ids(leaderboards))
   end
 
   defp leaderboard_ids(leaderboards) when is_list(leaderboards),
     do: Enum.map(leaderboards, & &1.id)
-
-  defp sync_selected_ids(socket, ids) when is_list(ids) do
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-    allowed = MapSet.new(ids)
-    assign(socket, :selected_ids, MapSet.intersection(selected, allowed))
-  end
 
   defp maybe_add_filter(opts, "active"), do: Keyword.put(opts, :active, true)
   defp maybe_add_filter(opts, "ended"), do: Keyword.put(opts, :active, false)

@@ -87,10 +87,10 @@ defmodule GamendWeb.UserLive.Settings.DataTab do
                   <.timestamp at={e.updated_at} class="text-xs" />
                 </td>
                 <td class="text-sm">
-                  <pre class="text-xs font-mono whitespace-pre-wrap max-h-24 overflow-auto bg-base-100/60 rounded p-2">{json_preview(e.value)}</pre>
+                  <pre class="text-xs font-mono whitespace-pre-wrap max-h-24 overflow-auto bg-base-100/60 rounded p-2">{GamendWeb.JsonField.preview(e.value)}</pre>
                 </td>
                 <td class="text-sm">
-                  <pre class="text-xs font-mono whitespace-pre-wrap max-h-24 overflow-auto bg-base-100/60 rounded p-2">{json_preview(e.metadata)}</pre>
+                  <pre class="text-xs font-mono whitespace-pre-wrap max-h-24 overflow-auto bg-base-100/60 rounded p-2">{GamendWeb.JsonField.preview(e.metadata)}</pre>
                 </td>
               </tr>
             </tbody>
@@ -186,13 +186,4 @@ defmodule GamendWeb.UserLive.Settings.DataTab do
 
     assign(socket, :kv_page, page)
   end
-
-  defp json_preview(nil), do: ""
-
-  defp json_preview(map) when is_map(map) do
-    Jason.encode!(map)
-    |> String.slice(0, 2048)
-  end
-
-  defp json_preview(_), do: ""
 end

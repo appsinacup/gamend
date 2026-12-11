@@ -1641,20 +1641,36 @@ defmodule Gamend.Accounts do
     end
   end
 
+  # After a write to a user row: both versions' cache entries and the users
+  # stats dropped, and the user's own channel told.
+  @doc false
+  @spec user_written(User.t(), User.t()) :: :ok
+  def user_written(%User{} = before, %User{} = updated) do
+    invalidate_user_cache(before)
+    invalidate_user_cache(updated)
+    invalidate_users_stats_cache()
+    broadcast_user_update(updated)
+    :ok
+  end
+
+  # After a change people see (a name, a picture, an admin edit):
+  # `user_written/2`, the groups and parties the user is in told, then the
+  # `after_user_updated` hook in the background.
+  @doc false
+  @spec user_updated(User.t(), User.t()) :: :ok
+  def user_updated(%User{} = before, %User{} = updated) do
+    user_written(before, updated)
+    broadcast_member_update(updated)
+    Gamend.Async.run(fn -> Gamend.Hooks.internal_call(:after_user_updated, [updated]) end)
+    :ok
+  end
+
   @doc false
   @spec apply_user_update(User.t(), map()) :: {:ok, User.t()} | {:error, Ecto.Changeset.t()}
   def apply_user_update(%User{} = user, attrs) do
     case user |> User.admin_changeset(attrs) |> revoke_on_deactivation() |> Repo.update() do
       {:ok, updated} = ok ->
-        invalidate_user_cache(user)
-        invalidate_user_cache(updated)
-        invalidate_users_stats_cache()
-        broadcast_user_update(updated)
-        broadcast_member_update(updated)
-
-        Gamend.Async.run(fn ->
-          Gamend.Hooks.internal_call(:after_user_updated, [updated])
-        end)
+        user_updated(user, updated)
 
         ok
 

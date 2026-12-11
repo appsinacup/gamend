@@ -870,7 +870,7 @@ defmodule GamendWeb.UserChannel do
     case Hooks.internal_call(:before_kv_get, [key, %{user_id: user_id, lobby_id: lobby_id}],
            caller: caller
          ) do
-      {:ok, access} -> kv_access_allowed?(access, caller, user_id, lobby_id)
+      {:ok, access} -> Gamend.KV.read_allowed?(access, caller, user_id, lobby_id)
       {:error, _} -> false
     end
   end
@@ -914,8 +914,13 @@ defmodule GamendWeb.UserChannel do
         {:error, socket, Map.put(scope, :error, "invalid_key")}
 
       kv_read_allowed?(socket, key, user_id, lobby_id) ->
-        socket = subscribe_kv_once(socket, key, user_id, lobby_id)
-        {:ok, socket, kv_subscribe_reply(key, user_id, lobby_id)}
+        case subscribe_kv_once(socket, key, user_id, lobby_id) do
+          {:ok, socket} ->
+            {:ok, socket, kv_subscribe_reply(key, user_id, lobby_id)}
+
+          :full ->
+            {:error, socket, Map.put(scope, :error, "too_many_subscriptions")}
+        end
 
       true ->
         {:error, socket, Map.put(scope, :error, ChannelError.forbidden())}
@@ -927,17 +932,19 @@ defmodule GamendWeb.UserChannel do
   # `Phoenix.PubSub` is a duplicate registry, so a client that asks twice for the
   # same key would be registered twice and get every `kv_updated` twice. The
   # reply is still `:ok` — asking again is not an error, it is the same
-  # subscription — so a client repeating itself sees no difference.
+  # subscription — so a client repeating itself sees no difference. A new row
+  # past `@max_kv_subscriptions` answers `:full`, so the client hears that it
+  # will not be told of that row's changes rather than a silent `:ok`.
   defp subscribe_kv_once(socket, key, user_id, lobby_id) do
     scope = {key, user_id, lobby_id}
     subscribed = Map.get(socket.assigns, :kv_subscriptions, MapSet.new())
 
     cond do
       MapSet.member?(subscribed, scope) ->
-        socket
+        {:ok, socket}
 
       MapSet.size(subscribed) >= @max_kv_subscriptions ->
-        socket
+        :full
 
       true ->
         :ok = KV.subscribe(key, user_id: user_id, lobby_id: lobby_id)
@@ -946,7 +953,7 @@ defmodule GamendWeb.UserChannel do
         if family = KV.Computed.family(key),
           do: :ok = KV.subscribe_family(family, user_id: user_id, lobby_id: lobby_id)
 
-        assign(socket, :kv_subscriptions, MapSet.put(subscribed, scope))
+        {:ok, assign(socket, :kv_subscriptions, MapSet.put(subscribed, scope))}
     end
   end
 
@@ -1004,34 +1011,6 @@ defmodule GamendWeb.UserChannel do
     do: Map.put(reply, :_request_id, request_id)
 
   defp kv_reply_payload(reply, _payload), do: reply
-
-  defp kv_access_allowed?(:public, _caller, _user_id, _lobby_id), do: true
-
-  defp kv_access_allowed?(:owner_only, caller, user_id, _lobby_id),
-    do: caller_owns?(caller, user_id)
-
-  defp kv_access_allowed?(:lobby_members_only, caller, _user_id, lobby_id),
-    do: caller_in_lobby?(caller, lobby_id)
-
-  defp kv_access_allowed?(:owner_or_lobby_member, caller, user_id, lobby_id),
-    do: caller_owns?(caller, user_id) or caller_in_lobby?(caller, lobby_id)
-
-  defp kv_access_allowed?(:admin_only, caller, _user_id, _lobby_id), do: caller_admin?(caller)
-  defp kv_access_allowed?(:server_only, _caller, _user_id, _lobby_id), do: false
-  defp kv_access_allowed?(_access, _caller, _user_id, _lobby_id), do: false
-
-  defp caller_owns?(%User{id: caller_id}, user_id),
-    do: is_binary(user_id) and caller_id == user_id
-
-  defp caller_owns?(_caller, _user_id), do: false
-
-  defp caller_in_lobby?(%User{lobby_id: caller_lobby_id}, lobby_id),
-    do: is_binary(lobby_id) and caller_lobby_id == lobby_id
-
-  defp caller_in_lobby?(_caller, _lobby_id), do: false
-
-  defp caller_admin?(%User{is_admin: true}), do: true
-  defp caller_admin?(_caller), do: false
 
   defp parse_optional_id(value), do: Gamend.UUIDv7.cast_or_nil(value)
 

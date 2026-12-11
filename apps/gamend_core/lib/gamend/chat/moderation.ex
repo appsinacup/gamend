@@ -495,15 +495,6 @@ defmodule Gamend.Chat.Moderation do
     {:ok, length(lifted)}
   end
 
-  @doc "Fetch one mute."
-  @spec get_mute(Ecto.UUID.t()) :: Ban.t() | nil
-  def get_mute(id) do
-    case Bans.get(id) do
-      %Ban{kind: :chat} = ban -> ban
-      _ -> nil
-    end
-  end
-
   @doc """
   List mutes, newest first. Filters: `:user_id`, `:scope`, `:scope_ref_id`,
   `:active` (when true, only mutes in force).

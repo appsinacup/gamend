@@ -682,11 +682,9 @@ defmodule GamendWeb.AdminLive.Tournaments do
   end
 
   defp user_label(user_id) do
-    case Gamend.Accounts.get_user(user_id) do
-      %{display_name: name} when is_binary(name) and name != "" -> name
-      %{username: username} when is_binary(username) and username != "" -> username
-      %{email: email} when is_binary(email) and email != "" -> email
-      _ -> user_id
+    case Gamend.Accounts.display_label(user_id) do
+      "" -> user_id
+      label -> label
     end
   end
 

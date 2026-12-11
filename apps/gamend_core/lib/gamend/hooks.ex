@@ -942,91 +942,27 @@ defmodule Gamend.Hooks do
     handle_pipeline_apply_result({:ok, {:ok, new}}, name, current_args)
   end
 
-  defp normalize_pipeline_args(:before_matchmaking_join, value, current_args)
-       when is_list(current_args) and length(current_args) == 2 do
-    case value do
-      tuple when is_tuple(tuple) and tuple_size(tuple) == 2 -> {:ok, Tuple.to_list(tuple)}
-      attrs -> {:ok, [Enum.at(current_args, 0), attrs]}
-    end
-  end
+  # Pipelines whose second argument is what the hook rewrites (attrs, a
+  # message, a notice): a hook returns both arguments or the new second one.
+  @second_arg_pipelines [
+    :before_matchmaking_join,
+    :before_group_create,
+    :before_chat_message,
+    :before_push_send,
+    :before_entitlement_notice,
+    :before_party_create,
+    :before_party_update,
+    :before_lobby_update,
+    :before_user_update,
+    :before_user_register,
+    :before_group_update
+  ]
 
-  defp normalize_pipeline_args(:before_group_create, value, current_args)
-       when is_list(current_args) and length(current_args) == 2 do
+  defp normalize_pipeline_args(name, value, [first, _second])
+       when name in @second_arg_pipelines do
     case value do
-      tuple when is_tuple(tuple) and tuple_size(tuple) == 2 -> {:ok, Tuple.to_list(tuple)}
-      attrs -> {:ok, [Enum.at(current_args, 0), attrs]}
-    end
-  end
-
-  defp normalize_pipeline_args(:before_chat_message, value, current_args)
-       when is_list(current_args) and length(current_args) == 2 do
-    case value do
-      tuple when is_tuple(tuple) and tuple_size(tuple) == 2 -> {:ok, Tuple.to_list(tuple)}
-      attrs -> {:ok, [Enum.at(current_args, 0), attrs]}
-    end
-  end
-
-  defp normalize_pipeline_args(:before_push_send, value, current_args)
-       when is_list(current_args) and length(current_args) == 2 do
-    case value do
-      tuple when is_tuple(tuple) and tuple_size(tuple) == 2 -> {:ok, Tuple.to_list(tuple)}
-      message -> {:ok, [Enum.at(current_args, 0), message]}
-    end
-  end
-
-  defp normalize_pipeline_args(:before_entitlement_notice, value, current_args)
-       when is_list(current_args) and length(current_args) == 2 do
-    case value do
-      tuple when is_tuple(tuple) and tuple_size(tuple) == 2 -> {:ok, Tuple.to_list(tuple)}
-      notice -> {:ok, [Enum.at(current_args, 0), notice]}
-    end
-  end
-
-  defp normalize_pipeline_args(:before_party_create, value, current_args)
-       when is_list(current_args) and length(current_args) == 2 do
-    case value do
-      tuple when is_tuple(tuple) and tuple_size(tuple) == 2 -> {:ok, Tuple.to_list(tuple)}
-      attrs -> {:ok, [Enum.at(current_args, 0), attrs]}
-    end
-  end
-
-  defp normalize_pipeline_args(:before_party_update, value, current_args)
-       when is_list(current_args) and length(current_args) == 2 do
-    case value do
-      tuple when is_tuple(tuple) and tuple_size(tuple) == 2 -> {:ok, Tuple.to_list(tuple)}
-      attrs -> {:ok, [Enum.at(current_args, 0), attrs]}
-    end
-  end
-
-  defp normalize_pipeline_args(:before_lobby_update, value, current_args)
-       when is_list(current_args) and length(current_args) == 2 do
-    case value do
-      tuple when is_tuple(tuple) and tuple_size(tuple) == 2 -> {:ok, Tuple.to_list(tuple)}
-      attrs -> {:ok, [Enum.at(current_args, 0), attrs]}
-    end
-  end
-
-  defp normalize_pipeline_args(:before_user_update, value, current_args)
-       when is_list(current_args) and length(current_args) == 2 do
-    case value do
-      tuple when is_tuple(tuple) and tuple_size(tuple) == 2 -> {:ok, Tuple.to_list(tuple)}
-      attrs -> {:ok, [Enum.at(current_args, 0), attrs]}
-    end
-  end
-
-  defp normalize_pipeline_args(:before_user_register, value, current_args)
-       when is_list(current_args) and length(current_args) == 2 do
-    case value do
-      tuple when is_tuple(tuple) and tuple_size(tuple) == 2 -> {:ok, Tuple.to_list(tuple)}
-      attrs -> {:ok, [Enum.at(current_args, 0), attrs]}
-    end
-  end
-
-  defp normalize_pipeline_args(:before_group_update, value, current_args)
-       when is_list(current_args) and length(current_args) == 2 do
-    case value do
-      tuple when is_tuple(tuple) and tuple_size(tuple) == 2 -> {:ok, Tuple.to_list(tuple)}
-      attrs -> {:ok, [Enum.at(current_args, 0), attrs]}
+      {_, _} = pair -> {:ok, Tuple.to_list(pair)}
+      second -> {:ok, [first, second]}
     end
   end
 
@@ -1060,60 +996,8 @@ defmodule Gamend.Hooks do
     end
   end
 
-  defp finalize_pipeline_value(:before_matchmaking_join, args)
-       when is_list(args) and length(args) == 2 do
-    Enum.at(args, 1)
-  end
-
-  defp finalize_pipeline_value(:before_group_create, args)
-       when is_list(args) and length(args) == 2 do
-    Enum.at(args, 1)
-  end
-
-  defp finalize_pipeline_value(:before_chat_message, args)
-       when is_list(args) and length(args) == 2 do
-    Enum.at(args, 1)
-  end
-
-  defp finalize_pipeline_value(:before_push_send, args)
-       when is_list(args) and length(args) == 2 do
-    Enum.at(args, 1)
-  end
-
-  defp finalize_pipeline_value(:before_entitlement_notice, args)
-       when is_list(args) and length(args) == 2 do
-    Enum.at(args, 1)
-  end
-
-  defp finalize_pipeline_value(:before_lobby_update, args)
-       when is_list(args) and length(args) == 2 do
-    Enum.at(args, 1)
-  end
-
-  defp finalize_pipeline_value(:before_user_update, args)
-       when is_list(args) and length(args) == 2 do
-    Enum.at(args, 1)
-  end
-
-  defp finalize_pipeline_value(:before_user_register, args)
-       when is_list(args) and length(args) == 2 do
-    Enum.at(args, 1)
-  end
-
-  defp finalize_pipeline_value(:before_group_update, args)
-       when is_list(args) and length(args) == 2 do
-    Enum.at(args, 1)
-  end
-
-  defp finalize_pipeline_value(:before_party_create, args)
-       when is_list(args) and length(args) == 2 do
-    Enum.at(args, 1)
-  end
-
-  defp finalize_pipeline_value(:before_party_update, args)
-       when is_list(args) and length(args) == 2 do
-    Enum.at(args, 1)
-  end
+  defp finalize_pipeline_value(name, [_first, second]) when name in @second_arg_pipelines,
+    do: second
 
   defp finalize_pipeline_value(name, args) when is_atom(name) and is_list(args) do
     case args do
@@ -1716,10 +1600,13 @@ defmodule Gamend.Hooks do
 end
 
 defmodule Gamend.Hooks.Default do
-  @moduledoc "Default no-op implementation for Gamend.Hooks"
-  @behaviour Gamend.Hooks
+  @moduledoc """
+  The hooks with no hooks module configured: every callback's default
+  (`use Gamend.Hooks`), and the payment hooks keeping the user's `payments`
+  metadata (what was bought, what is held).
+  """
+  use Gamend.Hooks
 
-  alias Gamend.Accounts.User
   alias Gamend.Payments.Entitlement
   alias Gamend.Payments.Purchase
 
@@ -1727,285 +1614,6 @@ defmodule Gamend.Hooks.Default do
   require Gamend.Payments.PurchaseStatus, as: PurchaseStatus
 
   @entitlements "entitlements"
-
-  @impl true
-  def after_startup, do: :ok
-
-  @impl true
-  def before_stop, do: :ok
-
-  @impl true
-  def before_user_register(_user, attrs), do: {:ok, attrs}
-
-  @impl true
-  def after_user_register(_user), do: :ok
-
-  @impl true
-  def after_user_logged_in(_user), do: :ok
-
-  @impl true
-  def after_user_updated(_user), do: :ok
-
-  @impl true
-  def after_wallet_changed(_change), do: :ok
-
-  @impl true
-  def after_inventory_changed(_change), do: :ok
-
-  @impl true
-  def after_user_online(_user), do: :ok
-
-  @impl true
-  def after_socket_connected(_user, _pid, _kind), do: :ok
-
-  @impl true
-  def after_user_offline(_user), do: :ok
-
-  @impl true
-  def before_user_delete(_user), do: :ok
-
-  @impl true
-  def after_user_deleted(_user), do: :ok
-
-  @impl true
-  def before_user_update(_user, attrs), do: {:ok, attrs}
-
-  @impl true
-  def validate_username(_username), do: :default
-
-  @impl true
-  def before_lobby_create(attrs), do: {:ok, attrs}
-
-  @impl true
-  def after_lobby_create(_lobby), do: :ok
-
-  @impl true
-  def before_lobby_join(user, lobby, opts), do: {:ok, {user, lobby, opts}}
-
-  @impl true
-  def before_group_create(_user, attrs), do: {:ok, attrs}
-
-  @impl true
-  def after_group_create(_group), do: :ok
-
-  @impl true
-  def before_group_join(user, group, opts), do: {:ok, {user, group, opts}}
-
-  @impl true
-  def before_group_update(_group, attrs), do: {:ok, attrs}
-
-  @impl true
-  def after_group_updated(_group), do: :ok
-
-  @impl true
-  def after_group_join(_user_id, _group), do: :ok
-
-  @impl true
-  def after_group_leave(_user_id, _group_id), do: :ok
-
-  @impl true
-  def after_group_deleted(_group), do: :ok
-
-  @impl true
-  def after_group_kick(_admin_id, _target_id, _group_id), do: :ok
-
-  @impl true
-  def before_group_delete(group), do: {:ok, group}
-
-  @impl true
-  def before_group_kick(admin_id, target_id, group_id), do: {:ok, {admin_id, target_id, group_id}}
-
-  @impl true
-  def before_party_create(_user, attrs), do: {:ok, attrs}
-
-  @impl true
-  def after_party_create(_party), do: :ok
-
-  @impl true
-  def before_party_update(_party, attrs), do: {:ok, attrs}
-
-  @impl true
-  def after_party_updated(_party), do: :ok
-
-  @impl true
-  def after_party_join(_user, _party), do: :ok
-
-  @impl true
-  def after_party_leave(_user, _party_id), do: :ok
-
-  @impl true
-  def after_party_kick(_target, _leader, _party), do: :ok
-
-  @impl true
-  def after_party_disband(_party), do: :ok
-
-  @impl true
-  def before_party_join(user, party), do: {:ok, {user, party}}
-
-  @impl true
-  def before_party_kick(target, leader, party), do: {:ok, {target, leader, party}}
-
-  @impl true
-  def before_chat_message(_user, attrs), do: {:ok, attrs}
-
-  @impl true
-  def after_chat_message(_message), do: :ok
-
-  @impl true
-  def after_chat_message_reported(_report), do: :ok
-
-  @impl true
-  def before_report_create(attrs), do: {:ok, attrs}
-
-  @impl true
-  def after_report_created(_report), do: :ok
-
-  @impl true
-  def after_report_resolved(_report), do: :ok
-
-  @impl true
-  def after_ban_created(_ban), do: :ok
-
-  @impl true
-  def after_ban_lifted(_ban), do: :ok
-
-  @impl true
-  def merge_user_data(_guest, _user), do: :ok
-
-  @impl true
-  def before_push_send(_user_id, message), do: {:ok, message}
-
-  @impl true
-  def after_push_sent(_user_id, _message, _result), do: :ok
-
-  @impl true
-  def after_lobby_join(_user, _lobby), do: :ok
-
-  @impl true
-  def before_lobby_leave(_user, _lobby), do: :ok
-
-  @impl true
-  def after_lobby_leave(_user, _lobby), do: :ok
-
-  @impl true
-  def before_lobby_update(_lobby, attrs), do: {:ok, attrs}
-
-  @impl true
-  def after_lobby_updated(_lobby), do: :ok
-
-  @impl true
-  def before_lobby_delete(lobby), do: {:ok, lobby}
-
-  @impl true
-  def after_lobby_deleted(_lobby), do: :ok
-
-  @impl true
-  def before_lobby_state_change(_lobby, _from, _to), do: :ok
-
-  @impl true
-  def after_lobby_state_changed(_lobby, _from, _to), do: :ok
-
-  @impl true
-  def before_lobby_kick(host, target, lobby), do: {:ok, {host, target, lobby}}
-
-  @impl true
-  def after_lobby_kick(_host, _target, _lobby), do: :ok
-
-  @impl true
-  def after_lobby_host_change(_lobby, _new_host_id), do: :ok
-
-  @impl true
-  def before_ready_check_open(_subject, _user_ids), do: :ok
-
-  @impl true
-  def after_ready_check_passed(_check), do: :ok
-
-  @impl true
-  def after_ready_check_failed(_check, _reason, _not_ready), do: :ok
-
-  @impl true
-  @doc """
-  Default implementation for `before_kv_get/2`.
-
-  Scope-aware, not blanket-public. A global entry (no `user_id`, no `lobby_id`)
-  is `:public`, which is what makes a shared config or welcome value readable by
-  everyone. A read that *names* a user or lobby defaults to
-  `:owner_or_lobby_member`, so the caller has to be that user or in that lobby.
-
-  `kv_access_allowed?/4` grants a `:public` read without looking at who is
-  asking, so answering `:public` for every read would let
-  `GET /api/v1/kv/save_data?user_id=<someone else>` (and the `kv:subscribe`
-  channel event, which then streams every later write) return another
-  player's entries. Saves and progression live there.
-
-  A game that genuinely wants cross-player reads implements this hook and
-  returns `:public` for those keys: a game module's rule stands in for this
-  one, which answers only where none does.
-  """
-  def before_kv_get(_key, opts) do
-    scoped? =
-      is_binary(opts[:user_id]) or is_binary(opts["user_id"]) or
-        is_binary(opts[:lobby_id]) or is_binary(opts["lobby_id"])
-
-    if scoped?, do: :owner_or_lobby_member, else: :public
-  end
-
-  @impl true
-  def before_quest_claim(_user_id, _quest, _progress), do: :ok
-
-  @impl true
-  def after_quest_completed(_progress), do: :ok
-
-  @impl true
-  def after_quest_claimed(_progress), do: :ok
-
-  @impl true
-  def after_score_submitted(_record), do: :ok
-
-  @impl true
-  def before_matchmaking_join(_user, attrs), do: {:ok, attrs}
-
-  @impl true
-  def after_matchmaking_join(_user, _ticket), do: :ok
-
-  @impl true
-  def after_matchmaking_cancel(_user_id, _count), do: :ok
-
-  @impl true
-  def matchmaking_form_matches(_params, _tickets), do: :default
-
-  @impl true
-  def matchmaking_seat_match(_tickets), do: :default
-
-  @impl true
-  def after_matchmaking_matched(_tickets, _lobby_id), do: :ok
-
-  @impl true
-  def before_purchase(_user, product), do: {:ok, product}
-
-  @impl true
-  def before_tournament_register(_user, tournament), do: {:ok, tournament}
-
-  @impl true
-  def after_tournament_register(_user, _tournament), do: :ok
-
-  @impl true
-  def before_tournament_leave(_user, tournament), do: {:ok, tournament}
-
-  @impl true
-  def tournament_match_ready(_match), do: :ok
-
-  @impl true
-  def tournament_match_expired(_match), do: :ok
-
-  @impl true
-  def before_tournament_result(_match, winner), do: {:ok, winner}
-
-  @impl true
-  def after_tournament_match_resolved(_match), do: :ok
-
-  @impl true
-  def after_tournament_finished(_tournament, _standings), do: :ok
 
   @impl true
   def after_purchase_fulfilled(%Purchase{} = purchase) do

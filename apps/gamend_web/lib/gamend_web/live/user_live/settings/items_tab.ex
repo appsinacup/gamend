@@ -49,7 +49,7 @@ defmodule GamendWeb.UserLive.Settings.ItemsTab do
                 <td class="font-mono text-sm break-all">{i.item}</td>
                 <td class="text-end font-mono tabular-nums">{i.quantity}</td>
                 <td class="text-sm">
-                  <pre class="text-xs font-mono whitespace-pre-wrap max-h-24 overflow-auto bg-base-100/60 rounded p-2">{json_preview(i.metadata)}</pre>
+                  <pre class="text-xs font-mono whitespace-pre-wrap max-h-24 overflow-auto bg-base-100/60 rounded p-2">{GamendWeb.JsonField.preview(i.metadata)}</pre>
                 </td>
               </tr>
             </tbody>
@@ -122,8 +122,4 @@ defmodule GamendWeb.UserLive.Settings.ItemsTab do
 
     assign(socket, :items_page, page)
   end
-
-  defp json_preview(nil), do: ""
-  defp json_preview(map) when is_map(map), do: Jason.encode!(map) |> String.slice(0, 2048)
-  defp json_preview(_), do: ""
 end

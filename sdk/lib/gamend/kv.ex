@@ -41,6 +41,23 @@ defmodule Gamend.KV do
   @type value() :: map()
 
   @doc ~S"""
+    `data` heard as `key`'s new value by its subscribers (`subscribe/2`, a
+    client's `kv:subscribe`), a `kv_updated` with nothing written: for a row a
+    writer holds in memory and writes later. `opts`: `:user_id`, `:lobby_id`.
+    
+  """
+  @spec announce(String.t(), term(), keyword()) :: :ok | {:error, term()}
+  def announce(_key, _data, _opts \\ []) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error), do: {:error, reason}, else: :ok
+
+      _ ->
+        raise "Gamend.KV.announce/3 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Count the number of entries that match the optional filter.
     
     Accepts the same options as `list_entries/1` (see `t:list_opts/0`). Returns a non-negative integer.
@@ -378,6 +395,24 @@ defmodule Gamend.KV do
 
       _ ->
         raise "Gamend.KV.put/4 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    Whether `caller` may read an entry under `access` (what `before_kv_get/2`
+    answered), for the entry of `user_id` / `lobby_id`. The one rule for the
+    REST read and the socket's `kv:get` / `kv:subscribe`.
+    
+  """
+  @spec read_allowed?(atom(), Gamend.Accounts.User.t() | nil, String.t() | nil, String.t() | nil) ::
+          boolean()
+  def read_allowed?(_arg1, _caller, _user_id, _lobby_id) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        :erlang.phash2(make_ref(), 2) == 0
+
+      _ ->
+        raise "Gamend.KV.read_allowed?/4 is a stub - only available at runtime on Gamend"
     end
   end
 

@@ -378,7 +378,6 @@ defmodule Gamend.GDScript.API do
       "get_membership" => [2],
       "group_member_ids" => [1],
       "handle_user_deletion" => [1],
-      "invalidate_group_cache_public" => [1],
       "invite_anyone?" => [0],
       "invite_link_days" => [0],
       "invite_links?" => [0],
@@ -449,6 +448,7 @@ defmodule Gamend.GDScript.API do
       "enqueue_in" => [2, 3, 4]
     },
     "KV" => %{
+      "announce" => [2, 3],
       "count_entries" => [0, 1],
       "create_entry" => [1],
       "delete" => [1, 2],
@@ -460,6 +460,7 @@ defmodule Gamend.GDScript.API do
       "list_entries" => [0, 1],
       "prune_prefix" => [2, 3],
       "put" => [2, 3, 4],
+      "read_allowed?" => [4],
       "refresh" => [1, 2],
       "stream_prefix" => [1, 2],
       "subscribe" => [1, 2],

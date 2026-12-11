@@ -95,6 +95,51 @@ defmodule Gamend.KV do
   end
 
   @doc """
+  Whether `caller` may read an entry under `access` (what `before_kv_get/2`
+  answered), for the entry of `user_id` / `lobby_id`. The one rule for the
+  REST read and the socket's `kv:get` / `kv:subscribe`.
+  """
+  @spec read_allowed?(atom(), Gamend.Accounts.User.t() | nil, String.t() | nil, String.t() | nil) ::
+          boolean()
+  def read_allowed?(:public, _caller, _user_id, _lobby_id), do: true
+  def read_allowed?(:owner_only, caller, user_id, _lobby_id), do: owns?(caller, user_id)
+
+  def read_allowed?(:lobby_members_only, caller, _user_id, lobby_id),
+    do: in_lobby?(caller, lobby_id)
+
+  def read_allowed?(:owner_or_lobby_member, caller, user_id, lobby_id),
+    do: owns?(caller, user_id) or in_lobby?(caller, lobby_id)
+
+  def read_allowed?(:admin_only, %Gamend.Accounts.User{is_admin: true}, _user_id, _lobby_id),
+    do: true
+
+  def read_allowed?(_access, _caller, _user_id, _lobby_id), do: false
+
+  defp owns?(%Gamend.Accounts.User{id: id}, user_id), do: is_binary(user_id) and id == user_id
+  defp owns?(_caller, _user_id), do: false
+
+  defp in_lobby?(%Gamend.Accounts.User{lobby_id: id}, lobby_id),
+    do: is_binary(lobby_id) and id == lobby_id
+
+  defp in_lobby?(_caller, _lobby_id), do: false
+
+  @doc """
+  `data` heard as `key`'s new value by its subscribers (`subscribe/2`, a
+  client's `kv:subscribe`), a `kv_updated` with nothing written: for a row a
+  writer holds in memory and writes later. `opts`: `:user_id`, `:lobby_id`.
+  """
+  @spec announce(String.t(), term(), keyword()) :: :ok | {:error, term()}
+  def announce(key, data, opts \\ []) when is_binary(key) and is_list(opts) do
+    user_id = Keyword.get(opts, :user_id)
+    lobby_id = Keyword.get(opts, :lobby_id)
+
+    Gamend.Broadcast.publish(
+      topic(key, user_id, lobby_id),
+      {:kv_updated, %{key: key, user_id: user_id, lobby_id: lobby_id, data: data, metadata: %{}}}
+    )
+  end
+
+  @doc """
   Subscribe the current process to the moves of every part of the computed
   family `family` (`"word_pools:*"`, `Gamend.KV.Computed`) in a scope: a
   `from` key with no `*` written, or `refresh/2` of the family, arrives as

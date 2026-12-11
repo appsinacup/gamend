@@ -33,7 +33,6 @@ config :gamend_web,
   router: GamendWeb.Router,
   host_router: GamendWeb.Router,
   host_gettext_backend: GamendWeb.Gettext,
-  home_banner_link: nil,
   host_static_app: :gamend_web,
   asset_static_app: :gamend_web,
   well_known_static_app: :gamend_web,
@@ -117,5 +116,4 @@ config :ueberauth, Ueberauth,
 # Provider credentials are not set here. Ueberauth reads them from its own
 # application env, which the host's config/host_runtime.exs fills from the
 # declared Gamend.OAuth.Providers settings — one source, resolved at boot.
-config :ueberauth, Ueberauth.Strategy.Apple.OAuth,
-  client_secret: {Gamend.Apple, :client_secret}
+config :ueberauth, Ueberauth.Strategy.Apple.OAuth, client_secret: {Gamend.Apple, :client_secret}

@@ -3,7 +3,6 @@ defmodule GamendWeb.Api.V1.KvController do
   use OpenApiSpex.ControllerSpecs
 
   alias Gamend.Accounts.Scope
-  alias Gamend.Accounts.User
   alias Gamend.Hooks
   alias Gamend.KV
   alias GamendWeb.Schemas
@@ -51,7 +50,7 @@ defmodule GamendWeb.Api.V1.KvController do
            caller: caller
          ) do
       {:ok, access} ->
-        if kv_access_allowed?(access, caller, user_id, lobby_id) do
+        if Gamend.KV.read_allowed?(access, caller, user_id, lobby_id) do
           do_get(conn, key, user_id, lobby_id)
         else
           forbidden(conn)
@@ -61,34 +60,6 @@ defmodule GamendWeb.Api.V1.KvController do
         forbidden(conn)
     end
   end
-
-  defp kv_access_allowed?(:public, _caller, _user_id, _lobby_id), do: true
-
-  defp kv_access_allowed?(:owner_only, caller, user_id, _lobby_id),
-    do: caller_owns?(caller, user_id)
-
-  defp kv_access_allowed?(:lobby_members_only, caller, _user_id, lobby_id),
-    do: caller_in_lobby?(caller, lobby_id)
-
-  defp kv_access_allowed?(:owner_or_lobby_member, caller, user_id, lobby_id),
-    do: caller_owns?(caller, user_id) or caller_in_lobby?(caller, lobby_id)
-
-  defp kv_access_allowed?(:admin_only, caller, _user_id, _lobby_id), do: caller_admin?(caller)
-  defp kv_access_allowed?(:server_only, _caller, _user_id, _lobby_id), do: false
-  defp kv_access_allowed?(_access, _caller, _user_id, _lobby_id), do: false
-
-  defp caller_owns?(%User{id: caller_id}, user_id),
-    do: is_binary(user_id) and caller_id == user_id
-
-  defp caller_owns?(_caller, _user_id), do: false
-
-  defp caller_in_lobby?(%User{lobby_id: caller_lobby_id}, lobby_id),
-    do: is_binary(lobby_id) and caller_lobby_id == lobby_id
-
-  defp caller_in_lobby?(_caller, _lobby_id), do: false
-
-  defp caller_admin?(%User{is_admin: true}), do: true
-  defp caller_admin?(_caller), do: false
 
   defp forbidden(conn), do: reply_error(conn, :forbidden, "forbidden")
 

@@ -278,12 +278,6 @@ defmodule Gamend.Groups do
   defp cache_match(nil), do: false
   defp cache_match(_), do: true
 
-  @doc "Public wrapper for cache invalidation (used by admin controller)."
-  @spec invalidate_group_cache_public(Ecto.UUID.t()) :: :ok
-  def invalidate_group_cache_public(group_id) when is_binary(group_id) do
-    invalidate_group_cache(group_id)
-  end
-
   # ---------------------------------------------------------------------------
   # Queries – single group
   # ---------------------------------------------------------------------------

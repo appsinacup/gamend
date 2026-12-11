@@ -9,6 +9,7 @@ defmodule GamendWeb.UserLive.Settings.PaymentsTab do
   import Phoenix.LiveView
 
   alias Gamend.Payments
+  alias Gamend.Payments.Params
   alias GamendWeb.LiveHelpers
   alias GamendWeb.UserLive.Settings.Shared
 
@@ -393,14 +394,8 @@ defmodule GamendWeb.UserLive.Settings.PaymentsTab do
       is_nil(entitlement.expires_at)
   end
 
-  defp payment_amount(%{amount: nil}), do: "-"
-  defp payment_amount(%{currency: nil, amount: amount}), do: Integer.to_string(amount)
-
-  defp payment_amount(%{currency: currency, amount: amount}) when is_integer(amount) do
-    major = div(amount, 100)
-    minor = amount |> rem(100) |> Integer.to_string() |> String.pad_leading(2, "0")
-    "#{String.upcase(currency)} #{major}.#{minor}"
-  end
+  defp payment_amount(%{currency: currency, amount: amount}),
+    do: Params.format_amount(amount, currency)
 
   defp payment_status_badge_class(PurchaseStatus.completed()), do: "badge-success"
   defp payment_status_badge_class(EntitlementStatus.active()), do: "badge-success"

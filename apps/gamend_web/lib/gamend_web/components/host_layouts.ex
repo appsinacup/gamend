@@ -322,11 +322,6 @@ defmodule GamendWeb.HostLayouts do
     |> translate_theme(locale)
   end
 
-  @doc false
-  def home_banner_link do
-    Application.get_env(:gamend_web, :home_banner_link)
-  end
-
   @doc """
   The LiveView a host mounts on every page for a signed-in reader (`config
   :gamend_web, :online_view`), outside the page's own: what is theirs on any
@@ -1027,6 +1022,10 @@ defmodule GamendWeb.HostLayouts do
   end
 
   def localized_href(href, _locale), do: href
+
+  @doc "`localized_href/2` in the reader's locale (`current_locale/0`)."
+  @spec localized_href(term()) :: term()
+  def localized_href(href), do: localized_href(href, current_locale())
 
   defp prefix_path(href, prefix) do
     {path, suffix} =

@@ -157,6 +157,27 @@ defmodule Gamend.Payments.Params do
   def currency_decimals(_currency), do: 2
 
   @doc """
+  An amount in `currency`'s minor unit as people read it: `USD 4.99`, `JPY
+  500`, `KWD 1.250`. Nil amount `-`; no currency, the bare number.
+  """
+  @spec format_amount(integer() | nil, String.t() | nil) :: String.t()
+  def format_amount(nil, _currency), do: "-"
+  def format_amount(amount, nil) when is_integer(amount), do: Integer.to_string(amount)
+
+  def format_amount(amount, currency) when is_integer(amount) and is_binary(currency),
+    do: "#{String.upcase(currency)} #{major(amount, currency_decimals(currency))}"
+
+  defp major(amount, 0), do: Integer.to_string(amount)
+
+  defp major(amount, places) do
+    unit = Integer.pow(10, places)
+    magnitude = abs(amount)
+    fraction = magnitude |> rem(unit) |> Integer.to_string() |> String.pad_leading(places, "0")
+    sign = if amount < 0, do: "-", else: ""
+    "#{sign}#{div(magnitude, unit)}.#{fraction}"
+  end
+
+  @doc """
   A price in milliunits (a thousandth of the currency's unit: Apple's
   `price`, 1990 for 1.99) in the currency's minor unit, rounded; nil when
   either is missing.

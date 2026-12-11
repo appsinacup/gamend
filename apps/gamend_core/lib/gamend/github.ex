@@ -343,16 +343,6 @@ defmodule Gamend.GitHub do
 
   def get_installation(_user, _id), do: nil
 
-  @doc "Forget one of a user's installations. The App stays installed on GitHub."
-  @spec unlink_installation(Gamend.Accounts.User.t(), integer()) :: :ok
-  def unlink_installation(%{id: user_id}, installation_id) when is_integer(installation_id) do
-    Installation
-    |> where([i], i.user_id == ^user_id and i.installation_id == ^installation_id)
-    |> Repo.delete_all()
-
-    :ok
-  end
-
   @doc """
   The App was uninstalled: every user's row for it goes, and its cached token.
   What the host bound to it is the host's to unbind (`installation_event/2`

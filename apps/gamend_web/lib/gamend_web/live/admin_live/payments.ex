@@ -191,7 +191,7 @@ defmodule GamendWeb.AdminLive.Payments do
                     <td><span class="badge badge-outline">{product.kind}</span></td>
                     <td>{active_badge(product.active)}</td>
                     <td>
-                      <pre class="text-xs font-mono whitespace-pre-wrap max-h-24 overflow-auto bg-base-100/60 rounded p-2">{json_preview(product.grant_config)}</pre>
+                      <pre class="text-xs font-mono whitespace-pre-wrap max-h-24 overflow-auto bg-base-100/60 rounded p-2">{GamendWeb.JsonField.preview(product.grant_config)}</pre>
                     </td>
                     <td class="font-mono text-xs">
                       <.timestamp at={product.inserted_at} />
@@ -260,7 +260,7 @@ defmodule GamendWeb.AdminLive.Payments do
                     <td class="font-mono text-xs">{format_amount(pp.unit_amount, pp.currency)}</td>
                     <td>{active_badge(pp.active)}</td>
                     <td>
-                      <pre class="text-xs font-mono whitespace-pre-wrap max-h-24 overflow-auto bg-base-100/60 rounded p-2">{json_preview(pp.metadata)}</pre>
+                      <pre class="text-xs font-mono whitespace-pre-wrap max-h-24 overflow-auto bg-base-100/60 rounded p-2">{GamendWeb.JsonField.preview(pp.metadata)}</pre>
                     </td>
                   </tr>
                 </tbody>
@@ -514,7 +514,7 @@ defmodule GamendWeb.AdminLive.Payments do
                     </td>
                     <td class="font-mono text-xs">{cursor.name}</td>
                     <td>
-                      <pre class="text-xs font-mono whitespace-pre-wrap max-h-24 overflow-auto bg-base-100/60 rounded p-2">{json_preview(cursor.cursor)}</pre>
+                      <pre class="text-xs font-mono whitespace-pre-wrap max-h-24 overflow-auto bg-base-100/60 rounded p-2">{GamendWeb.JsonField.preview(cursor.cursor)}</pre>
                     </td>
                     <td class="font-mono text-xs">
                       <.timestamp at={cursor.updated_at} />
@@ -1150,8 +1150,8 @@ defmodule GamendWeb.AdminLive.Payments do
       "description" => product.description,
       "kind" => product.kind,
       "active" => product.active,
-      "grant_config_json" => pretty_json(product.grant_config),
-      "metadata_json" => pretty_json(product.metadata)
+      "grant_config_json" => GamendWeb.JsonField.pretty(product.grant_config),
+      "metadata_json" => GamendWeb.JsonField.pretty(product.metadata)
     }
 
     socket
@@ -1187,7 +1187,7 @@ defmodule GamendWeb.AdminLive.Payments do
       "currency" => provider_product.currency,
       "unit_amount" => provider_product.unit_amount,
       "active" => provider_product.active,
-      "metadata_json" => pretty_json(provider_product.metadata)
+      "metadata_json" => GamendWeb.JsonField.pretty(provider_product.metadata)
     }
 
     socket
@@ -1278,39 +1278,17 @@ defmodule GamendWeb.AdminLive.Payments do
     end
   end
 
-  defp pretty_json(value) when is_map(value), do: Jason.encode!(value, pretty: true)
-  defp pretty_json(_value), do: "{}"
-
-  defp json_preview(nil), do: ""
-
-  defp json_preview(value) when is_map(value),
-    do: value |> Jason.encode!() |> String.slice(0, 2048)
-
-  defp json_preview(_value), do: ""
-
   # Amounts are stored in the currency's minor unit (Stripe's convention), so
   # 499 USD is 4.99 — this page printed the raw 499.
   defp format_amount(nil, currency), do: "- #{currency || ""}"
   defp format_amount(amount, nil), do: to_string(amount)
 
-  defp format_amount(amount, currency) when is_integer(amount) and is_binary(currency) do
-    code = String.upcase(currency)
-    "#{code} #{minor_to_major(amount, currency_decimals(code))}"
-  end
+  defp format_amount(amount, currency) when is_integer(amount) and is_binary(currency),
+    do: Params.format_amount(amount, currency)
 
   defp format_amount(amount, currency), do: "#{amount} #{currency}"
 
   defp currency_decimals(code), do: Params.currency_decimals(code)
-
-  defp minor_to_major(amount, 0), do: Integer.to_string(amount)
-
-  defp minor_to_major(amount, places) do
-    unit = Integer.pow(10, places)
-    magnitude = abs(amount)
-    fraction = magnitude |> rem(unit) |> Integer.to_string() |> String.pad_leading(places, "0")
-    sign = if amount < 0, do: "-", else: ""
-    "#{sign}#{div(magnitude, unit)}.#{fraction}"
-  end
 
   defp active_badge(true),
     do: Phoenix.HTML.raw(~s(<span class="badge badge-success">active</span>))

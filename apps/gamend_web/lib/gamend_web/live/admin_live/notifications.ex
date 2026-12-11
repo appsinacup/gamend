@@ -1,6 +1,8 @@
 defmodule GamendWeb.AdminLive.Notifications do
   use GamendWeb, :live_view
 
+  alias GamendWeb.AdminSelection
+
   alias Gamend.Accounts.Scope
   alias Gamend.Mail.Message
   alias Gamend.Notifications
@@ -434,39 +436,17 @@ defmodule GamendWeb.AdminLive.Notifications do
 
   event("toggle_select", id: :uuid)
   @impl true
-  def handle_event("toggle_select", %{"id" => id}, socket) do
-    id = to_string(id)
-    selected = socket.assigns.selected_ids
-
-    selected =
-      if MapSet.member?(selected, id) do
-        MapSet.delete(selected, id)
-      else
-        MapSet.put(selected, id)
-      end
-
-    {:noreply,
-     socket
-     |> assign(:selected_ids, selected)
-     |> sync_selected_ids(notification_ids(socket.assigns.notifications))}
-  end
+  def handle_event("toggle_select", %{"id" => id}, socket),
+    do:
+      {:noreply,
+       AdminSelection.toggle(socket, id, notification_ids(socket.assigns.notifications))}
 
   event("toggle_select_all")
   @impl true
-  def handle_event("toggle_select_all", _params, socket) do
-    notifications = socket.assigns.notifications
-    ids = notification_ids(notifications)
-    selected = socket.assigns.selected_ids
-
-    selected =
-      if ids != [] and MapSet.size(selected) == length(ids) do
-        MapSet.new()
-      else
-        MapSet.new(ids)
-      end
-
-    {:noreply, assign(socket, :selected_ids, selected)}
-  end
+  def handle_event("toggle_select_all", _params, socket),
+    do:
+      {:noreply,
+       AdminSelection.toggle_all(socket, notification_ids(socket.assigns.notifications || []))}
 
   event("bulk_delete")
   @impl true
@@ -712,17 +692,11 @@ defmodule GamendWeb.AdminLive.Notifications do
     |> assign(:count, total_count)
     |> assign(:total_pages, total_pages)
     |> assign(:page, page)
-    |> sync_selected_ids(notification_ids(notifications))
+    |> AdminSelection.keep(notification_ids(notifications))
   end
 
   defp notification_ids(notifications) when is_list(notifications) do
     Enum.map(notifications, & &1.id)
-  end
-
-  defp sync_selected_ids(socket, ids) when is_list(ids) do
-    selected = socket.assigns.selected_ids
-    allowed = MapSet.new(ids)
-    assign(socket, :selected_ids, MapSet.intersection(selected, allowed))
   end
 
   defp announce_form(params, action \\ nil) do

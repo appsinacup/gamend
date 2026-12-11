@@ -1,6 +1,8 @@
 defmodule GamendWeb.AdminLive.Parties do
   use GamendWeb, :live_view
 
+  alias GamendWeb.AdminSelection
+
   alias Gamend.Parties
   alias GamendWeb.AdminLive.Shared
   alias GamendWeb.LiveHelpers
@@ -525,39 +527,13 @@ defmodule GamendWeb.AdminLive.Parties do
 
   event("toggle_select", id: :uuid)
   @impl true
-  def handle_event("toggle_select", %{"id" => id}, socket) do
-    id = to_string(id)
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-
-    selected =
-      if MapSet.member?(selected, id) do
-        MapSet.delete(selected, id)
-      else
-        MapSet.put(selected, id)
-      end
-
-    {:noreply,
-     socket
-     |> assign(:selected_ids, selected)
-     |> sync_selected_ids(party_ids(socket.assigns.parties))}
-  end
+  def handle_event("toggle_select", %{"id" => id}, socket),
+    do: {:noreply, AdminSelection.toggle(socket, id, party_ids(socket.assigns.parties))}
 
   event("toggle_select_all")
   @impl true
-  def handle_event("toggle_select_all", _params, socket) do
-    parties = socket.assigns.parties || []
-    ids = party_ids(parties)
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-
-    selected =
-      if ids != [] and MapSet.size(selected) == length(ids) do
-        MapSet.new()
-      else
-        MapSet.new(ids)
-      end
-
-    {:noreply, assign(socket, :selected_ids, selected)}
-  end
+  def handle_event("toggle_select_all", _params, socket),
+    do: {:noreply, AdminSelection.toggle_all(socket, party_ids(socket.assigns.parties || []))}
 
   event("bulk_delete")
   @impl true
@@ -637,7 +613,7 @@ defmodule GamendWeb.AdminLive.Parties do
 
     # Text that is not a JSON object is refused rather than saved as %{},
     # which would wipe the party's metadata behind a success flash.
-    case normalize_metadata(params) do
+    case GamendWeb.JsonField.put_parsed(params, "metadata") do
       {:ok, params} ->
         case Parties.admin_update_party(party, params) do
           {:ok, _} ->
@@ -852,38 +828,10 @@ defmodule GamendWeb.AdminLive.Parties do
     |> assign(:count, total_count)
     |> assign(:parties_total_pages, total_pages)
     |> assign(:parties_page, page)
-    |> sync_selected_ids(party_ids(parties))
+    |> AdminSelection.keep(party_ids(parties))
   end
 
   defp party_ids(parties) when is_list(parties), do: Enum.map(parties, & &1.id)
-
-  defp normalize_metadata(params) do
-    case Map.get(params, "metadata") do
-      nil ->
-        {:ok, params}
-
-      s when is_binary(s) ->
-        case String.trim(s) do
-          "" ->
-            {:ok, Map.put(params, "metadata", %{})}
-
-          trimmed ->
-            case Jason.decode(trimmed) do
-              {:ok, map} when is_map(map) -> {:ok, Map.put(params, "metadata", map)}
-              _ -> :error
-            end
-        end
-
-      other ->
-        {:ok, Map.put(params, "metadata", other)}
-    end
-  end
-
-  defp sync_selected_ids(socket, ids) when is_list(ids) do
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-    allowed = MapSet.new(ids)
-    assign(socket, :selected_ids, MapSet.intersection(selected, allowed))
-  end
 
   defp parse_create_int(val) when is_integer(val), do: val
 

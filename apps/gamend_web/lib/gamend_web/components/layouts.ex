@@ -54,11 +54,6 @@ defmodule GamendWeb.Layouts do
     host_layouts.resolve_theme(locale, assigned_theme)
   end
 
-  def home_banner_link do
-    host_layouts = host_layouts()
-    host_layouts.home_banner_link()
-  end
-
   def icon_placements(icons) do
     host_layouts = host_layouts()
     host_layouts.icon_placements(icons)

@@ -44,9 +44,6 @@ defmodule GamendWeb.Plugs.GeoCountryTest do
     assert %{name: "Bingbot", kind: :search, count: 1, rate_limited: 0} in snapshot.bots
     assert %{name: "GPTBot", kind: :ai_training, count: 1, rate_limited: 0} in snapshot.bots
 
-    assert GeoCountry.total_requests() == 4
-    assert GeoCountry.total_requests(traffic: :people) == 2
-    assert GeoCountry.country_stats(traffic: :crawlers) == [{"XX", 2}]
     assert GeoCountry.dashboard_stats().crawlers_1h == 2
   end
 

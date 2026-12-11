@@ -3,6 +3,7 @@ defmodule GamendWeb.StoreLive.Index do
 
   alias Gamend.Accounts.Scope
   alias Gamend.Payments
+  alias Gamend.Payments.Params
   alias Gamend.Payments.ProviderConfig
   alias GamendWeb.LiveHelpers
 
@@ -307,13 +308,8 @@ defmodule GamendWeb.StoreLive.Index do
   defp format_amount(%{unit_amount: nil}, _admin?), do: "-"
   defp format_amount(amount, _admin?), do: format_amount(amount)
 
-  defp format_amount(%{currency: nil, unit_amount: amount}), do: Integer.to_string(amount)
-
-  defp format_amount(%{currency: currency, unit_amount: amount}) do
-    major = div(amount, 100)
-    minor = amount |> rem(100) |> Integer.to_string() |> String.pad_leading(2, "0")
-    "#{String.upcase(currency)} #{major}.#{minor}"
-  end
+  defp format_amount(%{currency: currency, unit_amount: amount}),
+    do: Params.format_amount(amount, currency)
 
   defp kind_badge_class(ProductKind.subscription()), do: "badge-info"
   defp kind_badge_class(ProductKind.consumable()), do: "badge-warning"

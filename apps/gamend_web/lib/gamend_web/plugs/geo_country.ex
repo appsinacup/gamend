@@ -139,40 +139,6 @@ defmodule GamendWeb.Plugs.GeoCountry do
   end
 
   @doc """
-  Returns a sorted list of `{country_code, count}` tuples, descending by count.
-
-  ## Options
-
-    * `:window` — one of `:all`, `:hour`, `:day`, `:week` (default: `:all`)
-    * `:traffic` — `:all`, `:people` or `:crawlers` (default: `:all`)
-  """
-  def country_stats(opts \\ []) do
-    keep? = traffic_filter(opts[:traffic] || :all)
-
-    opts
-    |> fold_requests(%{}, fn country, kind, _name, count, acc ->
-      if keep?.(kind), do: Map.update(acc, country, count, &(&1 + count)), else: acc
-    end)
-    |> Enum.sort_by(fn {_country, count} -> count end, :desc)
-  end
-
-  @doc """
-  Returns the total number of tracked requests across all countries.
-
-  ## Options
-
-    * `:window` — one of `:all`, `:hour`, `:day`, `:week` (default: `:all`)
-    * `:traffic` — `:all`, `:people` or `:crawlers` (default: `:all`)
-  """
-  def total_requests(opts \\ []) do
-    keep? = traffic_filter(opts[:traffic] || :all)
-
-    fold_requests(opts, 0, fn _country, kind, _name, count, acc ->
-      if keep?.(kind), do: acc + count, else: acc
-    end)
-  end
-
-  @doc """
   Everything the admin Geo page shows for one window, in one ETS scan:
 
       %{
@@ -340,17 +306,6 @@ defmodule GamendWeb.Plugs.GeoCountry do
 
   # --- Internal ---
 
-  # Request rows only (not the rate limiter's), inside the window.
-  defp fold_requests(opts, acc, fun) do
-    fold_all(opts, acc, fn
-      {country, kind, name}, count, acc when is_binary(country) ->
-        fun.(country, kind, name, count, acc)
-
-      _key, _count, acc ->
-        acc
-    end)
-  end
-
   # Every row inside the window, keyed without its minute.
   defp fold_all(opts, acc, fun) do
     cutoff = minute_cutoff(opts[:window] || :all)
@@ -374,10 +329,6 @@ defmodule GamendWeb.Plugs.GeoCountry do
       :ets.foldl(fn {key, count}, acc -> fun.(key, count, acc) end, acc, @table)
     end
   end
-
-  defp traffic_filter(:all), do: fn _kind -> true end
-  defp traffic_filter(:people), do: &(not Crawlers.crawler?(&1))
-  defp traffic_filter(:crawlers), do: &Crawlers.crawler?/1
 
   defp current_minute, do: System.system_time(:second) |> div(60)
 

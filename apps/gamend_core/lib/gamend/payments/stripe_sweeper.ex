@@ -22,11 +22,9 @@ defmodule Gamend.Payments.StripeSweeper do
   works). Safe on several nodes at once: a reconcile locks the purchase row.
   """
 
-  use GenServer
+  use Gamend.Periodic, first: :timer.minutes(7), what: "Stripe sweep"
 
   import Ecto.Query, only: [from: 2]
-
-  require Logger
 
   alias Gamend.Payments
   alias Gamend.Payments.Counters
@@ -38,28 +36,15 @@ defmodule Gamend.Payments.StripeSweeper do
   require Gamend.Payments.ProviderId, as: ProviderId
   require Gamend.Payments.PurchaseStatus, as: PurchaseStatus
 
-  @interval :timer.hours(1)
-  @first :timer.minutes(7)
   # A session lives 31 minutes; past that it has been paid or has expired.
   @stale_after_seconds 35 * 60
   @batch 50
 
-  def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
+  @impl Gamend.Periodic
+  def run, do: sweep()
 
-  @impl true
-  def init(_opts) do
-    if Keyword.get(Application.get_env(:gamend_core, __MODULE__, []), :enabled, true),
-      do: Process.send_after(self(), :sweep, @first)
-
-    {:ok, nil}
-  end
-
-  @impl true
-  def handle_info(:sweep, state) do
-    _ = sweep()
-    Process.send_after(self(), :sweep, @interval)
-    {:noreply, state}
-  end
+  @impl Gamend.Periodic
+  def every_ms, do: :timer.hours(1)
 
   @doc """
   Reconcile the Stripe checkouts left open past their session's life, as of

@@ -286,8 +286,12 @@
   color: color-mix(in oklab, var(--color-base-content) 80%, transparent);
   font-style: italic;
 }
+/* A wide table scrolls inside itself rather than widening the page. */
 .markdown-content table {
+  display: block;
+  overflow-x: auto;
   width: 100%;
+  max-width: 100%;
   border-collapse: collapse;
   margin-bottom: 1rem;
 }
@@ -297,6 +301,9 @@
   padding: 0.5rem 0.75rem;
   text-align: left;
 }
+.markdown-content td {
+  vertical-align: top;
+}
 .markdown-content th {
   background: color-mix(in oklch, var(--color-base-content) 8%, var(--color-base-100));
   font-weight: 600;
@@ -304,15 +311,6 @@
 }
 .markdown-content tbody tr:nth-child(even) {
   background: color-mix(in oklch, var(--color-base-content) 3%, transparent);
-}
-.markdown-content td {
-  vertical-align: top;
-}
-/* A wide table must scroll inside itself rather than widening the page. */
-.markdown-content table {
-  display: block;
-  overflow-x: auto;
-  max-width: 100%;
 }
 .markdown-content img {
   border-radius: 0.5rem;

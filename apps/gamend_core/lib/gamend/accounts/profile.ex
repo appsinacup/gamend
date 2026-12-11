@@ -42,14 +42,7 @@ defmodule Gamend.Accounts.Profile do
   def update_user_avatar(%User{} = user, url) when is_binary(url) do
     case User.avatar_changeset(user, %{"profile_url" => url}) |> Repo.update() do
       {:ok, updated} = ok ->
-        Accounts.invalidate_user_cache(user)
-        Accounts.invalidate_user_cache(updated)
-        Accounts.broadcast_user_update(updated)
-        Accounts.broadcast_member_update(updated)
-
-        Gamend.Async.run(fn ->
-          Gamend.Hooks.internal_call(:after_user_updated, [updated])
-        end)
+        Accounts.user_updated(user, updated)
 
         ok
 
@@ -215,14 +208,7 @@ defmodule Gamend.Accounts.Profile do
 
         case User.display_name_changeset(user, attrs_to_use) |> Repo.update() do
           {:ok, updated} = ok ->
-            Accounts.invalidate_user_cache(user)
-            Accounts.invalidate_user_cache(updated)
-            Accounts.broadcast_user_update(updated)
-            Accounts.broadcast_member_update(updated)
-
-            Gamend.Async.run(fn ->
-              Gamend.Hooks.internal_call(:after_user_updated, [updated])
-            end)
+            Accounts.user_updated(user, updated)
 
             ok
 
@@ -369,14 +355,7 @@ defmodule Gamend.Accounts.Profile do
 
         case User.username_changeset(user, attrs_to_use) |> Repo.update() do
           {:ok, updated} = ok ->
-            Accounts.invalidate_user_cache(user)
-            Accounts.invalidate_user_cache(updated)
-            Accounts.broadcast_user_update(updated)
-            Accounts.broadcast_member_update(updated)
-
-            Gamend.Async.run(fn ->
-              Gamend.Hooks.internal_call(:after_user_updated, [updated])
-            end)
+            Accounts.user_updated(user, updated)
 
             ok
 

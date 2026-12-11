@@ -155,18 +155,6 @@ defmodule Gamend.GitHub.API do
 
   ## Check runs
 
-  @doc "Create a check run on `repo` (`owner/name`). Answers GitHub's object."
-  @spec create_check_run(token(), String.t(), map()) :: result()
-  def create_check_run(installation_token, repo, attrs) do
-    post("/repos/#{repo}/check-runs", installation_token, attrs)
-  end
-
-  @doc "Overwrite a check run's state. Every field named is replaced."
-  @spec update_check_run(token(), String.t(), integer(), map()) :: result()
-  def update_check_run(installation_token, repo, check_run_id, attrs) do
-    patch("/repos/#{repo}/check-runs/#{check_run_id}", installation_token, attrs)
-  end
-
   ## Registration
 
   @doc """
@@ -196,7 +184,6 @@ defmodule Gamend.GitHub.API do
 
   defp get(path, token), do: request(:get, path, token, [])
   defp post(path, token, body), do: request(:post, path, token, json: body)
-  defp patch(path, token, body), do: request(:patch, path, token, json: body)
 
   defp request(method, path, token, opts) do
     req = req(url: api_url() <> path, auth: {:bearer, token})

@@ -1,6 +1,8 @@
 defmodule GamendWeb.AdminLive.Sessions do
   use GamendWeb, :live_view
 
+  alias GamendWeb.AdminSelection
+
   alias Gamend.Accounts
   alias Gamend.Accounts.UserToken
   alias Gamend.Repo
@@ -175,38 +177,15 @@ defmodule GamendWeb.AdminLive.Sessions do
 
   event("toggle_select", id: :uuid)
   @impl true
-  def handle_event("toggle_select", %{"id" => id}, socket) do
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-
-    selected =
-      if MapSet.member?(selected, id) do
-        MapSet.delete(selected, id)
-      else
-        MapSet.put(selected, id)
-      end
-
-    {:noreply,
-     socket
-     |> assign(:selected_ids, selected)
-     |> sync_selected_ids(session_ids(socket.assigns.recent_sessions))}
-  end
+  def handle_event("toggle_select", %{"id" => id}, socket),
+    do: {:noreply, AdminSelection.toggle(socket, id, session_ids(socket.assigns.recent_sessions))}
 
   event("toggle_select_all")
   @impl true
-  def handle_event("toggle_select_all", _params, socket) do
-    sessions = socket.assigns.recent_sessions || []
-    ids = session_ids(sessions)
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-
-    selected =
-      if ids != [] and MapSet.size(selected) == length(ids) do
-        MapSet.new()
-      else
-        MapSet.new(ids)
-      end
-
-    {:noreply, assign(socket, :selected_ids, selected)}
-  end
+  def handle_event("toggle_select_all", _params, socket),
+    do:
+      {:noreply,
+       AdminSelection.toggle_all(socket, session_ids(socket.assigns.recent_sessions || []))}
 
   event("bulk_delete")
   @impl true
@@ -327,7 +306,7 @@ defmodule GamendWeb.AdminLive.Sessions do
          |> assign(:recent_sessions, recent_sessions)
          |> assign(:sessions_page, page)
          |> assign(:sessions_total_pages, total_pages)
-         |> sync_selected_ids(session_ids(recent_sessions))}
+         |> AdminSelection.keep(session_ids(recent_sessions))}
 
       {:error, _reason} ->
         {:noreply, put_flash(socket, :error, "Failed to delete session")}
@@ -362,14 +341,8 @@ defmodule GamendWeb.AdminLive.Sessions do
     |> assign(:recent_sessions, recent_sessions)
     |> assign(:sessions_page, page)
     |> assign(:sessions_total_pages, total_pages)
-    |> sync_selected_ids(session_ids(recent_sessions))
+    |> AdminSelection.keep(session_ids(recent_sessions))
   end
 
   defp session_ids(sessions) when is_list(sessions), do: Enum.map(sessions, & &1.id)
-
-  defp sync_selected_ids(socket, ids) when is_list(ids) do
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-    allowed = MapSet.new(ids)
-    assign(socket, :selected_ids, MapSet.intersection(selected, allowed))
-  end
 end

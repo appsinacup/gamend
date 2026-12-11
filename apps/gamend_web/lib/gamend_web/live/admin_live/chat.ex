@@ -1,6 +1,8 @@
 defmodule GamendWeb.AdminLive.Chat do
   use GamendWeb, :live_view
 
+  alias GamendWeb.AdminSelection
+
   alias Gamend.Chat
   alias GamendWeb.LiveHelpers
 
@@ -235,39 +237,13 @@ defmodule GamendWeb.AdminLive.Chat do
 
   event("toggle_select", id: :uuid)
   @impl true
-  def handle_event("toggle_select", %{"id" => id}, socket) do
-    id = to_string(id)
-    selected = socket.assigns.selected_ids
-
-    selected =
-      if MapSet.member?(selected, id) do
-        MapSet.delete(selected, id)
-      else
-        MapSet.put(selected, id)
-      end
-
-    {:noreply,
-     socket
-     |> assign(:selected_ids, selected)
-     |> sync_selected_ids(message_ids(socket.assigns.messages))}
-  end
+  def handle_event("toggle_select", %{"id" => id}, socket),
+    do: {:noreply, AdminSelection.toggle(socket, id, message_ids(socket.assigns.messages))}
 
   event("toggle_select_all")
   @impl true
-  def handle_event("toggle_select_all", _params, socket) do
-    messages = socket.assigns.messages
-    ids = message_ids(messages)
-    selected = socket.assigns.selected_ids
-
-    selected =
-      if ids != [] and MapSet.size(selected) == length(ids) do
-        MapSet.new()
-      else
-        MapSet.new(ids)
-      end
-
-    {:noreply, assign(socket, :selected_ids, selected)}
-  end
+  def handle_event("toggle_select_all", _params, socket),
+    do: {:noreply, AdminSelection.toggle_all(socket, message_ids(socket.assigns.messages || []))}
 
   event("bulk_delete")
   @impl true
@@ -360,16 +336,10 @@ defmodule GamendWeb.AdminLive.Chat do
     |> assign(:count, total_count)
     |> assign(:total_pages, total_pages)
     |> assign(:page, page)
-    |> sync_selected_ids(message_ids(messages))
+    |> AdminSelection.keep(message_ids(messages))
   end
 
   defp message_ids(messages) when is_list(messages) do
     Enum.map(messages, & &1.id)
-  end
-
-  defp sync_selected_ids(socket, ids) when is_list(ids) do
-    selected = socket.assigns.selected_ids
-    allowed = MapSet.new(ids)
-    assign(socket, :selected_ids, MapSet.intersection(selected, allowed))
   end
 end

@@ -31,9 +31,9 @@ defmodule Gamend.SchedulingSettingsTest do
     test "ticks again after tick_interval_seconds" do
       put(Ticker, :tick_interval_seconds, 1)
 
-      assert {:noreply, _} = Ticker.handle_info(:tick, %{})
-      refute_received :tick
-      assert_receive :tick, 1_500
+      assert {:noreply, _} = Ticker.handle_info(:periodic_run, %{})
+      refute_received :periodic_run
+      assert_receive :periodic_run, 1_500
     end
   end
 

@@ -1,6 +1,8 @@
 defmodule GamendWeb.AdminLive.Users do
   use GamendWeb, :live_view
 
+  alias GamendWeb.AdminSelection
+
   alias Gamend.Accounts
   alias Gamend.Accounts.LoginLockouts
   alias Gamend.Accounts.Scope
@@ -919,7 +921,7 @@ defmodule GamendWeb.AdminLive.Users do
      |> assign(:recent_users, users)
      |> assign(:users_count, total_count)
      |> assign(:users_total_pages, total_pages)
-     |> sync_selected_ids(user_ids(users))}
+     |> AdminSelection.keep(user_ids(users))}
   end
 
   event("clear_search")
@@ -939,7 +941,7 @@ defmodule GamendWeb.AdminLive.Users do
      |> assign(:recent_users, users)
      |> assign(:users_count, total_count)
      |> assign(:users_total_pages, total_pages)
-     |> sync_selected_ids(user_ids(users))}
+     |> AdminSelection.keep(user_ids(users))}
   end
 
   event("toggle_provider", provider: :string)
@@ -968,7 +970,7 @@ defmodule GamendWeb.AdminLive.Users do
      |> assign(:recent_users, users)
      |> assign(:users_count, total_count)
      |> assign(:users_total_pages, total_pages)
-     |> sync_selected_ids(user_ids(users))}
+     |> AdminSelection.keep(user_ids(users))}
   end
 
   event("sort_users", field: :string)
@@ -1002,7 +1004,7 @@ defmodule GamendWeb.AdminLive.Users do
      |> assign(:recent_users, users)
      |> assign(:users_count, total_count)
      |> assign(:users_total_pages, total_pages)
-     |> sync_selected_ids(user_ids(users))}
+     |> AdminSelection.keep(user_ids(users))}
   end
 
   event("cancel_edit")
@@ -1093,7 +1095,7 @@ defmodule GamendWeb.AdminLive.Users do
      |> assign(:recent_users, users)
      |> assign(:users_count, total_count)
      |> assign(:users_total_pages, total_pages)
-     |> sync_selected_ids(user_ids(users))}
+     |> AdminSelection.keep(user_ids(users))}
   end
 
   event("admin_users_next")
@@ -1118,7 +1120,7 @@ defmodule GamendWeb.AdminLive.Users do
      |> assign(:recent_users, users)
      |> assign(:users_count, total_count)
      |> assign(:users_total_pages, total_pages)
-     |> sync_selected_ids(user_ids(users))}
+     |> AdminSelection.keep(user_ids(users))}
   end
 
   event("admin_users_page_size", size: :string)
@@ -1143,44 +1145,18 @@ defmodule GamendWeb.AdminLive.Users do
      |> assign(:recent_users, users)
      |> assign(:users_count, total_count)
      |> assign(:users_total_pages, total_pages)
-     |> sync_selected_ids(user_ids(users))}
+     |> AdminSelection.keep(user_ids(users))}
   end
 
   event("toggle_select", id: :uuid)
   @impl true
-  def handle_event("toggle_select", %{"id" => id}, socket) do
-    id = to_string(id)
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-
-    selected =
-      if MapSet.member?(selected, id) do
-        MapSet.delete(selected, id)
-      else
-        MapSet.put(selected, id)
-      end
-
-    {:noreply,
-     assign(socket, :selected_ids, selected)
-     |> sync_selected_ids(user_ids(socket.assigns.recent_users))}
-  end
+  def handle_event("toggle_select", %{"id" => id}, socket),
+    do: {:noreply, AdminSelection.toggle(socket, id, user_ids(socket.assigns.recent_users))}
 
   event("toggle_select_all")
   @impl true
-  def handle_event("toggle_select_all", _params, socket) do
-    users = socket.assigns.recent_users || []
-    ids = user_ids(users)
-
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-
-    selected =
-      if ids != [] and MapSet.size(selected) == length(ids) do
-        MapSet.new()
-      else
-        MapSet.new(ids)
-      end
-
-    {:noreply, assign(socket, :selected_ids, selected)}
-  end
+  def handle_event("toggle_select_all", _params, socket),
+    do: {:noreply, AdminSelection.toggle_all(socket, user_ids(socket.assigns.recent_users || []))}
 
   event("bulk_delete")
   @impl true
@@ -1254,7 +1230,7 @@ defmodule GamendWeb.AdminLive.Users do
      |> assign(:recent_users, users)
      |> assign(:users_page, page2)
      |> assign(:users_total_pages, total_pages)
-     |> sync_selected_ids(user_ids(users))}
+     |> AdminSelection.keep(user_ids(users))}
   end
 
   defp delete_user(socket, user) do
@@ -1297,7 +1273,7 @@ defmodule GamendWeb.AdminLive.Users do
          |> assign(:recent_users, users)
          |> assign(:users_page, page2)
          |> assign(:users_total_pages, total_pages)
-         |> sync_selected_ids(user_ids(users))}
+         |> AdminSelection.keep(user_ids(users))}
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Failed to delete user")}
@@ -1365,7 +1341,7 @@ defmodule GamendWeb.AdminLive.Users do
          |> assign(:users_total_pages, total_pages)
          |> assign(:selected_user, nil)
          |> assign(:form, nil)
-         |> sync_selected_ids(user_ids(users))}
+         |> AdminSelection.keep(user_ids(users))}
 
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, assign(socket, :form, to_form(changeset, as: FormName.user()))}
@@ -1399,7 +1375,7 @@ defmodule GamendWeb.AdminLive.Users do
     |> assign(:recent_users, users)
     |> assign(:users_count, total_count)
     |> assign(:users_total_pages, total_pages)
-    |> sync_selected_ids(user_ids(users))
+    |> AdminSelection.keep(user_ids(users))
   end
 
   defp load_users(page, page_size, search, filters, sort_field, sort_dir) do
@@ -1414,10 +1390,4 @@ defmodule GamendWeb.AdminLive.Users do
   end
 
   defp user_ids(users) when is_list(users), do: Enum.map(users, & &1.id)
-
-  defp sync_selected_ids(socket, ids) when is_list(ids) do
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-    allowed = MapSet.new(ids)
-    assign(socket, :selected_ids, MapSet.intersection(selected, allowed))
-  end
 end

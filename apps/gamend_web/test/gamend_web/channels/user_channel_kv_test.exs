@@ -249,6 +249,51 @@ defmodule GamendWeb.UserChannelKvTest do
     assert_push "kv_deleted", %{key: ^key, user_id: nil, lobby_id: nil}
   end
 
+  describe "kv:subscribe_many" do
+    test "answers each row in order and streams their updates" do
+      [a, b] = [unique_key("ws_many_a"), unique_key("ws_many_b")]
+      {:ok, _entry} = KV.put(a, %{"v" => 1}, %{})
+      socket = join_user_channel(user_fixture())
+
+      ref = push(socket, "kv:subscribe_many", %{"rows" => [%{"key" => a}, %{"key" => b}]})
+
+      assert_reply ref, :ok, %{rows: [first, second]}
+      assert %{subscribed: true, key: ^a, data: %{"v" => 1}} = first
+      assert %{subscribed: true, key: ^b, missing: true} = second
+
+      {:ok, _entry} = KV.put(b, %{"v" => 2}, %{})
+      assert_push "kv_updated", %{key: ^b, data: %{"v" => 2}}
+    end
+
+    test "refuses more than 64 rows in one message" do
+      socket = join_user_channel(user_fixture())
+      rows = for i <- 1..65, do: %{"key" => "ws_many_cap_#{i}"}
+
+      ref = push(socket, "kv:subscribe_many", %{"rows" => rows})
+      assert_reply ref, :error, %{error: "too_many_rows"}
+    end
+
+    # A socket that already holds 64 rows is told a 65th is not heard,
+    # rather than answered as subscribed and never pushed.
+    test "a row past the socket's 64 subscriptions answers too_many_subscriptions" do
+      socket = join_user_channel(user_fixture())
+      rows = for i <- 1..64, do: %{"key" => unique_key("ws_many_full_#{i}")}
+
+      ref = push(socket, "kv:subscribe_many", %{"rows" => rows})
+      assert_reply ref, :ok, %{rows: replies}
+      assert Enum.all?(replies, &match?(%{subscribed: true}, &1))
+
+      extra = unique_key("ws_many_extra")
+      ref = push(socket, "kv:subscribe", %{"key" => extra})
+      assert_reply ref, :error, %{error: "too_many_subscriptions", key: ^extra}
+
+      # One already held is still the same subscription, not a new one.
+      [%{"key" => held} | _] = rows
+      ref = push(socket, "kv:subscribe", %{"key" => held})
+      assert_reply ref, :ok, %{subscribed: true, key: ^held}
+    end
+  end
+
   test "kv:unsubscribe stops update stream" do
     key = unique_key("ws_unsubscribe_stream_key")
     socket = join_user_channel(user_fixture())

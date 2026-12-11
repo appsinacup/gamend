@@ -1,6 +1,8 @@
 defmodule GamendWeb.AdminLive.Lobbies do
   use GamendWeb, :live_view
 
+  alias GamendWeb.AdminSelection
+
   alias Gamend.Accounts.PasswordHash
   alias Gamend.Lobbies
   alias Gamend.Lobbies.SpectatorTracker
@@ -737,39 +739,13 @@ defmodule GamendWeb.AdminLive.Lobbies do
 
   event("toggle_select", id: :uuid)
   @impl true
-  def handle_event("toggle_select", %{"id" => id}, socket) do
-    id = to_string(id)
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-
-    selected =
-      if MapSet.member?(selected, id) do
-        MapSet.delete(selected, id)
-      else
-        MapSet.put(selected, id)
-      end
-
-    {:noreply,
-     socket
-     |> assign(:selected_ids, selected)
-     |> sync_selected_ids(lobby_ids(socket.assigns.lobbies))}
-  end
+  def handle_event("toggle_select", %{"id" => id}, socket),
+    do: {:noreply, AdminSelection.toggle(socket, id, lobby_ids(socket.assigns.lobbies))}
 
   event("toggle_select_all")
   @impl true
-  def handle_event("toggle_select_all", _params, socket) do
-    lobbies = socket.assigns.lobbies || []
-    ids = lobby_ids(lobbies)
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-
-    selected =
-      if ids != [] and MapSet.size(selected) == length(ids) do
-        MapSet.new()
-      else
-        MapSet.new(ids)
-      end
-
-    {:noreply, assign(socket, :selected_ids, selected)}
-  end
+  def handle_event("toggle_select_all", _params, socket),
+    do: {:noreply, AdminSelection.toggle_all(socket, lobby_ids(socket.assigns.lobbies || []))}
 
   event("bulk_delete")
   @impl true
@@ -888,7 +864,7 @@ defmodule GamendWeb.AdminLive.Lobbies do
 
     # The textarea holds JSON. Text that is not a JSON object is refused, not
     # saved as %{} — that would wipe the lobby's metadata behind a success flash.
-    case normalize_metadata(params) do
+    case GamendWeb.JsonField.put_parsed(params, "metadata") do
       {:ok, params} -> do_save_lobby(socket, lobby, put_password_hash(params))
       :error -> {:noreply, put_flash(socket, :error, "Metadata must be a JSON object")}
     end
@@ -912,28 +888,6 @@ defmodule GamendWeb.AdminLive.Lobbies do
           {:noreply, put_flash(socket, :error, "Failed to delete lobby")}
       end
     end)
-  end
-
-  defp normalize_metadata(params) do
-    case Map.get(params, "metadata") do
-      nil ->
-        {:ok, params}
-
-      s when is_binary(s) ->
-        case String.trim(s) do
-          "" ->
-            {:ok, Map.put(params, "metadata", %{})}
-
-          trimmed ->
-            case Jason.decode(trimmed) do
-              {:ok, map} when is_map(map) -> {:ok, Map.put(params, "metadata", map)}
-              _ -> :error
-            end
-        end
-
-      other ->
-        {:ok, Map.put(params, "metadata", other)}
-    end
   end
 
   # `Lobby.changeset/2` casts only `password_hash`, and `update_lobby/2` does
@@ -1026,7 +980,7 @@ defmodule GamendWeb.AdminLive.Lobbies do
     |> assign(:spectator_counts, spectator_counts)
     |> assign(:lobbies_total_pages, total_pages)
     |> assign(:lobbies_page, page)
-    |> sync_selected_ids(lobby_ids(lobbies))
+    |> AdminSelection.keep(lobby_ids(lobbies))
   end
 
   defp lobby_ids(lobbies) when is_list(lobbies), do: Enum.map(lobbies, & &1.id)
@@ -1058,12 +1012,6 @@ defmodule GamendWeb.AdminLive.Lobbies do
   defp lobby_members(lobby_id) do
     import Ecto.Query, only: [from: 2]
     Gamend.Repo.all(from u in Gamend.Accounts.User, where: u.lobby_id == ^lobby_id)
-  end
-
-  defp sync_selected_ids(socket, ids) when is_list(ids) do
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-    allowed = MapSet.new(ids)
-    assign(socket, :selected_ids, MapSet.intersection(selected, allowed))
   end
 
   defp parse_admin_int(val) when is_integer(val), do: val

@@ -23,17 +23,6 @@ defmodule GamendWeb.Helpers.ParamParser do
   def parse_id(val), do: Gamend.UUIDv7.cast_or_nil(val)
 
   @doc """
-  Like `parse_id/1` but returns `{:ok, uuid}` or `:error`.
-  """
-  @spec parse_id!(term()) :: {:ok, Ecto.UUID.t()} | :error
-  def parse_id!(val) do
-    case parse_id(val) do
-      nil -> :error
-      uuid -> {:ok, uuid}
-    end
-  end
-
-  @doc """
   Safely parse a value into an integer. Returns the integer or `nil`.
 
   Unlike `parse_id/1`, this accepts strings with trailing data because some

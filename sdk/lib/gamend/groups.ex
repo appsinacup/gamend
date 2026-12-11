@@ -828,20 +828,6 @@ defmodule Gamend.Groups do
   end
 
   @doc ~S"""
-    Public wrapper for cache invalidation (used by admin controller).
-  """
-  @spec invalidate_group_cache_public(Ecto.UUID.t()) :: :ok
-  def invalidate_group_cache_public(_group_id) do
-    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
-      :placeholder ->
-        :ok
-
-      _ ->
-        raise "Gamend.Groups.invalidate_group_cache_public/1 is a stub - only available at runtime on Gamend"
-    end
-  end
-
-  @doc ~S"""
     Whether an admin may invite any account, not only a friend (`invites`).
   """
   @spec invite_anyone?() :: boolean()

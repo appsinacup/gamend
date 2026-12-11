@@ -1,6 +1,8 @@
 defmodule GamendWeb.AdminLive.KV do
   use GamendWeb, :live_view
 
+  alias GamendWeb.AdminSelection
+
   alias Gamend.KV
   alias GamendWeb.LiveHelpers
 
@@ -148,10 +150,10 @@ defmodule GamendWeb.AdminLive.KV do
                       <.timestamp at={e.updated_at} class="text-xs" />
                     </td>
                     <td class="text-sm">
-                      <pre class="text-xs font-mono whitespace-pre-wrap max-h-24 overflow-auto bg-base-100/60 rounded p-2">{json_preview(e.value)}</pre>
+                      <pre class="text-xs font-mono whitespace-pre-wrap max-h-24 overflow-auto bg-base-100/60 rounded p-2">{GamendWeb.JsonField.preview(e.value)}</pre>
                     </td>
                     <td class="text-sm">
-                      <pre class="text-xs font-mono whitespace-pre-wrap max-h-24 overflow-auto bg-base-100/60 rounded p-2">{json_preview(e.metadata)}</pre>
+                      <pre class="text-xs font-mono whitespace-pre-wrap max-h-24 overflow-auto bg-base-100/60 rounded p-2">{GamendWeb.JsonField.preview(e.metadata)}</pre>
                     </td>
                     <td class="text-sm whitespace-nowrap w-32">
                       <button
@@ -326,40 +328,13 @@ defmodule GamendWeb.AdminLive.KV do
 
   event("toggle_select", id: :uuid)
   @impl true
-  def handle_event("toggle_select", %{"id" => id}, socket) do
-    id = parse_id(id)
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-
-    selected =
-      if id && MapSet.member?(selected, id) do
-        MapSet.delete(selected, id)
-      else
-        if id, do: MapSet.put(selected, id), else: selected
-      end
-
-    {:noreply,
-     socket
-     |> assign(:selected_ids, selected)
-     |> sync_selected_ids(entry_ids(socket.assigns.entries))}
-  end
+  def handle_event("toggle_select", %{"id" => id}, socket),
+    do: {:noreply, AdminSelection.toggle(socket, id, entry_ids(socket.assigns.entries))}
 
   event("toggle_select_all")
   @impl true
-  def handle_event("toggle_select_all", _params, socket) do
-    entries = socket.assigns.entries || []
-    ids = entry_ids(entries)
-
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-
-    selected =
-      if ids != [] and MapSet.size(selected) == length(ids) do
-        MapSet.new()
-      else
-        MapSet.new(ids)
-      end
-
-    {:noreply, assign(socket, :selected_ids, selected)}
-  end
+  def handle_event("toggle_select_all", _params, socket),
+    do: {:noreply, AdminSelection.toggle_all(socket, entry_ids(socket.assigns.entries || []))}
 
   event("bulk_delete")
   @impl true
@@ -623,7 +598,7 @@ defmodule GamendWeb.AdminLive.KV do
     |> assign(:count, count)
     |> assign(:total_pages, total_pages)
     |> clamp_page()
-    |> sync_selected_ids(entry_ids(entries))
+    |> AdminSelection.keep(entry_ids(entries))
   end
 
   defp clamp_page(socket) do
@@ -640,15 +615,6 @@ defmodule GamendWeb.AdminLive.KV do
 
     assign(socket, :page, page)
   end
-
-  defp json_preview(nil), do: ""
-
-  defp json_preview(map) when is_map(map) do
-    Jason.encode!(map)
-    |> String.slice(0, 2048)
-  end
-
-  defp json_preview(_), do: ""
 
   defp assign_form_new(socket) do
     params = %{
@@ -671,8 +637,8 @@ defmodule GamendWeb.AdminLive.KV do
       "key" => entry.key,
       "user_id" => if(entry.user_id, do: to_string(entry.user_id), else: ""),
       "lobby_id" => if(entry.lobby_id, do: to_string(entry.lobby_id), else: ""),
-      "value_json" => pretty_json(entry.value),
-      "metadata_json" => pretty_json(entry.metadata)
+      "value_json" => GamendWeb.JsonField.pretty(entry.value),
+      "metadata_json" => GamendWeb.JsonField.pretty(entry.metadata)
     }
 
     socket
@@ -680,26 +646,7 @@ defmodule GamendWeb.AdminLive.KV do
     |> assign(:form, to_form(params, as: :kv))
   end
 
-  defp pretty_json(nil), do: "{}"
-
-  defp pretty_json(%{} = map) when map_size(map) == 0, do: "{}"
-
-  defp pretty_json(map) when is_map(map) do
-    case Jason.encode(map, pretty: true) do
-      {:ok, json} -> json
-      _ -> "{}"
-    end
-  end
-
-  defp pretty_json(_), do: "{}"
-
   defp entry_ids(entries) when is_list(entries), do: Enum.map(entries, & &1.id)
-
-  defp sync_selected_ids(socket, ids) when is_list(ids) do
-    selected = socket.assigns[:selected_ids] || MapSet.new()
-    allowed = MapSet.new(ids)
-    assign(socket, :selected_ids, MapSet.intersection(selected, allowed))
-  end
 
   defp attrs_from_form_params(params) when is_map(params) do
     id = parse_id(Map.get(params, "id"))

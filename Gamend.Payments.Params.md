@@ -148,6 +148,18 @@ Fetches `key` as a non-empty string, or `{:error, :missing_<key>}`.
 
 A non-empty string, or an integer as its string, at `key`; `{:error, :missing_<key>}` otherwise.
 
+# `units_nanos_to_minor`
+
+```elixir
+@spec units_nanos_to_minor(term(), term(), String.t() | nil) ::
+  non_neg_integer() | nil
+```
+
+A Google `Money` (whole `units` plus `nanos`, billionths of a unit: 4 and
+990_000_000 for 4.99) in the currency's minor unit, rounded: `USD 4.99` is
+499, `JPY 500` is 500, `KWD 1.250` is 1250. Nil when the currency is
+missing or the price is not a non-negative one.
+
 # `unix_seconds_to_datetime`
 
 ```elixir

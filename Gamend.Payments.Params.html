@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1605">
+    <meta name="project" content="gamend_core v1.1.1606">
 
 
-    <title>Gamend.Payments.Params — gamend_core v1.1.1605</title>
+    <title>Gamend.Payments.Params — gamend_core v1.1.1606</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-D9460F61.js"></script>
+    <script defer src="dist/sidebar_items-2D5E51B9.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1605
+          v1.1.1606
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Payments.<wbr />Params</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1605)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1606)</small>
 
     </h1>
 
@@ -300,6 +300,19 @@ environment variable back into real newlines.</p></div>
       </div>
 
         <div class="summary-synopsis"><p>A non-empty string, or an integer as its string, at <code class="inline">key</code>; <code class="inline">{:error, :missing_&lt;key&gt;}</code> otherwise.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#units_nanos_to_minor/3" data-no-tooltip="" translate="no">units_nanos_to_minor(units, nanos, currency)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>A Google <code class="inline">Money</code> (whole <code class="inline">units</code> plus <code class="inline">nanos</code>, billionths of a unit: 4 and
+990_000_000 for 4.99) in the currency's minor unit, rounded: <code class="inline">USD 4.99</code> is
+499, <code class="inline">JPY 500</code> is 500, <code class="inline">KWD 1.250</code> is 1250. Nil when the currency is
+missing or the price is not a non-negative one.</p></div>
 
     </div>
 
@@ -779,6 +792,38 @@ environment variable back into real newlines.</p>
 <p>A non-empty string, or an integer as its string, at <code class="inline">key</code>; <code class="inline">{:error, :missing_&lt;key&gt;}</code> otherwise.</p>
   </section>
 </section>
+<section class="detail" id="units_nanos_to_minor/3">
+
+  <div class="detail-header">
+    <a href="#units_nanos_to_minor/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">units_nanos_to_minor(units, nanos, currency)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/params.ex#L199" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> units_nanos_to_minor(<a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | nil) ::
+  <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">non_neg_integer</a>() | nil</pre>
+
+      </div>
+
+<p>A Google <code class="inline">Money</code> (whole <code class="inline">units</code> plus <code class="inline">nanos</code>, billionths of a unit: 4 and
+990_000_000 for 4.99) in the currency's minor unit, rounded: <code class="inline">USD 4.99</code> is
+499, <code class="inline">JPY 500</code> is 500, <code class="inline">KWD 1.250</code> is 1250. Nil when the currency is
+missing or the price is not a non-negative one.</p>
+  </section>
+</section>
 <section class="detail" id="unix_seconds_to_datetime/1">
 
   <div class="detail-header">
@@ -816,9 +861,9 @@ environment variable back into real newlines.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1605">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1606">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1605">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1606">Hex Preview</a>
 
             </span>
 

@@ -35,6 +35,9 @@ Every value.
 # `friend_accepted`
 *macro* 
 
+# `friend_rejected`
+*macro* 
+
 # `friend_request`
 *macro* 
 

@@ -254,7 +254,7 @@ Returns `{:ok, entry}` on success or `{:error, changeset}` on validation failure
 
 Whether `caller` may read an entry under `access` (what `before_kv_get/2`
 answered), for the entry of `user_id` / `lobby_id`. The one rule for the
-REST read and the socket's `kv:get` / `kv:subscribe`.
+REST read and the socket's `kv:subscribe` / `kv:subscribe_many`.
 
 # `refresh`
 

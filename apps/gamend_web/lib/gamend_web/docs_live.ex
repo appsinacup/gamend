@@ -953,12 +953,22 @@ defmodule GamendWeb.DocsLive do
     >
       <%!-- The empty span keeps `justify-between` pushing a lone "next"
             to the right on the first page. --%>
-      <.link :if={@prev} navigate={"#{@item_path}/#{@prev.slug}"} class="btn btn-surface btn-sm">
+      <%!-- A long title wraps inside its button rather than push the page
+            wider than a 320px phone (2026-12-12). --%>
+      <.link
+        :if={@prev}
+        navigate={"#{@item_path}/#{@prev.slug}"}
+        class="btn btn-surface btn-sm h-auto min-w-0 shrink py-1.5 whitespace-normal"
+      >
         <.icon name="hero-chevron-left-solid" class="size-4" />
         {@prev.title}
       </.link>
       <span :if={!@prev}></span>
-      <.link :if={@next} navigate={"#{@item_path}/#{@next.slug}"} class="btn btn-surface btn-sm">
+      <.link
+        :if={@next}
+        navigate={"#{@item_path}/#{@next.slug}"}
+        class="btn btn-surface btn-sm h-auto min-w-0 shrink py-1.5 whitespace-normal"
+      >
         {@next.title}
         <.icon name="hero-chevron-right-solid" class="size-4" />
       </.link>

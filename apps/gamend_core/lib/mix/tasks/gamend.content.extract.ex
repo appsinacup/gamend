@@ -40,12 +40,13 @@ defmodule Mix.Tasks.Gamend.Content.Extract do
   alias Gamend.Repo
 
   @quests "quests"
+  @leaderboards "leaderboards"
 
   @default_path "priv/gettext/content.pot"
 
   @sources [
     {Gamend.Quests.Quest, "quests"},
-    {Gamend.Leaderboards.Leaderboard, "leaderboards"},
+    {Gamend.Leaderboards.Leaderboard, @leaderboards},
     {Gamend.Tournaments.Tournament, "tournaments"}
   ]
 
@@ -113,7 +114,7 @@ defmodule Mix.Tasks.Gamend.Content.Extract do
     from(l in Gamend.Leaderboards.Leaderboard, select: l.metadata)
     |> Repo.all()
     |> Enum.flat_map(fn
-      %{"score_label" => label} when is_binary(label) -> [{label, "leaderboards"}]
+      %{"score_label" => label} when is_binary(label) -> [{label, @leaderboards}]
       _ -> []
     end)
   end

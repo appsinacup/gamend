@@ -876,6 +876,7 @@ defmodule GamendWeb.LeaderboardsLive do
   # Stored text, like the board's title: translated in the `content` domain.
   defp score_label(%{metadata: %{"score_label" => label}}) when is_binary(label),
     do: GamendWeb.ContentText.t(label)
+
   defp score_label(_leaderboard), do: gettext("Score")
 
   defp format_score(score, %{metadata: %{"score_unit" => unit}}) when is_binary(unit),

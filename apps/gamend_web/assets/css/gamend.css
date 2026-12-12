@@ -545,6 +545,17 @@ dialog:not(.modal)::backdrop,
 .modal-toggle:checked + .modal {
   background-color: var(--backdrop);
 }
+/* An open panel plays its opening once (`panel_settle.js`, 2026-12-12):
+   settled, it has no transition or animation, so being drawn anew (an
+   ancestor hidden a moment, a patch) never plays its `@starting-style` or
+   keyframe again. Its closing takes the mark off first, and fades. Every
+   panel, whatever its motion: a host's, daisyUI's dropdown and modal. */
+[data-settled],
+[data-settled]::backdrop,
+details[data-settled] > :not(summary) {
+  transition: none !important;
+  animation: none !important;
+}
 /* A `<details>` dropdown's backdrop is its summary's `::before`: a tap on it
    is a tap on the summary, so the menu closes, as a dialog's does, and
    nothing under it is pressed. The list (`dropdown-content`, z-index 1 or

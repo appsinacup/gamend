@@ -42,6 +42,7 @@ import {startAnonymousSession} from "./anonymous_session"
 import {startLiveNav, startPressPrefetch} from "./live_nav"
 import {startBackLink} from "./back_link"
 import {startPopoverBackdrop} from "./popover_backdrop"
+import {keepSettled, startPanelSettle} from "./panel_settle"
 import {startFileDrop} from "./file_drop"
 import {ReportForm, ReportPagePath, startLastPage} from "./report_form"
 import topbar from "../vendor/topbar"
@@ -500,6 +501,8 @@ function createLiveSocket(extraHooks) {
     // and a panel folds shut, and the page sits that way until the next one
     // comes.
     cascadePhxRemoveOnNavigation: false,
+    // An open panel keeps its `data-settled` through a patch (`panel_settle.js`).
+    dom: {onBeforeElUpdated: keepSettled},
   })
 }
 
@@ -644,6 +647,8 @@ nativeScrollRestoreOnReload()
 // inside the site; else its link, the page's trail (`back_link.js`).
 startBackLink()
 startPopoverBackdrop()
+// Before the socket: a patch on connect may move an open popover.
+startPanelSettle()
 startFileDrop()
 
 loadExtraHooks().then((extraHooks) => {

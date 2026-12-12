@@ -14,7 +14,7 @@ msgstr ""
 #: lib/gamend_web/live/notifications_live.ex:538
 #, elixir-autogen, elixir-format
 msgid "New message in party"
-msgstr "Nova mensagem no grupo"
+msgstr "Nova mensagem no time"
 
 #: lib/gamend_web/live/notifications_live.ex:552
 #: lib/gamend_web/live/notifications_live.ex:557

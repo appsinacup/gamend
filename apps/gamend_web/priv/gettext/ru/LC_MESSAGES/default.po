@@ -2430,7 +2430,7 @@ msgstr "Зарегистрироваться через %{provider}"
 #: lib/gamend_web/live/user_live/login.ex:118
 #, elixir-autogen, elixir-format
 msgid "Forgot password?"
-msgstr "Забыли пароль?"
+msgstr "Забыл пароль?"
 
 #: lib/gamend_web/live/user_live/login.ex:104
 #, elixir-autogen, elixir-format
@@ -2661,7 +2661,7 @@ msgstr[2] "Удалить %{count} выбранных сессий?"
 msgid "Delete %{count} selected user?"
 msgid_plural "Delete %{count} selected users?"
 msgstr[0] "Удалить %{count} выбранного пользователя?"
-msgstr[1] "Удалить %{count} выбранных пользователей?"
+msgstr[1] "Удалить %{count} выбранных пользователя?"
 msgstr[2] "Удалить %{count} выбранных пользователей?"
 
 #: lib/gamend_web/live/notifications_live.ex:47
@@ -3632,7 +3632,7 @@ msgstr "Ты уже в ней."
 #: lib/gamend_web/live/user_live/group_join.ex:47
 #, elixir-autogen, elixir-format
 msgid "You joined %{name}."
-msgstr "Ты теперь в %{name}."
+msgstr "Ты теперь в группе «%{name}»."
 
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:496
 #, elixir-autogen, elixir-format
@@ -4134,7 +4134,7 @@ msgstr "Мы сообщим в уведомлениях, когда это бу�
 #: lib/gamend_web/live/report_live.ex:475
 #, elixir-autogen, elixir-format
 msgid "What did you see, and what did you expect?"
-msgstr "Что видно и чего ты ожидаешь?"
+msgstr "Что ты увидел и чего ожидал?"
 
 #: lib/gamend_web/live/report_live.ex:467
 #, elixir-autogen, elixir-format
@@ -4313,3 +4313,13 @@ msgstr "Беспокойство о конфиденциальности"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Другое"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "заканчивается"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Сброс"

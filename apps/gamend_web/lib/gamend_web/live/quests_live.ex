@@ -428,10 +428,11 @@ defmodule GamendWeb.QuestsLive do
   # Categories are free-form host labels, so only the first grapheme is
   # upcased — `String.capitalize/1` would downcase the rest and turn "PvP"
   # into "Pvp". Anything beyond that (plurals especially) is the host's to
-  # write, since "story" cannot be pluralised mechanically.
+  # write, since "story" cannot be pluralised mechanically. The label is
+  # stored text, so it translates in the `content` domain like a title.
   defp category_label(category) do
     case String.next_grapheme(category) do
-      {first, rest} -> String.upcase(first) <> rest
+      {first, rest} -> GamendWeb.ContentText.t(String.upcase(first) <> rest)
       nil -> category
     end
   end

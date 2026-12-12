@@ -3632,7 +3632,7 @@ msgstr "Już w niej jesteś."
 #: lib/gamend_web/live/user_live/group_join.ex:47
 #, elixir-autogen, elixir-format
 msgid "You joined %{name}."
-msgstr "Jesteś teraz w %{name}."
+msgstr "Jesteś teraz w grupie %{name}."
 
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:496
 #, elixir-autogen, elixir-format
@@ -4313,3 +4313,13 @@ msgstr "Obawy o prywatność"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Coś innego"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "kończy się"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Reset"

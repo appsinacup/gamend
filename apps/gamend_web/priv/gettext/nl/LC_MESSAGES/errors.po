@@ -118,3 +118,8 @@ msgstr "mag alleen kleine letters, cijfers en underscores bevatten"
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "moet eruitzien als name@example.com"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr "kleine letters en cijfers, verbonden met - of _"

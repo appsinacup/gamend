@@ -30,7 +30,7 @@ msgstr "Neue Nachrichten von Freunden"
 #: lib/gamend_web/live/notifications_live.ex:546
 #, elixir-autogen, elixir-format
 msgid "Quest completed: %{name}"
-msgstr "Quest abgeschlossen: %{name}"
+msgstr "Aufgabe abgeschlossen: %{name}"
 
 #: lib/gamend_web/live/notifications_live.ex:544
 #, elixir-autogen, elixir-format
@@ -95,7 +95,7 @@ msgstr "Eine Party-Einladung wurde abgelehnt"
 #: lib/gamend_web/i18n/notification_types_catalog.ex:39
 #, elixir-autogen, elixir-format
 msgid "A quest or achievement was completed"
-msgstr "Eine Quest oder Errungenschaft wurde abgeschlossen"
+msgstr "Eine Aufgabe oder Errungenschaft wurde abgeschlossen"
 
 #: lib/gamend_web/i18n/notification_types_catalog.ex:40
 #, elixir-autogen, elixir-format

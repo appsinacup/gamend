@@ -1007,7 +1007,6 @@ msgstr "Megerősítés és emlékezz rám"
 #, elixir-autogen, elixir-format
 msgid "Create products and provider SKUs in Admin -> Payments."
 msgstr "Hozz létre termékeket és szolgáltatói SKU-kat itt: Admin -> Payments."
-"Hozz létre termékeket és szolgáltatói SKU-kat az Admin -> Payments alatt."
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex:271
 #, elixir-autogen, elixir-format
@@ -1844,7 +1843,7 @@ msgstr "Megjelölve"
 #: lib/gamend_web/live/admin_live/chat_filter.ex:454
 #, elixir-autogen, elixir-format
 msgid "Flagged by"
-msgstr "Megjelölés oka"
+msgstr "Megjelölte"
 
 #: lib/gamend_web/live/admin_live/chat_filter.ex:394
 #, elixir-autogen, elixir-format
@@ -3480,7 +3479,7 @@ msgstr "pl. kiadási szkript"
 #: lib/gamend_web/live/quests_live.ex:980
 #, elixir-autogen, elixir-format
 msgid "Register to claim"
-msgstr "Regisztrálj a beváltáshoz"
+msgstr "Regisztrálj az átvételhez"
 
 #: lib/gamend_web/live/quests_live.ex:133
 #, elixir-autogen, elixir-format
@@ -4264,3 +4263,13 @@ msgstr "Adatvédelmi aggályok"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Valami más"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "vége"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Visszaáll"

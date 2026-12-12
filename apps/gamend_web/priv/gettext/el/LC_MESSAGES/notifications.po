@@ -14,18 +14,18 @@ msgstr ""
 #: lib/gamend_web/live/notifications_live.ex:538
 #, elixir-autogen, elixir-format
 msgid "New message in party"
-msgstr "Νέο μήνυμα απο παρέα"
+msgstr "Νέο μήνυμα στην παρέα"
 
 #: lib/gamend_web/live/notifications_live.ex:552
 #: lib/gamend_web/live/notifications_live.ex:557
 #, elixir-autogen, elixir-format
 msgid "New messages from %{name}"
-msgstr "Νέα μηνύματα απο %{name}"
+msgstr "Νέα μηνύματα από %{name}"
 
 #: lib/gamend_web/live/notifications_live.ex:536
 #, elixir-autogen, elixir-format
 msgid "New messages from friends"
-msgstr "Νέα μηνύματα απο φίλους"
+msgstr "Νέα μηνύματα από φίλους"
 
 #: lib/gamend_web/live/notifications_live.ex:546
 #, elixir-autogen, elixir-format

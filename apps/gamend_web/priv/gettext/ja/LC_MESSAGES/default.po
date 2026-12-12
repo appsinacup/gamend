@@ -4182,7 +4182,7 @@ msgstr "退会する理由は？（任意）"
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Choose a reason"
-msgstr "理由を選んでね"
+msgstr "理由を選んでください"
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
@@ -4213,3 +4213,13 @@ msgstr "プライバシーが心配"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "その他"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "終了"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "リセット"

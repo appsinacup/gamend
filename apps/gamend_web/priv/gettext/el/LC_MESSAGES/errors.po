@@ -17,19 +17,19 @@ msgstr "δεν μπορεί να είναι κενό"
 #: lib/gamend_web/i18n/errors_catalog.ex:21
 #, elixir-autogen
 msgid "has already been taken"
-msgstr "έχει ήδη χρησιμοποιηθεί απο άλλον"
+msgstr "έχει ήδη χρησιμοποιηθεί από άλλον"
 
 msgid "is invalid"
 msgstr "δεν είναι έγκυρο"
 
 msgid "must be accepted"
-msgstr "πρέπει να αποδεχτεί"
+msgstr "πρέπει να γίνει αποδεκτό"
 
 msgid "has invalid format"
 msgstr "είναι σε λανθασμένη μορφή"
 
 msgid "has an invalid entry"
-msgstr "περιέχει μη έγκυρη μορφή"
+msgstr "περιέχει μη έγκυρη καταχώριση"
 
 msgid "is reserved"
 msgstr "έχει κρατηθεί"
@@ -60,7 +60,7 @@ msgid "should have at least %{count} item(s)"
 msgstr "πρέπει να έχει τουλάχιστον %{count} αντικείμενα"
 
 msgid "should be at least %{count} character(s)"
-msgstr "πρέπει να έχει ττουλάχιστον %{count} χαρακτήρες"
+msgstr "πρέπει να έχει τουλάχιστον %{count} χαρακτήρες"
 
 msgid "should be at least %{count} byte(s)"
 msgstr "πρέπει να έχει τουλάχιστον %{count} bytes"
@@ -75,10 +75,10 @@ msgid "should be at most %{count} byte(s)"
 msgstr "πρέπει να έχει το πολύ %{count} bytes"
 
 msgid "must be less than %{number}"
-msgstr "πρέπει να είναι λιγότερο απο %{number}"
+msgstr "πρέπει να είναι λιγότερο από %{number}"
 
 msgid "must be greater than %{number}"
-msgstr "πρέπει να είναι μεγαλύτερο απο %{number}"
+msgstr "πρέπει να είναι μεγαλύτερο από %{number}"
 
 msgid "must be less than or equal to %{number}"
 msgstr "πρέπει να είναι μικρότερο ή ίσο με %{number}"
@@ -120,3 +120,8 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "πρέπει να μοιάζει με name@example.com"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr "πεζά γράμματα και ψηφία, ενωμένα με - ή _"

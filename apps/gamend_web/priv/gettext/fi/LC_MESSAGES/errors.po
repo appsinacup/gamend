@@ -118,3 +118,8 @@ msgstr "saa sisältää vain pieniä kirjaimia, numeroita ja alaviivoja"
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "pitää olla muotoa name@example.com"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr "pieniä kirjaimia ja numeroita, yhdistettynä merkillä - tai _"

@@ -3627,7 +3627,7 @@ msgstr "Acest link de invitație nu mai funcționează"
 #: lib/gamend_web/live/user_live/group_join.ex:90
 #, elixir-autogen, elixir-format
 msgid "You are already in it."
-msgstr "Faci deja parte."
+msgstr "Faci deja parte din el."
 
 #: lib/gamend_web/live/user_live/group_join.ex:47
 #, elixir-autogen, elixir-format
@@ -4313,3 +4313,13 @@ msgstr "Îngrijorări legate de confidențialitate"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Altceva"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "se termină"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Se resetează"

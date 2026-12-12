@@ -92,7 +92,7 @@ msgstr "deve ser igual a %{number}"
 #: lib/gamend_web/i18n/errors_catalog.ex:18
 #, elixir-autogen, elixir-format
 msgid "cannot friend yourself"
-msgstr "não pode adicionar-se a si próprio como amigo"
+msgstr "não te podes adicionar a ti próprio como amigo"
 
 #: lib/gamend_web/i18n/errors_catalog.ex:19
 #, elixir-autogen, elixir-format
@@ -118,3 +118,8 @@ msgstr "deve ser alfanumérico em minúsculas com underscores"
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "tem de ter a forma name@example.com"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr "letras minúsculas e algarismos, unidos por - ou _"

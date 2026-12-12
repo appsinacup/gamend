@@ -1393,7 +1393,7 @@ msgstr "Galibiyet"
 #: lib/gamend_web/live/tournaments_live.ex:130
 #, elixir-autogen, elixir-format
 msgid "Left"
-msgstr "Ayrıldınız"
+msgstr "Ayrıldı"
 
 #: lib/gamend_web/live/tournaments_live.ex:162
 #: lib/gamend_web/live_helpers.ex:312
@@ -2348,7 +2348,7 @@ msgstr "Videoyu oynat"
 #: lib/gamend_web/components/content_pages.ex:171
 #, elixir-autogen, elixir-format
 msgid "Register a blog directory to display posts here."
-msgstr "Yazıları burada göstermek için bir blog dizini kaydedin."
+msgstr "Yazıları burada göstermek için bir blog dizini kaydet."
 
 #: lib/gamend_web/components/content_pages.ex:65
 #: lib/gamend_web/components/content_pages.ex:84
@@ -2399,7 +2399,7 @@ msgstr "Buradan nereye"
 #: lib/gamend_web/controllers/error_html.ex:126
 #, elixir-autogen, elixir-format
 msgid "You do not have access to this page. Signing in may help."
-msgstr "Bu sayfaya erişiminiz yok. Giriş yapmak yardımcı olabilir."
+msgstr "Bu sayfaya erişimin yok. Giriş yapmak yardımcı olabilir."
 
 #: lib/gamend_web/controllers/error_html.ex:130
 #, elixir-autogen, elixir-format
@@ -4263,3 +4263,13 @@ msgstr "Gizlilik endişeleri"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Başka bir şey"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "bitiş"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Sıfırlanma"

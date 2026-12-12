@@ -118,3 +118,8 @@ msgstr "deve essere alfanumerico minuscolo con trattini bassi"
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "deve avere la forma name@example.com"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr "lettere minuscole e cifre, unite da - o _"

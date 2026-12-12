@@ -118,3 +118,8 @@ msgstr "小文字の英数字とアンダースコアのみ使用できます"
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "name@example.com の形式にしてください"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr "小文字と数字を - または _ でつないでください"

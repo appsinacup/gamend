@@ -4265,3 +4265,13 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr ""
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr ""
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr ""

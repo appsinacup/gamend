@@ -121,7 +121,7 @@ msgstr "ทั้งหมด"
 #: lib/gamend_web/live/quests_live.ex:636
 #, elixir-autogen, elixir-format
 msgid "Quest group"
-msgstr "กลุ่มเควสต์"
+msgstr "กลุ่มภารกิจ"
 
 #: lib/gamend_web/live/user_live/settings/data_tab.ex:51
 #, elixir-autogen, elixir-format
@@ -1540,7 +1540,7 @@ msgstr "เสร็จสิ้น"
 #: lib/gamend_web/live/quests_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Could not claim this quest."
-msgstr "ไม่สามารถรับเควสต์นี้ได้"
+msgstr "ไม่สามารถรับรางวัลภารกิจนี้ได้"
 
 #: lib/gamend_web/live/quests_live.ex:428
 #, elixir-autogen, elixir-format
@@ -1559,7 +1559,7 @@ msgstr "สิ้นสุดใน %{time}"
 #: lib/gamend_web/live/stats_live.ex:138
 #, elixir-autogen, elixir-format
 msgid "Quests"
-msgstr "เควสต์"
+msgstr "ภารกิจ"
 
 #: lib/gamend_web/live/quests_live.ex:957
 #, elixir-autogen, elixir-format
@@ -2262,7 +2262,7 @@ msgstr "เตือนจากคิวรายงานแล้ว"
 #: lib/gamend_web/live/quests_live.ex:924
 #, elixir-autogen, elixir-format
 msgid "View every quest in this group"
-msgstr "ดูเควสต์ทั้งหมดในกลุ่มนี้"
+msgstr "ดูภารกิจทั้งหมดในกลุ่มนี้"
 
 #: lib/gamend_web/live/admin_live/chat_filter.ex:499
 #, elixir-autogen, elixir-format
@@ -4213,3 +4213,13 @@ msgstr "กังวลเรื่องความเป็นส่วนต
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "อื่น ๆ"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "สิ้นสุด"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "รีเซ็ต"

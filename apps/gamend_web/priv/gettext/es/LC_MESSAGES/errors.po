@@ -51,31 +51,31 @@ msgstr "aún están asociados con esta entrada"
 
 # From Ecto.Changeset.validate_length/3
 msgid "should have %{count} item(s)"
-msgstr "debe tener %{count} elemento"
+msgstr "debe tener %{count} elemento(s)"
 
 msgid "should be %{count} character(s)"
-msgstr "debe tener %{count} carácter"
+msgstr "debe tener %{count} carácter(es)"
 
 msgid "should be %{count} byte(s)"
-msgstr "debe tener %{count} byte"
+msgstr "debe tener %{count} byte(s)"
 
 msgid "should have at least %{count} item(s)"
-msgstr "debe tener al menos %{count} elemento"
+msgstr "debe tener al menos %{count} elemento(s)"
 
 msgid "should be at least %{count} character(s)"
-msgstr "debe tener al menos %{count} carácter"
+msgstr "debe tener al menos %{count} carácter(es)"
 
 msgid "should be at least %{count} byte(s)"
-msgstr "debe tener al menos %{count} byte"
+msgstr "debe tener al menos %{count} byte(s)"
 
 msgid "should have at most %{count} item(s)"
-msgstr "debe tener como máximo %{count} elemento"
+msgstr "debe tener como máximo %{count} elemento(s)"
 
 msgid "should be at most %{count} character(s)"
-msgstr "debe tener como máximo %{count} carácter"
+msgstr "debe tener como máximo %{count} carácter(es)"
 
 msgid "should be at most %{count} byte(s)"
-msgstr "debe tener como máximo %{count} byte"
+msgstr "debe tener como máximo %{count} byte(s)"
 
 # From Ecto.Changeset.validate_number/3
 msgid "must be less than %{number}"
@@ -122,3 +122,8 @@ msgstr "debe ser alfanumérico en minúsculas con guiones bajos"
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "debe tener la forma name@example.com"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr "letras minúsculas y dígitos, unidos con - o _"

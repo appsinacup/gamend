@@ -126,7 +126,7 @@ msgstr "Ομάδα αποστολών"
 #: lib/gamend_web/live/user_live/settings/data_tab.ex:51
 #, elixir-autogen, elixir-format
 msgid "Apply"
-msgstr "Υποβολή"
+msgstr "Εφαρμογή"
 
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:450
 #, elixir-autogen, elixir-format
@@ -143,7 +143,7 @@ msgstr "Πίσω"
 #: lib/gamend_web/live/user_live/settings/friends_tab.ex:79
 #, elixir-autogen, elixir-format
 msgid "Block"
-msgstr "Μπλοκάρισμα"
+msgstr "Αποκλεισμός"
 
 #: lib/gamend_web/live/admin_live/chat_filter.ex:552
 #: lib/gamend_web/live/admin_live/chat_reports.ex:609
@@ -326,7 +326,7 @@ msgstr "Έξοδος"
 #: lib/gamend_web/live/lobby_live/index.ex:863
 #, elixir-autogen, elixir-format
 msgid "Locked"
-msgstr "Κλείδωμα"
+msgstr "Κλειδωμένο"
 
 #: lib/gamend_web/live/groups_live.ex:622
 #: lib/gamend_web/live/groups_live.ex:733
@@ -667,7 +667,7 @@ msgstr "Επιτυχία"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:1052
 #, elixir-autogen, elixir-format
 msgid "Cancel?"
-msgstr "Ακύρωση?"
+msgstr "Ακύρωση;"
 
 #: lib/gamend_web/live/chat_live.ex:458
 #, elixir-autogen, elixir-format
@@ -678,7 +678,7 @@ msgstr "Δεν μπορεί να είναι κενό"
 #: lib/gamend_web/live/user_live/settings/devices_tab.ex:75
 #, elixir-autogen, elixir-format
 msgid "Delete?"
-msgstr "Διαγραφή"
+msgstr "Διαγραφή;"
 
 #: lib/gamend_web/components/content_pages.ex:139
 #: lib/gamend_web/components/content_pages.ex:170
@@ -838,12 +838,12 @@ msgstr "Host"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:400
 #, elixir-autogen, elixir-format
 msgid "Kick?"
-msgstr "Αποβολή?"
+msgstr "Αποβολή;"
 
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:318
 #, elixir-autogen, elixir-format
 msgid "Leave?"
-msgstr "Έξοδος?"
+msgstr "Έξοδος;"
 
 #: lib/gamend_web/live/lobby_live/index.ex:46
 #: lib/gamend_web/live/lobby_live/index.ex:734
@@ -928,7 +928,7 @@ msgstr "Επιστροφή χρημάτων"
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:114
 #, elixir-autogen, elixir-format
 msgid "Refund %{product}? It ends now and the payment goes back to you."
-msgstr "Επιστροφή χρημάτων για %{product}; Λήγει τώρα και η πληρωμή σάς επιστρέφεται."
+msgstr "Επιστροφή χρημάτων για %{product}; Λήγει τώρα και η πληρωμή σού επιστρέφεται."
 
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:105
 #, elixir-autogen, elixir-format
@@ -2680,8 +2680,8 @@ msgstr[1] "Διαγράφηκαν %{count} καταχωρίσεις"
 #, elixir-autogen, elixir-format
 msgid "Deleted %{count} entry; %{failed} failed"
 msgid_plural "Deleted %{count} entries; %{failed} failed"
-msgstr[0] "Διαγράφηκε %{count} καταχώριση; αποτυχίες: %{failed}"
-msgstr[1] "Διαγράφηκαν %{count} καταχωρίσεις; αποτυχίες: %{failed}"
+msgstr[0] "Διαγράφηκε %{count} καταχώριση · αποτυχίες: %{failed}"
+msgstr[1] "Διαγράφηκαν %{count} καταχωρίσεις · αποτυχίες: %{failed}"
 
 #: lib/gamend_web/live/admin_live/groups.ex:495
 #, elixir-autogen, elixir-format
@@ -2694,8 +2694,8 @@ msgstr[1] "Διαγράφηκαν %{count} ομάδες"
 #, elixir-autogen, elixir-format
 msgid "Deleted %{count} group; %{failed} failed"
 msgid_plural "Deleted %{count} groups; %{failed} failed"
-msgstr[0] "Διαγράφηκε %{count} ομάδα; αποτυχίες: %{failed}"
-msgstr[1] "Διαγράφηκαν %{count} ομάδες; αποτυχίες: %{failed}"
+msgstr[0] "Διαγράφηκε %{count} ομάδα · αποτυχίες: %{failed}"
+msgstr[1] "Διαγράφηκαν %{count} ομάδες · αποτυχίες: %{failed}"
 
 #: lib/gamend_web/live/admin_live/leaderboards.ex:519
 #, elixir-autogen, elixir-format
@@ -2708,8 +2708,8 @@ msgstr[1] "Διαγράφηκαν %{count} πίνακες κατάταξης"
 #, elixir-autogen, elixir-format
 msgid "Deleted %{count} leaderboard; %{failed} failed"
 msgid_plural "Deleted %{count} leaderboards; %{failed} failed"
-msgstr[0] "Διαγράφηκε %{count} πίνακας κατάταξης; αποτυχίες: %{failed}"
-msgstr[1] "Διαγράφηκαν %{count} πίνακες κατάταξης; αποτυχίες: %{failed}"
+msgstr[0] "Διαγράφηκε %{count} πίνακας κατάταξης · αποτυχίες: %{failed}"
+msgstr[1] "Διαγράφηκαν %{count} πίνακες κατάταξης · αποτυχίες: %{failed}"
 
 #: lib/gamend_web/live/admin_live/lobbies.ex:758
 #, elixir-autogen, elixir-format
@@ -2722,8 +2722,8 @@ msgstr[1] "Διαγράφηκαν %{count} αίθουσες αναμονής"
 #, elixir-autogen, elixir-format
 msgid "Deleted %{count} lobby; %{failed} failed"
 msgid_plural "Deleted %{count} lobbies; %{failed} failed"
-msgstr[0] "Διαγράφηκε %{count} αίθουσα αναμονής; αποτυχίες: %{failed}"
-msgstr[1] "Διαγράφηκαν %{count} αίθουσες αναμονής; αποτυχίες: %{failed}"
+msgstr[0] "Διαγράφηκε %{count} αίθουσα αναμονής · αποτυχίες: %{failed}"
+msgstr[1] "Διαγράφηκαν %{count} αίθουσες αναμονής · αποτυχίες: %{failed}"
 
 #: lib/gamend_web/live/admin_live/chat.ex:272
 #, elixir-autogen, elixir-format
@@ -2736,8 +2736,8 @@ msgstr[1] "Διαγράφηκαν %{count} μηνύματα"
 #, elixir-autogen, elixir-format
 msgid "Deleted %{count} message; %{failed} failed"
 msgid_plural "Deleted %{count} messages; %{failed} failed"
-msgstr[0] "Διαγράφηκε %{count} μήνυμα; αποτυχίες: %{failed}"
-msgstr[1] "Διαγράφηκαν %{count} μηνύματα; αποτυχίες: %{failed}"
+msgstr[0] "Διαγράφηκε %{count} μήνυμα · αποτυχίες: %{failed}"
+msgstr[1] "Διαγράφηκαν %{count} μηνύματα · αποτυχίες: %{failed}"
 
 #: lib/gamend_web/live/admin_live/notifications.ex:344
 #, elixir-autogen, elixir-format
@@ -2750,8 +2750,8 @@ msgstr[1] "Διαγράφηκαν %{count} ειδοποιήσεις"
 #, elixir-autogen, elixir-format
 msgid "Deleted %{count} notification; %{failed} failed"
 msgid_plural "Deleted %{count} notifications; %{failed} failed"
-msgstr[0] "Διαγράφηκε %{count} ειδοποίηση; αποτυχίες: %{failed}"
-msgstr[1] "Διαγράφηκαν %{count} ειδοποιήσεις; αποτυχίες: %{failed}"
+msgstr[0] "Διαγράφηκε %{count} ειδοποίηση · αποτυχίες: %{failed}"
+msgstr[1] "Διαγράφηκαν %{count} ειδοποιήσεις · αποτυχίες: %{failed}"
 
 #: lib/gamend_web/live/admin_live/parties.ex:540
 #, elixir-autogen, elixir-format
@@ -2764,8 +2764,8 @@ msgstr[1] "Διαγράφηκαν %{count} παρέες"
 #, elixir-autogen, elixir-format
 msgid "Deleted %{count} party; %{failed} failed"
 msgid_plural "Deleted %{count} parties; %{failed} failed"
-msgstr[0] "Διαγράφηκε %{count} παρέα; αποτυχίες: %{failed}"
-msgstr[1] "Διαγράφηκαν %{count} παρέες; αποτυχίες: %{failed}"
+msgstr[0] "Διαγράφηκε %{count} παρέα · αποτυχίες: %{failed}"
+msgstr[1] "Διαγράφηκαν %{count} παρέες · αποτυχίες: %{failed}"
 
 #: lib/gamend_web/live/admin_live/sessions.ex:226
 #, elixir-autogen, elixir-format
@@ -2778,8 +2778,8 @@ msgstr[1] "Διαγράφηκαν %{count} συνεδρίες"
 #, elixir-autogen, elixir-format
 msgid "Deleted %{count} session; %{failed} failed"
 msgid_plural "Deleted %{count} sessions; %{failed} failed"
-msgstr[0] "Διαγράφηκε %{count} συνεδρία; αποτυχίες: %{failed}"
-msgstr[1] "Διαγράφηκαν %{count} συνεδρίες; αποτυχίες: %{failed}"
+msgstr[0] "Διαγράφηκε %{count} συνεδρία · αποτυχίες: %{failed}"
+msgstr[1] "Διαγράφηκαν %{count} συνεδρίες · αποτυχίες: %{failed}"
 
 #: lib/gamend_web/live/admin_live/users.ex:1180
 #, elixir-autogen, elixir-format
@@ -2792,8 +2792,8 @@ msgstr[1] "Διαγράφηκαν %{count} χρήστες"
 #, elixir-autogen, elixir-format
 msgid "Deleted %{count} user; %{failed} failed"
 msgid_plural "Deleted %{count} users; %{failed} failed"
-msgstr[0] "Διαγράφηκε %{count} χρήστης; αποτυχίες: %{failed}"
-msgstr[1] "Διαγράφηκαν %{count} χρήστες; αποτυχίες: %{failed}"
+msgstr[0] "Διαγράφηκε %{count} χρήστης · αποτυχίες: %{failed}"
+msgstr[1] "Διαγράφηκαν %{count} χρήστες · αποτυχίες: %{failed}"
 
 #: lib/gamend_web/live/user_live/settings/api_tokens_tab.ex:115
 #: lib/gamend_web/live_helpers.ex:342
@@ -2856,7 +2856,7 @@ msgstr "Συνδεδεμένο"
 #: lib/gamend_web/live_helpers.ex:285
 #, elixir-autogen, elixir-format
 msgid "Make someone else an admin first."
-msgstr "Ορίστε πρώτα κάποιον άλλον ως διαχειριστή."
+msgstr "Όρισε πρώτα κάποιον άλλον ως διαχειριστή."
 
 #: lib/gamend_web/live/groups_live.ex:551
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:197
@@ -4263,3 +4263,13 @@ msgstr "Ανησυχίες για το απόρρητο"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Κάτι άλλο"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "λήγει"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Μηδενίζεται"

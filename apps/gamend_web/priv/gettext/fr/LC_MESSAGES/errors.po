@@ -48,31 +48,31 @@ msgid "are still associated with this entry"
 msgstr "sont toujours associés à cette entrée"
 
 msgid "should have %{count} item(s)"
-msgstr "doit avoir %{count} élément"
+msgstr "doit avoir %{count} élément(s)"
 
 msgid "should be %{count} character(s)"
-msgstr "doit faire %{count} caractère"
+msgstr "doit faire %{count} caractère(s)"
 
 msgid "should be %{count} byte(s)"
-msgstr "doit faire %{count} octet"
+msgstr "doit faire %{count} octet(s)"
 
 msgid "should have at least %{count} item(s)"
-msgstr "doit avoir au moins %{count} élément"
+msgstr "doit avoir au moins %{count} élément(s)"
 
 msgid "should be at least %{count} character(s)"
-msgstr "doit faire au moins %{count} caractère"
+msgstr "doit faire au moins %{count} caractère(s)"
 
 msgid "should be at least %{count} byte(s)"
-msgstr "doit faire au moins %{count} octet"
+msgstr "doit faire au moins %{count} octet(s)"
 
 msgid "should have at most %{count} item(s)"
-msgstr "doit avoir au plus %{count} élément"
+msgstr "doit avoir au plus %{count} élément(s)"
 
 msgid "should be at most %{count} character(s)"
-msgstr "doit faire au plus %{count} caractère"
+msgstr "doit faire au plus %{count} caractère(s)"
 
 msgid "should be at most %{count} byte(s)"
-msgstr "doit faire au plus %{count} octet"
+msgstr "doit faire au plus %{count} octet(s)"
 
 msgid "must be less than %{number}"
 msgstr "doit être inférieur à %{number}"
@@ -118,3 +118,8 @@ msgstr "doit être en minuscules alphanumériques avec des tirets bas"
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "doit avoir la forme name@example.com"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr "lettres minuscules et chiffres, reliés par - ou _"

@@ -4263,3 +4263,13 @@ msgstr "Oro för integriteten"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Något annat"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "slutar"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Återställs"

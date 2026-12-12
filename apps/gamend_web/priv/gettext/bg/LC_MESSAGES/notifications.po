@@ -14,7 +14,7 @@ msgstr ""
 #: lib/gamend_web/live/notifications_live.ex:538
 #, elixir-autogen, elixir-format
 msgid "New message in party"
-msgstr "Ново съобщение в групата"
+msgstr "Ново съобщение в екипа"
 
 #: lib/gamend_web/live/notifications_live.ex:552
 #: lib/gamend_web/live/notifications_live.ex:557
@@ -30,7 +30,7 @@ msgstr "Нови съобщения от приятели"
 #: lib/gamend_web/live/notifications_live.ex:546
 #, elixir-autogen, elixir-format
 msgid "Quest completed: %{name}"
-msgstr "Мисията е завършена: %{name}"
+msgstr "Задачата е завършена: %{name}"
 
 #: lib/gamend_web/live/notifications_live.ex:544
 #, elixir-autogen, elixir-format
@@ -95,7 +95,7 @@ msgstr "Покана за екип е отказана"
 #: lib/gamend_web/i18n/notification_types_catalog.ex:39
 #, elixir-autogen, elixir-format
 msgid "A quest or achievement was completed"
-msgstr "Изпълнена мисия или постижение"
+msgstr "Изпълнена задача или постижение"
 
 #: lib/gamend_web/i18n/notification_types_catalog.ex:40
 #, elixir-autogen, elixir-format

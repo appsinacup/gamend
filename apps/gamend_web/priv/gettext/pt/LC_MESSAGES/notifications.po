@@ -14,7 +14,7 @@ msgstr ""
 #: lib/gamend_web/live/notifications_live.ex:538
 #, elixir-autogen, elixir-format
 msgid "New message in party"
-msgstr "Nova mensagem no grupo"
+msgstr "Nova mensagem na equipa"
 
 #: lib/gamend_web/live/notifications_live.ex:552
 #: lib/gamend_web/live/notifications_live.ex:557
@@ -75,7 +75,7 @@ msgstr "Um pedido de entrada num grupo foi recusado"
 #: lib/gamend_web/i18n/notification_types_catalog.ex:23
 #, elixir-autogen, elixir-format
 msgid "A group you were in was deleted"
-msgstr "Um grupo em que estava foi eliminado"
+msgstr "Um grupo em que estavas foi eliminado"
 
 #: lib/gamend_web/i18n/notification_types_catalog.ex:37
 #, elixir-autogen, elixir-format
@@ -105,7 +105,7 @@ msgstr "Uma denúncia aguarda análise"
 #: lib/gamend_web/i18n/notification_types_catalog.ex:36
 #, elixir-autogen, elixir-format
 msgid "A report you filed was reviewed"
-msgstr "Uma denúncia que enviou foi analisada"
+msgstr "Uma denúncia que enviaste foi analisada"
 
 #: lib/gamend_web/i18n/notification_types_catalog.ex:25
 #, elixir-autogen, elixir-format
@@ -145,12 +145,12 @@ msgstr "Novas mensagens no chat de um grupo"
 #: lib/gamend_web/i18n/notification_types_catalog.ex:33
 #, elixir-autogen, elixir-format
 msgid "New messages in your lobby chat"
-msgstr "Novas mensagens no chat da sua sala"
+msgstr "Novas mensagens no chat da tua sala"
 
 #: lib/gamend_web/i18n/notification_types_catalog.ex:34
 #, elixir-autogen, elixir-format
 msgid "New messages in your party chat"
-msgstr "Novas mensagens no chat da sua equipa"
+msgstr "Novas mensagens no chat da tua equipa"
 
 #: lib/gamend_web/live/notifications_live.ex:488
 #, elixir-autogen, elixir-format
@@ -180,7 +180,7 @@ msgstr "Removido de uma equipa"
 #: lib/gamend_web/i18n/notification_types_catalog.ex:19
 #, elixir-autogen, elixir-format
 msgid "Someone asked to join a group you administer"
-msgstr "Alguém pediu para entrar num grupo que administra"
+msgstr "Alguém pediu para entrar num grupo que administras"
 
 #: lib/gamend_web/i18n/notification_types_catalog.ex:13
 #, elixir-autogen, elixir-format

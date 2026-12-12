@@ -118,3 +118,8 @@ msgstr "只能使用小寫字母、數字和底線"
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "格式應為 name@example.com"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr "小寫字母和數字，用 - 或 _ 連接"

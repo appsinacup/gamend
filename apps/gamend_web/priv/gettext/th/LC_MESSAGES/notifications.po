@@ -30,7 +30,7 @@ msgstr "ข้อความใหม่จากเพื่อน"
 #: lib/gamend_web/live/notifications_live.ex:546
 #, elixir-autogen, elixir-format
 msgid "Quest completed: %{name}"
-msgstr "เควสต์เสร็จสิ้น: %{name}"
+msgstr "ภารกิจเสร็จสิ้น: %{name}"
 
 #: lib/gamend_web/live/notifications_live.ex:544
 #, elixir-autogen, elixir-format
@@ -95,7 +95,7 @@ msgstr "คำเชิญเข้าปาร์ตี้ถูกปฏิเ
 #: lib/gamend_web/i18n/notification_types_catalog.ex:39
 #, elixir-autogen, elixir-format
 msgid "A quest or achievement was completed"
-msgstr "ทำเควสต์หรือความสำเร็จสำเร็จแล้ว"
+msgstr "ทำภารกิจหรือความสำเร็จเสร็จแล้ว"
 
 #: lib/gamend_web/i18n/notification_types_catalog.ex:40
 #, elixir-autogen, elixir-format

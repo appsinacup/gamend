@@ -121,7 +121,7 @@ msgstr "Всички"
 #: lib/gamend_web/live/quests_live.ex:636
 #, elixir-autogen, elixir-format
 msgid "Quest group"
-msgstr "Група мисии"
+msgstr "Група задачи"
 
 #: lib/gamend_web/live/user_live/settings/data_tab.ex:51
 #, elixir-autogen, elixir-format
@@ -1540,7 +1540,7 @@ msgstr "Завършено"
 #: lib/gamend_web/live/quests_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Could not claim this quest."
-msgstr "Мисията не можа да бъде взета."
+msgstr "Задачата не можа да бъде взета."
 
 #: lib/gamend_web/live/quests_live.ex:428
 #, elixir-autogen, elixir-format
@@ -1559,7 +1559,7 @@ msgstr "Приключва след %{time}"
 #: lib/gamend_web/live/stats_live.ex:138
 #, elixir-autogen, elixir-format
 msgid "Quests"
-msgstr "Мисии"
+msgstr "Задачи"
 
 #: lib/gamend_web/live/quests_live.ex:957
 #, elixir-autogen, elixir-format
@@ -2379,7 +2379,7 @@ msgstr "Този акаунт има собствен начин за вход. 
 #: lib/gamend_web/controllers/error_html.ex:120
 #, elixir-autogen, elixir-format
 msgid "The page you were looking for has moved or never existed. The rest of the site is fine."
-msgstr "Страницата, която търсите, е преместена или никога не е съществувала. Останалата част от сайта работи."
+msgstr "Страницата, която търсиш, е преместена или никога не е съществувала. Останалата част от сайта работи."
 
 #: lib/gamend_web/controllers/error_html.ex:116
 #, elixir-autogen, elixir-format
@@ -2394,7 +2394,7 @@ msgstr "UTC"
 #: lib/gamend_web/controllers/error_html/error_page.html.heex:52
 #, elixir-autogen, elixir-format
 msgid "Where to go next"
-msgstr "Къде да продължите"
+msgstr "Къде да продължиш"
 
 #: lib/gamend_web/controllers/error_html.ex:126
 #, elixir-autogen, elixir-format
@@ -4263,3 +4263,13 @@ msgstr "Притеснения за поверителността"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Нещо друго"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "приключва"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Нулира се"

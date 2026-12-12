@@ -130,7 +130,7 @@ msgstr "Încarcă mai multe"
 #: lib/gamend_web/i18n/notification_types_catalog.ex:38
 #, elixir-autogen, elixir-format
 msgid "Muted in chat"
-msgstr "Dezactivat sunetul în chat"
+msgstr "Amuțit în chat"
 
 #: lib/gamend_web/i18n/notification_types_catalog.ex:31
 #, elixir-autogen, elixir-format

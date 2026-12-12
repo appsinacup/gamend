@@ -2820,7 +2820,7 @@ msgstr "Gioco"
 #: lib/gamend_web/live/user_live/login.ex:198
 #, elixir-autogen, elixir-format
 msgid "If that email has an account, we sent it a login link. Check your inbox."
-msgstr "Se a quell'email corrisponde un account, le abbiamo inviato un link di accesso. Controlla la posta in arrivo."
+msgstr "Se a quell'email corrisponde un account, ti abbiamo inviato un link di accesso. Controlla la posta in arrivo."
 
 #: lib/gamend_web/live/admin_live/chat_filter.ex:174
 #, elixir-autogen, elixir-format
@@ -4264,3 +4264,13 @@ msgstr "Dubbi sulla privacy"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Altro"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "termina"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Si azzera"

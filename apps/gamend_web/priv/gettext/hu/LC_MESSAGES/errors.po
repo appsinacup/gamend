@@ -118,3 +118,8 @@ msgstr "csak kisbetűket, számokat és aláhúzásokat tartalmazhat"
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "name@example.com alakúnak kell lennie"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr "kisbetűk és számjegyek, - vagy _ jellel összekötve"

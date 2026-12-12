@@ -4263,3 +4263,13 @@ msgstr "Huoli yksityisyydestä"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Jokin muu"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "päättyy"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Nollautuu"

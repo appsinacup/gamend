@@ -3,8 +3,10 @@ defmodule Mix.Tasks.Gamend.Content.Extract do
 
   @moduledoc """
   Writes `content.pot` from the titles and descriptions stored on quests,
-  leaderboards and tournaments, and the names a quest gives its item rewards
-  (`metadata["reward_names"]`).
+  leaderboards and tournaments, the names a quest gives its item rewards
+  (`metadata["reward_names"]`), a leaderboard's score column
+  (`metadata["score_label"]`) and a quest category's tab label (the category,
+  first letter upcased).
 
       mix gamend.content.extract          # write the template
       mix gamend.content.extract --check  # fail if it is out of date
@@ -82,6 +84,8 @@ defmodule Mix.Tasks.Gamend.Content.Extract do
       end)
     end)
     |> Kernel.++(reward_names())
+    |> Kernel.++(score_labels())
+    |> Kernel.++(category_labels())
     |> Enum.reject(fn {text, _label} -> is_nil(text) or String.trim(text) == "" end)
     |> Enum.uniq_by(&elem(&1, 0))
   rescue
@@ -101,6 +105,32 @@ defmodule Mix.Tasks.Gamend.Content.Extract do
 
       _ ->
         []
+    end)
+  end
+
+  # A leaderboard's score column, when it is not "Score".
+  defp score_labels do
+    from(l in Gamend.Leaderboards.Leaderboard, select: l.metadata)
+    |> Repo.all()
+    |> Enum.flat_map(fn
+      %{"score_label" => label} when is_binary(label) -> [{label, "leaderboards"}]
+      _ -> []
+    end)
+  end
+
+  # A quest category as its tab shows it (`QuestsLive`): first letter upcased.
+  defp category_labels do
+    from(q in Gamend.Quests.Quest,
+      where: not is_nil(q.category),
+      distinct: true,
+      select: q.category
+    )
+    |> Repo.all()
+    |> Enum.flat_map(fn category ->
+      case String.next_grapheme(category) do
+        {first, rest} -> [{String.upcase(first) <> rest, @quests}]
+        nil -> []
+      end
     end)
   end
 

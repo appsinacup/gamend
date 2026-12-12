@@ -4213,3 +4213,13 @@ msgstr "Lo ngại về quyền riêng tư"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Lý do khác"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "kết thúc"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Đặt lại"

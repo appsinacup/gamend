@@ -14,7 +14,7 @@ msgstr ""
 #: lib/gamend_web/live/notifications_live.ex:538
 #, elixir-autogen, elixir-format
 msgid "New message in party"
-msgstr "Нове повідомлення в групі"
+msgstr "Нове повідомлення в загоні"
 
 #: lib/gamend_web/live/notifications_live.ex:552
 #: lib/gamend_web/live/notifications_live.ex:557
@@ -130,7 +130,7 @@ msgstr "Завантажити ще"
 #: lib/gamend_web/i18n/notification_types_catalog.ex:38
 #, elixir-autogen, elixir-format
 msgid "Muted in chat"
-msgstr "Вимкнення звуку в чаті"
+msgstr "Мут у чаті"
 
 #: lib/gamend_web/i18n/notification_types_catalog.ex:31
 #, elixir-autogen, elixir-format

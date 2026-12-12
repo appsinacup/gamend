@@ -121,7 +121,7 @@ msgstr "Alle"
 #: lib/gamend_web/live/quests_live.ex:636
 #, elixir-autogen, elixir-format
 msgid "Quest group"
-msgstr "Questgruppe"
+msgstr "Aufgabengruppe"
 
 #: lib/gamend_web/live/user_live/settings/data_tab.ex:51
 #, elixir-autogen, elixir-format
@@ -1540,7 +1540,7 @@ msgstr "Abgeschlossen"
 #: lib/gamend_web/live/quests_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Could not claim this quest."
-msgstr "Diese Quest konnte nicht abgeholt werden."
+msgstr "Diese Aufgabe konnte nicht abgeholt werden."
 
 #: lib/gamend_web/live/quests_live.ex:428
 #, elixir-autogen, elixir-format
@@ -1559,7 +1559,7 @@ msgstr "Endet in %{time}"
 #: lib/gamend_web/live/stats_live.ex:138
 #, elixir-autogen, elixir-format
 msgid "Quests"
-msgstr "Quests"
+msgstr "Aufgaben"
 
 #: lib/gamend_web/live/quests_live.ex:957
 #, elixir-autogen, elixir-format
@@ -2262,7 +2262,7 @@ msgstr "Aus der Meldungsliste verwarnt"
 #: lib/gamend_web/live/quests_live.ex:924
 #, elixir-autogen, elixir-format
 msgid "View every quest in this group"
-msgstr "Alle Quests dieser Gruppe ansehen"
+msgstr "Alle Aufgaben dieser Gruppe ansehen"
 
 #: lib/gamend_web/live/admin_live/chat_filter.ex:499
 #, elixir-autogen, elixir-format
@@ -3810,7 +3810,7 @@ msgstr "GitHub hat die Anmeldung nicht abgeschlossen."
 #: lib/gamend_web/controllers/github_controller.ex:105
 #, elixir-autogen, elixir-format
 msgid "GitHub is connected, but the App is not installed anywhere you can see."
-msgstr "GitHub ist verbunden, aber die App ist nirgends installiert, wo du es sehen kannst."
+msgstr "GitHub ist verbunden, aber die App ist nirgends installiert, wo du sie sehen kannst."
 
 #: lib/gamend_web/controllers/github_controller.ex:108
 #, elixir-autogen, elixir-format
@@ -4263,3 +4263,13 @@ msgstr "Bedenken zum Datenschutz"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Etwas anderes"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "endet"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Zurückgesetzt"

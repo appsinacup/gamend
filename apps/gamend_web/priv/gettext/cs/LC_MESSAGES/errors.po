@@ -48,31 +48,31 @@ msgid "are still associated with this entry"
 msgstr "jsou stále spojeny s tímto záznamem"
 
 msgid "should have %{count} item(s)"
-msgstr "mělo by mít %{count} položek"
+msgstr "počet položek by měl být %{count}"
 
 msgid "should be %{count} character(s)"
-msgstr "mělo by mít %{count} znaků"
+msgstr "počet znaků by měl být %{count}"
 
 msgid "should be %{count} byte(s)"
-msgstr "mělo by mít %{count} bajtů"
+msgstr "počet bajtů by měl být %{count}"
 
 msgid "should have at least %{count} item(s)"
-msgstr "mělo by mít alespoň %{count} položek"
+msgstr "počet položek by měl být alespoň %{count}"
 
 msgid "should be at least %{count} character(s)"
-msgstr "mělo by mít alespoň %{count} znaků"
+msgstr "počet znaků by měl být alespoň %{count}"
 
 msgid "should be at least %{count} byte(s)"
-msgstr "mělo by mít alespoň %{count} bajtů"
+msgstr "počet bajtů by měl být alespoň %{count}"
 
 msgid "should have at most %{count} item(s)"
-msgstr "mělo by mít nejvýše %{count} položek"
+msgstr "počet položek by měl být nejvýše %{count}"
 
 msgid "should be at most %{count} character(s)"
-msgstr "mělo by mít nejvýše %{count} znaků"
+msgstr "počet znaků by měl být nejvýše %{count}"
 
 msgid "should be at most %{count} byte(s)"
-msgstr "mělo by mít nejvýše %{count} bajtů"
+msgstr "počet bajtů by měl být nejvýše %{count}"
 
 msgid "must be less than %{number}"
 msgstr "musí být menší než %{number}"
@@ -118,3 +118,8 @@ msgstr "smí obsahovat jen malá písmena, číslice a podtržítka"
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "musí vypadat jako name@example.com"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr "malá písmena a číslice spojené pomocí - nebo _"

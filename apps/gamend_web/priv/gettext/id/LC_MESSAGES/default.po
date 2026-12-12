@@ -1322,7 +1322,7 @@ msgstr "Turnamen"
 #: lib/gamend_web/live/tournaments_live.ex:913
 #, elixir-autogen, elixir-format
 msgid "bye"
-msgstr "bye"
+msgstr "lolos otomatis"
 
 #: lib/gamend_web/live/tournaments_live.ex:610
 #, elixir-autogen, elixir-format
@@ -4213,3 +4213,13 @@ msgstr "Kekhawatiran soal privasi"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Alasan lain"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "berakhir"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Diatur ulang"

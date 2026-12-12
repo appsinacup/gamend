@@ -48,31 +48,31 @@ msgid "are still associated with this entry"
 msgstr "sunt încă asociate cu această intrare"
 
 msgid "should have %{count} item(s)"
-msgstr "ar trebui să aibă %{count} element"
+msgstr "ar trebui să aibă %{count} element(e)"
 
 msgid "should be %{count} character(s)"
-msgstr "ar trebui să fie %{count} caracter"
+msgstr "ar trebui să fie %{count} caracter(e)"
 
 msgid "should be %{count} byte(s)"
-msgstr "ar trebui să fie %{count} octet"
+msgstr "ar trebui să fie %{count} octet(ți)"
 
 msgid "should have at least %{count} item(s)"
-msgstr "ar trebui să aibă cel puțin %{count} element"
+msgstr "ar trebui să aibă cel puțin %{count} element(e)"
 
 msgid "should be at least %{count} character(s)"
-msgstr "ar trebui să fie cel puțin %{count} caracter"
+msgstr "ar trebui să fie cel puțin %{count} caracter(e)"
 
 msgid "should be at least %{count} byte(s)"
-msgstr "ar trebui să fie cel puțin %{count} octet"
+msgstr "ar trebui să fie cel puțin %{count} octet(ți)"
 
 msgid "should have at most %{count} item(s)"
-msgstr "ar trebui să aibă cel mult %{count} element"
+msgstr "ar trebui să aibă cel mult %{count} element(e)"
 
 msgid "should be at most %{count} character(s)"
-msgstr "ar trebui să fie cel mult %{count} caracter"
+msgstr "ar trebui să fie cel mult %{count} caracter(e)"
 
 msgid "should be at most %{count} byte(s)"
-msgstr "ar trebui să fie cel mult %{count} octet"
+msgstr "ar trebui să fie cel mult %{count} octet(ți)"
 
 msgid "must be less than %{number}"
 msgstr "trebuie să fie mai mic decât %{number}"
@@ -118,3 +118,8 @@ msgstr "trebuie să fie alfanumeric cu litere mici și underscore"
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "trebuie să arate ca name@example.com"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr "litere mici și cifre, legate cu - sau _"

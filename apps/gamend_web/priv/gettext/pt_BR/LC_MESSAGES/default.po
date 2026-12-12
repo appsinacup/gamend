@@ -1067,7 +1067,7 @@ msgstr "Estado de pagamento inválido"
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:164
 #, elixir-autogen, elixir-format
 msgid "Kind"
-msgstr "Género"
+msgstr "Tipo"
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex:255
 #, elixir-autogen, elixir-format
@@ -1322,7 +1322,7 @@ msgstr "Torneios"
 #: lib/gamend_web/live/tournaments_live.ex:913
 #, elixir-autogen, elixir-format
 msgid "bye"
-msgstr "bye"
+msgstr "folga"
 
 #: lib/gamend_web/live/tournaments_live.ex:610
 #, elixir-autogen, elixir-format
@@ -4263,3 +4263,13 @@ msgstr "Preocupações com privacidade"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Outro motivo"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "termina"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Reinicia"

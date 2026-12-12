@@ -118,3 +118,8 @@ msgstr "يجب أن يكون أحرفًا صغيرة وأرقامًا وشرطا
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "يجب أن يكون بالشكل name@example.com"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr "أحرف صغيرة وأرقام، يفصل بينها - أو _"

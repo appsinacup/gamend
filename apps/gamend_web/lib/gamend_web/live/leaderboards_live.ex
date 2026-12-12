@@ -873,7 +873,9 @@ defmodule GamendWeb.LeaderboardsLive do
   # column literally called "Rank" — three different senses of the word on one
   # screen. `metadata` carries the board's own wording; anything without it
   # keeps the generic pair.
-  defp score_label(%{metadata: %{"score_label" => label}}) when is_binary(label), do: label
+  # Stored text, like the board's title: translated in the `content` domain.
+  defp score_label(%{metadata: %{"score_label" => label}}) when is_binary(label),
+    do: GamendWeb.ContentText.t(label)
   defp score_label(_leaderboard), do: gettext("Score")
 
   defp format_score(score, %{metadata: %{"score_unit" => unit}}) when is_binary(unit),

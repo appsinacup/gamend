@@ -118,3 +118,8 @@ msgstr "kan bare inneholde små bokstaver, tall og understreker"
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "må se ut som name@example.com"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr "små bokstaver og tall, bundet sammen med - eller _"

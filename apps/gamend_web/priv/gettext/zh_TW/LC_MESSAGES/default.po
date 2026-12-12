@@ -27,7 +27,7 @@ msgstr "不儲存變更就離開？"
 #: lib/gamend_web/components/host_layouts/root.html.heex:257
 #, elixir-autogen, elixir-format
 msgid "Are you sure?"
-msgstr "確定嗎?"
+msgstr "確定嗎？"
 
 #: lib/gamend_web/live/user_live/login.ex:55
 #: lib/gamend_web/live/user_live/login.ex:87
@@ -3611,17 +3611,17 @@ msgstr "新增群組"
 #: lib/gamend_web/group_labels.ex:34
 #, elixir-autogen, elixir-format
 msgid "Hidden: only the people invited see it."
-msgstr "隱藏: 只有受邀的人能看到。"
+msgstr "隱藏：只有受邀的人能看到。"
 
 #: lib/gamend_web/group_labels.ex:33
 #, elixir-autogen, elixir-format
 msgid "Private: listed, and people ask to join."
-msgstr "私密: 會公開列出，他人需申請加入。"
+msgstr "私密：會公開列出，他人需申請加入。"
 
 #: lib/gamend_web/group_labels.ex:32
 #, elixir-autogen, elixir-format
 msgid "Public: listed, and anyone joins."
-msgstr "公開: 會公開列出，任何人都可加入。"
+msgstr "公開：會公開列出，任何人都可加入。"
 
 #: lib/gamend_web/live/groups_live.ex:432
 #, elixir-autogen, elixir-format
@@ -4213,3 +4213,13 @@ msgstr "擔心隱私"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "其他"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "結束"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "重設"

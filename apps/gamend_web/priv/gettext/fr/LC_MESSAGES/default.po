@@ -3107,7 +3107,7 @@ msgstr "Tu es déjà dans un salon."
 #: lib/gamend_web/live_helpers.ex:302
 #, elixir-autogen, elixir-format
 msgid "You are already in a party."
-msgstr "Tu es déjà dans un équipage."
+msgstr "Tu es déjà dans une équipe."
 
 #: lib/gamend_web/live_helpers.ex:306
 #, elixir-autogen, elixir-format
@@ -3122,7 +3122,7 @@ msgstr "Tu n'es pas membre de ce groupe."
 #: lib/gamend_web/live_helpers.ex:303
 #, elixir-autogen, elixir-format
 msgid "You are not in a party."
-msgstr "Tu n'es dans aucun équipage."
+msgstr "Tu n'es dans aucune équipe."
 
 #: lib/gamend_web/live_helpers.ex:297
 #, elixir-autogen, elixir-format
@@ -4263,3 +4263,13 @@ msgstr "Inquiétudes sur la confidentialité"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Autre chose"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "se termine"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Réinitialisation"

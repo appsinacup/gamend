@@ -3632,7 +3632,7 @@ msgstr "Už v ní jsi."
 #: lib/gamend_web/live/user_live/group_join.ex:47
 #, elixir-autogen, elixir-format
 msgid "You joined %{name}."
-msgstr "Vítej v %{name}."
+msgstr "Jsi teď členem skupiny %{name}."
 
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:496
 #, elixir-autogen, elixir-format
@@ -4313,3 +4313,13 @@ msgstr "Obavy o soukromí"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Něco jiného"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "končí"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Obnoví se"

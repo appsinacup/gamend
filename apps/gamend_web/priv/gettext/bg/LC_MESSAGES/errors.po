@@ -118,3 +118,8 @@ msgstr "може да съдържа само малки букви, цифри 
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "трябва да е във вида name@example.com"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr "малки букви и цифри, свързани с - или _"

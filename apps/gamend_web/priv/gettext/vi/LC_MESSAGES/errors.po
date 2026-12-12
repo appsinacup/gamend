@@ -118,3 +118,8 @@ msgstr "chỉ được dùng chữ thường, số và dấu gạch dưới"
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "phải có dạng name@example.com"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr "chữ thường và chữ số, nối bằng - hoặc _"

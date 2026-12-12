@@ -168,7 +168,7 @@ msgstr "Limpiar"
 #: lib/gamend_web/live/lobby_live/index.ex:959
 #, elixir-autogen, elixir-format
 msgid "Close"
-msgstr "cerrar"
+msgstr "Cerrar"
 
 #: lib/gamend_web/live/lobby_live/index.ex:824
 #: lib/gamend_web/live/user_live/confirmation.ex:54
@@ -176,7 +176,7 @@ msgstr "cerrar"
 #: lib/gamend_web/live/user_live/login.ex:20
 #, elixir-autogen, elixir-format
 msgid "Confirm"
-msgstr "Confirmando..."
+msgstr "Confirmar"
 
 #: lib/gamend_web/live/auth_success_live.ex:116
 #: lib/gamend_web/live/user_live/settings/data_tab.ex:73
@@ -214,7 +214,7 @@ msgstr "Fecha"
 #: lib/gamend_web/live/notifications_live.ex:109
 #, elixir-autogen, elixir-format
 msgid "Delete"
-msgstr "Eliminar Cuenta"
+msgstr "Eliminar"
 
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:392
 #, elixir-autogen, elixir-format
@@ -1315,7 +1315,7 @@ msgstr "Torneos"
 #: lib/gamend_web/live/tournaments_live.ex:913
 #, elixir-autogen, elixir-format
 msgid "bye"
-msgstr "bye"
+msgstr "pase libre"
 
 #: lib/gamend_web/live/tournaments_live.ex:610
 #, elixir-autogen, elixir-format
@@ -4256,3 +4256,13 @@ msgstr "Me preocupa la privacidad"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Otro motivo"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "termina"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Se reinicia"

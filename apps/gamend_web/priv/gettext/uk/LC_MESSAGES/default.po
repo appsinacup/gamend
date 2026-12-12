@@ -2430,7 +2430,7 @@ msgstr "Зареєструватися через %{provider}"
 #: lib/gamend_web/live/user_live/login.ex:118
 #, elixir-autogen, elixir-format
 msgid "Forgot password?"
-msgstr "Забули пароль?"
+msgstr "Забув пароль?"
 
 #: lib/gamend_web/live/user_live/login.ex:104
 #, elixir-autogen, elixir-format
@@ -4313,3 +4313,13 @@ msgstr "Занепокоєння щодо конфіденційності"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Інше"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "закінчується"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Скидання"

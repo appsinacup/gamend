@@ -4177,12 +4177,12 @@ msgstr "소식"
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Why are you leaving? (optional)"
-msgstr "왜 떠나? (선택)"
+msgstr "왜 떠나시나요? (선택)"
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Choose a reason"
-msgstr "이유를 골라 줘"
+msgstr "이유를 골라 주세요"
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
@@ -4213,3 +4213,13 @@ msgstr "개인정보가 걱정돼"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "기타"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "종료"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "초기화"

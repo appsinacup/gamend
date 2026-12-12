@@ -125,3 +125,8 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr ""
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "lowercase letters and digits, joined by - or _"
+msgstr ""

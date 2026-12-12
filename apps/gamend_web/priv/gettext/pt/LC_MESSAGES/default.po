@@ -991,7 +991,7 @@ msgstr "A compra falhou: %{reason}"
 #: lib/gamend_web/live/store_live/index.ex:273
 #, elixir-autogen, elixir-format
 msgid "Checkout is already open for this item. Finish or cancel that checkout first."
-msgstr "Já existe uma compra em curso para este item. Conclua ou cancele essa compra primeiro."
+msgstr "Já existe uma compra em curso para este item. Conclui ou cancela essa compra primeiro."
 
 #: lib/gamend_web/live/store_live/index.ex:86
 #, elixir-autogen, elixir-format
@@ -1322,7 +1322,7 @@ msgstr "Torneios"
 #: lib/gamend_web/live/tournaments_live.ex:913
 #, elixir-autogen, elixir-format
 msgid "bye"
-msgstr "bye"
+msgstr "isento"
 
 #: lib/gamend_web/live/tournaments_live.ex:610
 #, elixir-autogen, elixir-format
@@ -1415,13 +1415,13 @@ msgstr "Este torneio está cheio."
 #: lib/gamend_web/live_helpers.ex:310
 #, elixir-autogen, elixir-format
 msgid "You are already registered."
-msgstr "Já está inscrito."
+msgstr "Já estás inscrito."
 
 #: lib/gamend_web/live/tournaments_live.ex:165
 #: lib/gamend_web/live_helpers.ex:311
 #, elixir-autogen, elixir-format
 msgid "You are not registered."
-msgstr "Não está inscrito."
+msgstr "Não estás inscrito."
 
 #: lib/gamend_web/live/tournaments_live.ex:641
 #, elixir-autogen, elixir-format
@@ -1656,7 +1656,7 @@ msgstr "Por começar"
 #: lib/gamend_web/live/quests_live.ex:735
 #, elixir-autogen, elixir-format
 msgid "Ready to claim"
-msgstr "Pronto a reclamar"
+msgstr "Pronto a resgatar"
 
 #: lib/gamend_web/live_helpers.ex:206
 #, elixir-autogen, elixir-format
@@ -2348,7 +2348,7 @@ msgstr "Reproduzir vídeo"
 #: lib/gamend_web/components/content_pages.ex:171
 #, elixir-autogen, elixir-format
 msgid "Register a blog directory to display posts here."
-msgstr "Registe um diretório de blogue para mostrar publicações aqui."
+msgstr "Regista um diretório de blogue para mostrar publicações aqui."
 
 #: lib/gamend_web/components/content_pages.ex:65
 #: lib/gamend_web/components/content_pages.ex:84
@@ -2379,7 +2379,7 @@ msgstr "Essa conta tem o seu próprio método de início de sessão. Inicia sess
 #: lib/gamend_web/controllers/error_html.ex:120
 #, elixir-autogen, elixir-format
 msgid "The page you were looking for has moved or never existed. The rest of the site is fine."
-msgstr "A página que procurava foi movida ou nunca existiu. O resto do site está a funcionar."
+msgstr "A página que procuravas foi movida ou nunca existiu. O resto do site está a funcionar."
 
 #: lib/gamend_web/controllers/error_html.ex:116
 #, elixir-autogen, elixir-format
@@ -2399,12 +2399,12 @@ msgstr "Para onde ir a seguir"
 #: lib/gamend_web/controllers/error_html.ex:126
 #, elixir-autogen, elixir-format
 msgid "You do not have access to this page. Signing in may help."
-msgstr "Não tem acesso a esta página. Iniciar sessão pode ajudar."
+msgstr "Não tens acesso a esta página. Iniciar sessão pode ajudar."
 
 #: lib/gamend_web/controllers/error_html.ex:130
 #, elixir-autogen, elixir-format
 msgid "You have made a lot of requests in a short time. Please wait a moment and try again."
-msgstr "Fez muitos pedidos em pouco tempo. Aguarde um momento e tente novamente."
+msgstr "Fizeste muitos pedidos em pouco tempo. Aguarda um momento e tenta novamente."
 
 #: lib/gamend_web/live/stats_live.ex:103
 #, elixir-autogen, elixir-format
@@ -4263,3 +4263,13 @@ msgstr "Preocupações com a privacidade"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Outro motivo"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "termina"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Reinicia"

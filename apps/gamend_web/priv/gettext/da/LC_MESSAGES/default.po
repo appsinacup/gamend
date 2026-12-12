@@ -1540,7 +1540,7 @@ msgstr "Fuldført"
 #: lib/gamend_web/live/quests_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Could not claim this quest."
-msgstr "Kunne ikke indløse denne mission."
+msgstr "Kunne ikke indløse denne opgave."
 
 #: lib/gamend_web/live/quests_live.ex:428
 #, elixir-autogen, elixir-format
@@ -1559,7 +1559,7 @@ msgstr "Slutter om %{time}"
 #: lib/gamend_web/live/stats_live.ex:138
 #, elixir-autogen, elixir-format
 msgid "Quests"
-msgstr "Missioner"
+msgstr "Opgaver"
 
 #: lib/gamend_web/live/quests_live.ex:957
 #, elixir-autogen, elixir-format
@@ -4263,3 +4263,13 @@ msgstr "Bekymringer om privatliv"
 #, elixir-autogen, elixir-format
 msgid "Something else"
 msgstr "Noget andet"
+
+#: lib/gamend_web/live/leaderboards_live.ex
+#, elixir-autogen, elixir-format
+msgid "ends"
+msgstr "slutter"
+
+#: lib/gamend_web/live/quests_live.ex
+#, elixir-autogen, elixir-format
+msgid "Resets"
+msgstr "Nulstilles"

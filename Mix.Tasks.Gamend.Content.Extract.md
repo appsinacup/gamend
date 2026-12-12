@@ -2,8 +2,10 @@
 [🔗](https://github.com/appsinacup/gamend/blob/v1.0.7/lib/mix/tasks/gamend.content.extract.ex#L1)
 
 Writes `content.pot` from the titles and descriptions stored on quests,
-leaderboards and tournaments, and the names a quest gives its item rewards
-(`metadata["reward_names"]`).
+leaderboards and tournaments, the names a quest gives its item rewards
+(`metadata["reward_names"]`), a leaderboard's score column
+(`metadata["score_label"]`) and a quest category's tab label (the category,
+first letter upcased).
 
     mix gamend.content.extract          # write the template
     mix gamend.content.extract --check  # fail if it is out of date

@@ -1,4 +1,4 @@
-# gamend_core v1.1.1606 - API Reference
+# gamend_core v1.1.1607 - API Reference
 
 ## Modules
 
@@ -751,8 +751,10 @@ options; a release runs the same code as `gamend demo.seed`.
 - [mix gamend.blog.discussions](Mix.Tasks.Gamend.Blog.Discussions.md): Mirrors the blog into a repository's GitHub Discussions, one discussion per
 post, through the `gh` CLI and its login.
 - [mix gamend.content.extract](Mix.Tasks.Gamend.Content.Extract.md): Writes `content.pot` from the titles and descriptions stored on quests,
-leaderboards and tournaments, and the names a quest gives its item rewards
-(`metadata["reward_names"]`).
+leaderboards and tournaments, the names a quest gives its item rewards
+(`metadata["reward_names"]`), a leaderboard's score column
+(`metadata["score_label"]`) and a quest category's tab label (the category,
+first letter upcased).
 - [mix gamend.content.migrate_metadata](Mix.Tasks.Gamend.Content.MigrateMetadata.md): One-shot migration for instances that stored translations in the database.
 - [mix gamend.gen.dockerfile](Mix.Tasks.Gamend.Gen.Dockerfile.md): Writes `Dockerfile` from Gamend's one template, filled in from the app's
 own `mix.exs`, so Gamend, the starter and every host build the same way.

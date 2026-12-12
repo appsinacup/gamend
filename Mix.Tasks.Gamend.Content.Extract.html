@@ -5,10 +5,10 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1606">
+    <meta name="project" content="gamend_core v1.1.1607">
 
 
-    <title>mix gamend.content.extract — gamend_core v1.1.1606</title>
+    <title>mix gamend.content.extract — gamend_core v1.1.1607</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1606
+          v1.1.1607
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">mix gamend.<wbr />content.<wbr />extract</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1606)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1607)</small>
 
     </h1>
 
@@ -115,8 +115,10 @@ gamend_core
 
     <section id="moduledoc">
 <p>Writes <code class="inline">content.pot</code> from the titles and descriptions stored on quests,
-leaderboards and tournaments, and the names a quest gives its item rewards
-(<code class="inline">metadata[&quot;reward_names&quot;]</code>).</p><pre><code class="makeup elixir" translate="no"><span class="n">mix</span><span class="w"> </span><span class="n">gamend</span><span class="o">.</span><span class="n">content</span><span class="o">.</span><span class="n">extract</span><span class="w">          </span><span class="c1"># write the template</span><span class="w">
+leaderboards and tournaments, the names a quest gives its item rewards
+(<code class="inline">metadata[&quot;reward_names&quot;]</code>), a leaderboard's score column
+(<code class="inline">metadata[&quot;score_label&quot;]</code>) and a quest category's tab label (the category,
+first letter upcased).</p><pre><code class="makeup elixir" translate="no"><span class="n">mix</span><span class="w"> </span><span class="n">gamend</span><span class="o">.</span><span class="n">content</span><span class="o">.</span><span class="n">extract</span><span class="w">          </span><span class="c1"># write the template</span><span class="w">
 </span><span class="n">mix</span><span class="w"> </span><span class="n">gamend</span><span class="o">.</span><span class="n">content</span><span class="o">.</span><span class="n">extract</span><span class="w"> </span><span class="o">--</span><span class="n">check</span><span class="w">  </span><span class="c1"># fail if it is out of date</span><span class="w">
 </span><span class="n">mix</span><span class="w"> </span><span class="n">gamend</span><span class="o">.</span><span class="n">content</span><span class="o">.</span><span class="n">extract</span><span class="w"> </span><span class="o">-</span><span class="n">o</span><span class="w"> </span><span class="nc">PATH</span><span class="w">  </span><span class="c1"># write somewhere else</span></code></pre><h2 id="module-why-from-the-database-rather-than-from-source" class="section-heading"><a href="#module-why-from-the-database-rather-than-from-source" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Why from the database rather than from source</span></h2><p>The obvious approach is <code class="inline">dgettext_noop(&quot;content&quot;, &quot;Welcome aboard&quot;)</code> at each
 definition site, letting <a href="https://gettext.hexdocs.pm/1.1.0/Mix.Tasks.Gettext.Extract.html"><code class="inline">mix gettext.extract</code></a> find it. That does not work
@@ -138,9 +140,9 @@ in <code class="inline">gettext/1</code> at creation, or you freeze one locale i
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1606">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1607">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1606">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1607">Hex Preview</a>
 
             </span>
 

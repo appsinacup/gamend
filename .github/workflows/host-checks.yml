@@ -6,27 +6,62 @@ name: Host checks
 #     checks:
 #       uses: appsinacup/gamend/.github/workflows/host-checks.yml@main
 #
+# Two jobs, side by side: compile, `mix precommit`'s lints (in their --check
+# forms) and dialyzer; and the test suite on Postgres.
+#
 # A runner has no sibling ../gamend, so gamend_core and gamend_web come from
-# Hex, at the newest version the host's `@gamend_min` allows.
+# Hex, at the newest version the host's `@gamend_min` allows. A host change
+# that needs an unpublished core fails here, as its Docker build would.
+#
+# Kept fast for private repositories, whose minutes are paid for:
+#
+#   * The jobs run in the builder image the hosts' Dockerfiles build in
+#     (docker/builder): its system packages, Rust, Hex and rebar are already
+#     there, so no job spends a minute on apt or rustup.
+#   * deps/ and _build/ are cached on mix.exs and mix.lock, and saved as soon
+#     as the deps are compiled, so a run whose tests fail still leaves the
+#     cache for the next one.
+#   * Each check runs whatever failed before it (all but compile), so one red
+#     run reports every problem, not the first.
 
 on:
   workflow_call:
     inputs:
-      elixir-image:
-        description: The Docker image to build in
+      builder-image:
+        description: The image to build in, the one the host's Dockerfile builds in
         type: string
-        default: elixir:1.20.4-otp-29
+        default: ghcr.io/appsinacup/gamend-builder:elixir-1.20
+      extra-apt-packages:
+        description: System packages a host's tests need beyond the builder's (e.g. webp)
+        type: string
+        default: ""
+      credo-args:
+        description: Arguments to `mix credo`, as the host's precommit passes them
+        type: string
+        default: --strict
+      test-partitions:
+        description: A JSON list, one test job per entry (`mix test --partitions`)
+        type: string
+        default: "[1]"
 
 permissions:
   contents: read
 
+# GitHub sets HOME to /github/home in a container job; the builder installed
+# Hex, rebar and Rust under /root.
+env:
+  MIX_HOME: /root/.mix
+  HEX_HOME: /root/.hex
+  CARGO_HOME: /root/.cargo
+  RUSTUP_HOME: /root/.rustup
+
 jobs:
   checks:
-    name: Compile and lint
+    name: Compile, lint and dialyzer
     runs-on: ubuntu-latest
 
     container:
-      image: ${{ inputs.elixir-image }}
+      image: ${{ inputs.builder-image }}
 
     env:
       MIX_ENV: dev
@@ -35,50 +70,167 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Install system dependencies
-        run: |
-          apt-get update
-          apt-get install -y build-essential cmake curl git libsqlite3-dev libsrtp2-dev pkg-config
+      - name: Install extra system packages
+        if: inputs.extra-apt-packages != ''
+        run: apt-get update && apt-get install -y --no-install-recommends ${{ inputs.extra-apt-packages }}
 
-      - name: Install Rust toolchain (native NIFs, e.g. mdex_native / ex_sctp)
-        run: |
-          curl https://sh.rustup.rs -sSf | sh -s -- -y
-          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
-
-      - name: Set up mix
-        working-directory: /tmp
-        run: |
-          mix local.hex --force
-          mix local.rebar --force
-
-      - name: Cache dependencies and their build
-        uses: actions/cache@v6
+      - name: Restore deps and their build
+        id: deps-cache
+        uses: actions/cache/restore@v6
         with:
           path: |
             deps
             _build/dev
-          key: host-checks-${{ runner.os }}-${{ hashFiles('mix.exs', 'mix.lock') }}
+          key: host-dev-${{ runner.os }}-${{ hashFiles('mix.exs', 'mix.lock') }}
           restore-keys: |
-            host-checks-${{ runner.os }}-
+            host-dev-${{ runner.os }}-
 
       - name: Install dependencies
         run: mix deps.get
 
       - name: Compile dependencies (from source if a NIF will not download)
-        run: mix deps.compile --skip-local-deps || { echo RUSTLER_PRECOMPILED_FORCE_BUILD_ALL=1 >> "$GITHUB_ENV"; RUSTLER_PRECOMPILED_FORCE_BUILD_ALL=1 mix deps.compile --skip-local-deps; }
+        run: mix deps.compile --skip-local-deps || RUSTLER_PRECOMPILED_FORCE_BUILD_ALL=1 mix deps.compile --skip-local-deps
+
+      - name: Save deps and their build
+        if: steps.deps-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            deps
+            _build/dev
+          key: ${{ steps.deps-cache.outputs.cache-primary-key }}
 
       # A named string's typo in an expression is only a warning until this.
       - name: Compile (warnings as errors)
+        id: compile
         run: mix compile --warnings-as-errors
 
+      # `precommit` formats; here a file it would have changed fails.
+      - name: Formatting
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mix format --check-formatted
+
+      - name: Credo
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mix credo ${{ inputs.credo-args }}
+
       - name: API conventions (docs/specs/api-conventions.md)
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: mix gamend.api.lint
 
+      - name: Every way in declares its types (docs/specs/api-conventions.md, Requests)
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mix gamend.contract.lint
+
       - name: Named strings (CONTRIBUTING.md)
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: mix gamend.literal.lint
 
       - name: Times formatted by hand (CONTRIBUTING.md, Time)
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: mix gamend.time.lint
 
       - name: Race shapes (AGENTS.md, Locks)
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: mix gamend.race.lint
+
+      # The host's mix.lock has no gamend entry, so the engine Hex gives can
+      # move without the key moving. The .plt.hash is left out on purpose, as
+      # in build-and-check.yml: without it dialyxir revalidates the restored
+      # PLT instead of trusting it, which only re-analyses what changed.
+      - name: Restore PLTs
+        id: plt-cache
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        uses: actions/cache/restore@v6
+        with:
+          path: _build/dev/*.plt
+          key: host-plt-${{ runner.os }}-${{ hashFiles('mix.exs', 'mix.lock') }}
+          restore-keys: |
+            host-plt-${{ runner.os }}-
+
+      - name: Dialyzer
+        id: dialyzer
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: mix dialyzer --format github
+
+      # Built even when dialyzer reports warnings, so saved either way.
+      - name: Save PLTs
+        if: ${{ !cancelled() && steps.dialyzer.outcome != 'skipped' && steps.plt-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: _build/dev/*.plt
+          key: ${{ steps.plt-cache.outputs.cache-primary-key }}
+
+  test:
+    name: Tests (${{ matrix.partition }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        partition: ${{ fromJSON(inputs.test-partitions) }}
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    container:
+      image: ${{ inputs.builder-image }}
+
+    # A host's config/test.exs switches to Postgres on GAMEND_DB_POSTGRES_*,
+    # which is what production runs.
+    env:
+      MIX_ENV: test
+      MIX_TEST_PARTITION: ${{ matrix.partition }}
+      GAMEND_DB_POSTGRES_HOST: postgres
+      GAMEND_DB_POSTGRES_USER: postgres
+      GAMEND_DB_POSTGRES_PASSWORD: postgres
+      GAMEND_DB_POSTGRES_DB: host_test
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install extra system packages
+        if: inputs.extra-apt-packages != ''
+        run: apt-get update && apt-get install -y --no-install-recommends ${{ inputs.extra-apt-packages }}
+
+      # One cache for every partition: the first to miss saves it.
+      - name: Restore deps and their build
+        id: deps-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            deps
+            _build/test
+          key: host-test-${{ runner.os }}-${{ hashFiles('mix.exs', 'mix.lock') }}
+          restore-keys: |
+            host-test-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: mix deps.get
+
+      - name: Compile dependencies (from source if a NIF will not download)
+        run: mix deps.compile --skip-local-deps || RUSTLER_PRECOMPILED_FORCE_BUILD_ALL=1 mix deps.compile --skip-local-deps
+
+      - name: Save deps and their build
+        if: steps.deps-cache.outputs.cache-hit != 'true' && matrix.partition == 1
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            deps
+            _build/test
+          key: ${{ steps.deps-cache.outputs.cache-primary-key }}
+
+      # Compiles the app (warnings are the checks job's), creates and migrates
+      # the database: the host's `test` alias.
+      - name: Run tests
+        run: mix test --partitions ${{ strategy.job-total }}

@@ -5,10 +5,10 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1610">
+    <meta name="project" content="gamend_core v1.1.1611">
 
 
-    <title>Gamend.Payments.Providers.Stripe — gamend_core v1.1.1610</title>
+    <title>Gamend.Payments.Providers.Stripe — gamend_core v1.1.1611</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1610
+          v1.1.1611
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Payments.<wbr />Providers.<wbr />Stripe</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1610)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1611)</small>
 
     </h1>
 
@@ -213,7 +213,10 @@ session; its <code class="inline">&quot;url&quot;</code> is single-use and short
 In full, or <code class="inline">:amount</code> of it (minor units; a plan given up for a longer
 one, <code class="inline">Upgrades</code>). Other <code class="inline">opts</code>: <code class="inline">:idempotency_key</code>, so a repeat within
 Stripe's 24 hours answers the same refund instead of trying a second, and
-<code class="inline">:metadata</code>, which the refund's own webhooks carry.</p></div>
+<code class="inline">:metadata</code>, which the refund's own webhooks carry. The metadata gets this
+server's <code class="inline">gamend_origin</code> too (<code class="inline">ProviderConfig.stripe_checkout_origin/0</code>),
+as a checkout's does, so another Gamend on the same Stripe account tells
+the refund is not its own.</p></div>
 
     </div>
 
@@ -430,7 +433,7 @@ this checkout's, which is a guess at worst: it fails the same card.</p>
       <h1 class="signature" translate="no">create_billing_portal_session(customer_id, return_url)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/providers/stripe.ex#L350" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/providers/stripe.ex#L355" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -478,7 +481,7 @@ session; its <code class="inline">&quot;url&quot;</code> is single-use and short
       <h1 class="signature" translate="no">create_refund(payment_id, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/providers/stripe.ex#L299" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/providers/stripe.ex#L302" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -491,7 +494,10 @@ session; its <code class="inline">&quot;url&quot;</code> is single-use and short
 In full, or <code class="inline">:amount</code> of it (minor units; a plan given up for a longer
 one, <code class="inline">Upgrades</code>). Other <code class="inline">opts</code>: <code class="inline">:idempotency_key</code>, so a repeat within
 Stripe's 24 hours answers the same refund instead of trying a second, and
-<code class="inline">:metadata</code>, which the refund's own webhooks carry.</p>
+<code class="inline">:metadata</code>, which the refund's own webhooks carry. The metadata gets this
+server's <code class="inline">gamend_origin</code> too (<code class="inline">ProviderConfig.stripe_checkout_origin/0</code>),
+as a checkout's does, so another Gamend on the same Stripe account tells
+the refund is not its own.</p>
   </section>
 </section>
 <section class="detail" id="expire_checkout_session/1">
@@ -643,7 +649,7 @@ expanded: what the subscription last charged, and when.</p>
       <h1 class="signature" translate="no">verify_webhook(raw_body, signature_header)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/providers/stripe.ex#L366" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/payments/providers/stripe.ex#L371" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -664,9 +670,9 @@ expanded: what the subscription last charged, and when.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1610">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1611">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1610">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1611">Hex Preview</a>
 
             </span>
 

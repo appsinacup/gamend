@@ -59,7 +59,10 @@ Refunds a payment: a PaymentIntent (`pi_`) or a charge (`ch_`, `py_`).
 In full, or `:amount` of it (minor units; a plan given up for a longer
 one, `Upgrades`). Other `opts`: `:idempotency_key`, so a repeat within
 Stripe's 24 hours answers the same refund instead of trying a second, and
-`:metadata`, which the refund's own webhooks carry.
+`:metadata`, which the refund's own webhooks carry. The metadata gets this
+server's `gamend_origin` too (`ProviderConfig.stripe_checkout_origin/0`),
+as a checkout's does, so another Gamend on the same Stripe account tells
+the refund is not its own.
 
 # `expire_checkout_session`
 

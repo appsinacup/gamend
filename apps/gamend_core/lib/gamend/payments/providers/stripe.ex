@@ -294,7 +294,10 @@ defmodule Gamend.Payments.Providers.Stripe do
   In full, or `:amount` of it (minor units; a plan given up for a longer
   one, `Upgrades`). Other `opts`: `:idempotency_key`, so a repeat within
   Stripe's 24 hours answers the same refund instead of trying a second, and
-  `:metadata`, which the refund's own webhooks carry.
+  `:metadata`, which the refund's own webhooks carry. The metadata gets this
+  server's `gamend_origin` too (`ProviderConfig.stripe_checkout_origin/0`),
+  as a checkout's does, so another Gamend on the same Stripe account tells
+  the refund is not its own.
   """
   def create_refund(payment_id, opts \\ []) when is_binary(payment_id) do
     with {:ok, secret_key} <- secret_key(),
@@ -303,7 +306,9 @@ defmodule Gamend.Payments.Providers.Stripe do
         target
         |> Map.put(:reason, "requested_by_customer")
         |> put_refund_amount(opts[:amount])
-        |> put_refund_metadata(opts[:metadata])
+        |> put_refund_metadata(
+          put_origin(opts[:metadata] || %{}, ProviderConfig.stripe_checkout_origin())
+        )
 
       case create_refund_with_sdk(
              params,

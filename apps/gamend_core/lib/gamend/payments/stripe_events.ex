@@ -786,11 +786,19 @@ defmodule Gamend.Payments.StripeEvents do
 
   # Money moved on a charge no purchase here owns. Normal for a Stripe account
   # shared with something else; for this server's own sale it means a
-  # purchase lost its link, and the goods were not taken back.
+  # purchase lost its link, and the goods were not taken back. A charge or a
+  # refund stamped with another server's `gamend_origin` is that server's to
+  # answer, so it is said at info; one stamped by no one (a Dashboard refund,
+  # a sale from before servers stamped one) still warns.
   defp unlinked_reversal(type, object) do
-    Logger.warning(
+    message =
       "Stripe #{type} matches no purchase id=#{object["id"]} charge=#{inspect(reversal_charge_id(object))}"
-    )
+
+    if opened_elsewhere?(object) do
+      Logger.info(message <> " origin=#{object["metadata"]["gamend_origin"]}")
+    else
+      Logger.warning(message)
+    end
 
     {:ok, :ignored}
   end

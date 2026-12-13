@@ -675,6 +675,18 @@ defmodule Gamend.Payments.ProviderAdaptersTest do
 
     assert {:ok, _refund} = Stripe.create_refund("py_123")
     assert_received {:stripe_create_refund, %{charge: "py_123"}, _opts}
+
+    # With a webhook secret, the refund says which server made it, as a
+    # checkout does, for another Gamend on the same account.
+    put_setting(:stripe_sandbox_webhook_secret, "whsec_refunds")
+    origin = ProviderConfig.stripe_checkout_origin()
+
+    assert {:ok, _refund} = Stripe.create_refund("pi_456", metadata: %{"purchase_id" => "p2"})
+    assert_received {:stripe_create_refund, %{metadata: metadata}, _opts}
+    assert metadata == %{"purchase_id" => "p2", "gamend_origin" => origin}
+
+    assert {:ok, _refund} = Stripe.create_refund("ch_456")
+    assert_received {:stripe_create_refund, %{metadata: %{"gamend_origin" => ^origin}}, _opts}
   end
 
   test "Stripe refund errors come back as stripe_error, and nothing is sent for a bad id" do

@@ -240,6 +240,49 @@ defmodule Gamend.Payments.StripeLifecycleTest do
       assert log =~ "charge.dispute.created matches no purchase"
     end
 
+    test "another Gamend's refund on this Stripe account is no warning, ours or nobody's is" do
+      SettingsHelpers.put(:gamend_core, Settings, :environment, :sandbox)
+      SettingsHelpers.put(:gamend_core, Settings, :stripe_sandbox_webhook_secret, "whsec_here")
+      ours = ProviderConfig.stripe_checkout_origin()
+      nobody = %{"purchase_id" => Ecto.UUID.generate(), "order_id" => "ord_elsewhere"}
+
+      refunded = fn type, metadata ->
+        object =
+          case type do
+            "charge.refunded" ->
+              %{
+                "id" => "ch_else_1",
+                "object" => "charge",
+                "amount" => 999,
+                "amount_refunded" => 999
+              }
+
+            "refund.created" ->
+              %{
+                "id" => "re_else_1",
+                "object" => "refund",
+                "status" => "succeeded",
+                "amount" => 999,
+                "charge" => "ch_else_1"
+              }
+          end
+
+        capture_log([level: :warning], fn ->
+          assert {:ok, :ignored} = webhook(type, Map.put(object, "metadata", metadata))
+        end)
+      end
+
+      for type <- ["charge.refunded", "refund.created"] do
+        refute refunded.(type, Map.put(nobody, "gamend_origin", "0123456789abcdef")) =~
+                 "matches no purchase"
+
+        assert refunded.(type, Map.put(nobody, "gamend_origin", ours)) =~
+                 "#{type} matches no purchase"
+
+        assert refunded.(type, nobody) =~ "#{type} matches no purchase"
+      end
+    end
+
     test "an event in another API release is still handled, and said", %{user: user} do
       purchase = open_checkout(user, "cs_paid_old_1")
 

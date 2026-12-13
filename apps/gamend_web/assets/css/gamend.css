@@ -28,6 +28,56 @@
 @plugin "../vendor/gamend";
 
 @custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
+
+/* `transition` and `transition-all` ease everything but a transform
+   (`transform`, `translate`, `scale`, `rotate`), which changes at once.
+   Safari keeps the background icons' drift on layers and groups the page
+   over them into layers too; a transform that starts easing makes a new
+   layer, the page is grouped again, and every box beside it lands a pixel
+   off until it ends (the dictionary's cards all jumped on a hover,
+   2026-12-13). A move that must ease has its layer from the first paint
+   (`will-change`), or moves by `top`/`left` (`card-hover`).
+   Outside a layer, so it wins over Tailwind's own (an `@utility` of the
+   same name merges into Tailwind's rule, and Tailwind's list comes last).
+   So a `motion-reduce:transition-none` beside one would lose too: the
+   test bans that pair, and applying either in a rule, which copies
+   Tailwind's list. `test/gamend_web/transform_motion_test.exs` holds the rule. */
+.transition {
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to, opacity, box-shadow, filter, -webkit-backdrop-filter, backdrop-filter, display, content-visibility, overlay, pointer-events;
+}
+.transition-all {
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to, opacity, box-shadow, filter, -webkit-backdrop-filter, backdrop-filter, display, content-visibility, overlay, pointer-events, width, height, inset, top, right, bottom, left, padding, margin, gap, max-width, max-height;
+}
+
+/* daisyUI's parts by the same rule, outside a layer so they win over its
+   own: a menu's and a collapse's arrow turn at once, a dropdown fades
+   without its scale, a toggle's icons without their turn (its knob moves
+   by its grid), a checkbox's tick draws by its clip (its turn and nudge
+   are hidden under the fade). A modal's box keeps its settle on a layer
+   it has from the first paint. */
+:is(.menu :where(li > details > summary), .menu :where(li > .menu-dropdown-toggle)):after,
+.collapse-arrow > .collapse-title:after,
+.collapse-plus > .collapse-title:after {
+  transition-property: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dropdown .dropdown-content,
+  .dropdown[popover] {
+    transition-property: opacity, display, overlay;
+  }
+}
+.toggle > * {
+  transition-property: opacity;
+}
+.toggle:before {
+  transition-property: background-color, inset-inline-start;
+}
+.checkbox:before {
+  transition-property: clip-path, opacity;
+}
+.modal-box {
+  will-change: translate, scale;
+}
 @custom-variant phx-submit-loading (.phx-submit-loading&, .phx-submit-loading &);
 @custom-variant phx-change-loading (.phx-change-loading&, .phx-change-loading &);
 
@@ -175,7 +225,9 @@
 /* Float animation for background icons — drift with increased movement range.
    Defined only when the user allows motion: without the keyframes the inline
    `animation: float ...` styles resolve to nothing, so reduced-motion users
-   get static icons. */
+   get static icons.
+   motion-ok: they drift from the first paint and never stop, so their
+   layers never come or go. */
 @media (prefers-reduced-motion: no-preference) {
   @keyframes float {
     0%, 100% {

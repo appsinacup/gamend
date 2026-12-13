@@ -1513,14 +1513,14 @@ defmodule GamendWeb.CoreComponents do
 
   ## JS Commands
 
+  # A fade, no slide or scale: a transform that eases puts the box on a
+  # layer of its own, and Safari shifts the page around it a pixel while it
+  # moves (`transform_motion_test.exs`).
   def show(js \\ %JS{}, selector) do
     JS.show(js,
       to: selector,
       time: 300,
-      transition:
-        {"transition-all ease-out duration-300",
-         "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95",
-         "opacity-100 translate-y-0 sm:scale-100"}
+      transition: {"transition-opacity ease-out duration-300", "opacity-0", "opacity-100"}
     )
   end
 
@@ -1528,9 +1528,7 @@ defmodule GamendWeb.CoreComponents do
     JS.hide(js,
       to: selector,
       time: 200,
-      transition:
-        {"transition-all ease-in duration-200", "opacity-100 translate-y-0 sm:scale-100",
-         "opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"}
+      transition: {"transition-opacity ease-in duration-200", "opacity-100", "opacity-0"}
     )
   end
 

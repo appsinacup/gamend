@@ -278,7 +278,7 @@ defmodule GamendWeb.NotificationsLive do
     ~H"""
     <.icon
       name="hero-chevron-down-solid"
-      class={"size-4 shrink-0 text-muted transition-transform" <> if(@folded, do: " -rotate-90", else: "")}
+      class={"size-4 shrink-0 text-muted" <> if(@folded, do: " -rotate-90", else: "")}
     />
     """
   end

@@ -114,12 +114,18 @@ module.exports = plugin(
        restacked under the pointer (Safari flickered when the shape and the
        card's stack were made on hover, 2026-12-10). The shape is the card's
        outer edge (`-1px`: a card's border is 1 px). A card never clips its
-       overflow, or the shape's moved strip is cut off. */
+       overflow, or the shape's moved strip is cut off.
+       The rise is `top`, never a transform (`translate`): Safari gives a
+       transformed card a layer of its own while it moves, and every other
+       box on the page then lands a pixel off and back, so all the cards
+       danced under one hover (2026-12-13). `top` on a relative box is
+       painted in place: only the hovered card moves. */
     addUtilities({
       ".card-hover": {
         position: "relative",
+        top: "0",
         isolation: "isolate",
-        "transition-property": "color, background-color, border-color, box-shadow, translate",
+        "transition-property": "color, background-color, border-color, box-shadow, top, bottom",
         "transition-duration": "var(--motion-ease, 120ms)",
         "transition-timing-function": "ease",
         "&::before": {
@@ -137,10 +143,11 @@ module.exports = plugin(
         },
         "@media (hover: hover) and (prefers-reduced-motion: no-preference)": {
           "&:not(.nudge):hover, :where(.group\\/card):hover > &:not(.nudge)": {
-            "@apply -translate-y-0.5": {}
+            top: "-0.125rem"
           },
           "&:not(.nudge):hover::before, :where(.group\\/card):hover > &:not(.nudge)::before": {
-            translate: "0 0.125rem"
+            top: "calc(0.125rem - 1px)",
+            bottom: "calc(-0.125rem - 1px)"
           }
         },
         "@media (prefers-reduced-motion: reduce)": {

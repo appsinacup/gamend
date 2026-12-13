@@ -1019,7 +1019,7 @@ defmodule GamendWeb.HostLayoutNavigation do
           </span>
           <.icon
             name="hero-chevron-down-solid"
-            class="w-3 h-3 absolute end-4 transition-transform group-open:rotate-180"
+            class="w-3 h-3 absolute end-4 group-open:rotate-180"
           />
         </summary>
         <ul class="mt-1">
@@ -1193,7 +1193,7 @@ defmodule GamendWeb.HostLayoutNavigation do
           </span>
           <.icon
             name="hero-chevron-down-solid"
-            class="w-3 h-3 absolute end-4 transition-transform group-open:rotate-180"
+            class="w-3 h-3 absolute end-4 group-open:rotate-180"
           />
         </summary>
         <ul class="mt-1">

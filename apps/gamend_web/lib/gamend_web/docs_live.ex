@@ -812,7 +812,7 @@ defmodule GamendWeb.DocsLive do
             <summary class="flex cursor-pointer items-center gap-1 rounded-field px-2 py-1 font-medium hover:bg-base-200">
               <.icon
                 name="hero-chevron-right-solid"
-                class="size-3 shrink-0 transition-transform [details[open]>summary>&]:rotate-90"
+                class="size-3 shrink-0 [details[open]>summary>&]:rotate-90"
               />
               <.icon name={entry.icon} class={"size-4 shrink-0 #{entry.color}"} />
               <.link

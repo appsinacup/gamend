@@ -363,9 +363,11 @@ jobs:
           MIX_ENV=dev mix gamend.theme.extract --check
           MIX_ENV=dev mix gamend.gen.dockerfile --check
 
-      # Advisories land upstream daily, so a finding warns instead of failing CI.
+      # A dependency with a published advisory fails CI: a warning on a green
+      # run is never read. Fix with `mix deps.update <name>` (every lockfile:
+      # each app has its own); an advisory with no fixed release yet goes in
+      # `--ignore-advisory-ids` here, with why.
       - name: Audit dependencies for known vulnerabilities
-        continue-on-error: true
         run: MIX_ENV=dev mix deps.audit
 
   dialyzer:

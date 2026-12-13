@@ -134,6 +134,14 @@ jobs:
         if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
         run: mix gamend.race.lint
 
+      # As in build-and-check.yml: advisories land upstream daily, so a
+      # finding warns instead of failing the run. Every host declares
+      # mix_audit (`only: [:dev, :test]`).
+      - name: Audit dependencies for known vulnerabilities
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        continue-on-error: true
+        run: mix deps.audit
+
       # The host's mix.lock has no gamend entry, so the engine Hex gives can
       # move without the key moving. The .plt.hash is left out on purpose, as
       # in build-and-check.yml: without it dialyxir revalidates the restored

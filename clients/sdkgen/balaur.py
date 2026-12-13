@@ -123,7 +123,7 @@ def emit_function(model: Model, op: dict, file: str, name: str,
         args.append("params: any")
         required_body = list(resolve(model.spec, op["body"]["schema"]).get("required", []))
     elif kind == "bytes":
-        args += ["bytes: [int]", "content_type: str"]
+        args += ["bytes: bytes", "content_type: str"]
     if op["query"]:
         args.append("options: any")
     called = json.dumps(f"gamend::{file}::{name}")

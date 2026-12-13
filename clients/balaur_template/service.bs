@@ -133,7 +133,7 @@ internal fn move_link(state: str, cause: str, attempt: int, next_try_at: float, 
     let service = get();
     let held = service.link;
     let was = if held.kind() == types::KIND_MAP { held[STATE].text() } else { "" };
-    let since = if was == to { held[SINCE].as_float() } else { engine::unix_time() };
+    let since = if was == to { held[SINCE].as_float() } else { time::unix_time() };
     let next: any = { STATE: to, SINCE: since, ATTEMPT: attempt, NEXT_TRY_AT: next_try_at, CAUSE: why, RETRY_AFTER: retry_after };
     if was == to && held[ATTEMPT].as_int() == attempt && held[NEXT_TRY_AT].as_float() == next_try_at && held[CAUSE].text() == why && held[RETRY_AFTER].as_float() == retry_after {
         return;

@@ -156,7 +156,7 @@ impl Socket {
     }
 
     pub fn update(_dt: float) {
-        let now = engine::unix_time();
+        let now = time::unix_time();
         if self.phase == WAITING {
             if now >= self.retry_at && !service::device_offline() {
                 self.begin();
@@ -212,7 +212,7 @@ impl Socket {
             return true;
         }
         self.tries = 0;
-        let now = engine::unix_time();
+        let now = time::unix_time();
         if now < self.hold_until {
             self.retry_at = self.hold_until;
             return true;
@@ -271,13 +271,13 @@ impl Socket {
         let address = socket_base(core::url()) + "/socket/websocket?token=" + token + "&client_session=" + core::run_id() + "&vsn=2.0.0";
         self.ws = websocket::connect(self.node, address, websocket::ConnectOptions { on_event: HEARD });
         self.phase = DIALING;
-        self.dial_by = engine::unix_time() + JOIN_SECONDS;
+        self.dial_by = time::unix_time() + JOIN_SECONDS;
         self.linked = false;
         self.joined = false;
         self.joins = {};
         self.user_ref = "";
         self.beat_ref = "";
-        self.beat_at = engine::unix_time() + HEARTBEAT;
+        self.beat_at = time::unix_time() + HEARTBEAT;
     }
 
     /// What the engine's websocket says about the current connection.
@@ -307,7 +307,7 @@ impl Socket {
         let status = e[STATUS];
         let wait = e[RETRY_AFTER].as_float();
         if status.as_int() == 503 && wait > 0.0 {
-            service::move_link(service::STARTING, "http_503", self.tries, engine::unix_time() + wait, wait);
+            service::move_link(service::STARTING, "http_503", self.tries, time::unix_time() + wait, wait);
         }
         let refused = status.as_int() == 401 || status.as_int() == 403 || (status == nil && engine::target().web);
         if !self.linked && refused && !self.renewed {
@@ -380,7 +380,7 @@ impl Socket {
         if call[KIND].as_str() == JOIN && status != OK {
             self.topics.remove(call[TOPIC].as_str());
         }
-        let ms = (engine::unix_time() - call[SENT].as_float()) * 1000.0;
+        let ms = (time::unix_time() - call[SENT].as_float()) * 1000.0;
         self.answer(call, { KIND: REPLY, STATUS: status, RESPONSE: response, MS: ms });
     }
 
@@ -391,7 +391,7 @@ impl Socket {
             return;
         }
         let wait = response[RETRY_AFTER_MS].as_float() / 1000.0;
-        self.hold_until = engine::unix_time() + wait;
+        self.hold_until = time::unix_time() + wait;
         log::warn("gamend: the server's rate guard closed the session's channel; joining again in {wait}s");
     }
 
@@ -480,7 +480,7 @@ impl Socket {
     /// made, a Retry), so a call or a `connect` waits for that dial as for
     /// one under way, never refused in the frame between.
     fn dial_due() -> bool {
-        self.phase == WAITING && engine::unix_time() >= self.retry_at && !service::device_offline()
+        self.phase == WAITING && time::unix_time() >= self.retry_at && !service::device_offline()
     }
 
     /// One call: sent now on a joined connection, held while the first dial
@@ -515,7 +515,7 @@ impl Socket {
         let kind = command[KIND].as_str();
         let topic = if command[TOPIC].as_str() == "" { self.user_topic } else { command[TOPIC].as_str() };
         let call = command[CALL];
-        call[SENT] = engine::unix_time();
+        call[SENT] = time::unix_time();
         call[DUE] = call[SENT].as_float() + REPLY_SECONDS;
         if kind == JOIN {
             self.topics[topic] = command[PAYLOAD];
@@ -563,7 +563,7 @@ impl Socket {
             websocket::close(self.ws);
             self.ws = 0;
         }
-        let now = engine::unix_time();
+        let now = time::unix_time();
         let was_live = self.phase == LIVE;
         self.linked = false;
         self.joined = false;
@@ -676,7 +676,7 @@ impl Socket {
             }
             payload = self.topics[topic];
         }
-        let at = engine::unix_time() + backoff(1);
+        let at = time::unix_time() + backoff(1);
         if topic == self.user_topic && self.hold_until > at {
             at = self.hold_until;
         }
@@ -705,7 +705,7 @@ impl Socket {
             self.topics.remove(topic);
             return;
         }
-        self.crashed[topic] = { PAYLOAD: back[PAYLOAD], AT: engine::unix_time() + backoff(attempt + 1), ATTEMPT: attempt + 1 };
+        self.crashed[topic] = { PAYLOAD: back[PAYLOAD], AT: time::unix_time() + backoff(attempt + 1), ATTEMPT: attempt + 1 };
     }
 
     fn forget_crash(topic: str) {

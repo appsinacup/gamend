@@ -1,10 +1,11 @@
 /**
  * GamendProto — protobuf event decoding for gamend realtime transports.
  *
- * Mirrors the server's `GamendWeb.EventCodec` mapping (single wire
- * contract: proto/gamend_realtime.proto). Used by GameRealtime when
- * constructed with `format: 'protobuf'` and by GameWebRTC DataChannels
- * negotiated with `protocol: 'protobuf'`.
+ * Decodes by the server's `GamendWeb.EventCodec` mapping (single wire
+ * contract: proto/gamend_realtime.proto), as `gamend_event_messages.js`
+ * (generated from both) gives it: one generic walk, no code per event.
+ * Used by GameRealtime when constructed with `format: 'protobuf'` and by
+ * GameWebRTC DataChannels negotiated with `protocol: 'protobuf'`.
  *
  * Decoded payloads differ from JSON payloads in two documented ways:
  *   - timestamps are unix-millisecond numbers (`*_ms` suffixed fields)
@@ -13,6 +14,7 @@
  */
 
 import { gamend } from './gamend_realtime.pb.js'
+import { EVENT_MESSAGES, MESSAGE_FIELDS } from './gamend_event_messages.js'
 
 const PB = gamend.realtime.v1
 
@@ -61,338 +63,134 @@ function kvSchemaFor(key) {
   return hit ? hit[1] : null
 }
 
-function withMeta(obj, entity) {
-  if (obj.metadata_pb != null && obj.metadata_pb.length) {
-    const schema = metaSchemas[entity]
-    if (schema) {
-      obj.metadata =
-        typeof schema === 'function'
-          ? schema(obj.metadata_pb)
-          : schema.toObject(schema.decode(obj.metadata_pb), { defaults: true, longs: Number })
-      delete obj.metadata_pb
-    }
+// The game's schema for a metadata map: the message it rides in names whose
+// it is (a Lobby's is the lobby's, a member's or a brief's is the user's).
+function entityOf(message) {
+  return { Lobby: 'lobby', Group: 'group', Party: 'party' }[message] || 'user'
+}
+
+function withSchema(schema, bytes) {
+  return typeof schema === 'function'
+    ? schema(bytes)
+    : schema.toObject(schema.decode(bytes), { defaults: true, longs: Number })
+}
+
+// A game's own protobuf in a bytes field (`metadata_pb`, a KV entry's
+// `data_pb`), decoded by the schema it registered; undefined without one.
+function decodeOwn(message, field, bytes, decoded) {
+  if (field === 'metadata_pb') {
+    const schema = metaSchemas[entityOf(message)]
+    return schema ? withSchema(schema, bytes) : undefined
   }
-  return obj
-}
-
-/** Parses a bytes-JSON field; empty/absent bytes decode to defaultValue. */
-function fromJsonBytes(bytes, defaultValue = undefined) {
-  if (!bytes || bytes.length === 0) return defaultValue
-  return JSON.parse(td.decode(bytes))
-}
-
-/** Parses JSON-bytes fields into their JSON-mode field names. */
-function withParsedJson(obj, fields) {
-  for (const [src, dest] of fields) {
-    if (obj[src] !== undefined && obj[src] !== null) {
-      obj[dest] = fromJsonBytes(obj[src], {})
-      if (src !== dest) delete obj[src]
-    }
+  if (field === 'data_pb' && message === 'KvEntry') {
+    const schema = kvSchemaFor(decoded.key || '')
+    return schema ? withSchema(schema, bytes) : undefined
   }
-  return obj
+  return undefined
 }
 
-function decodeUser(bin) {
-  const u = PB.User.decode(bin)
-  const out = PB.User.toObject(u, { defaults: false, longs: Number })
-  return withMeta(withParsedJson(out, [['metadata_json', 'metadata']]), 'user')
+const LONGS = new Set(['Int64', 'Uint64', 'Sint64'])
+
+function scalar(type, value) {
+  if (LONGS.has(type) && typeof value !== 'number') {
+    return value && typeof value.toNumber === 'function' ? value.toNumber() : Number(value)
+  }
+  return value
 }
 
-const decoders = {
-  user: {
-    updated: decodeUser,
-    friend_updated: (bin) => {
-      const msg = PB.FriendUpdate.decode(bin)
-      const friends = {}
-      for (const [id, user] of Object.entries(msg.friends)) {
-        friends[id] = withMeta(
-          withParsedJson(
-            PB.User.toObject(user, { defaults: false, longs: Number }),
-            [['metadata_json', 'metadata']]
-          ),
-          'user'
+function defaultOf(type) {
+  if (type === 'Bool') return false
+  if (type === 'String') return ''
+  return 0
+}
+
+// A bytes field: `X_json` parsed as `X` (`{}` when empty or not JSON), a
+// game's own protobuf through its schema, anything else left as bytes.
+function putBytes(out, message, name, bytes) {
+  if (name.endsWith('_json')) {
+    let parsed = {}
+    if (bytes && bytes.length) {
+      try {
+        parsed = JSON.parse(td.decode(bytes))
+      } catch {
+        parsed = {}
+      }
+    }
+    out[name.slice(0, -5)] = parsed
+    return
+  }
+  if (!bytes || !bytes.length) return
+  const own = decodeOwn(message, name, bytes, out)
+  if (own !== undefined) {
+    out[name.endsWith('_pb') ? name.slice(0, -3) : name] = own
+  } else {
+    out[name] = bytes
+  }
+}
+
+// A list or map the server left out as unchanged: the message has a
+// `has_<name>` flag beside it and it is not true (`Lobby.has_members`).
+function withheld(fields, out, name) {
+  const flag = `has_${name}`
+  return fields.some((field) => field[1] === flag) && out[flag] !== true
+}
+
+function convert(type, value) {
+  return MESSAGE_FIELDS[type] ? shape(type, value) : scalar(type, value)
+}
+
+/**
+ * A decoded message as its event's JSON-mode payload, the way every Gamend
+ * SDK shapes it (`clients/cpp_template/src/proto.cpp`): what came on the
+ * wire, then proto3's left-out zeros filled (JSON mode sends them), except an
+ * explicitly optional field, and a list or map beside a `has_X` that is not
+ * true. `MESSAGE_FIELDS` is generated from the `.proto`.
+ */
+function shape(message, msg) {
+  const fields = MESSAGE_FIELDS[message]
+  const out = {}
+  const bytes = []
+  for (const [, name, label, type] of fields) {
+    const value = msg[name]
+    if (label === 'Map') {
+      if (value && Object.keys(value).length) {
+        out[name] = Object.fromEntries(
+          Object.entries(value).map(([key, item]) => [key, convert(type, item)])
         )
       }
-      return { friends }
-    },
-    group_invite_accepted: (bin) => PB.GroupInviteEvent.toObject(PB.GroupInviteEvent.decode(bin)),
-    group_invite_cancelled: (bin) => PB.GroupInviteEvent.toObject(PB.GroupInviteEvent.decode(bin)),
-    group_join_request_approved: (bin) => PB.GroupInviteEvent.toObject(PB.GroupInviteEvent.decode(bin)),
-    group_join_request_rejected: (bin) => PB.GroupInviteEvent.toObject(PB.GroupInviteEvent.decode(bin)),
-    party_invite_accepted: (bin) => PB.PartyInviteEvent.toObject(PB.PartyInviteEvent.decode(bin)),
-    party_invite_declined: (bin) => PB.PartyInviteEvent.toObject(PB.PartyInviteEvent.decode(bin)),
-    party_invite_cancelled: (bin) => PB.PartyInviteEvent.toObject(PB.PartyInviteEvent.decode(bin)),
-    tournament_updated: (bin) => PB.TournamentEvent.toObject(PB.TournamentEvent.decode(bin)),
-    tournament_finished: (bin) => PB.TournamentEvent.toObject(PB.TournamentEvent.decode(bin)),
-    tournament_match_ready: (bin) =>
-      PB.TournamentMatchEvent.toObject(PB.TournamentMatchEvent.decode(bin), {
-        defaults: true,
-        longs: Number,
-      }),
-    tournament_match_resolved: (bin) =>
-      PB.TournamentMatchEvent.toObject(PB.TournamentMatchEvent.decode(bin), {
-        defaults: true,
-        longs: Number,
-      }),
-    match_found: (bin) =>
-      PB.MatchmakingFound.toObject(PB.MatchmakingFound.decode(bin), { defaults: true }),
-    ticket_queued: (bin) =>
-      PB.MatchmakingTicketQueued.toObject(PB.MatchmakingTicketQueued.decode(bin), {
-        defaults: true,
-        longs: Number,
-      }),
-    ticket_cancelled: (bin) =>
-      PB.MatchmakingTicketCancelled.toObject(PB.MatchmakingTicketCancelled.decode(bin), {
-        defaults: true,
-      }),
-    wallet_updated: (bin) =>
-      PB.WalletChange.toObject(PB.WalletChange.decode(bin), { defaults: true, longs: Number }),
-    inventory_updated: (bin) =>
-      PB.InventoryChange.toObject(PB.InventoryChange.decode(bin), {
-        defaults: true,
-        longs: Number,
-      }),
-    purchase_updated: (bin) =>
-      PB.Purchase.toObject(PB.Purchase.decode(bin), { defaults: true, longs: Number }),
-    entitlement_changed: (bin) =>
-      withParsedJson(
-        PB.Entitlement.toObject(PB.Entitlement.decode(bin), { defaults: true, longs: Number }),
-        [['metadata_json', 'metadata']]
-      ),
-    chat_muted: (bin) =>
-      PB.ChatMute.toObject(PB.ChatMute.decode(bin), { defaults: true, longs: Number }),
-    chat_unmuted: (bin) => PB.ChatUnmute.toObject(PB.ChatUnmute.decode(bin), { defaults: true }),
-    result_started: (bin) => decodePlayResult(bin),
-    result_event: (bin) => decodePlayResultEvent(bin),
-    result_ended: (bin) => decodePlayResult(bin),
-    account_banned: (bin) =>
-      PB.AccountBan.toObject(PB.AccountBan.decode(bin), { defaults: true, longs: Number }),
-    account_unbanned: () => ({}),
-    outgoing_request: (bin) => decodeFriendship(bin),
-    incoming_request: (bin) => decodeFriendship(bin),
-    request_cancelled: (bin) => decodeFriendship(bin),
-    friend_accepted: (bin) => decodeFriendship(bin),
-    friend_rejected: (bin) => decodeFriendship(bin),
-    friend_removed: (bin) => decodeFriendship(bin),
-    friend_blocked: (bin) => decodeFriendship(bin),
-    friend_unblocked: (bin) => decodeFriendship(bin),
-    'webrtc:answer': (bin) =>
-      PB.WebrtcAnswer.toObject(PB.WebrtcAnswer.decode(bin), { defaults: true }),
-    'webrtc:ice': (bin) => PB.WebrtcIce.toObject(PB.WebrtcIce.decode(bin), { defaults: false }),
-    'webrtc:channel_open': (bin) =>
-      PB.WebrtcChannelOpen.toObject(PB.WebrtcChannelOpen.decode(bin), { defaults: true }),
-    'webrtc:channel_closed': () => ({}),
-    'webrtc:state': (bin) => PB.WebrtcState.toObject(PB.WebrtcState.decode(bin), { defaults: true }),
-  },
-  lobby: {
-    result_started: (bin) => decodePlayResult(bin),
-    result_event: (bin) => decodePlayResultEvent(bin),
-    result_ended: (bin) => decodePlayResult(bin),
-    updated: (bin) => decodeLobby(bin),
-    user_joined: (bin) => decodeMember(bin),
-    user_left: (bin) => decodeMember(bin),
-    user_kicked: (bin) => decodeMember(bin),
-    host_changed: (bin) => PB.HostChanged.toObject(PB.HostChanged.decode(bin)),
-    user_online: (bin) => decodeMember(bin),
-    user_offline: (bin) => decodeMember(bin),
-    user_updated: (bin) => decodeBrief(bin),
-    state_changed: (bin) =>
-      PB.LobbyStateChanged.toObject(PB.LobbyStateChanged.decode(bin), {
-        defaults: true,
-        longs: Number,
-      }),
-  },
-  lobbies: {
-    lobby_created: (bin) => decodeLobby(bin),
-    lobby_updated: (bin) => decodeLobby(bin),
-    lobby_deleted: (bin) => PB.EntityId.toObject(PB.EntityId.decode(bin)),
-    lobby_membership_changed: (bin) => PB.EntityId.toObject(PB.EntityId.decode(bin)),
-  },
-  group: {
-    updated: (bin) => decodeGroup(bin),
-    member_joined: (bin) => decodeMember(bin),
-    member_left: (bin) => decodeMember(bin),
-    member_kicked: (bin) => decodeMember(bin),
-    member_promoted: (bin) => decodeMember(bin),
-    member_demoted: (bin) => decodeMember(bin),
-    join_request_approved: (bin) => decodeMember(bin),
-    join_request_rejected: (bin) => decodeMember(bin),
-    member_online: (bin) => decodeMember(bin),
-    member_offline: (bin) => decodeMember(bin),
-    member_updated: (bin) => decodeBrief(bin),
-  },
-  groups: {
-    group_created: (bin) => decodeGroup(bin),
-    group_updated: (bin) => decodeGroup(bin),
-    group_deleted: (bin) => PB.EntityId.toObject(PB.EntityId.decode(bin)),
-  },
-  party: {
-    updated: (bin) =>
-      withMeta(
-        withParsedJson(
-          PB.Party.toObject(PB.Party.decode(bin), { defaults: false, longs: Number }),
-          [['metadata_json', 'metadata']]
-        ),
-        'party'
-      ),
-    member_joined: (bin) => decodeMember(bin),
-    member_left: (bin) => decodeMember(bin),
-    member_online: (bin) => decodeMember(bin),
-    member_offline: (bin) => decodeMember(bin),
-    member_updated: (bin) => decodeBrief(bin),
-    disbanded: (bin) => PB.PartyRef.toObject(PB.PartyRef.decode(bin)),
-  },
-  signaling: {
-    user_joined: (bin) => PB.SignalingPeer.toObject(PB.SignalingPeer.decode(bin), { defaults: true }),
-    user_rejoined: (bin) =>
-      PB.SignalingPeer.toObject(PB.SignalingPeer.decode(bin), { defaults: true }),
-    user_left: (bin) =>
-      PB.SignalingPeerLeft.toObject(PB.SignalingPeerLeft.decode(bin), { defaults: true }),
-    offer: (bin) => PB.SignalingSdp.toObject(PB.SignalingSdp.decode(bin), { defaults: true }),
-    answer: (bin) => PB.SignalingSdp.toObject(PB.SignalingSdp.decode(bin), { defaults: true }),
-    ice: (bin) => PB.SignalingIce.toObject(PB.SignalingIce.decode(bin), { defaults: true }),
-    room_closed: (bin) =>
-      PB.SignalingRoomClosed.toObject(PB.SignalingRoomClosed.decode(bin), { defaults: true }),
-  },
-}
-
-// A play (`Gamend.Results`), with its metadata parsed back from JSON.
-function decodePlayResult(bin) {
-  return withParsedJson(
-    PB.PlayResult.toObject(PB.PlayResult.decode(bin), { defaults: true, longs: Number }),
-    [['metadata_json', 'metadata']]
-  )
-}
-
-function decodePlayResultEvent(bin) {
-  const out = PB.PlayResultEventPushed.toObject(PB.PlayResultEventPushed.decode(bin), {
-    defaults: true,
-    longs: Number,
-  })
-  if (out.event) {
-    withParsedJson(out.event, [['metadata_json', 'metadata']])
-    out.event.value = fromJsonBytes(out.event.value_json, null)
-    delete out.event.value_json
+    } else if (label === 'Repeated') {
+      if (value && value.length) out[name] = Array.from(value, (item) => convert(type, item))
+    } else if (Object.prototype.hasOwnProperty.call(msg, name) && value != null) {
+      if (type === 'Bytes') bytes.push([name, value])
+      else out[name] = convert(type, value)
+    }
+  }
+  for (const [name, value] of bytes.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    putBytes(out, message, name, value)
+  }
+  for (const [, name, label, type] of fields) {
+    if ((label === 'Repeated' || label === 'Map') && withheld(fields, out, name)) continue
+    if (label === 'Repeated') {
+      if (!(name in out)) out[name] = []
+    } else if (label === 'Map') {
+      if (!(name in out)) out[name] = {}
+    } else if (label === 'Singular') {
+      if (type === 'Bytes') {
+        if (!bytes.some(([b]) => b === name)) putBytes(out, message, name, null)
+      } else if (!(name in out) && !MESSAGE_FIELDS[type]) {
+        out[name] = defaultOf(type)
+      }
+    }
   }
   return out
 }
 
-function decodeFriendship(bin) {
-  return PB.Friendship.toObject(PB.Friendship.decode(bin), { defaults: true })
-}
-
-function decodeLobby(bin) {
-  return withMeta(
-    withParsedJson(
-      PB.Lobby.toObject(PB.Lobby.decode(bin), { defaults: false, longs: Number }),
-      [['metadata_json', 'metadata']]
-    ),
-    'lobby'
-  )
-}
-
-function decodeGroup(bin) {
-  return withMeta(
-    withParsedJson(
-      PB.Group.toObject(PB.Group.decode(bin), { defaults: false, longs: Number }),
-      [['metadata_json', 'metadata']]
-    ),
-    'group'
-  )
-}
-
-function decodeMember(bin) {
-  return withMeta(
-    withParsedJson(
-      PB.MemberEvent.toObject(PB.MemberEvent.decode(bin), { defaults: false, longs: Number }),
-      [['metadata_json', 'metadata']]
-    ),
-    'user'
-  )
-}
-
-function decodeBrief(bin) {
-  return withMeta(
-    withParsedJson(
-      PB.UserBrief.toObject(PB.UserBrief.decode(bin), { defaults: false, longs: Number }),
-      [['metadata_json', 'metadata']]
-    ),
-    'user'
-  )
-}
-
-// Events with the same shape on every topic.
-const anyTopic = {
-  kv_updated: (bin) => decodeKv(bin),
-  kv_deleted: (bin) => decodeKv(bin),
-  notification_created: (bin) =>
-    withParsedJson(
-      PB.Notification.toObject(PB.Notification.decode(bin), { defaults: true, longs: Number }),
-      [['metadata_json', 'metadata']]
-    ),
-  notifications_read: (bin) =>
-    PB.NotificationsRead.toObject(PB.NotificationsRead.decode(bin), {
-      defaults: true,
-      longs: Number,
-    }),
-  chat_message_created: (bin) => decodeChat(bin),
-  chat_message_updated: (bin) => decodeChat(bin),
-  chat_message_deleted: (bin) => PB.EntityId.toObject(PB.EntityId.decode(bin)),
-  quest_progress: (bin) => decodeQuestProgress(bin),
-  quest_completed: (bin) => decodeQuestProgress(bin),
-  quest_claimed: (bin) => decodeQuestProgress(bin),
-  // Ready checks arrive on lobby:<id> and, for an accept check, on user:<id>.
-  ready_check_started: (bin) => decodeReadyCheck(bin),
-  ready_check_updated: (bin) => decodeReadyCheck(bin),
-  ready_check_passed: (bin) => decodeReadyCheck(bin),
-  ready_check_failed: (bin) => decodeReadyCheck(bin),
-}
-
-// `participants` is absent on an accept check: it carries counts only, so a
-// pending match does not reveal who you were paired with.
-function decodeReadyCheck(bin) {
-  return PB.ReadyCheckState.toObject(PB.ReadyCheckState.decode(bin), {
-    defaults: true,
-    longs: Number,
-    arrays: true,
-  })
-}
-
-function decodeQuestProgress(bin) {
-  return withParsedJson(
-    PB.QuestProgress.toObject(PB.QuestProgress.decode(bin), { defaults: true, longs: Number }),
-    [['metadata_json', 'metadata']]
-  )
-}
-
-function decodeKv(bin) {
-  const msg = PB.KvEntry.decode(bin)
-  const kv = PB.KvEntry.toObject(msg, { defaults: false })
-  if (msg.data_json && msg.data_json.length) kv.data = fromJsonBytes(msg.data_json)
-  if (msg.metadata_json && msg.metadata_json.length) kv.metadata = fromJsonBytes(msg.metadata_json, {})
-  if (msg.data_pb && msg.data_pb.length) {
-    const schema = kvSchemaFor(msg.key)
-    if (schema) {
-      kv.data =
-        typeof schema === 'function'
-          ? schema(msg.data_pb)
-          : schema.toObject(schema.decode(msg.data_pb), { defaults: true, longs: Number })
-      delete kv.data_pb
-    }
-    // unregistered: raw bytes stay on kv.data_pb
-  } else {
-    delete kv.data_pb
-  }
-  delete kv.data_json
-  delete kv.metadata_json
-  return kv
-}
-
-function decodeChat(bin) {
-  return withParsedJson(
-    PB.ChatMessage.toObject(PB.ChatMessage.decode(bin), { defaults: true, longs: Number }),
-    [['metadata_json', 'metadata']]
-  )
+/** Which message a binary `event` on a `kind` of topic carries, or null. */
+function messageOf(kind, event) {
+  const row =
+    EVENT_MESSAGES.find(([k, e]) => k === kind && e === event) ||
+    EVENT_MESSAGES.find(([k, e]) => k === '*' && e === event)
+  return row ? row[2] : null
 }
 
 /**
@@ -405,10 +203,10 @@ function decodeChat(bin) {
  * @param {ArrayBuffer|Uint8Array} data
  */
 export function decodeEvent(topic, event, data) {
-  const kind = topic.split(':', 1)[0]
+  const message = messageOf(topic.split(':', 1)[0], event)
+  if (!message || !PB[message]) return null
   const bin = data instanceof Uint8Array ? data : new Uint8Array(data)
-  const decoder = (decoders[kind] && decoders[kind][event]) || anyTopic[event]
-  return decoder ? decoder(bin) : null
+  return shape(message, PB[message].decode(bin))
 }
 
 /** Raw generated messages, for advanced use (RtcEnvelope etc.). */

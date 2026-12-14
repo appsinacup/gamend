@@ -43,7 +43,7 @@ printf '[application]\nconfig/name="gamend_check"\n' > "$PROJECT/project.godot"
 "$GODOT" --headless --editor --quit --path "$PROJECT" > "$PROJECT/import.log" 2>&1
 
 "$GODOT" --headless --path "$PROJECT" --script res://check_all.gd 2>&1 \
-  | grep -E "^(checked=|FAILED)|SCRIPT ERROR|Parse Error"
+  | grep -E "^(checked=|decoded=|FAILED)|SCRIPT ERROR|Parse Error"
 
 if [ "$#" -gt 0 ]; then
   "$GODOT" --headless --path "$PROJECT" --script res://smoke.gd -- "$1" 2>&1 \

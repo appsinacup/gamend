@@ -711,11 +711,18 @@ def write_proto_schema(model: Model) -> str:
             + "\n        };"
         )
     entries = "\n".join(f"            new Message({quote(name)}, Fields{name})," for name, _ in messages)
+    names = {name for name, _ in messages}
+    events = []
+    for kind, event, message in model.event_messages():
+        if message not in names:
+            raise SystemExit(f"{event}: {message} is not in proto/gamend_realtime.proto")
+        events.append(f"            ({quote(kind)}, {quote(event)}, {quote(message)}),")
     return (
         BANNER
         + "//\n"
         "// Every message of proto/gamend_realtime.proto as a field table, which\n"
-        "// Proto.cs decodes the wire format against.\n"
+        "// Proto.cs decodes the wire format against, and which message each binary\n"
+        "// event carries (clients/events.json).\n"
         "namespace Gamend\n"
         "{\n"
         "    internal static partial class Proto\n"
@@ -726,6 +733,12 @@ def write_proto_schema(model: Model) -> str:
         "        {\n"
         f"{entries}\n"
         "        };\n"
+        "\n"
+        "        /// <summary>Which message a binary `Event` on a `Kind` of topic carries; `*` is any topic.</summary>\n"
+        "        internal static readonly (string Kind, string Event, string Message)[] EventMessages =\n"
+        "        {\n"
+        + "\n".join(events)
+        + "\n        };\n"
         "    }\n"
         "}\n"
     )

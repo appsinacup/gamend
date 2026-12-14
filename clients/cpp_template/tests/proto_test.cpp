@@ -95,6 +95,30 @@ TEST_CASE("binary events decode by topic and event, as the server maps them") {
   CHECK((*pb)["data_pb"] == "AQI=");
 }
 
+TEST_CASE("every binary event the server sends has a message (issue #99)") {
+  for (std::size_t i = 0; i < proto::kEventMessageCount; ++i) {
+    CAPTURE(proto::kEventMessages[i].event);
+    CHECK(proto::find(proto::kEventMessages[i].message) != nullptr);
+  }
+  auto read = gamend::detail::decode_binary_event(
+      "user:u1", "notifications_read",
+      proto::encode(message("NotificationsRead"), {{"ids", {"n1"}}, {"unread_count", 2}}));
+  REQUIRE(read);
+  CHECK(*read == json{{"ids", {"n1"}}, {"unread_count", 2}});
+}
+
+TEST_CASE("a list beside a has_ flag that is not set stays out: unchanged, not empty") {
+  auto unchanged = gamend::detail::decode_binary_event(
+      "lobby:l1", "updated", proto::encode(message("Lobby"), {{"id", "l1"}}));
+  REQUIRE(unchanged);
+  CHECK_FALSE(unchanged->contains("members"));
+
+  auto emptied = gamend::detail::decode_binary_event(
+      "lobby:l1", "updated", proto::encode(message("Lobby"), {{"id", "l1"}, {"has_members", true}}));
+  REQUIRE(emptied);
+  CHECK((*emptied)["members"] == json::array());
+}
+
 TEST_CASE("a binary frame on a protobuf connection reaches listeners decoded") {
   harness::Harness h;
   h.signed_in();

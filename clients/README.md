@@ -53,16 +53,28 @@ it by `realtime_events_drift_test.exs`, the protobuf codec by
   generated from (and so the Unreal and Unity packages built on them), and
   the TypeScript declarations' union of event names. `precommit` runs it; CI
   runs `--check`.
-- `sdk_events_drift_test.exs` holds the hand-written halves to it: Godot's
-  routing (`GamendApi.gd`, `GamendWebRTC.gd`, `GamendSignalingClient.gd`)
-  and the Godot and JavaScript protobuf decoders (`GamendProto.gd`,
-  `gamend_proto.js`). A new event fails there until each client has it.
+- Every SDK that reads protobuf decodes a binary event the same way: it looks
+  up the event's message in a table generated from `events.json`, then turns
+  the message into the JSON-mode payload by one generic walk (proto3 zeros
+  filled, an `optional` field or a list beside an unset `has_X` left out).
+  C++, C# and Rust get the table in their generated schema file; JavaScript
+  and Godot in the committed `gamend_event_messages.js` and
+  `gamend_template/proto/gamend_event_messages.gd`, which
+  `python3 clients/sdkgen decoders` writes (`precommit` runs it; CI runs
+  `--check`). No client has code per event, so a new event needs no client
+  edit to decode; `sdkgen lint` (row "protobuf decoders") fails a table that
+  lacks one.
+- `sdk_events_drift_test.exs` holds what stays hand-written to it: Godot's
+  routing (`GamendApi.gd`, `GamendWebRTC.gd`, `GamendSignalingClient.gd`),
+  and the decoder tables above. A new event fails there until each client
+  has it.
 - The protobuf schema (`proto/gamend_realtime.proto`) gives the Elixir,
   JavaScript and Godot bindings through `mix host.proto.gen` (pbjs pinned).
 
 A new event: add its row to the registry (and its message to the codec and
-the schema when it is protobuf), run `mix gamend.gen.events` and
-`mix host.proto.gen`, then let the drift test name what each client lacks.
+the schema when it is protobuf), run `mix gamend.gen.events`,
+`mix host.proto.gen` and `python3 clients/sdkgen decoders`, then let the drift
+test name what each client lacks.
 
 ## One source for what a client sends
 

@@ -111,6 +111,39 @@ fn binary_events_decode_by_topic_and_event_as_the_server_maps_them() {
 }
 
 #[test]
+fn notifications_read_decodes_issue_99() {
+    let read = proto::decode_binary_event(
+        "user:u1",
+        "notifications_read",
+        &proto::encode(
+            message("NotificationsRead"),
+            &json!({ "ids": ["n1"], "unread_count": 2 }),
+        ),
+        None,
+    )
+    .unwrap();
+    assert_eq!(read, json!({ "ids": ["n1"], "unread_count": 2 }));
+}
+
+#[test]
+fn a_list_beside_an_unset_has_flag_stays_out_unchanged_not_empty() {
+    let lobby = |value: Value| {
+        proto::decode_binary_event(
+            "lobby:l1",
+            "updated",
+            &proto::encode(message("Lobby"), &value),
+            None,
+        )
+        .unwrap()
+    };
+    assert!(lobby(json!({ "id": "l1" })).get("members").is_none());
+    assert_eq!(
+        lobby(json!({ "id": "l1", "has_members": true }))["members"],
+        json!([])
+    );
+}
+
+#[test]
 fn a_binary_frame_on_a_protobuf_connection_reaches_the_game_decoded() {
     let h = Harness::new();
     h.signed_in();

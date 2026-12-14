@@ -209,9 +209,11 @@ defmodule GamendHost.MixProject do
           # balaur --check` fails on it.
           "openapi.spec.json --spec GamendWeb.ApiSpec --filename clients/godot/openapi.json --pretty=true",
           # The realtime table every SDK reads, from the event registry; then
-          # the Balaur SDK, which is generated from both.
+          # the Balaur SDK, which is generated from both, and the tables the
+          # JavaScript and Godot clients decode protobuf events by.
           "gamend.gen.events",
           "cmd python3 clients/sdkgen balaur",
+          "cmd python3 clients/sdkgen decoders",
           # Every SDK against every operation, schema and socket event.
           "cmd python3 clients/sdkgen lint",
           # A file added to the Unity package without its .meta, which Unity

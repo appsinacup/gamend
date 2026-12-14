@@ -564,11 +564,18 @@ def write_proto_schema(model: Model) -> str:
         else f'    {{"{name}", nullptr, 0}}'
         for name, fields in messages
     )
+    names = {name for name, _ in messages}
+    events = []
+    for kind, event, message in model.event_messages():
+        if message not in names:
+            raise SystemExit(f"{event}: {message} is not in proto/gamend_realtime.proto")
+        events.append(f'    {{"{kind}", "{event}", "{message}"}},')
     return (
         BANNER
         + "//\n"
         "// Every message of proto/gamend_realtime.proto as a field table, which\n"
-        "// src/proto.cpp decodes the wire format against.\n"
+        "// src/proto.cpp decodes the wire format against, and which message each\n"
+        "// binary event carries (clients/events.json).\n"
         '#include "proto.hpp"\n'
         "\n"
         "namespace gamend::detail::proto {\n"
@@ -580,6 +587,12 @@ def write_proto_schema(model: Model) -> str:
         f"const Message kMessages[] = {{\n{entries},\n}};\n"
         "\n"
         "const std::size_t kMessageCount = sizeof(kMessages) / sizeof(Message);\n"
+        "\n"
+        "const EventMessage kEventMessages[] = {\n"
+        + "\n".join(events)
+        + "\n};\n"
+        "\n"
+        "const std::size_t kEventMessageCount = sizeof(kEventMessages) / sizeof(EventMessage);\n"
         "\n"
         "}  // namespace gamend::detail::proto\n"
     )

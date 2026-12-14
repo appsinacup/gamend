@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{json, Map, Value};
 
-use crate::generated::proto_schema::MESSAGES;
+use crate::generated::proto_schema::{EVENT_MESSAGES, MESSAGES};
 use crate::json::{integer, parse};
 
 const VARINT: u32 = 0;
@@ -273,14 +273,23 @@ fn encode_value(out: &mut Vec<u8>, number: u32, field: &Field, value: &Value) {
     }
 }
 
+/// A list or map the server left out as unchanged: the message has a
+/// `has_<name>` flag beside it and it is not true (`Lobby.has_members`).
+fn withheld(message: &Message, out: &Map<String, Value>, name: &str) -> bool {
+    let flag = format!("has_{name}");
+    message.fields.iter().any(|field| field.name == flag)
+        && out.get(&flag).and_then(Value::as_bool) != Some(true)
+}
+
 pub fn find(name: &str) -> Option<&'static Message> {
     MESSAGES.iter().find(|message| message.name == name)
 }
 
 /// `bytes` as JSON with the message's field names. `defaults` fills the fields a
 /// proto3 message leaves out for being zero, as protobufjs's
-/// `toObject({defaults: true})` does; explicitly optional ones stay absent.
-/// `X_json` bytes come out parsed, as `X`; other bytes as base64.
+/// `toObject({defaults: true})` does; explicitly optional ones stay absent,
+/// and so does a list or map `X` beside a `has_X` that is not true (the server
+/// left it out as unchanged, not empty). `X_json` bytes come out parsed, as `X`; other bytes as base64.
 pub fn decode(
     message: &Message,
     mut input: &[u8],
@@ -335,6 +344,10 @@ pub fn decode(
     if defaults {
         for field in message.fields {
             let name = field.name;
+            if matches!(field.label, Label::Repeated | Label::Map) && withheld(message, &out, name)
+            {
+                continue;
+            }
             match field.label {
                 Label::Repeated => {
                     out.entry(name.to_string()).or_insert_with(|| json!([]));
@@ -436,119 +449,6 @@ pub fn unbase64(text: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
-// The server's `GamendWeb.EventCodec` table, event by event: which message a
-// binary `event` on a `kind` of topic carries, and whether to fill proto3's
-// left-out zero fields, as the JS client does for these. `*` is any topic.
-const MAPPINGS: &[(&str, &str, &str, bool)] = &[
-    ("user", "updated", "User", false),
-    ("user", "friend_updated", "FriendUpdate", false),
-    ("*", "kv_updated", "KvEntry", false),
-    ("*", "kv_deleted", "KvEntry", false),
-    ("*", "notification_created", "Notification", true),
-    ("*", "chat_message_created", "ChatMessage", true),
-    ("*", "chat_message_updated", "ChatMessage", true),
-    ("*", "chat_message_deleted", "EntityId", false),
-    ("*", "group_invite_accepted", "GroupInviteEvent", true),
-    ("*", "group_invite_cancelled", "GroupInviteEvent", true),
-    ("*", "group_join_request_approved", "GroupInviteEvent", true),
-    ("*", "group_join_request_rejected", "GroupInviteEvent", true),
-    ("*", "party_invite_accepted", "PartyInviteEvent", true),
-    ("*", "party_invite_declined", "PartyInviteEvent", true),
-    ("*", "party_invite_cancelled", "PartyInviteEvent", true),
-    ("*", "wallet_updated", "WalletChange", true),
-    ("*", "inventory_updated", "InventoryChange", true),
-    ("*", "chat_muted", "ChatMute", true),
-    ("*", "chat_unmuted", "ChatUnmute", true),
-    ("*", "quest_progress", "QuestProgress", true),
-    ("*", "quest_completed", "QuestProgress", true),
-    ("*", "quest_claimed", "QuestProgress", true),
-    ("*", "ready_check_started", "ReadyCheckState", true),
-    ("*", "ready_check_updated", "ReadyCheckState", true),
-    ("*", "ready_check_passed", "ReadyCheckState", true),
-    ("*", "ready_check_failed", "ReadyCheckState", true),
-    ("lobby", "updated", "Lobby", false),
-    ("lobby", "user_joined", "MemberEvent", false),
-    ("lobby", "user_left", "MemberEvent", false),
-    ("lobby", "user_kicked", "MemberEvent", false),
-    ("lobby", "user_online", "MemberEvent", false),
-    ("lobby", "user_offline", "MemberEvent", false),
-    ("lobby", "host_changed", "HostChanged", true),
-    ("lobby", "state_changed", "LobbyStateChanged", true),
-    ("lobby", "user_updated", "UserBrief", false),
-    ("group", "member_updated", "UserBrief", false),
-    ("party", "member_updated", "UserBrief", false),
-    ("lobbies", "lobby_created", "Lobby", false),
-    ("lobbies", "lobby_updated", "Lobby", false),
-    ("lobbies", "lobby_deleted", "EntityId", false),
-    ("lobbies", "lobby_membership_changed", "EntityId", false),
-    ("group", "updated", "Group", false),
-    ("group", "member_joined", "MemberEvent", false),
-    ("group", "member_left", "MemberEvent", false),
-    ("group", "member_kicked", "MemberEvent", false),
-    ("group", "member_promoted", "MemberEvent", false),
-    ("group", "member_demoted", "MemberEvent", false),
-    ("group", "join_request_approved", "MemberEvent", false),
-    ("group", "join_request_rejected", "MemberEvent", false),
-    ("group", "member_online", "MemberEvent", false),
-    ("group", "member_offline", "MemberEvent", false),
-    ("groups", "group_created", "Group", false),
-    ("groups", "group_updated", "Group", false),
-    ("groups", "group_deleted", "EntityId", false),
-    ("party", "updated", "Party", false),
-    ("party", "member_joined", "MemberEvent", false),
-    ("party", "member_left", "MemberEvent", false),
-    ("party", "member_online", "MemberEvent", false),
-    ("party", "member_offline", "MemberEvent", false),
-    ("party", "disbanded", "PartyRef", false),
-    ("user", "tournament_updated", "TournamentEvent", false),
-    ("user", "tournament_finished", "TournamentEvent", false),
-    (
-        "user",
-        "tournament_match_ready",
-        "TournamentMatchEvent",
-        true,
-    ),
-    (
-        "user",
-        "tournament_match_resolved",
-        "TournamentMatchEvent",
-        true,
-    ),
-    ("user", "match_found", "MatchmakingFound", true),
-    ("user", "ticket_queued", "MatchmakingTicketQueued", true),
-    (
-        "user",
-        "ticket_cancelled",
-        "MatchmakingTicketCancelled",
-        true,
-    ),
-    ("*", "result_started", "PlayResult", true),
-    ("*", "result_ended", "PlayResult", true),
-    ("*", "result_event", "PlayResultEventPushed", true),
-    ("user", "account_banned", "AccountBan", true),
-    ("user", "account_unbanned", "Empty", false),
-    ("user", "outgoing_request", "Friendship", true),
-    ("user", "incoming_request", "Friendship", true),
-    ("user", "request_cancelled", "Friendship", true),
-    ("user", "friend_accepted", "Friendship", true),
-    ("user", "friend_rejected", "Friendship", true),
-    ("user", "friend_removed", "Friendship", true),
-    ("user", "friend_blocked", "Friendship", true),
-    ("user", "friend_unblocked", "Friendship", true),
-    ("user", "webrtc:answer", "WebrtcAnswer", true),
-    ("user", "webrtc:ice", "WebrtcIce", false),
-    ("user", "webrtc:channel_open", "WebrtcChannelOpen", true),
-    ("user", "webrtc:channel_closed", "Empty", false),
-    ("user", "webrtc:state", "WebrtcState", true),
-    ("signaling", "user_joined", "SignalingPeer", true),
-    ("signaling", "user_rejoined", "SignalingPeer", true),
-    ("signaling", "user_left", "SignalingPeerLeft", true),
-    ("signaling", "offer", "SignalingSdp", true),
-    ("signaling", "answer", "SignalingSdp", true),
-    ("signaling", "ice", "SignalingIce", true),
-    ("signaling", "room_closed", "SignalingRoomClosed", true),
-];
-
 /// The payload of a binary `event` on `topic`, or nothing when this SDK has no
 /// decoder for it (or the bytes do not decode).
 pub fn decode_binary_event(
@@ -559,13 +459,15 @@ pub fn decode_binary_event(
 ) -> Option<Value> {
     let kind = topic.split_once(':').map_or(topic, |(kind, _)| kind);
     // A topic-specific row wins over `*`, as in the server's clause order.
-    let (_, _, name, defaults) = MAPPINGS
+    // The table is generated from `clients/events.json`, the server's own.
+    let (_, _, name) = EVENT_MESSAGES
         .iter()
-        .find(|(k, e, _, _)| *k == kind && *e == event)
+        .find(|(k, e, _)| *k == kind && *e == event)
         .or_else(|| {
-            MAPPINGS
+            EVENT_MESSAGES
                 .iter()
-                .find(|(k, e, _, _)| *k == "*" && *e == event)
+                .find(|(k, e, _)| *k == "*" && *e == event)
         })?;
-    decode(find(name)?, bytes, *defaults, hook)
+    // Every event fills proto3's left-out zeros: JSON mode sends them.
+    decode(find(name)?, bytes, true, hook)
 }

@@ -512,7 +512,7 @@ def write_models(model: Model) -> str:
     )
 
 
-def write_proto_schema() -> str:
+def write_proto_schema(model: Model) -> str:
     messages = proto_messages()
     index = {name: i for i, (name, _) in enumerate(messages)}
     tables = []
@@ -536,11 +536,18 @@ def write_proto_schema() -> str:
     entries = "\n".join(
         f"    Message {{ name: {quote(name)}, fields: {name.upper()} }}," for name, _ in messages
     )
+    names = {name for name, _ in messages}
+    events = []
+    for kind, event, message in model.event_messages():
+        if message not in names:
+            raise SystemExit(f"{event}: {message} is not in proto/gamend_realtime.proto")
+        events.append(f"    ({quote(kind)}, {quote(event)}, {quote(message)}),")
     return (
         BANNER
         + "//\n"
         "// Every message of proto/gamend_realtime.proto as a field table, which\n"
-        "// src/proto.rs decodes the wire format against.\n"
+        "// src/proto.rs decodes the wire format against, and which message each\n"
+        "// binary event carries (clients/events.json).\n"
         "\n"
         "use crate::proto::{Field, Kind, Label, Message};\n"
         "\n"
@@ -549,6 +556,12 @@ def write_proto_schema() -> str:
         "pub(crate) const MESSAGES: &[Message] = &[\n"
         f"{entries}\n"
         "];\n"
+        "\n"
+        "/// Which message a binary `event` on a `kind` of topic carries: `(kind,\n"
+        "/// event, message)`, `*` for any topic.\n"
+        "pub(crate) const EVENT_MESSAGES: &[(&str, &str, &str)] = &[\n"
+        + "\n".join(events)
+        + "\n];\n"
     )
 
 
@@ -604,7 +617,7 @@ def emit(model: Model) -> dict[str, str]:
         f"{GENERATED}/events.rs": write_events(player),
         f"{GENERATED}/commands.rs": write_commands(player),
         f"{GENERATED}/models.rs": write_models(player),
-        f"{GENERATED}/proto_schema.rs": write_proto_schema(),
+        f"{GENERATED}/proto_schema.rs": write_proto_schema(model),
         "REFERENCE.md": write_reference(player),
     }
 

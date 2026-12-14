@@ -4,6 +4,7 @@
     python3 clients/sdkgen balaur --check    # fail when the addon is stale (CI)
     python3 clients/sdkgen cpp               # write cpp_sdk/ (not committed)
     python3 clients/sdkgen csharp            # write csharp_sdk/ (not committed)
+    python3 clients/sdkgen decoders          # the JS and Godot protobuf decoder tables
     python3 clients/sdkgen rust              # write rust_sdk/ (not committed)
     python3 clients/sdkgen ts                # write the npm package's .d.ts
     python3 clients/sdkgen lint              # fail when an SDK lacks something
@@ -21,13 +22,21 @@ from pathlib import Path
 import balaur
 import cpp
 import csharp
+import decoders
 import lint
 import output
 import rust
 import ts
 from model import SPEC, load
 
-TARGETS = {"balaur": balaur, "cpp": cpp, "csharp": csharp, "rust": rust, "ts": ts}
+TARGETS = {
+    "balaur": balaur,
+    "cpp": cpp,
+    "csharp": csharp,
+    "decoders": decoders,
+    "rust": rust,
+    "ts": ts,
+}
 
 
 def main() -> int:

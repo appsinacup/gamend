@@ -5,7 +5,10 @@
 
 Four surfaces, from the same files the generators read: the OpenAPI document's
 operations and schemas, the events the socket sends (`clients/events.json`) and
-the events it answers (`clients/commands.json`). The C++ and Balaur SDKs are
+the events it answers (`clients/commands.json`). Of the events the socket sends,
+each one that goes out as protobuf must also have a decoder in every SDK that
+reads protobuf (issue #99: an event the C++, C# and Rust tables left out
+reached the game as raw bytes). The C++ and Balaur SDKs are
 checked through what their emitters write, the Godot and JavaScript clients
 through their hand-written halves. What openapi-generator writes is not in the
 repository, so `--generated` reads it where it lies on disk. One more check
@@ -24,6 +27,7 @@ import balaur
 import balaur_models
 import cpp
 import csharp
+import decoders
 import rust
 import ts
 from model import CLIENTS, SESSION_OPS, Model, is_envelope, refs
@@ -322,14 +326,36 @@ def server_events(report: Report, model: Model) -> None:
     surface = f"server events ({len(model.table)})"
 
     # A JSON frame reaches `channel.on` as it came; only protobuf needs a decoder.
-    decoders = (CLIENTS / "gamend_proto.js").read_text()
     binary = [row["event"] for row in model.table if row["message"]]
-    report.need(
-        surface,
-        "JavaScript",
-        binary,
-        lambda e: re.search(rf"^\s*['\"]?{re.escape(e)}['\"]?\s*:", decoders, re.MULTILINE),
-    )
+    decoding = f"protobuf decoders ({len(binary)})"
+    # Every SDK that reads protobuf decodes by `Model.event_messages()`: the
+    # native ones from their schema files, JavaScript and Godot from the
+    # committed tables `sdkgen decoders` writes (read from disk, so a stale
+    # one fails). Every binary event must resolve to its message there, the
+    # topic's kind first, then `*`, as their decoders look it up.
+    rows = model.event_messages()
+
+    def resolves(row: dict) -> bool:
+        hits = [m for k, e, m in rows if e == row["event"] and k == row["channel"]]
+        hits = hits or [m for k, e, m in rows if e == row["event"] and k == "*"]
+        return hits[:1] == [row["message"]]
+
+    wrong = [row["event"] for row in model.table if row["message"] and not resolves(row)]
+    tables = {
+        "JavaScript": ((CLIENTS / decoders.JS).read_text(), '["{k}", "{e}", "{m}"]'),
+        "Godot": ((CLIENTS / decoders.GODOT).read_text(), '["{k}", "{e}", "{m}"]'),
+        "C++": (cpp.emit(model)["src/proto_schema.cpp"], '{{"{k}", "{e}", "{m}"}}'),
+        "C#": (csharp_file(model, "ProtoSchema.g.cs"), '("{k}", "{e}", "{m}")'),
+        "Rust": (rust_file(model, "proto_schema.rs"), '("{k}", "{e}", "{m}")'),
+    }
+    for sdk, (text, row) in tables.items():
+        emitted = {(k, e) for k, e, m in rows if row.format(k=k, e=e, m=m) in text}
+        report.need(
+            decoding,
+            sdk,
+            binary,
+            lambda e, emitted=emitted: e not in wrong and any(ev == e for _, ev in emitted),
+        )
 
     declared = ts.emit(model)["index.d.ts"]
     report.need(surface, "TypeScript", [row["event"] for row in model.table], lambda e: f'"{e}"' in declared)

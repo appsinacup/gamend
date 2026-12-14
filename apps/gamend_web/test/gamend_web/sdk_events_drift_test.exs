@@ -10,12 +10,14 @@ defmodule GamendWeb.SdkEventsDriftTest do
     * the Godot client routes every event of its channels to a signal
       (`GamendApi.gd`'s `_handle_*_event`, WebRTC's in `GamendWebRTC.gd`,
       signaling's in `GamendSignalingClient.gd`);
-    * the Godot and JavaScript clients decode every event sent as protobuf
-      (`GamendProto.gd`, `gamend_proto.js`): one they cannot decode reaches
-      the game as raw bytes on a `?format=protobuf` socket.
+    * the Godot and JavaScript clients decode every event sent as protobuf:
+      their decoders read a table generated from `clients/events.json`
+      (`python3 clients/sdkgen decoders`), so a stale one leaves an event to
+      reach the game as raw bytes on a `?format=protobuf` socket.
 
-  A new event fails here until each client has it. The hand-written halves
-  stay hand-written; only their coverage is checked.
+  A new event fails here until each client has it. The C++, C# and Rust SDKs
+  decode by the same table, emitted into their schema files (issue #99),
+  which `clients/sdkgen lint` holds to it.
   """
   use ExUnit.Case, async: true
 
@@ -86,27 +88,25 @@ defmodule GamendWeb.SdkEventsDriftTest do
     assert missing == [], "Godot does not route: #{Enum.join(missing, ", ")}"
   end
 
-  test "the Godot client decodes every event sent as protobuf" do
-    proto = read(Path.join(@godot, "GamendProto.gd"))
+  # The JavaScript and Godot clients decode by a table `python3 clients/sdkgen
+  # decoders` writes and commits: each event sent as protobuf must have its
+  # row, naming the message the codec sends it as.
+  for {client, file} <- [
+        {"JavaScript", "gamend_event_messages.js"},
+        {"Godot", "gamend_template/proto/gamend_event_messages.gd"}
+      ] do
+    @file file
+    test "the #{client} client decodes every event sent as protobuf" do
+      table = read(Path.join(@clients, @file))
 
-    missing =
-      for row <- rows(),
-          row.message,
-          not String.contains?(proto, ~s("#{row.event}")),
-          do: "#{row.channel}/#{row.event} (#{row.message})"
+      missing =
+        for row <- rows(),
+            row.message,
+            not String.contains?(table, ~s(", "#{row.event}", "#{row.message}"])),
+            do: "#{row.channel}/#{row.event} (#{row.message})"
 
-    assert missing == [], "GamendProto.gd cannot decode: #{Enum.join(missing, ", ")}"
-  end
-
-  test "the JavaScript client decodes every event sent as protobuf" do
-    js = read(Path.join(@clients, "gamend_proto.js"))
-
-    missing =
-      for row <- rows(),
-          row.message,
-          not Regex.match?(~r/^\s*['"]?#{Regex.escape(row.event)}['"]?\s*:/m, js),
-          do: "#{row.channel}/#{row.event} (#{row.message})"
-
-    assert missing == [], "gamend_proto.js cannot decode: #{Enum.join(missing, ", ")}"
+      assert missing == [],
+             "#{@file} cannot decode: #{Enum.join(missing, ", ")}; run `python3 clients/sdkgen decoders`"
+    end
   end
 end

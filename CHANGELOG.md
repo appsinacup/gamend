@@ -8,6 +8,7 @@
 - [changed] One backdrop under every overlay, and panels, cards, menus and links hold still in Safari.
 - [fixed] Lobbies hand over to the longest seated member, quick join finds the right lobby, and hidden lobbies stay hidden. **Hosts:** run the migration.
 - [fixed] Prices in currencies without cents, clearer error codes, emails that can really be sent, and Redis caches with TLS.
+- [fixed] Every SDK decodes protobuf events from a table generated from the server's, with no code per event: C++, C# and Rust now decode notifications read, purchases and entitlements, zero fields arrive as in JSON mode, and JavaScript reads ready-check and member metadata.
 - [security] Dependencies with advisories updated, and CI fails on an advisory.
 
 # November 2026

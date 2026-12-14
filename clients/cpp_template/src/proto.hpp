@@ -62,11 +62,24 @@ struct Message {
 extern const Message kMessages[];
 extern const std::size_t kMessageCount;
 
+/// Which message a binary `event` on a `kind` of topic carries; `*` is any
+/// topic. Generated from `clients/events.json`, the server's own table.
+struct EventMessage {
+  std::string_view kind;
+  std::string_view event;
+  std::string_view message;
+};
+
+extern const EventMessage kEventMessages[];
+extern const std::size_t kEventMessageCount;
+
 const Message* find(std::string_view name);
 
 /// `bytes` as JSON with the message's field names. `defaults` fills the
 /// fields a proto3 message leaves out for being zero, as protobufjs's
-/// `toObject({defaults: true})` does; explicitly optional ones stay absent.
+/// `toObject({defaults: true})` does; explicitly optional ones stay absent,
+/// and so does a list or map `X` beside a `has_X` that is not true (the
+/// server left it out as unchanged, not empty).
 /// `X_json` bytes come out parsed, as `X`; other bytes as base64.
 std::optional<json> decode(const Message& message, std::string_view bytes, bool defaults,
                            const BytesHook* hook = nullptr);

@@ -922,6 +922,11 @@ jobs:
         # generate_godot.sh just wrote the document it is generated from.
         run: python3 clients/sdkgen balaur --check
 
+      - name: Check the JavaScript and Godot decoder tables are current
+        # Committed beside gamend_proto.js and GamendProto.gd, from the
+        # realtime table and the .proto.
+        run: python3 clients/sdkgen decoders --check
+
       - name: Check every SDK reaches the whole API
         # --generated also reads the Godot models and APIs written above.
         run: python3 clients/sdkgen lint --generated

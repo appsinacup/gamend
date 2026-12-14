@@ -40,6 +40,28 @@ class Model:
     def signals(self) -> list[str]:
         return sorted({row["signal"] for row in self.table})
 
+    def event_messages(self) -> list[tuple[str, str, str]]:
+        """Which protobuf message a binary event carries: `(kind, event, message)`.
+
+        The table the native SDKs decode a binary frame by, so it can never
+        miss an event the server sends (issue #99). An event that carries one
+        message on every channel it is sent on is one `*` row, since the
+        server sends some (KV, chat, results) on any topic; one whose message
+        differs by channel (`updated`, `user_joined`) is a row per channel. A
+        decoder tries the topic's kind first, then `*`.
+        """
+        by_event: dict[str, list[tuple[str, str]]] = {}
+        for row in self.table:
+            if row["message"]:
+                by_event.setdefault(row["event"], []).append((row["channel"], row["message"]))
+        rows = []
+        for event, pairs in by_event.items():
+            if len({message for _, message in pairs}) == 1:
+                rows.append(("*", event, pairs[0][1]))
+            else:
+                rows.extend((channel, event, message) for channel, message in pairs)
+        return rows
+
     def player(self) -> "Model":
         """This model without the admin API: what a shipped game can call.
 

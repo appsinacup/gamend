@@ -7,6 +7,7 @@ extends SceneTree
 func _init() -> void:
 	var failed := 0
 	var total := 0
+	var proto_ok := false
 	var stack := ["res://addons/gamend"]
 	while not stack.is_empty():
 		var dir_path: String = stack.pop_back()
@@ -22,5 +23,49 @@ func _init() -> void:
 			if script == null or not script.can_instantiate():
 				failed += 1
 				print("FAILED: ", path)
+			elif path == "res://addons/gamend/GamendProto.gd":
+				proto_ok = true
+	if proto_ok:
+		failed += _decodes()
 	print("checked=", total, " failed=", failed)
 	quit(1 if failed > 0 else 0)
+
+
+# Binary events decode by the generated table, as JSON mode shapes them
+# (issue #99: an event a table left out reached the game as raw bytes).
+func _decodes() -> int:
+	var proto = load("res://addons/gamend/GamendProto.gd")
+	var pb = load("res://addons/gamend/proto/gamend_realtime_pb.gd")
+	var cases := []
+
+	var read = pb.NotificationsRead.new()
+	read.add_ids("n1")
+	read.set_unread_count(2)
+	cases.append(["notifications_read", proto.decode_event("user:u1", "notifications_read", read.to_bytes()),
+		{"ids": ["n1"], "unread_count": 2}])
+
+	var lobby = pb.Lobby.new()
+	lobby.set_id("l1")
+	cases.append(["lobby unchanged", proto.decode_event("lobby:l1", "updated", lobby.to_bytes()),
+		{"id": "l1"}])
+	lobby.set_has_members(true)
+	cases.append(["lobby emptied", proto.decode_event("lobby:l1", "updated", lobby.to_bytes()),
+		{"id": "l1", "has_members": true, "members": []}])
+
+	var user = pb.User.new()
+	user.set_id("u1")
+	user.new_linked_providers().set_google(true)
+	var linked = {"google": true, "facebook": false, "discord": false, "apple": false,
+		"steam": false, "device": false, "github": false}
+	cases.append(["user", proto.decode_event("user:u1", "updated", user.to_bytes()),
+		{"id": "u1", "linked_providers": linked}])
+
+	cases.append(["unmapped", proto.decode_event("lobby:l1", "unmapped", PackedByteArray()), null])
+
+	var failed := 0
+	for c in cases:
+		if JSON.stringify(c[1]) != JSON.stringify(c[2]):
+			failed += 1
+			print("FAILED: decode ", c[0], ": ", JSON.stringify(c[1]), " != ", JSON.stringify(c[2]))
+	print("decoded=", cases.size(), " failed=", failed)
+	return failed

@@ -121,6 +121,29 @@ namespace Gamend.Tests
         }
 
         [Fact]
+        public void EveryBinaryEventHasAMessageAndNotificationsReadDecodes()
+        {
+            // Issue #99: the table is generated from the server's, so none is left out.
+            foreach (var row in Proto.EventMessages) Assert.NotNull(Proto.Find(row.Message));
+            var read = Proto.DecodeBinaryEvent("user:u1", "notifications_read",
+                Proto.Encode(Msg("NotificationsRead"), J("{'ids': ['n1'], 'unread_count': 2}")));
+            Assert.NotNull(read);
+            Same(J("{'ids': ['n1'], 'unread_count': 2}"), read);
+        }
+
+        [Fact]
+        public void AListBesideAnUnsetHasFlagStaysOutUnchangedNotEmpty()
+        {
+            var unchanged = Proto.DecodeBinaryEvent("lobby:l1", "updated", Proto.Encode(Msg("Lobby"), J("{'id': 'l1'}")));
+            Assert.NotNull(unchanged);
+            Assert.False(unchanged.ContainsKey("members"));
+            var emptied = Proto.DecodeBinaryEvent("lobby:l1", "updated",
+                Proto.Encode(Msg("Lobby"), J("{'id': 'l1', 'has_members': true}")));
+            Assert.NotNull(emptied);
+            Same(new JArray(), emptied["members"]);
+        }
+
+        [Fact]
         public void BinaryFrameOnAProtobufConnectionReachesListenersDecoded()
         {
             var h = new Pb();

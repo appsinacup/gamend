@@ -61,6 +61,22 @@ const Field* field_of(const Message& message, std::uint32_t number) {
   return nullptr;
 }
 
+const Field* field_named(const Message& message, std::string_view name) {
+  for (std::size_t i = 0; i < message.count; ++i) {
+    if (message.fields[i].name == name) return &message.fields[i];
+  }
+  return nullptr;
+}
+
+// A list or map the server left out as unchanged: the message has a
+// `has_<name>` flag beside it and it is not true (`Lobby.has_members`).
+bool withheld(const Message& message, const json& out, const std::string& name) {
+  auto flag = "has_" + name;
+  if (field_named(message, flag) == nullptr) return false;
+  auto it = out.find(flag);
+  return it == out.end() || !it->is_boolean() || !it->get<bool>();
+}
+
 json scalar(Type type, std::uint64_t raw) {
   switch (type) {
     case Type::Bool:
@@ -272,6 +288,10 @@ std::optional<json> decode(const Message& message, std::string_view in, bool def
     for (std::size_t i = 0; i < message.count; ++i) {
       const Field& field = message.fields[i];
       auto name = std::string(field.name);
+      if ((field.label == Label::Repeated || field.label == Label::Map) &&
+          withheld(message, out, name)) {
+        continue;
+      }
       if (field.label == Label::Repeated) {
         if (!out.contains(name)) out[name] = json::array();
       } else if (field.label == Label::Map) {
@@ -376,120 +396,17 @@ std::optional<std::string> unbase64(std::string_view text) {
 
 namespace {
 
-struct Mapping {
-  std::string_view message;
-  /// Fill proto3's left-out zero fields, as the JS client does for these.
-  bool defaults;
-};
-
-// The server's `GamendWeb.EventCodec` table, event by event: which message a
-// binary `event` on a `kind` of topic carries. `*` is any topic.
-std::optional<Mapping> mapping_of(std::string_view kind, std::string_view event) {
-  struct Row {
-    std::string_view kind;
-    std::string_view event;
-    Mapping mapping;
-  };
-  static constexpr Row rows[] = {
-      {"user", "updated", {"User", false}},
-      {"user", "friend_updated", {"FriendUpdate", false}},
-      {"*", "kv_updated", {"KvEntry", false}},
-      {"*", "kv_deleted", {"KvEntry", false}},
-      {"*", "notification_created", {"Notification", true}},
-      {"*", "chat_message_created", {"ChatMessage", true}},
-      {"*", "chat_message_updated", {"ChatMessage", true}},
-      {"*", "chat_message_deleted", {"EntityId", false}},
-      {"*", "group_invite_accepted", {"GroupInviteEvent", true}},
-      {"*", "group_invite_cancelled", {"GroupInviteEvent", true}},
-      {"*", "group_join_request_approved", {"GroupInviteEvent", true}},
-      {"*", "group_join_request_rejected", {"GroupInviteEvent", true}},
-      {"*", "party_invite_accepted", {"PartyInviteEvent", true}},
-      {"*", "party_invite_declined", {"PartyInviteEvent", true}},
-      {"*", "party_invite_cancelled", {"PartyInviteEvent", true}},
-      {"*", "wallet_updated", {"WalletChange", true}},
-      {"*", "inventory_updated", {"InventoryChange", true}},
-      {"*", "chat_muted", {"ChatMute", true}},
-      {"*", "chat_unmuted", {"ChatUnmute", true}},
-      {"*", "quest_progress", {"QuestProgress", true}},
-      {"*", "quest_completed", {"QuestProgress", true}},
-      {"*", "quest_claimed", {"QuestProgress", true}},
-      {"*", "ready_check_started", {"ReadyCheckState", true}},
-      {"*", "ready_check_updated", {"ReadyCheckState", true}},
-      {"*", "ready_check_passed", {"ReadyCheckState", true}},
-      {"*", "ready_check_failed", {"ReadyCheckState", true}},
-      {"lobby", "updated", {"Lobby", false}},
-      {"lobby", "user_joined", {"MemberEvent", false}},
-      {"lobby", "user_left", {"MemberEvent", false}},
-      {"lobby", "user_kicked", {"MemberEvent", false}},
-      {"lobby", "user_online", {"MemberEvent", false}},
-      {"lobby", "user_offline", {"MemberEvent", false}},
-      {"lobby", "host_changed", {"HostChanged", true}},
-      {"lobby", "state_changed", {"LobbyStateChanged", true}},
-      {"lobby", "user_updated", {"UserBrief", false}},
-      {"group", "member_updated", {"UserBrief", false}},
-      {"party", "member_updated", {"UserBrief", false}},
-      {"lobbies", "lobby_created", {"Lobby", false}},
-      {"lobbies", "lobby_updated", {"Lobby", false}},
-      {"lobbies", "lobby_deleted", {"EntityId", false}},
-      {"lobbies", "lobby_membership_changed", {"EntityId", false}},
-      {"group", "updated", {"Group", false}},
-      {"group", "member_joined", {"MemberEvent", false}},
-      {"group", "member_left", {"MemberEvent", false}},
-      {"group", "member_kicked", {"MemberEvent", false}},
-      {"group", "member_promoted", {"MemberEvent", false}},
-      {"group", "member_demoted", {"MemberEvent", false}},
-      {"group", "join_request_approved", {"MemberEvent", false}},
-      {"group", "join_request_rejected", {"MemberEvent", false}},
-      {"group", "member_online", {"MemberEvent", false}},
-      {"group", "member_offline", {"MemberEvent", false}},
-      {"groups", "group_created", {"Group", false}},
-      {"groups", "group_updated", {"Group", false}},
-      {"groups", "group_deleted", {"EntityId", false}},
-      {"party", "updated", {"Party", false}},
-      {"party", "member_joined", {"MemberEvent", false}},
-      {"party", "member_left", {"MemberEvent", false}},
-      {"party", "member_online", {"MemberEvent", false}},
-      {"party", "member_offline", {"MemberEvent", false}},
-      {"party", "disbanded", {"PartyRef", false}},
-      {"user", "tournament_updated", {"TournamentEvent", false}},
-      {"user", "tournament_finished", {"TournamentEvent", false}},
-      {"user", "tournament_match_ready", {"TournamentMatchEvent", true}},
-      {"user", "tournament_match_resolved", {"TournamentMatchEvent", true}},
-      {"user", "match_found", {"MatchmakingFound", true}},
-      {"user", "ticket_queued", {"MatchmakingTicketQueued", true}},
-      {"user", "ticket_cancelled", {"MatchmakingTicketCancelled", true}},
-      {"*", "result_started", {"PlayResult", true}},
-      {"*", "result_ended", {"PlayResult", true}},
-      {"*", "result_event", {"PlayResultEventPushed", true}},
-      {"user", "account_banned", {"AccountBan", true}},
-      {"user", "account_unbanned", {"Empty", false}},
-      {"user", "outgoing_request", {"Friendship", true}},
-      {"user", "incoming_request", {"Friendship", true}},
-      {"user", "request_cancelled", {"Friendship", true}},
-      {"user", "friend_accepted", {"Friendship", true}},
-      {"user", "friend_rejected", {"Friendship", true}},
-      {"user", "friend_removed", {"Friendship", true}},
-      {"user", "friend_blocked", {"Friendship", true}},
-      {"user", "friend_unblocked", {"Friendship", true}},
-      {"user", "webrtc:answer", {"WebrtcAnswer", true}},
-      {"user", "webrtc:ice", {"WebrtcIce", false}},
-      {"user", "webrtc:channel_open", {"WebrtcChannelOpen", true}},
-      {"user", "webrtc:channel_closed", {"Empty", false}},
-      {"user", "webrtc:state", {"WebrtcState", true}},
-      {"signaling", "user_joined", {"SignalingPeer", true}},
-      {"signaling", "user_rejoined", {"SignalingPeer", true}},
-      {"signaling", "user_left", {"SignalingPeerLeft", true}},
-      {"signaling", "offer", {"SignalingSdp", true}},
-      {"signaling", "answer", {"SignalingSdp", true}},
-      {"signaling", "ice", {"SignalingIce", true}},
-      {"signaling", "room_closed", {"SignalingRoomClosed", true}},
-  };
-  // A topic-specific row wins over `*`, as in the server's clause order.
-  for (const auto& row : rows) {
-    if (row.kind == kind && row.event == event) return row.mapping;
+// The message a binary `event` on a `kind` of topic carries, from the
+// generated `kEventMessages`. A topic-specific row wins over `*`, as in the
+// server's clause order.
+std::optional<std::string_view> message_of(std::string_view kind, std::string_view event) {
+  const auto* rows = proto::kEventMessages;
+  const auto* end = rows + proto::kEventMessageCount;
+  for (const auto* row = rows; row != end; ++row) {
+    if (row->kind == kind && row->event == event) return row->message;
   }
-  for (const auto& row : rows) {
-    if (row.kind == "*" && row.event == event) return row.mapping;
+  for (const auto* row = rows; row != end; ++row) {
+    if (row->kind == "*" && row->event == event) return row->message;
   }
   return std::nullopt;
 }
@@ -500,11 +417,12 @@ std::optional<json> decode_binary_event(const std::string& topic, const std::str
                                         const std::string& bytes, const proto::BytesHook* hook) {
   auto colon = topic.find(':');
   auto kind = std::string_view(topic).substr(0, colon);
-  auto mapping = mapping_of(kind, event);
-  if (!mapping) return std::nullopt;
-  const auto* message = proto::find(mapping->message);
+  auto name = message_of(kind, event);
+  if (!name) return std::nullopt;
+  const auto* message = proto::find(*name);
   if (message == nullptr) return std::nullopt;
-  return proto::decode(*message, bytes, mapping->defaults, hook);
+  // Every event fills proto3's left-out zeros: JSON mode sends them.
+  return proto::decode(*message, bytes, true, hook);
 }
 
 }  // namespace gamend::detail

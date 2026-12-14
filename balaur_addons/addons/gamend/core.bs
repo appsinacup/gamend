@@ -82,6 +82,8 @@ internal const REFRESH_PATH: str = "/api/v1/refresh";
 /// `client_session`.
 const RUN_HEADER: str = "x-gamend-session";
 const JSON_TYPE: str = "application/json";
+const JSON: str = "json";
+const PARSE_JSON: str = "parse_json";
 const BODY_BYTES: str = "body_bytes";
 const PUT: str = "PUT";
 const UPLOAD: str = "upload";
@@ -147,7 +149,7 @@ pub async fn rest(method: str, path: str, body: any) -> any {
 
 /// `rest` with `bytes` for the body, sent as `content_type`: a file's
 /// bytes, as `storage::upload` sends them. Answered as `rest` is.
-pub async fn rest_bytes(method: str, path: str, bytes: [int], content_type: str) -> any {
+pub async fn rest_bytes(method: str, path: str, bytes: bytes, content_type: str) -> any {
     let reply = await exchange(method, path, nil, bytes, content_type);
     reply
 }
@@ -160,7 +162,7 @@ pub async fn rest_bytes(method: str, path: str, bytes: [int], content_type: str)
 /// call (`users::set_current_user_avatar`) records its `key`. Answered as
 /// `rest` is; a refusal's body is decoded where it is JSON, the server's
 /// `{ error }` (`too_large`, `content_mismatch`, `ticket_expired`, …).
-pub async fn upload(ticket: any, bytes: [int]) -> any {
+pub async fn upload(ticket: any, bytes: bytes) -> any {
     let address = ticket[URL].text();
     // The query is the ticket's signature, which the log never holds.
     let row = activity::started(UPLOAD, address.split("?")[0], "{bytes.len()} bytes");
@@ -286,12 +288,10 @@ internal fn request(method: str, path: str, body: any, authenticated: bool) -> a
     // A body goes only on a call that writes, or one given a body: deleting
     // an account that has a password sends its `current_password`.
     let writes = method == POST || method == PUT || method == "PATCH" || body != nil;
+    let opts: any = { METHOD: method, HEADERS: headers, PARSE_JSON: true };
     if writes {
-        headers.push(http::Header { name: CONTENT_TYPE, value: JSON_TYPE });
-    }
-    let opts: any = { METHOD: method, HEADERS: headers };
-    if writes {
-        opts[BODY] = if body != nil { json::encode(body) } else { "{{}}" };
+        let none: any = {};
+        opts[JSON] = if body != nil { body } else { none };
     }
     { URL: url() + path, OPTIONS: opts }
 }
@@ -321,6 +321,9 @@ internal fn received(reply: any, sent: float) -> any {
     if reply[KIND].text() != http::EVENT_RESPONSE {
         let why = if reply.has(ERROR) { reply[ERROR].text() } else { reply[KIND].text() };
         return refusal(why);
+    }
+    if reply.has(JSON) {
+        return { KIND: REST, STATUS: reply[STATUS], BODY: reply[JSON], MS: ms };
     }
     // Decoded where it is JSON, by its type or its first character: a
     // bucket's answer to an upload is empty, or XML.
@@ -808,23 +811,9 @@ pub fn query(options: any, allowed: [str]) -> str {
             continue;
         }
         let lead = if out == "" { "?" } else { "&" };
-        out = out + lead + key + "=" + escape(options[key].text());
+        out = out + lead + key + "=" + encoding::url(options[key].text());
     }
     out
-}
-
-/// Percent-encoding for what a query value may hold. The server's keys are
-/// ids, page numbers and search terms, so this covers the reserved set
-/// rather than every byte above 127. `%` goes first, so it is never doubled.
-pub fn escape(text: str) -> str {
-    text.replace("%", "%25")
-        .replace(" ", "%20")
-        .replace("&", "%26")
-        .replace("=", "%3D")
-        .replace("?", "%3F")
-        .replace("#", "%23")
-        .replace("+", "%2B")
-        .replace("/", "%2F")
 }
 
 /// Whether a `rest` answer carried a 2xx status.

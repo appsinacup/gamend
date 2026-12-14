@@ -20,6 +20,7 @@ const REOPENED: str = "reopened";
 const CLOSED: str = "closed";
 const REPLY: str = "reply";
 const KIND: str = "kind";
+const JSON: str = "json";
 const SOCKET: str = "socket";
 const STATUS: str = "status";
 // The seconds a refused upgrade's `Retry-After` named.
@@ -267,9 +268,9 @@ impl Socket {
             return;
         }
         self.user_topic = "user:" + session[core::USER_ID].as_str();
-        let token = core::escape(session[core::ACCESS_TOKEN].as_str());
+        let token = encoding::url(session[core::ACCESS_TOKEN].as_str());
         let address = socket_base(core::url()) + "/socket/websocket?token=" + token + "&client_session=" + core::run_id() + "&vsn=2.0.0";
-        self.ws = websocket::connect(self.node, address, websocket::ConnectOptions { on_event: HEARD });
+        self.ws = websocket::connect(self.node, address, websocket::ConnectOptions { on_event: HEARD, parse_json: true });
         self.phase = DIALING;
         self.dial_by = time::unix_time() + JOIN_SECONDS;
         self.linked = false;
@@ -291,7 +292,7 @@ impl Socket {
             let none: any = {};
             self.user_ref = self.send_join(self.user_topic, none);
         } else if kind == websocket::EVENT_MESSAGE {
-            self.frame(e["text"].as_str());
+            self.frame(e[JSON]);
         } else if kind == websocket::EVENT_CLOSED {
             self.dropped(said(e[REASON].as_str(), CLOSED), RESET);
         } else if kind == websocket::EVENT_ERROR {
@@ -321,10 +322,9 @@ impl Socket {
     }
 
     /// One frame from the server: `[join_ref, ref, topic, event, payload]`.
-    fn frame(text: str) {
-        let parts = json::parse(text);
+    fn frame(parts: any) {
         if parts.kind() != types::KIND_LIST || parts.len() != 5 {
-            self.dropped("a frame is a 5-element array, got: {text}", OTHER);
+            self.dropped("a frame is a 5-element array, got: {parts}", OTHER);
             return;
         }
         let reference = word(parts[1]);
@@ -773,7 +773,7 @@ impl Socket {
     // A frame goes whatever the send answers: a dead link says so with its
     // own `closed`, which a replay reproduces and a send's answer does not.
     fn send(frame: any) {
-        websocket::send_text(self.ws, json::encode(frame));
+        websocket::send_json(self.ws, frame);
     }
 
     fn tell(e: any) {

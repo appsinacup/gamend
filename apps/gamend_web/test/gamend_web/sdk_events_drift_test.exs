@@ -95,9 +95,9 @@ defmodule GamendWeb.SdkEventsDriftTest do
         {"JavaScript", "gamend_event_messages.js"},
         {"Godot", "gamend_template/proto/gamend_event_messages.gd"}
       ] do
-    @file file
+    @table_file file
     test "the #{client} client decodes every event sent as protobuf" do
-      table = read(Path.join(@clients, @file))
+      table = read(Path.join(@clients, @table_file))
 
       missing =
         for row <- rows(),
@@ -106,7 +106,7 @@ defmodule GamendWeb.SdkEventsDriftTest do
             do: "#{row.channel}/#{row.event} (#{row.message})"
 
       assert missing == [],
-             "#{@file} cannot decode: #{Enum.join(missing, ", ")}; run `python3 clients/sdkgen decoders`"
+             "#{@table_file} cannot decode: #{Enum.join(missing, ", ")}; run `python3 clients/sdkgen decoders`"
     end
   end
 end

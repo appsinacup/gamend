@@ -1023,70 +1023,93 @@ defmodule GamendWeb.HostLayoutNavigation do
           />
         </summary>
         <ul class="mt-1">
-          <li class="w-full">
-            <a
-              href={lp(~p"/users/settings")}
-              class={[
-                "btn w-full justify-start",
-                account_item_class(@current_path, "/users/settings")
-              ]}
-            >
-              <.icon name="hero-user-circle-solid" class="w-4 h-4" />
-              {GamendWeb.HostLayouts.translate("Account")}
-            </a>
-          </li>
-          <li class="w-full">
-            <a
-              href={lp(~p"/notifications")}
-              class={["btn w-full justify-start", account_item_class(@current_path, "/notifications")]}
-            >
-              <.icon name="hero-bell-solid" class="w-4 h-4" />
-              {GamendWeb.HostLayouts.translate("Notifications")}
-              <.count_pill count={@notif_unread_count} class="ms-0.5" />
-            </a>
-          </li>
-          <li :if={GamendWeb.MountedRoutes.mounted?(~p"/chat")} class="w-full">
-            <a
-              href={lp(~p"/chat")}
-              class={["btn w-full justify-start", account_item_class(@current_path, "/chat")]}
-            >
-              <.icon name="hero-chat-bubble-left-right-solid" class="w-4 h-4" />
-              {GamendWeb.HostLayouts.translate("Chat")}
-            </a>
-          </li>
-          <.mobile_nav_links
-            links={@account_links}
+          <.account_rows
             current_path={@current_path}
-            inactive_class="btn-ghost"
+            notif_unread_count={@notif_unread_count}
+            account_links={@account_links}
+            anonymous?={@anonymous?}
           />
-          <%= if @anonymous? do %>
-            <li class="border-t border-base-300 mt-1 pt-1 w-full">
-              <a href={lp(~p"/users/register")} class="btn btn-ghost w-full justify-start">
-                <.icon name="hero-user-plus-solid" class="w-4 h-4" />
-                {GamendWeb.HostLayouts.translate("Register")}
-              </a>
-            </li>
-            <li class="w-full">
-              <a href={lp(~p"/users/log_in")} class="btn btn-ghost w-full justify-start">
-                <.icon name="hero-arrow-right-on-rectangle-solid" class="w-4 h-4" />
-                {GamendWeb.HostLayouts.translate("Log in")}
-              </a>
-            </li>
-          <% else %>
-            <li class="border-t border-base-300 mt-1 pt-1 w-full">
-              <.link
-                href={~p"/users/log_out"}
-                method="delete"
-                class="btn btn-ghost w-full justify-start"
-              >
-                <.icon name="hero-arrow-left-on-rectangle-solid" class="w-4 h-4" />
-                {GamendWeb.HostLayouts.translate("Log out")}
-              </.link>
-            </li>
-          <% end %>
         </ul>
       </details>
     </li>
+    """
+  end
+
+  attr :current_path, :string, default: nil
+  attr :notif_unread_count, :integer, default: 0
+  attr :account_links, :list, default: []
+  attr :anonymous?, :boolean, default: false, doc: "a guest: Register and Log in for Log out"
+
+  @doc """
+  The account's rows, as `<li>`s for a menu: Account, Notifications, Chat
+  (where the host routes it), the config's `account_links`, then Log out, or
+  Register and Log in for a guest. The phone's menu holds them under the
+  reader's name; a host's own menu (a page heading's on a phone) may hold
+  them too, so the account is one tap away where the navbar is not drawn.
+  """
+  def account_rows(assigns) do
+    ~H"""
+    <li class="w-full">
+      <a
+        href={lp(~p"/users/settings")}
+        class={[
+          "btn w-full justify-start",
+          account_item_class(@current_path, "/users/settings")
+        ]}
+      >
+        <.icon name="hero-user-circle-solid" class="w-4 h-4" />
+        {GamendWeb.HostLayouts.translate("Account")}
+      </a>
+    </li>
+    <li class="w-full">
+      <a
+        href={lp(~p"/notifications")}
+        class={["btn w-full justify-start", account_item_class(@current_path, "/notifications")]}
+      >
+        <.icon name="hero-bell-solid" class="w-4 h-4" />
+        {GamendWeb.HostLayouts.translate("Notifications")}
+        <.count_pill count={@notif_unread_count} class="ms-0.5" />
+      </a>
+    </li>
+    <li :if={GamendWeb.MountedRoutes.mounted?(~p"/chat")} class="w-full">
+      <a
+        href={lp(~p"/chat")}
+        class={["btn w-full justify-start", account_item_class(@current_path, "/chat")]}
+      >
+        <.icon name="hero-chat-bubble-left-right-solid" class="w-4 h-4" />
+        {GamendWeb.HostLayouts.translate("Chat")}
+      </a>
+    </li>
+    <.mobile_nav_links
+      links={@account_links}
+      current_path={@current_path}
+      inactive_class="btn-ghost"
+    />
+    <%= if @anonymous? do %>
+      <li class="border-t border-base-300 mt-1 pt-1 w-full">
+        <a href={lp(~p"/users/register")} class="btn btn-ghost w-full justify-start">
+          <.icon name="hero-user-plus-solid" class="w-4 h-4" />
+          {GamendWeb.HostLayouts.translate("Register")}
+        </a>
+      </li>
+      <li class="w-full">
+        <a href={lp(~p"/users/log_in")} class="btn btn-ghost w-full justify-start">
+          <.icon name="hero-arrow-right-on-rectangle-solid" class="w-4 h-4" />
+          {GamendWeb.HostLayouts.translate("Log in")}
+        </a>
+      </li>
+    <% else %>
+      <li class="border-t border-base-300 mt-1 pt-1 w-full">
+        <.link
+          href={~p"/users/log_out"}
+          method="delete"
+          class="btn btn-ghost w-full justify-start"
+        >
+          <.icon name="hero-arrow-left-on-rectangle-solid" class="w-4 h-4" />
+          {GamendWeb.HostLayouts.translate("Log out")}
+        </.link>
+      </li>
+    <% end %>
     """
   end
 

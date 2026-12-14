@@ -5,7 +5,7 @@
 - [added] Names go through the chat word filter, with a game's own word lists. A host can offer its own avatar pictures.
 - [added] Lobbies, parties, ready checks and tickets can be replaced in one step. Many key-value rows at once, typed Balaur replies and private CAs in the C++ SDK.
 - [changed] App store payments: renewals extend the entitlement, Play subscriptions and plan changes are followed and acknowledged, and named test accounts can buy in production.
-- [changed] One backdrop under every overlay, and panels, cards and menus hold still in Safari.
+- [changed] One backdrop under every overlay, and panels, cards, menus and links hold still in Safari.
 - [fixed] Lobbies hand over to the longest seated member, quick join finds the right lobby, and hidden lobbies stay hidden. **Hosts:** run the migration.
 - [fixed] Prices in currencies without cents, clearer error codes, emails that can really be sent, and Redis caches with TLS.
 - [security] Dependencies with advisories updated, and CI fails on an advisory.

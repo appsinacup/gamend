@@ -29,6 +29,61 @@
 
 @custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
 
+/* Every Tailwind variable with a default is declared on every element, not
+   left to its `@property` default. Safari drops a registered variable's
+   default for one frame on an element whose transition is cut short (a
+   hover that leaves within a frame or two of arriving), and what reads it
+   falls back to the property's own initial value: `border-style:
+   var(--tw-border-style)` computed `none`, so a `border` link lost its
+   border's 2px and every link under it jumped (the rail under a fast mouse,
+   2026-12-14; the same for a shadow, a ring, a gradient, a `translate`). A
+   declared value survives it. The values are Tailwind's own defaults, as
+   its fallback for browsers without `@property` sets them, in Tailwind's
+   lowest layer, so every utility still wins. A variable with no default is
+   read with a fallback (`var(--tw-blur,)`) and needs none.
+   `scripts/page_budget.mjs` (a host's hover pass) names a default no rule
+   declares, and a host's own registered variables are its to declare. */
+@layer properties {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    --tw-border-style: solid;
+    --tw-outline-style: solid;
+    --tw-shadow: 0 0 #0000;
+    --tw-shadow-alpha: 100%;
+    --tw-inset-shadow: 0 0 #0000;
+    --tw-inset-shadow-alpha: 100%;
+    --tw-ring-shadow: 0 0 #0000;
+    --tw-inset-ring-shadow: 0 0 #0000;
+    --tw-ring-offset-width: 0px;
+    --tw-ring-offset-color: #fff;
+    --tw-ring-offset-shadow: 0 0 #0000;
+    --tw-drop-shadow-alpha: 100%;
+    --tw-text-shadow-alpha: 100%;
+    --tw-translate-x: 0;
+    --tw-translate-y: 0;
+    --tw-translate-z: 0;
+    --tw-scale-x: 1;
+    --tw-scale-y: 1;
+    --tw-scale-z: 1;
+    --tw-space-x-reverse: 0;
+    --tw-space-y-reverse: 0;
+    --tw-divide-x-reverse: 0;
+    --tw-divide-y-reverse: 0;
+    --tw-border-spacing-x: 0;
+    --tw-border-spacing-y: 0;
+    --tw-gradient-from: #0000;
+    --tw-gradient-via: #0000;
+    --tw-gradient-to: #0000;
+    --tw-gradient-from-position: 0%;
+    --tw-gradient-via-position: 50%;
+    --tw-gradient-to-position: 100%;
+    --tw-scroll-snap-strictness: proximity;
+    --tw-content: "";
+  }
+}
+
 /* `transition` and `transition-all` ease everything but a transform
    (`transform`, `translate`, `scale`, `rotate`), which changes at once.
    Safari keeps the background icons' drift on layers and groups the page

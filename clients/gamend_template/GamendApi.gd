@@ -132,7 +132,7 @@ signal group_list_updated(group: Dictionary)  ## existing group updated (exclude
 
 ## Network latency
 signal latency_updated(latency_ms: int)
-signal auth_failed()  ## Refresh token expired or 403 — controller should force logout
+signal auth_failed()  ## The server refused the refresh token (expired, revoked) — controller should force logout
 signal token_refreshed()  ## Access token was refreshed — controller should re-persist
 signal debug_message(severity: String, category: String, message: String)
 signal socket_connected()   ## WebSocket opened (or re-opened after reconnect)
@@ -156,6 +156,9 @@ var _shutting_down := false
 var enable_logs := false
 var enable_ssl := false
 var TIME_TO_WAIT_RECONNECT = 5000
+## How long to wait before trying a token refresh again when the last one could
+## not get an answer about the token.
+const REFRESH_RETRY_SEC := 30.0
 @export var http_client_pool_size := 4
 @export var http_request_timeout_sec := 15.0
 @export var http_client_pool_timeout_sec := 5.0
@@ -267,15 +270,25 @@ func _verify_token_expired():
 		_refreshing_token = true
 		var result :GamendResult= await authenticate_refresh_token(_refresh_token)
 		if result.error:
-			debug_message.emit("err", "auth", "Token refresh failed (verify): %s" % _redact_text_for_log(str(result.error)))
-			auth_failed.emit()
+			_on_refresh_failed(result.error, "verify")
 		else:
 			_has_reloaded_for_auth = false
 			token_refreshed.emit()
 			debug_message.emit("info", "auth", "Token refreshed (verify path)")
 		_refreshing_token = false
 
-## Attempt to refresh the token in the background. If refresh fails, emit auth_failed.
+## A refresh the server refused ends the session. It refuses with a 401 only: one
+## that could not reach it, or that it answered with a rate limit (429), an
+## address ban (403) or an error of its own (5xx), says nothing about the token,
+## so the session stays and the refresh is tried again.
+func _on_refresh_failed(error: ApiApiErrorClient, path: String) -> void:
+	debug_message.emit("err", "auth", "Token refresh failed (%s): %s" % [path, _redact_text_for_log(str(error))])
+	if int(error.response_code) == HTTPClient.RESPONSE_UNAUTHORIZED:
+		auth_failed.emit()
+	elif _refresh_timer and _refresh_timer.is_inside_tree():
+		_refresh_timer.start(REFRESH_RETRY_SEC)
+
+## Attempt to refresh the token in the background. If the server refuses it, emit auth_failed.
 func _try_refresh_or_logout() -> void:
 	if _refreshing_token or _refresh_token.is_empty():
 		return
@@ -283,8 +296,7 @@ func _try_refresh_or_logout() -> void:
 	var refresh_result := await authenticate_refresh_token(_refresh_token)
 	_refreshing_token = false
 	if refresh_result.error:
-		debug_message.emit("err", "auth", "Token refresh failed (background): %s" % _redact_text_for_log(str(refresh_result.error)))
-		auth_failed.emit()
+		_on_refresh_failed(refresh_result.error, "background")
 	else:
 		_has_reloaded_for_auth = false
 		token_refreshed.emit()

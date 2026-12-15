@@ -127,6 +127,13 @@ var kept = Session.FromJson(Json.Parse(SecureStore.Read("gamend")));
 if (kept != null) client.Auth.Restore(kept);  // refreshed on the next Poll if it lapsed
 ```
 
+A game that keeps several accounts checks one before switching to it with
+`RefreshSession(kept)`: the player signed in now stays signed in, and the task
+answers the fresh session to keep and `Restore` (which does not call
+`OnSessionChanged`). A refused one answers `Response.Status` 401, one with no
+refresh token `missing_refresh_token`; any other failure says nothing about it,
+so ask again later.
+
 ## Realtime
 
 `Realtime.Connect()` opens the Phoenix socket (`vsn=2.0.0`) as the signed-in

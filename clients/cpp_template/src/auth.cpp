@@ -45,6 +45,22 @@ AuthResult failed(const Response& response, std::string error = {}) {
   return result;
 }
 
+// The session a refresh answered, or none. What the reply left out comes from
+// the session it renews.
+std::optional<Session> renewed(const Response& r, const Session& held, std::int64_t now) {
+  if (!r.ok()) return std::nullopt;
+  auto fresh = Session::from_json(r.data(), now);
+  if (!fresh) return std::nullopt;
+  if (fresh->refresh_token.empty()) fresh->refresh_token = held.refresh_token;
+  if (fresh->username.empty()) fresh->username = held.username;
+  return fresh;
+}
+
+// The server read the refresh token and said no: expired, revoked by a
+// password change or a logout elsewhere. It says so with a 401 only; a 429, or
+// a 403 to a banned address, never read the token.
+bool refused(const Response& r) { return r.status == 401; }
+
 }  // namespace
 
 Auth::Auth(detail::Core& core) : core_(core), state_(std::make_unique<State>()) {}
@@ -357,6 +373,30 @@ void Auth::refresh(AuthCallback done) {
   });
 }
 
+void Auth::refresh_session(const Session& session, AuthCallback done) {
+  if (session.refresh_token.empty()) {
+    core_.post([done = std::move(done)] {
+      if (done) done(failed(Response{}, "missing_refresh_token"));
+    });
+    return;
+  }
+  core_.rest.send_anonymous(
+      "POST", "/api/v1/refresh", Body::of({{"refresh_token", session.refresh_token}}),
+      [this, session, done = std::move(done)](const Response& r) {
+        if (!done) return;
+        auto fresh = renewed(r, session, core_.unix_now());
+        if (!fresh) {
+          done(failed(r));
+          return;
+        }
+        AuthResult result;
+        result.ok = true;
+        result.session = std::move(*fresh);
+        result.response = r;
+        done(result);
+      });
+}
+
 void Auth::refresh_then(std::function<void(bool)> next) {
   std::string token;
   {
@@ -378,31 +418,23 @@ void Auth::refresh_then(std::function<void(bool)> next) {
       "POST", "/api/v1/refresh", Body::of({{"refresh_token", token}}),
       [this, token](const Response& r) {
         bool refreshed = false;
-        bool rejected = false;
-        auto fresh = r.ok() ? Session::from_json(r.data(), core_.unix_now()) : std::nullopt;
         bool current = false;
-        std::string username;
+        Session held;
         {
           std::lock_guard<std::mutex> lock(state_->mutex);
           // A sign-in or a sign-out since the refresh left: its answer is
           // about a session that is no longer the one in hand.
           current = state_->session && state_->session->refresh_token == token;
-          if (current) username = state_->session->username;
+          if (current) held = *state_->session;
         }
-        if (current && fresh) {
-          if (fresh->refresh_token.empty()) fresh->refresh_token = token;
-          if (fresh->username.empty()) fresh->username = std::move(username);
+        auto fresh = current ? renewed(r, held, core_.unix_now()) : std::nullopt;
+        if (fresh) {
           adopt(*fresh, true);
           refreshed = true;
-        } else if (current && r.status >= 400 && r.status < 500) {
-          // The server read the refresh token and said no: expired, revoked
-          // by a password change or a logout elsewhere.
-          rejected = true;
-        }
-        if (rejected) {
+        } else if (current && refused(r)) {
           core_.log(LogLevel::Warning, "gamend: refresh refused (" + r.error + "), signed out");
           clear();
-        } else if (current && !refreshed) {
+        } else if (current) {
           core_.log(LogLevel::Warning, "gamend: refresh failed (" + r.error + "), retrying");
           std::lock_guard<std::mutex> lock(state_->mutex);
           core_.loop->cancel(state_->refresh_timer);

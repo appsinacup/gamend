@@ -145,6 +145,13 @@ if let Some(kept) = kept {
 }
 ```
 
+A game that keeps several accounts checks one before switching to it with
+`refresh_session(&kept)`: the player signed in now stays signed in, and the
+ticket answers the fresh session to keep and `restore` (which
+`session_changes()` does not report). A refused one answers `response.status`
+401, one with no refresh token `missing_refresh_token`; any other failure says
+nothing about it, so ask again later.
+
 ## Realtime
 
 `realtime().connect()` opens the Phoenix socket (`vsn=2.0.0`) as the signed-in

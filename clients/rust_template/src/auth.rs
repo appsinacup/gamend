@@ -57,6 +57,29 @@ fn failed(response: Response, error: &str) -> AuthResult {
     }
 }
 
+// The session a refresh answered, or none. What the reply left out comes from
+// the session it renews.
+fn renewed(r: &Response, held: &Session, now: i64) -> Option<Session> {
+    if !r.ok() {
+        return None;
+    }
+    let mut fresh = Session::from_json(r.data(), now)?;
+    if fresh.refresh_token.is_empty() {
+        fresh.refresh_token = held.refresh_token.clone();
+    }
+    if fresh.username.is_empty() {
+        fresh.username = held.username.clone();
+    }
+    Some(fresh)
+}
+
+// The server read the refresh token and said no: expired, revoked by a password
+// change or a logout elsewhere. It says so with a 401 only; a 429, or a 403 to a
+// banned address, never read the token.
+fn refused(r: &Response) -> bool {
+    r.status == 401
+}
+
 pub(crate) type RefreshThen = Box<dyn FnOnce(&mut Core, bool) + Send>;
 
 pub(crate) struct State {
@@ -378,6 +401,44 @@ impl Auth {
     pub fn refresh(&self) -> Ticket<AuthResult> {
         self.shared
             .start(|core, ticket| refresh(core, Some(ticket)))
+    }
+
+    /// Trade a kept session's refresh token for a fresh session, without
+    /// adopting it: to check another account before switching to it. The
+    /// session in hand, the socket and `session_changes` are left alone;
+    /// `restore` the session it answers to switch. `restore` is not reported
+    /// in `session_changes`, so keep it yourself. A refused one fails with
+    /// `response.status` 401, and one with no refresh token with
+    /// `missing_refresh_token`, nothing sent; any other failure says nothing
+    /// about the session, so ask again later.
+    pub fn refresh_session(&self, session: &Session) -> Ticket<AuthResult> {
+        let held = session.clone();
+        self.shared.start(|core, ticket| {
+            if held.refresh_token.is_empty() {
+                core.complete(ticket, failed(Response::default(), "missing_refresh_token"));
+                return;
+            }
+            let body = json!({ "refresh_token": held.refresh_token });
+            rest::send(
+                core,
+                false,
+                "POST",
+                "/api/v1/refresh".to_string(),
+                Body::of(body),
+                Box::new(move |core, r| {
+                    let result = match renewed(&r, &held, core.unix_now()) {
+                        Some(session) => AuthResult {
+                            ok: true,
+                            session,
+                            response: r,
+                            ..AuthResult::default()
+                        },
+                        None => failed(r, ""),
+                    };
+                    core.complete(ticket, result);
+                }),
+            );
+        })
     }
 
     /// Revoke the session on the server, then forget it here, whatever the
@@ -704,52 +765,33 @@ pub(crate) fn refresh_then(core: &mut Core, next: RefreshThen) {
 }
 
 fn finish_refresh(core: &mut Core, token: &str, r: &Response) {
-    let fresh = if r.ok() {
-        Session::from_json(r.data(), core.unix_now())
-    } else {
-        None
-    };
     // A sign-in or a sign-out since the refresh left: its answer is about a
     // session that is no longer the one in hand.
     let held = core
         .auth
         .session
-        .as_ref()
-        .filter(|session| session.refresh_token == token)
-        .map(|session| session.username.clone());
-    let current = held.is_some();
+        .clone()
+        .filter(|session| session.refresh_token == token);
     let mut refreshed = false;
-    let mut rejected = false;
-    if let Some(username) = held {
-        if let Some(mut fresh) = fresh {
-            if fresh.refresh_token.is_empty() {
-                fresh.refresh_token = token.to_string();
-            }
-            if fresh.username.is_empty() {
-                fresh.username = username;
-            }
+    if let Some(held) = held {
+        if let Some(fresh) = renewed(r, &held, core.unix_now()) {
             adopt(core, fresh, true);
             refreshed = true;
-        } else if (400..500).contains(&r.status) {
-            // The server read the refresh token and said no: expired, or
-            // revoked by a password change or a logout elsewhere.
-            rejected = true;
+        } else if refused(r) {
+            core.log(
+                LogLevel::Warning,
+                format!("gamend: refresh refused ({}), signed out", r.error),
+            );
+            clear(core);
+        } else {
+            core.log(
+                LogLevel::Warning,
+                format!("gamend: refresh failed ({}), retrying", r.error),
+            );
+            let timer = core.auth.refresh_timer;
+            core.cancel(timer);
+            core.auth.refresh_timer = core.after(REFRESH_RETRY, |core| refresh(core, None));
         }
-    }
-    if rejected {
-        core.log(
-            LogLevel::Warning,
-            format!("gamend: refresh refused ({}), signed out", r.error),
-        );
-        clear(core);
-    } else if current && !refreshed {
-        core.log(
-            LogLevel::Warning,
-            format!("gamend: refresh failed ({}), retrying", r.error),
-        );
-        let timer = core.auth.refresh_timer;
-        core.cancel(timer);
-        core.auth.refresh_timer = core.after(REFRESH_RETRY, |core| refresh(core, None));
     }
     core.auth.refreshing = false;
     for waiter in mem::take(&mut core.auth.waiters) {

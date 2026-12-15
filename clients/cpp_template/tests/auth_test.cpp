@@ -355,6 +355,84 @@ TEST_CASE("a refresh that cannot reach the server keeps the session and tries ag
   CHECK(h.server->pending() == 1);
 }
 
+TEST_CASE("only a refresh the server refuses signs out") {
+  Harness h;
+  h.signed_in(30);
+  h.client->poll();
+  // A rate limit and an address ban never read the token.
+  for (int status : {429, 403, 503}) {
+    REQUIRE(h.server->pending() == 1);
+    h.server->reply(status, R"({"error": "no"})");
+    h.client->poll();
+    h.client->poll();
+    CHECK(h.client->auth().signed_in());
+    CHECK(h.changes.empty());
+    h.advance(seconds(30));
+  }
+  REQUIRE(h.server->pending() == 1);
+  // Refused for good: signed out.
+  h.server->reply(401, R"({"error": "invalid_refresh_token"})");
+  h.client->poll();
+  h.client->poll();
+  CHECK_FALSE(h.client->auth().signed_in());
+  CHECK(h.changes.size() == 1);
+}
+
+TEST_CASE("a kept session is checked without adopting it") {
+  Harness h;
+  h.signed_in();
+  h.client->poll();
+  gamend::Session other;
+  other.access_token = "b1";
+  other.refresh_token = "rb1";
+  other.user_id = "u2";
+  other.username = "bob";
+
+  SeenAuth seen;
+  h.client->auth().refresh_session(other, seen.callback());
+  auto request = h.server->next();
+  CHECK(request.method == "POST");
+  CHECK(request.url == "http://game.test/api/v1/refresh");
+  CHECK(json::parse(request.body) == json{{"refresh_token", "rb1"}});
+  CHECK(FakeHttp::header(request, "authorization").empty());
+  // What the reply leaves out comes from the session it renews.
+  h.server->reply(200, R"({"data": {"access_token": "b2", "user_id": "u2", "expires_in": 900}})");
+  CHECK(seen.calls == 0);
+  h.client->poll();
+  CHECK(seen.calls == 1);
+  CHECK(seen.last.ok);
+  CHECK(seen.last.session.access_token == "b2");
+  CHECK(seen.last.session.refresh_token == "rb1");
+  CHECK(seen.last.session.username == "bob");
+  CHECK(seen.last.session.expires_at == h.clock.wall()() + 900);
+
+  h.client->auth().refresh_session(other, seen.callback());
+  h.server->reply(401, R"({"error": "invalid_refresh_token"})");
+  h.client->poll();
+  CHECK_FALSE(seen.last.ok);
+  CHECK(seen.last.error == "invalid_refresh_token");
+  CHECK(seen.last.response.status == 401);
+
+  h.client->auth().refresh_session(other, seen.callback());
+  h.server->fail("timeout");
+  h.client->poll();
+  CHECK(seen.last.error == "timeout");
+  CHECK(seen.last.response.status == 0);
+
+  // Nothing to send: answered from poll(), like any other.
+  h.client->auth().refresh_session(gamend::Session{}, seen.callback());
+  CHECK(h.server->pending() == 0);
+  CHECK(seen.calls == 3);
+  h.client->poll();
+  CHECK(seen.calls == 4);
+  CHECK(seen.last.error == "missing_refresh_token");
+
+  h.client->poll();
+  CHECK(h.changes.empty());
+  CHECK(h.client->auth().session()->access_token == "a1");
+  CHECK(h.client->auth().session()->user_id == "u1");
+}
+
 TEST_CASE("a restored session is not announced back to the game") {
   Harness h;
   h.signed_in();

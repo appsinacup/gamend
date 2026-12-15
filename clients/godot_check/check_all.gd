@@ -28,6 +28,7 @@ func _init() -> void:
 	if proto_ok:
 		failed += _decodes()
 	failed += _locale()
+	failed += _refresh_failures()
 	print("checked=", total, " failed=", failed)
 	quit(1 if failed > 0 else 0)
 
@@ -45,6 +46,24 @@ func _locale() -> int:
 	if not ok:
 		print("FAILED: set_locale: ", headers)
 	return 0 if ok else 1
+
+
+# Only a refresh the server refused signs the player out: a rate limit, an
+# address ban, a server error or no answer at all keeps the session.
+func _refresh_failures() -> int:
+	var api = load("res://addons/gamend/GamendApi.gd").new()
+	var signed_out := [0]
+	api.auth_failed.connect(func(): signed_out[0] += 1)
+	var failed := 0
+	for c in [[401, 1], [403, 0], [429, 0], [503, 0], [0, 0]]:
+		signed_out[0] = 0
+		var error = api._make_api_error("test", "refresh", FAILED)
+		error.response_code = c[0]
+		api._on_refresh_failed(error, "test")
+		if signed_out[0] != c[1]:
+			failed += 1
+			print("FAILED: refresh answered ", c[0], ": auth_failed ", signed_out[0], " times, not ", c[1])
+	return failed
 
 
 # Binary events decode by the generated table, as JSON mode shapes them

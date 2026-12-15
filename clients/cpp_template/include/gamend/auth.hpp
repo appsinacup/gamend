@@ -130,6 +130,15 @@ class GAMEND_EXPORT Auth {
   /// Trade the refresh token for a fresh access token now. Automatic; call
   /// it only to check a restored session is still good.
   void refresh(AuthCallback done = {});
+  /// Trade a kept session's refresh token for a fresh session, without
+  /// adopting it: to check another account before switching to it. The
+  /// session in hand, the socket and `on_session_changed` are left alone;
+  /// `restore` the session `done` gets to switch. `restore` does not call
+  /// `on_session_changed`, so keep it yourself. A refused one fails with
+  /// `response.status` 401, and one with no refresh token with
+  /// `missing_refresh_token`, nothing sent; any other failure says nothing
+  /// about the session, so ask again later.
+  void refresh_session(const Session& session, AuthCallback done);
   /// Revoke the session on the server, then forget it here, whatever the
   /// server answered.
   void logout(AuthCallback done = {});

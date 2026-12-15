@@ -72,6 +72,10 @@ schedules a refresh before expiry. Each refresh answers a new refresh token,
 whose 30 days start again, and the SDK keeps it, so a game that keeps renewing
 stays signed in. You never pass a token to a later call.
 
+`auth_failed` fires when the server refuses the refresh token: it expired, or
+was revoked. Send the player to sign in again. A refresh that fails any other way
+(no answer, a 429, a 5xx) keeps the session and is tried again after 30 seconds.
+
 `authenticate_register_email(email, username)` is not a sign-in and takes no
 password: it answers the new account and keeps no session. The server emails
 a link and a six-digit code. Ask the player for the code and a password, then

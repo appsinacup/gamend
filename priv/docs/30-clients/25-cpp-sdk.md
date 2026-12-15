@@ -186,6 +186,23 @@ if (auto kept = gamend::Session::from_json(gamend::parse(load_secret("gamend")))
 }
 ```
 
+To switch between several kept accounts, check the one the player picked first
+with `refresh_session`. It leaves the session in hand and the socket alone.
+`restore` does not call `on_session_changed`, so save the fresh session too:
+
+```cpp
+client.auth().refresh_session(picked, [&](const gamend::AuthResult& r) {
+  if (r.ok) {
+    save_secret("gamend", gamend::dump(r.session.to_json()));
+    client.auth().restore(r.session);
+  } else if (r.response.status == 401 || r.error == "missing_refresh_token") {
+    ask_to_sign_in_again();
+  } else {
+    show_try_again();  // no answer, or one that says nothing about the session
+  }
+});
+```
+
 ## Realtime
 
 `connect()` joins the player's `user:<id>` channel. Join others by topic and

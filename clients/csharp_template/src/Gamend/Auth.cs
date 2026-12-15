@@ -64,6 +64,25 @@ namespace Gamend
             };
         }
 
+        // The session a refresh answered, or null. What the reply left out comes
+        // from the session it renews.
+        private static Session Renewed(Response r, Session held, long now)
+        {
+            var fresh = r.Ok ? Session.FromJson(r.Data, now) : null;
+            if (fresh == null) return null;
+            if (fresh.RefreshToken.Length == 0) fresh.RefreshToken = held.RefreshToken;
+            if (fresh.Username.Length == 0) fresh.Username = held.Username;
+            return fresh;
+        }
+
+        // The server read the refresh token and said no: expired, revoked by a
+        // password change or a logout elsewhere. It says so with a 401 only; a 429,
+        // or a 403 to a banned address, never read the token.
+        private static bool Refused(Response r)
+        {
+            return r.Status == 401;
+        }
+
         /// <summary>Any string; an unknown id makes an anonymous account when the server has
         /// device sign-in enabled (its default).</summary>
         public Task<AuthResult> LoginDevice(string deviceId)
@@ -436,6 +455,30 @@ namespace Gamend
             return _core.Start<AuthResult>(RefreshCore);
         }
 
+        /// <summary>Trade a kept session's refresh token for a fresh session, without adopting it:
+        /// to check another account before switching to it. The session in hand, the socket and
+        /// `OnSessionChanged` are left alone; `Restore` the session it answers to switch. `Restore`
+        /// does not call `OnSessionChanged`, so keep it yourself. A refused one fails with
+        /// `Response.Status` 401, and one with no refresh token with `missing_refresh_token`,
+        /// nothing sent; any other failure says nothing about the session, so ask again later.</summary>
+        public Task<AuthResult> RefreshSession(Session session)
+        {
+            var held = session.Copy();
+            return _core.Start<AuthResult>(done =>
+            {
+                if (held.RefreshToken.Length == 0)
+                {
+                    _core.Post(() => done(Failed(new Response(), "missing_refresh_token")));
+                    return;
+                }
+                _core.Rest.Send(false, "POST", "/api/v1/refresh", Body.Of(new JObject { ["refresh_token"] = held.RefreshToken }), r =>
+                {
+                    var fresh = Renewed(r, held, _core.UnixNow());
+                    done(fresh != null ? new AuthResult { Ok = true, Session = fresh, Response = r } : Failed(r));
+                });
+            });
+        }
+
         private void RefreshCore(Action<AuthResult> done)
         {
             if (_session == null)
@@ -481,21 +524,17 @@ namespace Gamend
             _core.Rest.Send(false, "POST", "/api/v1/refresh", Body.Of(new JObject { ["refresh_token"] = token }), r =>
             {
                 var refreshed = false;
-                var fresh = r.Ok ? Session.FromJson(r.Data, _core.UnixNow()) : null;
                 // A sign-in or a sign-out since the refresh left: its answer is
                 // about a session that is no longer the one in hand.
                 var current = _session != null && _session.RefreshToken == token;
-                if (current && fresh != null)
+                var fresh = current ? Renewed(r, _session, _core.UnixNow()) : null;
+                if (fresh != null)
                 {
-                    if (fresh.RefreshToken.Length == 0) fresh.RefreshToken = token;
-                    if (fresh.Username.Length == 0) fresh.Username = _session.Username;
                     Adopt(fresh, true);
                     refreshed = true;
                 }
-                else if (current && r.Status >= 400 && r.Status < 500)
+                else if (current && Refused(r))
                 {
-                    // The server read the refresh token and said no: expired,
-                    // revoked by a password change or a logout elsewhere.
                     _core.Log(LogLevel.Warning, "gamend: refresh refused (" + r.Error + "), signed out");
                     Clear();
                 }

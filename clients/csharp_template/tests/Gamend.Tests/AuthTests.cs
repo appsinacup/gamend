@@ -361,6 +361,82 @@ namespace Gamend.Tests
         }
 
         [Fact]
+        public void OnlyARefreshTheServerRefusesSignsOut()
+        {
+            var h = new Harness();
+            h.SignedIn(30);
+            h.Client.Poll();
+            // A rate limit and an address ban never read the token.
+            foreach (var status in new[] { 429, 403, 503 })
+            {
+                Assert.Equal(1, h.Server.Pending);
+                h.Server.Reply(status, Q("{'error': 'no'}"));
+                h.Client.Poll();
+                h.Client.Poll();
+                Assert.True(h.Client.Auth.SignedIn);
+                Assert.Empty(h.Changes);
+                h.AdvanceSeconds(30);
+            }
+            Assert.Equal(1, h.Server.Pending);
+            // Refused for good: signed out.
+            h.Server.Reply(401, Q("{'error': 'invalid_refresh_token'}"));
+            h.Client.Poll();
+            h.Client.Poll();
+            Assert.False(h.Client.Auth.SignedIn);
+            Assert.Single(h.Changes);
+        }
+
+        [Fact]
+        public void KeptSessionIsCheckedWithoutAdoptingIt()
+        {
+            var h = new Harness();
+            h.SignedIn();
+            h.Client.Poll();
+            var other = new Session { AccessToken = "b1", RefreshToken = "rb1", UserId = "u2", Username = "bob" };
+
+            var seen = See.Task(h.Client.Auth.RefreshSession(other));
+            var request = h.Server.Next;
+            Assert.Equal("POST", request.Method);
+            Assert.Equal("http://game.test/api/v1/refresh", request.Url);
+            Same(J("{'refresh_token': 'rb1'}"), Json.Parse(request.BodyText));
+            Assert.Equal("", FakeHttp.Header(request, "authorization"));
+            // What the reply leaves out comes from the session it renews.
+            h.Server.Reply(200, Q("{'data': {'access_token': 'b2', 'user_id': 'u2', 'expires_in': 900}}"));
+            h.Client.Poll();
+            Assert.Equal(1, seen.Calls);
+            Assert.True(seen.Last.Ok);
+            Assert.Equal("b2", seen.Last.Session.AccessToken);
+            Assert.Equal("rb1", seen.Last.Session.RefreshToken);
+            Assert.Equal("bob", seen.Last.Session.Username);
+
+            seen.Watch(h.Client.Auth.RefreshSession(other));
+            h.Server.Reply(401, Q("{'error': 'invalid_refresh_token'}"));
+            h.Client.Poll();
+            Assert.False(seen.Last.Ok);
+            Assert.Equal("invalid_refresh_token", seen.Last.Error);
+            Assert.Equal(401, seen.Last.Response.Status);
+
+            seen.Watch(h.Client.Auth.RefreshSession(other));
+            h.Server.Fail("timeout");
+            h.Client.Poll();
+            Assert.Equal("timeout", seen.Last.Error);
+            Assert.Equal(0, seen.Last.Response.Status);
+
+            // Nothing to send: answered from Poll, like any other.
+            seen.Watch(h.Client.Auth.RefreshSession(new Session()));
+            Assert.Equal(0, h.Server.Pending);
+            Assert.Equal(3, seen.Calls);
+            h.Client.Poll();
+            Assert.Equal(4, seen.Calls);
+            Assert.Equal("missing_refresh_token", seen.Last.Error);
+
+            h.Client.Poll();
+            Assert.Empty(h.Changes);
+            Assert.Equal("a1", h.Client.Auth.Session.AccessToken);
+            Assert.Equal("u1", h.Client.Auth.Session.UserId);
+        }
+
+        [Fact]
         public void RestoredSessionIsNotAnnouncedBackToTheGame()
         {
             var h = new Harness();

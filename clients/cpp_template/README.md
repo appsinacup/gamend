@@ -199,6 +199,13 @@ if (auto kept = gamend::Session::from_json(gamend::parse(keychain_read("gamend")
 }
 ```
 
+A game that keeps several accounts checks one before switching to it with
+`refresh_session(kept, done)`: the player signed in now stays signed in, and
+`done` gets the fresh session to keep and `restore` (which does not call
+`on_session_changed`). A refused one answers `response.status` 401, one with no
+refresh token `missing_refresh_token`; any other failure says nothing about it,
+so ask again later.
+
 ## Realtime
 
 `realtime().connect()` opens the Phoenix socket (`vsn=2.0.0`) as the

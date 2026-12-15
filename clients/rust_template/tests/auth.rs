@@ -391,6 +391,87 @@ fn a_refresh_that_cannot_reach_the_server_keeps_the_session_and_tries_again() {
 }
 
 #[test]
+fn only_a_refresh_the_server_refuses_signs_out() {
+    let h = Harness::new();
+    h.signed_in_for(30);
+    h.poll();
+    // A rate limit and an address ban never read the token.
+    for status in [429, 403, 503] {
+        assert_eq!(h.server.pending(), 1);
+        h.server.reply(status, r#"{"error": "no"}"#);
+        h.poll();
+        assert!(h.client.auth().signed_in());
+        assert!(h.client.auth().session_changes().is_empty());
+        h.advance(secs(30));
+    }
+    assert_eq!(h.server.pending(), 1);
+    // Refused for good: signed out.
+    h.server.reply(401, r#"{"error": "invalid_refresh_token"}"#);
+    h.poll();
+    assert!(!h.client.auth().signed_in());
+    assert_eq!(h.client.auth().session_changes(), vec![None]);
+}
+
+#[test]
+fn a_kept_session_is_checked_without_adopting_it() {
+    let h = Harness::new();
+    h.signed_in();
+    h.poll();
+    let other = Session {
+        access_token: "b1".to_string(),
+        refresh_token: "rb1".to_string(),
+        user_id: "u2".to_string(),
+        username: "bob".to_string(),
+        ..Session::default()
+    };
+
+    let seen = h.client.auth().refresh_session(&other);
+    let request = h.server.next();
+    assert_eq!(request.method, "POST");
+    assert_eq!(request.url, "http://game.test/api/v1/refresh");
+    assert_eq!(parsed(&request.body), json!({ "refresh_token": "rb1" }));
+    assert_eq!(request.header("authorization"), None);
+    // What the reply leaves out comes from the session it renews.
+    h.server.reply(
+        200,
+        r#"{"data": {"access_token": "b2", "user_id": "u2", "expires_in": 900}}"#,
+    );
+    h.poll();
+    let result = got(&seen);
+    assert!(result.ok);
+    assert_eq!(result.session.access_token, "b2");
+    assert_eq!(result.session.refresh_token, "rb1");
+    assert_eq!(result.session.username, "bob");
+
+    let seen = h.client.auth().refresh_session(&other);
+    h.server.reply(401, r#"{"error": "invalid_refresh_token"}"#);
+    h.poll();
+    let result = got(&seen);
+    assert!(!result.ok);
+    assert_eq!(result.error, "invalid_refresh_token");
+    assert_eq!(result.response.status, 401);
+
+    let seen = h.client.auth().refresh_session(&other);
+    h.server.fail("timeout");
+    h.poll();
+    let result = got(&seen);
+    assert_eq!(result.error, "timeout");
+    assert_eq!(result.response.status, 0);
+
+    // Nothing to send: answered from poll(), like any other.
+    let seen = h.client.auth().refresh_session(&Session::default());
+    assert_eq!(h.server.pending(), 0);
+    assert!(!seen.is_ready());
+    h.poll();
+    assert_eq!(got(&seen).error, "missing_refresh_token");
+
+    assert!(h.client.auth().session_changes().is_empty());
+    let current = h.client.auth().session().unwrap();
+    assert_eq!(current.access_token, "a1");
+    assert_eq!(current.user_id, "u1");
+}
+
+#[test]
 fn a_restored_session_is_not_announced_back_to_the_game() {
     let h = Harness::new();
     h.signed_in();

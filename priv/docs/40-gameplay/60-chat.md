@@ -41,6 +41,8 @@ Track which messages a user has read with read cursors. The server stores the la
 { "data": { "unread_count": 12 } }
 ```
 
+A cursor only moves forward: marking an older message read changes nothing and answers where the cursor is. When it moves, the reader's own connections get `chat_read` (`chat_type`, `chat_ref_id`, `last_read_message_id`), so a badge cleared on one device clears on the others. Nobody else is told what a player has read.
+
 ## Architecture and message flow
 
 The following diagram shows the flow when a chat message is sent:

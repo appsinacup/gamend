@@ -40,13 +40,15 @@ Groups also feed the social graph: sharing a group with someone makes them invit
 
 ## HTTP API
 
+A player reads the requests they have pending with `GET /api/v1/groups/join_requests/me`, and a group by the address of its page with `GET /api/v1/groups/by_slug/:owner/:slug`.
+
 Endpoints live under `/api/v1/groups` - see [/api/docs](/api/docs). What the spec cannot tell you: **POST /groups/:id/join is three endpoints wearing one path.** On a public group it seats you and returns the membership; on a private group it *creates a join request* and returns that (201); on a hidden group it answers 403. Group invites, unlike party invites, are answered by *invite id* (`/groups/invitations/:invite_id/accept`).
 
 ## Realtime events
 
 Anyone may list the members of a `public` or `private` group (`GET /api/v1/groups/:id/members`), but only a member of it is sent who is online ([who sees what](/docs/friends#who-sees-an-avatar-and-online-state)).
 
-Members listen on `group:{group_id}`: `updated`, `member_joined`, `member_left`, `member_kicked`, `member_promoted`, `member_demoted`, `member_online`, `member_offline`, `member_updated`, `join_request_approved`, `join_request_rejected` and the three `chat_message_*` events. A group browser listens on the `groups` topic: `group_created`, `group_updated`, `group_deleted` - hidden groups never appear there. Invite and request outcomes for a specific user arrive on their `user:{user_id}` channel (`group_invite_accepted`, `group_invite_cancelled`, `group_join_request_approved`, `group_join_request_rejected`).
+Members listen on `group:{group_id}`: `updated`, `member_joined`, `member_left`, `member_kicked`, `member_promoted`, `member_demoted`, `member_online`, `member_offline`, `member_updated`, `join_request_approved`, `join_request_rejected`, `deleted` (after which the channel closes) and the three `chat_message_*` events. The group's admins also get `join_request_created` and `join_request_cancelled`. A group browser listens on the `groups` topic: `group_created`, `group_updated`, `group_deleted` - hidden groups never appear there, and one made hidden leaves as `group_deleted`. Invite and request outcomes for a specific user arrive on their `user:{user_id}` channel (`group_invite_accepted`, `group_invite_declined`, `group_invite_cancelled`, `group_join_request_approved`, `group_join_request_rejected`).
 
 ## Server scripting
 

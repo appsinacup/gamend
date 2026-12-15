@@ -24,7 +24,6 @@ defmodule GamendWeb.TournamentChannel do
   alias Gamend.Tournaments
   alias Gamend.Tournaments.Tournament
   alias GamendWeb.ChannelEvents
-  alias GamendWeb.ChannelUpdates
   alias GamendWeb.Plugs.FeatureGate
 
   require Gamend.Realtime.RealtimeEvent, as: RealtimeEvent
@@ -46,6 +45,7 @@ defmodule GamendWeb.TournamentChannel do
         tournament_id: id,
         user_id: socket.assigns.current_scope.user_id
       })
+
       {:ok, assign(socket, :tournament_id, id)}
     else
       ChannelError.listing_disabled() = reason -> {:error, %{reason: reason}}
@@ -59,8 +59,12 @@ defmodule GamendWeb.TournamentChannel do
     do: ChannelEvents.unknown(event, socket, tournament: :tournament_id)
 
   @impl true
-  def handle_info({:tournament_changed, payload}, socket),
-    do: {:noreply, ChannelUpdates.push(socket, RealtimeEvent.updated(), :tournament, payload)}
+  def handle_info({:tournament_changed, payload}, socket) do
+    # Sent even when it reads as the last one did: a new title or start time is
+    # not in it, and the client reads the tournament again on it.
+    push_event(socket, RealtimeEvent.updated(), payload)
+    {:noreply, socket}
+  end
 
   def handle_info({:tournament_match_resolved, payload}, socket) do
     push_event(socket, RealtimeEvent.match_resolved(), payload)

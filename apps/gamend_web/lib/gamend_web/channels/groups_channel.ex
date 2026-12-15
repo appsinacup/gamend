@@ -81,7 +81,9 @@ defmodule GamendWeb.GroupsChannel do
 
       {false, false} ->
         payload = Serializers.serialize_group(group)
-        {:noreply, ChannelUpdates.push(socket, RealtimeEvent.group_updated(), payload.id, payload)}
+
+        {:noreply,
+         ChannelUpdates.push(socket, RealtimeEvent.group_updated(), payload.id, payload)}
     end
   end
 

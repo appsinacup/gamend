@@ -49,10 +49,13 @@ defmodule Gamend.Groups do
 
   ## PubSub Events
 
-  - `"groups"` topic:
-    - `{:group_created, group}`
-    - `{:group_updated, group}`
-    - `{:group_deleted, group_id}`
+  - `"groups"` topic, every group whatever its type, so each event says whether
+    the group is hidden and a public list can leave it out:
+    - `{:group_created, group}` (`group.type`)
+    - `{:group_updated, group, was_hidden?}`: `group` is the row after the
+      write and `was_hidden?` its visibility before it, so a group going hidden
+      or visible is told apart from an ordinary update
+    - `{:group_deleted, group_id, hidden?}`
 
   - `"group:<group_id>"` topic:
     - `{:member_joined, group_id, user_id}`
@@ -61,7 +64,9 @@ defmodule Gamend.Groups do
     - `{:member_promoted, group_id, user_id}`
     - `{:member_demoted, group_id, user_id}`
     - `{:group_updated, group}`
+    - `{:group_deleted, group_id}`
     - `{:join_request_created, group_id, user_id}`
+    - `{:join_request_cancelled, group_id, user_id}`
     - `{:join_request_approved, group_id, user_id}`
     - `{:join_request_rejected, group_id, user_id}`
     - `{:group_notification, group_id, sender_id}`
@@ -439,6 +444,20 @@ defmodule Gamend.Groups do
 
       _ ->
         raise "Gamend.Groups.count_user_groups/1 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    Count the pending join requests a user has sent.
+  """
+  @spec count_user_pending_requests(Ecto.UUID.t()) :: non_neg_integer()
+  def count_user_pending_requests(_user_id) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        0
+
+      _ ->
+        raise "Gamend.Groups.count_user_pending_requests/1 is a stub - only available at runtime on Gamend"
     end
   end
 
@@ -1141,16 +1160,22 @@ defmodule Gamend.Groups do
   end
 
   @doc ~S"""
-    List pending join requests sent by a user.
+    List pending join requests sent by a user, newest first, each with its group
+    and the user. One page with `:page` (and `:page_size`), else all of them up
+    to `Gamend.Query.unpaginated_limit/0`.
+    
   """
-  @spec list_user_pending_requests(Ecto.UUID.t()) :: [Gamend.Groups.GroupJoinRequest.t()]
-  def list_user_pending_requests(_user_id) do
+  @spec list_user_pending_requests(
+          Ecto.UUID.t(),
+          keyword()
+        ) :: [Gamend.Groups.GroupJoinRequest.t()]
+  def list_user_pending_requests(_user_id, _opts \\ []) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
         []
 
       _ ->
-        raise "Gamend.Groups.list_user_pending_requests/1 is a stub - only available at runtime on Gamend"
+        raise "Gamend.Groups.list_user_pending_requests/2 is a stub - only available at runtime on Gamend"
     end
   end
 
@@ -1293,8 +1318,8 @@ defmodule Gamend.Groups do
 
   @doc ~S"""
     The players a group's invite search offers: `Gamend.Accounts.search_users/2`'s
-    match (a display name or username prefix, or an exact id) with the group's
-    members left out by the query. Filtered after the page, a page of members
+    match and order (a display name or username prefix, or an exact id) with the
+    group's members left out by the query. Filtered after the page, a page of members
     came back empty, and the filter read every member with their user first.
     
     See `t:Gamend.Types.pagination_opts/0` for the options.

@@ -734,9 +734,15 @@ defmodule Gamend.Chat do
         )
       end)
 
-    with {:ok, _cursor} <- moved do
-      Gamend.Broadcast.publish("user:#{user_id}", {:chat_read, attrs})
-      moved
+    with {:ok, written} <- moved do
+      # Read back: a mark that lost to another tab's wrote nothing, and telling
+      # the devices of it would move them behind the cursor.
+      cursor = get_read_cursor(user_id, chat_type, chat_ref_id) || written
+
+      if cursor.last_read_message_id == message_id,
+        do: Gamend.Broadcast.publish("user:#{user_id}", {:chat_read, attrs})
+
+      {:ok, cursor}
     end
   end
 

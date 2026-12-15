@@ -41,8 +41,6 @@ defmodule Gamend.Accounts.Search do
   @spec search_users(String.t(), Types.pagination_opts()) :: [User.t()]
   def search_users(query, opts \\ []) when is_binary(query) do
     q = String.trim(query)
-    page = Keyword.get(opts, :page, 1)
-    page_size = Keyword.get(opts, :page_size, 25)
 
     if q == "" do
       []
@@ -50,8 +48,7 @@ defmodule Gamend.Accounts.Search do
       from(u in User)
       |> match_text(q)
       |> order_by_match(q)
-      |> limit(^page_size)
-      |> offset(^((page - 1) * page_size))
+      |> Gamend.Query.page(opts)
       |> Repo.all()
       |> maybe_prepend_id_match(q)
     end

@@ -228,15 +228,11 @@ defmodule Gamend.Groups do
         []
 
       q ->
-        page = max(Keyword.get(opts, :page, 1), 1)
-        page_size = Gamend.Limits.clamp_page_size(Keyword.get(opts, :page_size, 25))
-
         group_id
         |> invitable_users()
         |> Search.match_text(q)
         |> Search.order_by_match(q)
-        |> limit(^page_size)
-        |> offset(^((page - 1) * page_size))
+        |> Gamend.Query.page(opts)
         |> Repo.all()
         |> prepend_invitable_id_match(group_id, q)
     end

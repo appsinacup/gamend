@@ -26,6 +26,7 @@ defmodule GamendWeb.Api.V1.PaymentController do
   alias OpenApiSpex.Schema
 
   require Gamend.Payments.ProviderId, as: ProviderId
+  require GamendWeb.UserLive.Settings.SettingsTab, as: SettingsTab
 
   tags(["Payments"])
 
@@ -147,9 +148,10 @@ defmodule GamendWeb.Api.V1.PaymentController do
 
   defp portal_return_url do
     path =
-      if MountedRoutes.mounted?("/users/settings") and MountedRoutes.settings_tab?("payments"),
-        do: ~p"/users/settings?tab=payments",
-        else: "/"
+      if MountedRoutes.mounted?("/users/settings") and
+           MountedRoutes.settings_tab?(SettingsTab.payments()),
+         do: ~p"/users/settings?tab=payments",
+         else: "/"
 
     GamendWeb.Endpoint.url() <> path
   end

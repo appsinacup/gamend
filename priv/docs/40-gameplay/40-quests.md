@@ -134,7 +134,9 @@ Player endpoints live under `/api/v1/me/quests` and the catalogue under
   claimed is three claims. A `repeat` quest banks the same way: it keeps
   counting while it waits, its objective counts pass the target, and each
   target's worth is one claim.
-- **Channel events:** `quest_progress`, `quest_completed`, `quest_claimed`
+- **Channel events:** `quest_progress`, `quest_completed`, `quest_claimed` on
+  the player's own channel; `quests_changed` on the `quests` channel when the
+  catalogue was edited
 - **Hooks:** `before_quest_claim/3` (may veto), `after_quest_completed/1`,
   `after_quest_claimed/1`
 - **Admin:** `/admin/quests` and `/api/v1/admin/quests` — CRUD plus grant,

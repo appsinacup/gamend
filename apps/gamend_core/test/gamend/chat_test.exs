@@ -165,6 +165,45 @@ defmodule Gamend.ChatTest do
       refute_received {:chat_read, _}
     end
 
+    test "a mark another tab passed while it was written is not told" do
+      reader = create_user()
+      friend = create_user()
+      make_friends(reader, friend)
+
+      [first, second] =
+        for body <- ["1", "2"], do: insert_message(friend, "friend", reader.id, body)
+
+      Phoenix.PubSub.subscribe(Gamend.PubSub, "user:#{reader.id}")
+
+      test_pid = self()
+      handler = {__MODULE__, :pass_cursor, System.unique_integer()}
+
+      # The other tab marks the newer message between this one's read of the
+      # cursor and its write.
+      :telemetry.attach(
+        handler,
+        [:gamend, :repo, :query],
+        fn _event, _measurements, meta, _config ->
+          if self() == test_pid and meta[:source] == "chat_read_cursors" and
+               String.starts_with?(meta[:query], "SELECT") and !Process.get(:cursor_passed) do
+            Process.put(:cursor_passed, true)
+            {:ok, _} = Chat.mark_read(reader.id, "friend", friend.id, second.id)
+          end
+        end,
+        nil
+      )
+
+      on_exit(fn -> :telemetry.detach(handler) end)
+
+      {:ok, cursor} = Chat.mark_read(reader.id, "friend", friend.id, first.id)
+
+      assert Process.get(:cursor_passed)
+      assert cursor.last_read_message_id == second.id
+      assert_received {:chat_read, payload}
+      assert payload.last_read_message_id == second.id
+      refute_received {:chat_read, _}
+    end
+
     test "moves on from a message that was deleted since" do
       owner = create_user()
       {:ok, group} = Groups.create_group(owner.id, %{"title" => "read-on", "type" => "public"})

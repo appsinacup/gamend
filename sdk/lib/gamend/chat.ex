@@ -482,10 +482,14 @@ defmodule Gamend.Chat do
   @doc ~S"""
     Mark a chat conversation as read up to a given message id.
     
-    Uses an upsert to create or update the read cursor. Fails with the
-    conversation's refusal (`t:access_error/0`), `:invalid_message` for a
-    missing id, `:message_not_found`, or `:message_not_in_chat` for a message of
-    another conversation.
+    Uses an upsert to create or update the read cursor, which only moves
+    forward: marking an older message than the one it is on changes nothing and
+    answers the cursor as it is. One that moves is told to the reader's own
+    devices, and to no one else, as `{:chat_read, payload}` on `"user:<id>"`.
+    
+    Fails with the conversation's refusal (`t:access_error/0`),
+    `:invalid_message` for a missing id, `:message_not_found`, or
+    `:message_not_in_chat` for a message of another conversation.
     
   """
   @spec mark_read(Ecto.UUID.t(), String.t(), Ecto.UUID.t(), Ecto.UUID.t()) ::

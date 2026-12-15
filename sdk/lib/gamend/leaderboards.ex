@@ -1468,6 +1468,26 @@ defmodule Gamend.Leaderboards do
   end
 
   @doc ~S"""
+    Subscribe to one board, on `"leaderboard:<id>"`:
+    
+    - `{:leaderboard_records_changed, leaderboard_id}`: scores were written. Once
+      for a burst (`Gamend.Coalesce`), whatever the number of players
+    - `{:leaderboard_updated, leaderboard}`: the board was edited or ended
+    - `{:leaderboard_deleted, leaderboard}`
+    
+  """
+  @spec subscribe_leaderboard(Ecto.UUID.t()) :: :ok | {:error, term()}
+  def subscribe_leaderboard(_leaderboard_id) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error), do: {:error, reason}, else: :ok
+
+      _ ->
+        raise "Gamend.Leaderboards.subscribe_leaderboard/1 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Updates an existing leaderboard.
     
     Note: `slug`, `sort_order`, and `operator` cannot be changed after creation.

@@ -2561,9 +2561,13 @@ defmodule Gamend.Accounts do
   end
 
   @doc ~S"""
-    Search users by display name (case-insensitive prefix match) or exact numeric id.
+    Search users by the start of their username or display name (any case), or
+    by exact id.
     
-    Returns a list of User structs.
+    Best match first: the player with exactly that id, then that username, then
+    that display name, then the other matches by username. A page is therefore
+    stable, and the player someone typed in full is never past the first one,
+    however many names start the same way.
     
     ## Options
     
@@ -2582,9 +2586,13 @@ defmodule Gamend.Accounts do
   end
 
   @doc ~S"""
-    Search users by display name (case-insensitive prefix match) or exact numeric id.
+    Search users by the start of their username or display name (any case), or
+    by exact id.
     
-    Returns a list of User structs.
+    Best match first: the player with exactly that id, then that username, then
+    that display name, then the other matches by username. A page is therefore
+    stable, and the player someone typed in full is never past the first one,
+    however many names start the same way.
     
     ## Options
     
@@ -3307,7 +3315,7 @@ defmodule Gamend.Accounts do
   """
   @spec verify_email_code(Gamend.Accounts.User.t(), String.t() | nil) ::
           :ok | {:error, :email_code_required | :wrong_code | {:locked, pos_integer()}}
-  def verify_email_code(_given, _code) do
+  def verify_email_code(_user, _code) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
         if reason = Application.get_env(:gamend_sdk, :stub_error), do: {:error, reason}, else: 0

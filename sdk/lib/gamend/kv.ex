@@ -419,7 +419,9 @@ defmodule Gamend.KV do
   @doc ~S"""
     Say that the computed row `key` (`Gamend.KV.Computed`) moved in a scope, for
     what it depends on outside the store: its subscribers hear `{:kv_stale,
-    %{key, user_id, lobby_id}}` and read it again. Nothing for a stored key.
+    %{key, user_id, lobby_id}}` and read it again. So do those of each computed
+    row worked out from it (a `from` that names it: a row in the reader's
+    language names `"preferences"`). Nothing for a stored key.
     
     Inside a transaction it is said once the transaction commits, so a reader
     it wakes sees what was written.

@@ -94,6 +94,15 @@ defmodule GamendWeb.WatchChannelsTest do
       refute_push "tournament_updated", _
     end
 
+    test "an edit its payload does not show is told too", %{tournament: tournament, id: id} do
+      watch!("tournament:#{id}")
+
+      for title <- ["Summer Cup", "Winter Cup"] do
+        {:ok, _} = Tournaments.update_tournament(tournament, %{title: title})
+        assert_push "updated", %{tournament_id: ^id, entry_count: 0}
+      end
+    end
+
     test "deleting it is told and closes the channel", %{tournament: tournament, id: id} do
       socket = watch!("tournament:#{id}")
       {:ok, _} = Tournaments.delete_tournament(tournament)

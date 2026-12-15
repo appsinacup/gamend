@@ -8,14 +8,17 @@ Real-time features use Phoenix PubSub to broadcast events. Domain modules publis
 
 ## WebSocket channels
 
-Clients connect via WebSocket and join channels to receive real-time events. Seven channel types are available:
+Clients connect via WebSocket and join channels to receive real-time events. Ten channel types are available:
 
 - **UserChannel** (`user:{user_id}`) — personal channel: friend updates/presence, notifications, KV subscriptions, user profile updates
 - **LobbyChannel** (`lobby:{lobby_id}`) — per-lobby: member join/leave/kick, lobby settings, host changes
 - **LobbiesChannel** (`lobbies`) — global lobby list: lobby created/updated/deleted/membership changed (excludes hidden)
-- **GroupChannel** (`group:{group_id}`) — per-group: member join/leave/kick, promote/demote, join request decisions
+- **GroupChannel** (`group:{group_id}`) — per-group: member join/leave/kick, promote/demote, join requests (to its admins) and their decisions, deleted
 - **GroupsChannel** (`groups`) — global group list: group created/updated/deleted (excludes hidden)
 - **PartyChannel** (`party:{party_id}`) — per-party: member join/leave, party settings, disbanded
+- **TournamentChannel** (`tournament:{tournament_id}`) — one tournament, for anyone watching it: state, entry count, match results
+- **LeaderboardChannel** (`leaderboard:{leaderboard_id}`) — one leaderboard, for anyone showing it: scores changed, edited, ended
+- **QuestsChannel** (`quests`) — the quest catalogue changed
 - **SignalingChannel** (`signaling:{lobby_id}`) — WebRTC peer-to-peer signaling relay for one lobby (see the WebRTC page)
 
 ## Payload format: JSON (default) or Protobuf
@@ -137,7 +140,9 @@ The join's reply carries the server's clock, `{"server_now": <milliseconds since
 | chat_message_updated | Friend DM edited | {id, content, metadata, sender_id, sender_name, chat_type, chat_ref_id, inserted_at} |
 | chat_message_deleted | Friend DM deleted | {id} |
 | quest_progress / quest_completed / quest_claimed | A quest objective advanced / completed / rewards claimed | {id, user_id, quest_key, period_key, objective_progress, status, completed_at, claimed_at, metadata, inserted_at, updated_at} |
+| chat_read | The user read a conversation up to this message, on any of their devices: clear its badge on the others | {chat_type, chat_ref_id, last_read_message_id} |
 | group_invite_accepted | Someone accepted your group invite | {group_id} |
+| group_invite_declined | Someone declined your group invite, or accepted it and found the group full (`reason` `full`) | {group_id, user_id, reason} |
 | group_invite_cancelled | Group deleted — pending invites cancelled | {group_id, group_title} |
 | group_join_request_approved | Your group join request was approved | {group_id} |
 | group_join_request_rejected | Your group join request was declined | {group_id} |
@@ -200,20 +205,23 @@ A payload is checked against its row before the channel acts on it: a missing ke
 | member_demoted | Admin demoted to member | {group_id, user_id, display_name} |
 | member_online | A group member came online | {user_id, is_online: true} |
 | member_offline | A group member went offline | {user_id, is_online: false} |
+| join_request_created | Someone asked to join; sent to the group's admins only | {group_id, user_id, display_name} |
+| join_request_cancelled | Someone took their request back; sent to the group's admins only | {group_id, user_id, display_name} |
 | join_request_approved | Join request approved by admin | {group_id, user_id, display_name} |
 | join_request_rejected | Join request rejected by admin | {group_id, user_id, display_name} |
 | member_updated | A group member was updated | {user_id, id, username, display_name, profile_url, metadata, is_online, is_activated, last_seen_at} |
 | chat_message_created | New group chat message | {id, content, metadata, sender_id, sender_name, chat_type, chat_ref_id, inserted_at} |
 | chat_message_updated | Group chat message edited | {id, content, metadata, sender_id, sender_name, chat_type, chat_ref_id, inserted_at} |
 | chat_message_deleted | Group chat message deleted | {id} |
+| deleted | The group was deleted; the channel closes | {id} |
 
 ### GroupsChannel `groups`
 
 | Event | When | Payload |
 |---|---|---|
-| group_created | New group created (excludes hidden) | {id, title, slug, description, icon_url, type, max_members, creator_id, creator_name, metadata} |
+| group_created | New group created, or a hidden one made visible (excludes hidden) | {id, title, slug, description, icon_url, type, max_members, creator_id, creator_name, metadata} |
 | group_updated | Group settings changed (excludes hidden) | {id, title, slug, description, icon_url, type, max_members, creator_id, creator_name, metadata} |
-| group_deleted | Group deleted | {id} |
+| group_deleted | Group deleted, or made hidden (excludes groups hidden throughout) | {id} |
 
 ### PartyChannel `party:{party_id}`
 
@@ -230,6 +238,50 @@ A payload is checked against its row before the channel acts on it: a missing ke
 | chat_message_created | New party chat message | {id, content, metadata, sender_id, sender_name, chat_type, chat_ref_id, inserted_at} |
 | chat_message_updated | Party chat message edited | {id, content, metadata, sender_id, sender_name, chat_type, chat_ref_id, inserted_at} |
 | chat_message_deleted | Party chat message deleted | {id} |
+
+### TournamentChannel `tournament:{tournament_id}`
+
+For a tournament page or a bracket, entered or not. What an entrant is told about their own tournaments arrives on their user channel without it.
+
+| Event | When | Payload |
+|---|---|---|
+| updated | Its state, settings (a title, a start time: read it again) or entry count moved, at most once a second | {tournament_id, slug, state, entry_count} |
+| match_resolved | A match got its result | {tournament_id, slug, match_id, round, deadline_at, winner_entry_id} |
+| deleted | The tournament was deleted; the channel closes | {tournament_id, slug, state} |
+
+### LeaderboardChannel `leaderboard:{leaderboard_id}`
+
+The events say what to read again and carry no scores: which page, key or place a client shows is its own to ask for.
+
+| Event | When | Payload |
+|---|---|---|
+| records_changed | Scores were written or removed, at most once a second | {leaderboard_id, slug} |
+| updated | The board was edited, or ended | {leaderboard_id, slug} |
+| deleted | The board was deleted; the channel closes | {leaderboard_id, slug} |
+
+### QuestsChannel `quests`
+
+| Event | When | Payload |
+|---|---|---|
+| quests_changed | A quest was added, edited or removed, at most once a second: read the list again | {} |
+
+### Watching a tournament or a board
+
+`tournament:` and `leaderboard:` take an id, never a slug (a slug names another season's board or tournament later), and refuse one that names nothing with `not_found`. All three are behind their pages' feature flag: `listing_disabled` when it is off. "At most once a second" is per app instance.
+
+```javascript
+const board = realtime.joinLeaderboardChannel(leaderboardId)
+board.on('records_changed', () => reloadTopTen())
+```
+
+```gdscript
+gamend_api.leaderboard_records_changed.connect(func(_board): reload_top_ten())
+gamend_api.listen_to_leaderboard(leaderboard_id)
+```
+
+```cpp
+client.realtime().join_leaderboard(leaderboard_id);
+```
 
 ## How it works
 

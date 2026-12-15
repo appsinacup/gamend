@@ -71,6 +71,8 @@ holds stays, and leaving is never refused.
 
 Match resolution has no public endpoint: verdicts are server-side (hooks); expose your own call_hook RPC if your flow needs a client trigger. Entry leaders receive tournament_updated, tournament_match_ready, tournament_match_resolved and tournament_finished on their user channel (see [Realtime](/docs/realtime)).
 
+Anyone signed in may watch a tournament, entered or not, on the channel `tournament:{tournament_id}`: `updated` when its state or entry count moves, `match_resolved` for every match, `deleted`.
+
 ## Match resolution contract (hooks)
 
 A tournament match is a pairing plus a verdict: two entries that must produce a winner by a deadline. How it is played (a live lobby your hook creates, solo runs compared afterwards, anything) is invisible to the server.

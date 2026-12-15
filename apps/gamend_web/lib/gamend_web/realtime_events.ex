@@ -195,7 +195,8 @@ defmodule GamendWeb.RealtimeEvents do
     # ── tournament:* ────────────────────────────────────────────────────
     {@tournament, "updated", true, "tournament ref + entry_count",
      "The tournament's state, settings or entry count moved (at most once a second)"},
-    {@tournament, "match_resolved", true, "match ref", "A match of the tournament got its result"},
+    {@tournament, "match_resolved", true, "match ref",
+     "A match of the tournament got its result"},
     {@tournament, "deleted", true, "tournament ref",
      "The tournament was deleted; the channel closes"},
 

@@ -52,8 +52,12 @@ id.** Everything under `/friends/:id` (accept, reject, delete, and
 a person, not a relationship, which is what lets you block someone you have
 never interacted with.
 
+To add someone by name, `GET /users/by_username/:username` answers the one player
+with that username, in any case, and `GET /users?q=` searches: an exact username
+first, then an exact display name, then the names that start with it.
+
 A friend (`GET /me/friends`), each side of a request (`GET /me/friend_requests`,
-`POST /friends`) and a found user (`GET /users`, `GET /users/:id`) carry the
+`POST /friends`) and a found user (`GET /users`, `GET /users/:id`, `GET /users/by_username/:username`) carry the
 `card` the site's player card draws beside the name: `title` (the line under
 it), `title_class` (its look), `badge` (the tag after the name) and `mark`
 (what is drawn on the avatar), each `""` for none, in the reader's language. They are the host's answers to

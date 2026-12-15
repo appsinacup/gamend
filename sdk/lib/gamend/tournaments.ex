@@ -13,7 +13,14 @@ defmodule Gamend.Tournaments do
 
   Realtime: entry leaders receive `{:tournament_event, event, payload}` on the
   `"tournaments:user:<user_id>"` PubSub topic (forwarded by the user channel
-  as `tournament_*` events).
+  as `tournament_*` events). Anyone watching a tournament, entered or not,
+  gets these on `"tournament:<id>"` (`subscribe_tournament/1`):
+
+  - `{:tournament_changed, payload}`: its state, its settings or its number of
+    entries moved. Once for a burst (`Gamend.Coalesce`), with the values as
+    they are when it is sent
+  - `{:tournament_match_resolved, payload}`: a match got its result
+  - `{:tournament_deleted, payload}`
 
 
   **Note:** This is an SDK stub. Calling these functions will raise an error.
@@ -898,6 +905,20 @@ defmodule Gamend.Tournaments do
 
       _ ->
         raise "Gamend.Tournaments.stats/0 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    Subscribe to one tournament's changes, as its watchers get them (see the moduledoc).
+  """
+  @spec subscribe_tournament(Ecto.UUID.t()) :: :ok | {:error, term()}
+  def subscribe_tournament(_tournament_id) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error), do: {:error, reason}, else: :ok
+
+      _ ->
+        raise "Gamend.Tournaments.subscribe_tournament/1 is a stub - only available at runtime on Gamend"
     end
   end
 

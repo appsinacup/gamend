@@ -214,6 +214,20 @@ defmodule Gamend.Payments do
     end
   end
 
+  @doc ~S"""
+    Counts a user's purchases, whatever their status.
+  """
+  @spec count_user_purchases(Ecto.UUID.t()) :: non_neg_integer()
+  def count_user_purchases(_user_id) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        0
+
+      _ ->
+        raise "Gamend.Payments.count_user_purchases/1 is a stub - only available at runtime on Gamend"
+    end
+  end
+
   @doc false
   @spec create_product(map()) :: {:ok, Gamend.Payments.Product.t()} | {:error, Ecto.Changeset.t()}
   def create_product(_attrs) do
@@ -800,7 +814,11 @@ defmodule Gamend.Payments do
     end
   end
 
-  @doc false
+  @doc ~S"""
+    A user's purchases, newest first, whatever their status. One page with
+    `:page` (and `:page_size`), else the newest `:limit` (100, at most 250).
+    
+  """
   @spec list_user_purchases(
           Ecto.UUID.t(),
           keyword()

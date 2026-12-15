@@ -123,6 +123,13 @@ the board shows two tabs above its season, its length ("Monthly",
 "Weekly", "Daily", else "Season") and All time (`?period=all`), the view's
 tab and filters kept.
 
+## Live
+
+A client showing a board joins the channel `leaderboard:{leaderboard_id}` and reads its page again on
+`records_changed`, sent at most once a second however many scores arrive
+([Realtime](/docs/realtime)). Server code subscribes with
+`Gamend.Leaderboards.subscribe_leaderboard/1`.
+
 ## Hidden boards
 
 `hidden: true` keeps a board out of the public listings (`/leaderboards`, the

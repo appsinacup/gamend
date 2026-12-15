@@ -19,6 +19,7 @@
 - [fixed] Prices in currencies without cents, clearer error codes, emails that can really be sent, and Redis caches with TLS.
 - [fixed] Only a refused refresh token (401) signs the player out in the C++, C#, Rust, Unity, Unreal and Godot SDKs. A rate limit (429) or a banned address (403) keeps the session, and in Godot so does a timeout or a server error.
 - [fixed] Every SDK decodes protobuf events from a table generated from the server's, with no code per event: C++, C# and Rust now decode notifications read, purchases and entitlements, zero fields arrive as in JSON mode, and JavaScript reads ready-check and member metadata.
+- [fixed] A deploy restarts Caddy when its Caddyfile changed. Until now it kept the one it started with.
 - [fixed] A chat's unread count clears again after the last message read was deleted.
 - [security] A change of email or password, a linked provider or device and a new API token can take a code from the account's current email (`GAMEND_AUTH_REQUIRE_EMAIL_VERIFICATION`, off by default), in every SDK. **Hosts:** ship the updated SDK before turning it on. The generated `link_provider_request` call takes a body in C++, C#, Rust and Balaur.
 - [security] Changing the email on the website takes a recent sign-in. A provider's unverified email is not stored (Facebook's never is), an account with an unconfirmed email links nothing, and confirming one removes its device sign-in.

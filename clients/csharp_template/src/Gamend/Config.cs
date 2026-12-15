@@ -40,6 +40,10 @@ namespace Gamend
         /// <summary>This run's id, sent as `x-gamend-session` so the server files a run's client
         /// and server lines together. Random when empty.</summary>
         public string RunId { get; set; } = "";
+        /// <summary>The language the player reads in (`zh-CN`, `es`), sent with every call as
+        /// `accept-language`: the titles and descriptions of quests, leaderboards and tournaments
+        /// come back in it. Empty sends none, and the server answers in its default language.</summary>
+        public string Locale { get; set; } = "";
         /// <summary>How often `Auth.SignIn` asks whether the player finished at the provider.</summary>
         public TimeSpan SignInPoll { get; set; } = TimeSpan.FromSeconds(1);
         /// <summary>How long `Auth.SignIn` waits for them.</summary>

@@ -63,6 +63,11 @@ pub struct Config {
     /// This run's id, sent as `x-gamend-session` so the server files a run's
     /// client and server lines together. Random when empty.
     pub run_id: String,
+    /// The language the player reads in (`zh-CN`, `es`), sent with every call
+    /// as `accept-language`: the titles and descriptions of quests,
+    /// leaderboards and tournaments come back in it. Empty sends none, and the
+    /// server answers in its default language.
+    pub locale: String,
     /// How often `Auth::sign_in` asks whether the player finished at the
     /// provider, and how long it waits for them.
     pub sign_in_poll: Duration,
@@ -106,6 +111,7 @@ impl Config {
             open_url: None,
             log: None,
             run_id: String::new(),
+            locale: String::new(),
             sign_in_poll: Duration::from_secs(1),
             sign_in_timeout: Duration::from_secs(300),
             realtime_format: RealtimeFormat::Json,

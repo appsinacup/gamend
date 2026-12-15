@@ -51,6 +51,9 @@ function issueSession () {
   }
 }
 
+// The Accept-Language of every API call, in order.
+const languages = []
+
 const server = http.createServer((req, res) => {
   let raw = ''
   req.on('data', (chunk) => { raw += chunk })
@@ -61,6 +64,7 @@ const server = http.createServer((req, res) => {
       res.end(JSON.stringify(body))
     }
     const bearer = req.headers.authorization
+    languages.push(req.headers['accept-language'])
     switch (`${req.method} ${req.url.split('?')[0]}`) {
       case 'POST /api/v1/login':
         return reply(200, issueSession())
@@ -183,6 +187,13 @@ server.listen(0, '127.0.0.1', async () => {
     const token = await gamend.getAccessToken()
     check('GamendSession drops a session whose refresh token is refused',
       token === null && !gamend.signedIn && authFailed === 1)
+
+    check('GamendSession sends no language unless given one',
+      languages.every((language) => language === undefined), `sent ${languages.join(', ')}`)
+    const localized = new GamendSession(`http://127.0.0.1:${port}`, { locale: 'zh-CN' })
+    await new HealthApi(localized.client).index()
+    check('GamendSession sends the locale it was given',
+      languages[languages.length - 1] === 'zh-CN', `sent ${languages[languages.length - 1]}`)
 
     // realtime.js pulls phoenix; gamend_realtime.pb.js pulls protobufjs.
     // Requiring them here is what catches an undeclared runtime dependency.

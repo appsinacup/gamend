@@ -33,6 +33,14 @@ await new HealthApi(gamend.client).index();
 every generated API class takes: `new LobbiesApi(gamend.client)`,
 `new LeaderboardsApi(gamend.client)`, and so on.
 
+`new GamendSession(url, { locale: 'zh-CN' })` has the titles and descriptions of
+quests, leaderboards and tournaments come back in that language: every call
+sends it as `Accept-Language`
+([how the server picks](/docs/localization#how-a-page-picks-its-locale)).
+Without it a browser sends its own languages, and Node sends none, which the
+server answers in its default language. On an `ApiClient` of your own, set
+`client.defaultHeaders['Accept-Language']`.
+
 ## Authenticate
 
 Sign in through `gamend.client` and the session keeps what the answer carries:

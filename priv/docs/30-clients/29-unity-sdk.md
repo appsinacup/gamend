@@ -89,6 +89,12 @@ built the first time `Client` is read, from the component's fields as they are
 then; to change anything else (ICE servers, timeouts), subclass it and override
 `Configure(Config config)`.
 
+Set **Locale** (`zh-CN`, `es`), or `GamendBehaviour.Locale` before `Client` is
+first read, to have the titles and descriptions of quests, leaderboards and
+tournaments come back in the player's language
+([how the server picks](/docs/localization#how-a-page-picks-its-locale)).
+Empty, the server answers in its default language.
+
 `DeviceId()` is yours to write. `SystemInfo.deviceUniqueIdentifier` is not one
 on every platform (WebGL has none); the Quick Start sample keeps a random id in
 `PlayerPrefs` instead.

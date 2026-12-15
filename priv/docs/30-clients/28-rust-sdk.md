@@ -108,6 +108,12 @@ optional, `<name>_with` also takes them. A missing required field is not sent:
 the reply's `error` names it. The admin API is left out, since a game never holds
 an admin token.
 
+Set `config.locale = "zh-CN".to_string()` before `Client::new` to have the
+titles and descriptions of quests, leaderboards and tournaments come back in the
+player's language: every call then sends it as `Accept-Language`
+([how the server picks](/docs/localization#how-a-page-picks-its-locale)).
+Unset, the header is not sent and the server answers in its default language.
+
 ## Realtime
 
 Nothing calls back into your game. Each frame, read what arrived:

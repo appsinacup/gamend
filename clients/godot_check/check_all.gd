@@ -27,8 +27,24 @@ func _init() -> void:
 				proto_ok = true
 	if proto_ok:
 		failed += _decodes()
+	failed += _locale()
 	print("checked=", total, " failed=", failed)
 	quit(1 if failed > 0 else 0)
+
+
+# `set_locale` names the language in the headers every call starts from, and
+# "" takes it out again.
+func _locale() -> int:
+	var api = load("res://addons/gamend/GamendApi.gd").new()
+	var headers: Dictionary = api._config.headers_base
+	var ok: bool = not headers.has("Accept-Language")
+	api.set_locale("zh-CN")
+	ok = ok and headers.get("Accept-Language") == "zh-CN" and api.get_locale() == "zh-CN"
+	api.set_locale("")
+	ok = ok and not headers.has("Accept-Language") and api.get_locale() == ""
+	if not ok:
+		print("FAILED: set_locale: ", headers)
+	return 0 if ok else 1
 
 
 # Binary events decode by the generated table, as JSON mode shapes them

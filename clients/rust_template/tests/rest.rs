@@ -154,6 +154,22 @@ fn every_call_names_the_run_and_only_a_signed_in_one_carries_a_token() {
 }
 
 #[test]
+fn every_call_names_the_configured_language_and_none_is_sent_without_one() {
+    let h = Harness::new();
+    h.client.api().lobbies_lobby_stats();
+    assert_eq!(h.server.next().header("accept-language"), None);
+
+    let server = Arc::new(FakeHttp::new());
+    let mut config = Config::new("http://game.test");
+    config.http = Some(server.clone());
+    config.clock = Some(Arc::new(|| 0));
+    config.locale = "zh-CN".to_string();
+    let client = Client::new(config);
+    client.api().lobbies_lobby_stats();
+    assert_eq!(server.next().header("accept-language"), Some("zh-CN"));
+}
+
+#[test]
 fn a_body_goes_as_json_and_a_post_without_one_sends_an_empty_object() {
     let h = Harness::new();
     h.client

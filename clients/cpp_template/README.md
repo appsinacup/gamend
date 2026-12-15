@@ -149,6 +149,11 @@ or with `gamend::text(obj, "key")`, `gamend::number(obj, "key")` and
 `gamend::field(obj, "key")`; check `is_string()` before `get<std::string>()`,
 and never `operator[]` on a *const* json with a key that may be missing.
 
+**Language.** `config.locale = "zh-CN"`, set before the client is made, sends
+`accept-language` with every call, and the titles and descriptions of quests,
+leaderboards and tournaments come back in it. Unset, none is sent and the
+server answers in its default language.
+
 ## Sessions
 
 `Auth` signs in and keeps the session: `login_device`, `login_email`,

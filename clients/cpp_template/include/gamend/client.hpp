@@ -80,6 +80,11 @@ struct Config {
   /// This run's id, sent as `x-gamend-session` so the server files a run's
   /// client and server lines together. Random when empty.
   std::string run_id;
+  /// The language the player reads in (`zh-CN`, `es`), sent with every call
+  /// as `accept-language`: the titles and descriptions of quests,
+  /// leaderboards and tournaments come back in it. Empty sends none, and the
+  /// server answers in its default language.
+  std::string locale;
   /// How often `Auth::sign_in` asks whether the player finished at the
   /// provider, and how long it waits for them.
   std::chrono::milliseconds sign_in_poll{1000};

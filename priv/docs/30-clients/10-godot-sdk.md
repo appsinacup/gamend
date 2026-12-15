@@ -28,6 +28,13 @@ func _ready() -> void:
 	print_error_or_result(response)
 ```
 
+`gamend_api.set_locale(TranslationServer.get_locale())` has the titles and
+descriptions of quests, leaderboards and tournaments come back in the player's
+language: every later call sends it as `Accept-Language`
+([how the server picks](/docs/localization#how-a-page-picks-its-locale)).
+Call it again when the player changes language; `""` goes back to the server's
+default.
+
 ## Models
 
 `response.response.data` is a generated class named after the API schema,

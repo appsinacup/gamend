@@ -30,6 +30,7 @@ Set the server in **Project Settings > Plugins > Gamend**:
 | Setting | Default | |
 |---|---|---|
 | Base Url | `http://127.0.0.1:4000` | The server root |
+| Locale | empty | The player's language (`zh-CN`), for the titles and descriptions of quests, leaderboards and tournaments; empty for the server's default |
 | Http Timeout Seconds | 10 | How long a REST call waits |
 | Keep Session | on | Keep the session in a save game slot, so the player stays signed in |
 | Save Slot | `Gamend` | The slot for the session and the device id |

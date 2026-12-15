@@ -153,6 +153,21 @@ namespace Gamend.Tests
         }
 
         [Fact]
+        public void EveryCallNamesTheConfiguredLanguageAndNoneIsSentWithoutOne()
+        {
+            var h = new Harness();
+            h.Client.Api.LobbiesLobbyStats();
+            Assert.DoesNotContain(h.Server.Next.Headers, header => header.Key == "accept-language");
+
+            var server = new FakeHttp();
+            using (var client = new Client(new Config { BaseUrl = "http://game.test", Http = server, Locale = "zh-CN" }))
+            {
+                client.Api.LobbiesLobbyStats();
+                Assert.Equal("zh-CN", FakeHttp.Header(server.Next, "accept-language"));
+            }
+        }
+
+        [Fact]
         public void BodyGoesAsJsonAndAPostWithoutOneSendsAnEmptyObject()
         {
             var h = new Harness();

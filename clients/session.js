@@ -38,8 +38,13 @@ const LOGOUT_PATH = '/api/v1/logout'
 export class GamendSession {
   /**
    * @param {string} serverUrl - Base HTTP(S) server URL, e.g. "https://game.example.com"
+   * @param {Object} [options]
+   * @param {string} [options.locale] - The language the player reads in, e.g.
+   *   "zh-CN", sent with every call as `Accept-Language`: the titles and
+   *   descriptions of quests, leaderboards and tournaments come back in it.
+   *   Without it a browser sends its own languages, and Node sends none.
    */
-  constructor(serverUrl) {
+  constructor(serverUrl, { locale } = {}) {
     this._serverUrl = serverUrl.replace(/\/$/, '')
     this._session = null
     this._generation = 0
@@ -51,6 +56,10 @@ export class GamendSession {
     // Refreshes bypass `client`, so their answer is adopted only when no
     // sign-in or sign-out happened while they were in flight.
     this._plainClient = new ApiClient(this._serverUrl)
+    if (locale) {
+      this.client.defaultHeaders['Accept-Language'] = locale
+      this._plainClient.defaultHeaders['Accept-Language'] = locale
+    }
   }
 
   /** Whether a session is held. */

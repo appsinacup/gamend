@@ -10,6 +10,7 @@ defmodule GamendWeb.Plugs.ApiLocaleTest do
   describe "api_locale/1" do
     test "the first served tag by weight, a region falling back to its base" do
       assert LocalePath.api_locale(["pt-BR"]) == "pt_BR"
+      assert LocalePath.api_locale(["zh-CN"]) == "zh_CN"
       assert LocalePath.api_locale(["es-MX,fr;q=0.5"]) == "es"
       assert LocalePath.api_locale(["xx, de;q=0.4, fr;q=0.9"]) == "fr"
       assert LocalePath.api_locale(["fr;q=0, it"]) == "it"

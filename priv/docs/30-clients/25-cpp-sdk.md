@@ -160,6 +160,12 @@ untyped `data()`, `meta()`, `code()`, `message()` and `errors()` read the four
 [response shapes](/docs/api-conventions) too. A required field left out is not
 sent: the callback gets an error naming it.
 
+Set `config.locale = "zh-CN"` before making the client to have the titles and
+descriptions of quests, leaderboards and tournaments come back in the player's
+language: every call then sends it as `Accept-Language`
+([how the server picks](/docs/localization#how-a-page-picks-its-locale)).
+Unset, the header is not sent and the server answers in its default language.
+
 ## Sessions
 
 The access token lasts 15 minutes and the refresh token 30 days, unless the

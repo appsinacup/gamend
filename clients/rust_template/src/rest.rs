@@ -177,6 +177,12 @@ fn start(core: &mut Core, call: Call) {
         ],
         timeout: core.config.http_timeout,
     };
+    if !core.config.locale.is_empty() {
+        let locale = core.config.locale.clone();
+        request
+            .headers
+            .push(("accept-language".to_string(), locale));
+    }
     if call.authenticated {
         if let Some(bearer) = auth::bearer(core) {
             request.headers.push(("authorization".to_string(), bearer));

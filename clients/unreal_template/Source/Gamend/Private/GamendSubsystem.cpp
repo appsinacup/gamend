@@ -63,6 +63,7 @@ void UGamendSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 	gamend::Config Config;
 	Config.base_url = GamendUnreal::ToStd(Settings->BaseUrl);
+	Config.locale = GamendUnreal::ToStd(Settings->Locale);
 	Config.http = GamendUnreal::MakeHttpTransport();
 	Config.websocket = GamendUnreal::MakeWebSocketTransport();
 	Config.http_timeout = std::chrono::milliseconds(FMath::Max(1, FMath::RoundToInt(Settings->HttpTimeoutSeconds * 1000.f)));

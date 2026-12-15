@@ -77,6 +77,9 @@ void Rest::start(std::shared_ptr<Call> call) {
       {"user-agent", "gamend-cpp/" GAMEND_VERSION},
       {"x-gamend-session", core_.run_id},
   };
+  if (!core_.config.locale.empty()) {
+    request.headers.emplace_back("accept-language", core_.config.locale);
+  }
   if (call->authenticated) {
     auto bearer = core_.auth.bearer();
     if (!bearer.empty()) request.headers.emplace_back("authorization", std::move(bearer));

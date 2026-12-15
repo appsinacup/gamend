@@ -102,6 +102,12 @@ A method takes the path's parameters, then `body`, then `options` for the query.
 A missing required field is not sent: the reply's `Error` names it. The admin API
 is left out, since a game never holds an admin token.
 
+Set `Locale = "zh-CN"` in the `Config` to have the titles and descriptions of
+quests, leaderboards and tournaments come back in the player's language: every
+call then sends it as `Accept-Language`
+([how the server picks](/docs/localization#how-a-page-picks-its-locale)).
+Unset, the header is not sent and the server answers in its default language.
+
 ## Realtime
 
 ```csharp

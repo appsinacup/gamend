@@ -16,7 +16,7 @@ import {
 } from './javascript/dist/index';
 
 async function check(): Promise<void> {
-  const gamend = new GamendSession('https://game.example.com');
+  const gamend = new GamendSession('https://game.example.com', { locale: 'zh-CN' });
   await new AuthenticationApi(gamend.client).login({
     loginRequest: { email: 'a@example.com', password: 'secret' },
   });

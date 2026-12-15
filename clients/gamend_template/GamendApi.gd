@@ -978,6 +978,20 @@ func set_client_session(session_id: String) -> void:
 func get_client_session() -> String:
 	return _client_session_id
 
+## The language the player reads in (`zh-CN`, or what
+## `TranslationServer.get_locale()` answers), sent with every API call as
+## `Accept-Language`: the titles and descriptions of quests, leaderboards and
+## tournaments come back in it. "" sends none, and the server answers in its
+## default language.
+func set_locale(locale: String) -> void:
+	if locale.is_empty():
+		_config.headers_base.erase("Accept-Language")
+	else:
+		_config.headers_base["Accept-Language"] = locale
+
+func get_locale() -> String:
+	return _config.headers_base.get("Accept-Language", "")
+
 ## The current bearer token, or "" when not signed in. Public so callers that
 ## need to authenticate a request themselves (GamendLogs uploads outside the
 ## generated API layer) do not reach into a private field.

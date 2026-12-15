@@ -25,6 +25,10 @@ namespace Gamend.Unity
         [SerializeField]
         private string baseUrl = "http://localhost:4000";
 
+        [Tooltip("The language the player reads in, such as zh-CN: the titles and descriptions of quests, leaderboards and tournaments come back in it. Empty for the server's default.")]
+        [SerializeField]
+        private string locale = "";
+
         [Tooltip("How the server sends realtime events. Protobuf frames are smaller, and their timestamps arrive as unix milliseconds.")]
         [SerializeField]
         private RealtimeFormat realtimeFormat = RealtimeFormat.Json;
@@ -58,6 +62,13 @@ namespace Gamend.Unity
         {
             get { return baseUrl; }
             set { baseUrl = value; }
+        }
+
+        /// <summary>Read when the client is built.</summary>
+        public string Locale
+        {
+            get { return locale; }
+            set { locale = value; }
         }
 
         /// <summary>Read when the client is built.</summary>
@@ -125,6 +136,7 @@ namespace Gamend.Unity
             var config = new Config
             {
                 BaseUrl = baseUrl,
+                Locale = locale,
                 Http = new UnityHttpTransport(),
                 WebSocket = new UnityWebSocketTransport(),
                 RealtimeFormat = realtimeFormat,

@@ -53,6 +53,26 @@ TEST_CASE("every call names the run; only a signed-in one carries a token") {
   CHECK(FakeHttp::header(h.server->next(), "authorization") == "Bearer a1");
 }
 
+TEST_CASE("every call names the configured language; none is sent without one") {
+  Harness plain;
+  plain.client->api().lobbies_lobby_stats(nullptr);
+  for (const auto& [name, value] : plain.server->next().headers) CHECK(name != "accept-language");
+
+  auto http = std::make_unique<FakeHttp>();
+  auto* server = http.get();
+  gamend::Config config;
+  config.base_url = "http://game.test";
+  config.http = std::move(http);
+  config.locale = "zh-CN";
+  gamend::Client client(std::move(config));
+  client.rest().send("GET", "/api/v1/quests", Body::none(), nullptr);
+  client.rest().send_anonymous("POST", "/api/v1/login", Body::none(), nullptr);
+  auto sent = server->sent();
+  REQUIRE(sent.size() == 2);
+  CHECK(FakeHttp::header(sent[0], "accept-language") == "zh-CN");
+  CHECK(FakeHttp::header(sent[1], "accept-language") == "zh-CN");
+}
+
 TEST_CASE("a body goes as JSON; a POST without one sends an empty object") {
   Harness h;
   h.client->api().lobbies_quick_join({{"title", "duel"}, {"max_users", 2}}, nullptr);

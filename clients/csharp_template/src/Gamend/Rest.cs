@@ -118,6 +118,8 @@ namespace Gamend
             AddHeader(request, "accept", "application/json");
             AddHeader(request, "user-agent", "gamend-csharp/" + GamendVersion.Value);
             AddHeader(request, "x-gamend-session", _core.RunId);
+            var locale = _core.Config.Locale;
+            if (!string.IsNullOrEmpty(locale)) AddHeader(request, "accept-language", locale);
             if (call.Authenticated)
             {
                 var bearer = _core.Auth.Bearer();

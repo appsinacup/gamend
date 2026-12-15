@@ -84,8 +84,13 @@ export interface SavedSession {
   user_id: string | null;
 }
 
+export interface GamendSessionOptions {
+  /** The language the player reads in, e.g. `zh-CN`, sent as `Accept-Language`. */
+  locale?: string;
+}
+
 export class GamendSession {
-  constructor(serverUrl: string);
+  constructor(serverUrl: string, options?: GamendSessionOptions);
   /** Hand this to every generated API class: `new LobbiesApi(gamend.client)`. */
   readonly client: ApiClient;
   readonly signedIn: boolean;

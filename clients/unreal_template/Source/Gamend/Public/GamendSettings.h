@@ -20,6 +20,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Server")
 	FString BaseUrl = TEXT("http://127.0.0.1:4000");
 
+	/** The language the player reads in, such as zh-CN: the titles and descriptions of quests, leaderboards and tournaments come back in it. Empty for the server's default. */
+	UPROPERTY(Config, EditAnywhere, Category = "Server")
+	FString Locale;
+
 	/** How long a REST call waits for its reply. */
 	UPROPERTY(Config, EditAnywhere, Category = "Server", meta = (ClampMin = "1", Units = "s"))
 	float HttpTimeoutSeconds = 10.f;

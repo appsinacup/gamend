@@ -7,6 +7,7 @@ defmodule Gamend.AccountsTest do
 
   import Gamend.AccountsFixtures
   alias Gamend.Accounts.{User, UserToken}
+  alias Gamend.SettingsHelpers
 
   describe "get_user_by_email/1" do
     test "does not return the user if the email does not exist" do
@@ -504,9 +505,8 @@ defmodule Gamend.AccountsTest do
     end
 
     defp ascii_passwords_only do
-      previous = Application.get_env(:gamend_core, User, [])
-      Application.put_env(:gamend_core, User, [{:password_ascii_only, true} | previous])
-      on_exit(fn -> Application.put_env(:gamend_core, User, previous) end)
+      SettingsHelpers.put(:gamend_core, User, :password_ascii_only, true)
+      on_exit(fn -> SettingsHelpers.delete(:gamend_core, User, :password_ascii_only) end)
     end
   end
 

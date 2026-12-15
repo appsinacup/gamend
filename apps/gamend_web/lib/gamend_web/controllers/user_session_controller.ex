@@ -3,7 +3,7 @@ defmodule GamendWeb.UserSessionController do
 
   alias Gamend.Accounts
   alias Gamend.Accounts.Scope
-  alias GamendWeb.CoreComponents
+  alias GamendWeb.LiveHelpers
   alias GamendWeb.Plugs.RateLimiter
   alias GamendWeb.UserAuth
 
@@ -117,9 +117,9 @@ defmodule GamendWeb.UserSessionController do
         |> put_flash(:error, gettext("Failed"))
         |> redirect(to: ~p"/users/log_in")
 
-      {:error, %Ecto.Changeset{errors: [{_field, error} | _]}} ->
+      {:error, changeset} ->
         conn
-        |> put_flash(:error, CoreComponents.translate_error(error))
+        |> put_flash(:error, LiveHelpers.error_message(changeset))
         |> redirect(to: ~p"/users/settings")
     end
   end

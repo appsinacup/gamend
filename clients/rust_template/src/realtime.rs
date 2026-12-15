@@ -2,6 +2,8 @@
 //!
 //! A dropped connection reconnects on its own, with a fresh token when the old
 //! one would not do, and rejoins every topic it had; `state_changes` says when.
+//! Except one the server closed for another connection of the same account
+//! (`RealtimeState::Replaced`): it stays closed until `connect()`.
 //! Events are drained, not delivered: `events()` hands back what arrived, so a
 //! system can read them with `&mut` access to its world. The methods are safe
 //! to call from any thread.
@@ -28,6 +30,9 @@ use crate::{auth, kv, presence, webrtc};
 // How long a channel that errored waits before it tries to join again.
 const REJOIN: Duration = Duration::from_secs(1);
 
+// The close code of a socket another one of the account took the place of.
+const REPLACED_CODE: u16 = 4001;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RealtimeState {
     /// Not connected, and not trying: before `connect()`, after `disconnect()`
@@ -39,6 +44,10 @@ pub enum RealtimeState {
     Connected,
     /// The connection dropped; the next attempt is scheduled or under way.
     Reconnecting,
+    /// Another connection of this account took this one's place, and the server
+    /// allows no more. Not trying, or the two would take turns; `connect()`
+    /// takes the place back, with the topics it had.
+    Replaced,
 }
 
 /// A message the server pushed on a topic.
@@ -196,7 +205,8 @@ impl Realtime {
     }
 
     /// Open the connection for the signed-in player and join `user:<id>`. Stays
-    /// connected, reconnecting as needed, until `disconnect()` or a sign-out.
+    /// connected, reconnecting as needed, until `disconnect()`, a sign-out, or
+    /// another connection replaces it (`RealtimeState::Replaced`).
     pub fn connect(&self) {
         self.shared.with(|core| {
             if core.realtime.wanted {
@@ -533,6 +543,10 @@ fn open(core: &mut Core) {
             WebSocketEvent::Open => opened(core, generation),
             WebSocketEvent::Text(text) => received(core, generation, &text),
             WebSocketEvent::Binary(bytes) => received_binary(core, generation, &bytes),
+            WebSocketEvent::Close {
+                code: REPLACED_CODE,
+                ..
+            } => replaced(core, generation),
             WebSocketEvent::Close { code, reason } => {
                 dropped(core, generation, &format!("closed ({code}) {reason}"));
             }
@@ -800,6 +814,33 @@ fn dropped(core: &mut Core, generation: u64, why: &str) {
     );
     close_socket(core);
     schedule_reconnect(core);
+}
+
+fn replaced(core: &mut Core, generation: u64) {
+    if generation != core.realtime.generation {
+        return;
+    }
+    core.log(
+        LogLevel::Warning,
+        "gamend: another connection of this account replaced this one",
+    );
+    core.realtime.wanted = false;
+    close_socket(core);
+    // The topics stay, for a `connect()` that takes the place back; whoever
+    // waits on a join hears now that none is coming.
+    let mut waiting = Vec::new();
+    let mut timers = Vec::new();
+    for topic in &mut core.realtime.topics {
+        timers.push(mem::take(&mut topic.rejoin_timer));
+        waiting.append(&mut topic.waiting);
+    }
+    for timer in timers {
+        core.cancel(timer);
+    }
+    for done in waiting {
+        done(core, local_reply("disconnected"));
+    }
+    set_state(core, RealtimeState::Replaced);
 }
 
 fn schedule_reconnect(core: &mut Core) {

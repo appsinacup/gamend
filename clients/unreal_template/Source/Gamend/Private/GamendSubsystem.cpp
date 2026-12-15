@@ -22,6 +22,8 @@ namespace
 			return EGamendRealtimeState::Connected;
 		case gamend::RealtimeState::Reconnecting:
 			return EGamendRealtimeState::Reconnecting;
+		case gamend::RealtimeState::Replaced:
+			return EGamendRealtimeState::Replaced;
 		case gamend::RealtimeState::Disconnected:
 		default:
 			return EGamendRealtimeState::Disconnected;
@@ -237,7 +239,12 @@ void UGamendSubsystem::SessionChanged(const gamend::Session* Session)
 
 void UGamendSubsystem::Connect()
 {
-	if (Client.IsValid() && Client->realtime().state() == gamend::RealtimeState::Disconnected)
+	if (!Client.IsValid())
+	{
+		return;
+	}
+	const gamend::RealtimeState State = Client->realtime().state();
+	if (State == gamend::RealtimeState::Disconnected || State == gamend::RealtimeState::Replaced)
 	{
 		Client->realtime().connect();
 	}

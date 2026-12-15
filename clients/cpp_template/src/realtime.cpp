@@ -47,6 +47,9 @@ Reply local_reply(const std::string& status) { return reply_of(status, json::obj
 // How long a channel that errored waits before it tries to join again.
 constexpr std::chrono::milliseconds kRejoin{1000};
 
+// The close code of a socket another one of the account took the place of.
+constexpr int kReplacedCode = 4001;
+
 }  // namespace
 
 Realtime::Realtime(detail::Core& core)
@@ -153,7 +156,8 @@ void Realtime::open() {
     post([this, generation, bytes = std::move(bytes)] { received_binary(generation, bytes); });
   };
   handlers.on_close = [this, post, generation](int code, std::string reason) {
-    post([this, generation, why = "closed (" + std::to_string(code) + ") " + reason] {
+    post([this, generation, code, why = "closed (" + std::to_string(code) + ") " + reason] {
+      if (code == kReplacedCode) return replaced(generation);
       dropped(generation, why);
     });
   };
@@ -335,6 +339,25 @@ void Realtime::dropped(std::uint64_t generation, const std::string& why) {
   core_.log(LogLevel::Info, "gamend: realtime connection lost: " + why);
   close_socket();
   schedule_reconnect();
+}
+
+void Realtime::replaced(std::uint64_t generation) {
+  if (generation != generation_) return;
+  core_.log(LogLevel::Warning, "gamend: another connection of this account replaced this one");
+  wanted_ = false;
+  close_socket();
+  // The topics stay, for a `connect()` that takes the place back; whoever
+  // waits on a join hears now that none is coming.
+  std::vector<ReplyCallback> waiting;
+  for (auto& topic : topics_) {
+    core_.loop->cancel(topic.rejoin_timer);
+    for (auto& done : topic.waiting) waiting.push_back(std::move(done));
+    topic.waiting.clear();
+  }
+  for (auto& done : waiting) {
+    if (done) done(local_reply("disconnected"));
+  }
+  set_state(RealtimeState::Replaced);
 }
 
 void Realtime::schedule_reconnect() {

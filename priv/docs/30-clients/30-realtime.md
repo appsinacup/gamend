@@ -256,9 +256,32 @@ A payload is checked against its row before the channel acts on it: a missing ke
 - In a cluster, PubSub automatically distributes messages across nodes (`Phoenix.PubSub.PG2`, over Erlang's `:pg`)
 - WebSocket connections are authenticated on socket connect, not on channel join: the socket needs a valid JWT access token (a refresh token is refused), and a connection without one is rejected before any channel can be joined
 - A socket that sends nothing for `GAMEND_REALTIME_SOCKET_TIMEOUT_MS` (default 5 minutes) is closed. The default is long because browsers pause a background tab's game loop, heartbeats included; a hard disconnect still ends the socket at once. A single frame larger than `GAMEND_REALTIME_SOCKET_MAX_FRAME_BYTES` (default 128 KB) is refused
+- An account may hold `GAMEND_LIMITS_MAX_SOCKETS_PER_USER` sockets (default 20) on one app instance; the next is refused with a 403. [One connection per account](#one-connection-per-account) says how to let it in instead
 - Friend DMs are broadcast to both the sorted-pair topic and each user's personal topic, so the recipient receives the message even without subscribing to the friend chat topic directly.
 - Clients that cache messages locally can update in place: `chat_message_updated`
   carries the full message, and `chat_message_deleted` carries only its `id`.
+
+## One connection per account
+
+To have a new connection take the place of the old one, so the last one wins:
+
+```bash
+GAMEND_LIMITS_MAX_SOCKETS_PER_USER=1
+GAMEND_REALTIME_SOCKET_LIMIT_POLICY=replace
+```
+
+At the limit, `replace` lets the new socket in and closes the account's oldest one; with a higher limit the newest that many stay. It counts the account's sockets across the cluster, where `reject` (the default) counts them per app instance. It covers game sockets (`/socket`), not the website's pages, and signs nobody out: the replaced client keeps its tokens and the REST API.
+
+The replaced socket is closed with code `4001` and reason `connection_replaced`. **A client must not reconnect on its own after that code**: it would take the place back, the other would do the same, and the two would replace each other without end. The SDKs stop and say so, for the game to show "signed in on another device" and offer to connect here again:
+
+| SDK | How it says it | Taking the place back |
+|---|---|---|
+| JavaScript | `realtime.onReplaced(callback)` | `realtime.socket.connect()` |
+| Godot | `socket_replaced` on `GamendApi`; `network_failed("replaced", …)` from the watchdog | `realtime_start()`, `retry_network()` |
+| C++, C#, Rust, Unity, Unreal | the realtime state `Replaced` | `connect()` |
+| Balaur | `closed` with `reason` `connection_replaced` | `client::connect(node)` |
+
+An SDK from before this setting reconnects after any close, so ship the updated game before turning `replace` on.
 
 ## Chat notifications
 

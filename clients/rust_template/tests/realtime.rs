@@ -177,6 +177,34 @@ fn topics_join_now_or_when_the_connection_opens_and_rejoin_after_a_drop_in_order
 }
 
 #[test]
+fn a_replaced_connection_stays_closed_until_connect_takes_the_place_back() {
+    let h = Harness::new();
+    h.signed_in();
+    h.client.realtime().connect();
+    h.socket.accept();
+    h.poll();
+    let lobby_join = h.client.realtime().join_lobby("l1");
+    h.poll();
+    h.frames();
+
+    h.socket.close_with(4001, "connection_replaced");
+    h.poll();
+    assert_eq!(h.client.realtime().state(), RealtimeState::Replaced);
+    assert_eq!(got(&lobby_join).status, "disconnected");
+    h.advance(ms(60_000));
+    assert_eq!(h.socket.opens(), 1);
+
+    h.client.realtime().connect();
+    assert_eq!(h.socket.opens(), 2);
+    h.socket.accept();
+    h.poll();
+    let frames = h.frames();
+    assert_eq!(frames.len(), 2);
+    assert_eq!(frames[0][2], json!("user:u1"));
+    assert_eq!(frames[1][2], json!("lobby:l1"));
+}
+
+#[test]
 fn a_pending_push_fails_when_the_connection_drops() {
     let c = Harness::connected();
     let seen = c.client.realtime().push("user:u1", "ping", json!({}));

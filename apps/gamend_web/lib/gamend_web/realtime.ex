@@ -69,6 +69,16 @@ defmodule GamendWeb.Realtime do
         "alt-tabbed players; shorter frees half-open sockets (and their seats) sooner."
   )
 
+  setting(:socket_limit_policy, :atom,
+    default: :reject,
+    values: [:reject, :replace],
+    doc:
+      "What a new socket does when its account is at `GAMEND_LIMITS_MAX_SOCKETS_PER_USER`: `reject` " <>
+        "refuses it, `replace` lets it in and closes the account's oldest one (close code 4001). " <>
+        "With a limit of 1 the last connection wins. `replace` counts across the cluster. Update " <>
+        "the game's SDK first: one that does not know the code reconnects, and the two take turns."
+  )
+
   setting(:socket_max_frame_bytes, :integer,
     default: 131_072,
     doc: "Largest single WebSocket frame a game client may send, in bytes."

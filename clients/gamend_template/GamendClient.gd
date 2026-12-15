@@ -72,7 +72,8 @@ signal network_recovered
 ## whatever pushes were missed while the socket was down.
 signal network_rejoined
 ## Gave up: `kind` is "timeout" | "request" | "revalidate" | "retry" |
-## "external"; `message` is the server/caller text ("" for timeout — the game
+## "replaced" (the account connected elsewhere, and the server keeps only the
+## newest socket) | "external"; `message` is the server/caller text ("" for timeout — the game
 ## supplies its own wording).
 signal network_failed(kind: String, message: String)
 
@@ -597,6 +598,8 @@ func enable_network_watch(hooks: Dictionary = {}) -> void:
 	_watch_hooks = hooks
 	_api.socket_connected.connect(_on_watch_socket_connected)
 	_api.socket_disconnected.connect(_on_watch_disconnected)
+	# Deferred: the failure stops the socket this signal comes from.
+	_api.socket_replaced.connect(fail_network.bind("replaced"), CONNECT_DEFERRED)
 	_api.user_channel_joined.connect(_on_watch_channel_joined)
 	_api.user_channel_disconnected.connect(_on_watch_disconnected)
 	_api.network_request_failed.connect(func(message: String) -> void: fail_network("request", message))

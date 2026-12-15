@@ -50,6 +50,10 @@ const CAUSE: str = "cause";
 const DUE: str = "due";
 const ONLINE: str = "online";
 const WAIT: str = "wait";
+/// The close code of a socket another one of the account took the place of,
+/// and the reason its `closed` carries.
+const REPLACED_CODE: int = 4001;
+const REPLACED: str = "connection_replaced";
 /// What the server answers a message its rate guard refused, before it
 /// closes the channel: wait `retry_after_ms` before joining again.
 const RATE_LIMITED: str = "rate_limited";
@@ -293,6 +297,8 @@ impl Socket {
             self.user_ref = self.send_join(self.user_topic, none);
         } else if kind == websocket::EVENT_MESSAGE {
             self.frame(e[JSON]);
+        } else if kind == websocket::EVENT_CLOSED && e["code"].as_int() == REPLACED_CODE {
+            self.replaced();
         } else if kind == websocket::EVENT_CLOSED {
             self.dropped(said(e[REASON].as_str(), CLOSED), RESET);
         } else if kind == websocket::EVENT_ERROR {
@@ -455,6 +461,14 @@ impl Socket {
         self.fail_pending("the connection ended before the reply");
         self.end(CLOSED, "closed by the game");
         true
+    }
+
+    /// Another connection of this account took this one's place: closed for
+    /// good, as reconnecting would take it back and the two would take turns.
+    fn replaced() {
+        self.ws = 0;
+        self.fail_pending("the connection ended before the reply");
+        self.end(CLOSED, REPLACED);
     }
 
     /// Cut the connection as a network failure would, so it reconnects.

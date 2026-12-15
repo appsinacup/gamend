@@ -137,6 +137,7 @@ signal token_refreshed()  ## Access token was refreshed — controller should re
 signal debug_message(severity: String, category: String, message: String)
 signal socket_connected()   ## WebSocket opened (or re-opened after reconnect)
 signal socket_disconnected()  ## WebSocket closed or errored
+signal socket_replaced()  ## Another connection of this account took this one's place: it stays closed until realtime_start()
 signal user_channel_joined()  ## User channel joined (or rejoined after reconnect)
 signal user_channel_disconnected()  ## User channel closed or errored
 signal lobby_channel_join_failed(lobby_id: String, reason: String)
@@ -554,6 +555,7 @@ func realtime_start():
 	_realtime.socket_opened.connect(_on_realtime_socket_opened)
 	_realtime.socket_closed.connect(_on_realtime_socket_closed)
 	_realtime.socket_errored.connect(_on_realtime_socket_errored)
+	_realtime.socket_replaced.connect(socket_replaced.emit)
 	_realtime.channel_event.connect(_on_channel_event)
 	_realtime.channel_join_failed.connect(_on_channel_join_failed)
 	_realtime.latency_updated.connect(_on_realtime_latency_updated)

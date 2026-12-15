@@ -10,6 +10,8 @@
 //
 // A dropped connection reconnects on its own, with a fresh token when the
 // old one would not do, and rejoins every topic it had; `on_state` says when.
+// Except one the server closed for another connection of the same account
+// (`RealtimeState::Replaced`): it stays closed until `connect()`.
 // Callbacks run in `Client::poll()`, like every other. The methods are safe
 // to call from any thread.
 #pragma once
@@ -47,6 +49,10 @@ enum class RealtimeState {
   Connected,
   /// The connection dropped; the next attempt is scheduled or under way.
   Reconnecting,
+  /// Another connection of this account took this one's place, and the server
+  /// allows no more. Not trying, or the two would take turns; `connect()`
+  /// takes the place back, with the topics it had.
+  Replaced,
 };
 
 /// A message the server pushed on a topic.
@@ -107,8 +113,8 @@ class GAMEND_EXPORT Realtime {
   Realtime& operator=(const Realtime&) = delete;
 
   /// Open the connection for the signed-in player and join `user:<id>`.
-  /// Stays connected, reconnecting as needed, until `disconnect()` or a
-  /// sign-out.
+  /// Stays connected, reconnecting as needed, until `disconnect()`, a
+  /// sign-out, or another connection replaces it (`RealtimeState::Replaced`).
   void connect();
   /// Close the connection and forget every topic. No reconnect.
   void disconnect();
@@ -164,6 +170,7 @@ class GAMEND_EXPORT Realtime {
   void received(std::uint64_t generation, const std::string& text);
   void received_binary(std::uint64_t generation, const std::string& bytes);
   void dropped(std::uint64_t generation, const std::string& why);
+  void replaced(std::uint64_t generation);
   void frame(detail::Frame frame);
   void emit(const Event& event);
   void send_join(Topic& topic);

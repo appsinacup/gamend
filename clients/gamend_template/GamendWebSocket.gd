@@ -9,12 +9,17 @@ signal event_dropped(event: String, topic: String)
 signal socket_opened()
 signal socket_errored()
 signal socket_closed()
+## Another connection of this account took this one's place. It stays closed.
+signal socket_replaced()
 signal latency_updated(latency_ms: int)
 signal debug_message(severity: String, category: String, message: String)
 signal user_channel_joined()
 signal user_channel_closed()
 signal user_channel_error()
 signal channel_join_failed(topic: String, reason: String, payload: Dictionary)
+
+## The close code of a socket another one of the account took the place of.
+const REPLACED_CODE := 4001
 
 var socket : PhoenixSocket
 var enable_logs := false
@@ -46,7 +51,9 @@ func _init(token_provider: Callable, endpoint: String = PhoenixSocket.DEFAULT_BA
 	_format = "protobuf" if format == "protobuf" else "json"
 	socket = PhoenixSocket.new(endpoint, {
 		"params": _socket_params(),
-		"params_provider": _socket_params
+		"params_provider": _socket_params,
+		# Reconnecting would take the place back, and the two would take turns.
+		"final_close_codes": [REPLACED_CODE]
 	})
 	socket.on_close.connect(_socket_on_close)
 	socket.on_connecting.connect(_socket_on_connecting)
@@ -168,6 +175,8 @@ func _socket_on_close(params):
 		print("Socket Closed")
 	debug_message.emit("warn", "network", "WebSocket closed")
 	socket_closed.emit()
+	if params is Dictionary and (params as Dictionary).get("code", -1) == REPLACED_CODE:
+		socket_replaced.emit()
 func _socket_on_connecting(is_connecting):
 	if enable_logs:
 		print("Socket Connecting... ", is_connecting)

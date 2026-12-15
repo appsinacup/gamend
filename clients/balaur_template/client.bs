@@ -308,7 +308,9 @@ pub async fn confirm_email_change(code: str) -> any {
 /// says reaches the first node's `on_gamend_event`: `open`, `message`,
 /// `reconnecting` (each failed try, before the first open too) and
 /// `reopened`, `closed` and `error` (closed for good). `route` hands each on
-/// to its own handler.
+/// to its own handler. A `closed` whose `reason` is `connection_replaced` is
+/// the account connecting elsewhere where the server keeps only the newest
+/// socket: `connect` again takes the place back.
 pub async fn connect(node: Node) -> any {
     let socket = core::session_socket();
     if socket == 0 {

@@ -188,9 +188,14 @@ impl FakeWebSocket {
 
     /// The connection drops.
     pub fn drop_connection(&self) {
+        self.close_with(1006, "");
+    }
+
+    /// The server closes the connection.
+    pub fn close_with(&self, code: u16, reason: &str) {
         lock(&self.state).opened = false;
         if let Some(handlers) = self.handlers() {
-            handlers.on_close(1006, String::new());
+            handlers.on_close(code, reason.to_string());
         }
     }
 }

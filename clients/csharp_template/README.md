@@ -142,7 +142,9 @@ the last attempt never opened, and rejoins every topic it had, in order;
 `OnState` says when. A missed heartbeat counts as a drop. A channel the server
 errors is joined again after a second; one it closes (a kick) is not. A join
 refused as `unauthorized`, `forbidden` or `not_found` is dropped. Signing out
-disconnects.
+disconnects. So does the account connecting elsewhere, on a server that keeps
+only the newest socket: the state is `Replaced`, nothing reconnects, and
+`Connect()` takes the place back.
 
 Events arrive named: `Event.Kind` is one of `Events`, or `Events.Message` for one
 the table does not name.

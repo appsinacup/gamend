@@ -41,6 +41,11 @@ export class GameRealtime {
   );
   /** The underlying Phoenix.Socket. */
   readonly socket: any;
+  /**
+   * Another connection of this account took this one's place. The socket stays
+   * closed; `socket.connect()` takes the place back. Answers how to stop.
+   */
+  onReplaced(callback: () => void): () => void;
   registerMetaSchema(entity: 'user' | 'lobby' | 'group' | 'party', schema: ProtoSchema): void;
   registerKvSchema(pattern: string, schema: ProtoSchema): void;
   joinUserChannel(userId: string, params?: object): PhoenixChannel<UserChannelEvent>;

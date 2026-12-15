@@ -75,7 +75,7 @@ States: `connected → reconnecting → connected | failed`; `failed` exits only
 | `network_reconnecting_display(message)` | Still down after the grace window — show UI now. |
 | `network_recovered` | Back up — hide UI. |
 | `network_rejoined` | Verified channel rejoin — refetch what pushes missed. |
-| `network_failed(kind, message)` | Gave up. `kind`: `timeout`/`request`/`revalidate`/`retry`/`external`. |
+| `network_failed(kind, message)` | Gave up. `kind`: `timeout`/`request`/`revalidate`/`retry`/`replaced`/`external`. `replaced`: the account connected elsewhere and the server keeps only the newest socket. |
 
 Also: `fail_network(kind, message)` / `start_network_reconnect(message)` to drive the state from game code, `is_network_failed()` / `is_network_reconnecting()`.
 

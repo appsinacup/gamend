@@ -18,6 +18,8 @@ enum class EGamendRealtimeState : uint8
 	Connected,
 	/** The connection dropped; the next attempt is scheduled or under way. */
 	Reconnecting,
+	/** Another connection of this account took this one's place. Not trying; Connect takes it back. */
+	Replaced,
 };
 
 /** How the server sends realtime events. */

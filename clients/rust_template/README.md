@@ -159,7 +159,9 @@ A dropped connection reconnects on its own, backing off (0.1 s, 0.5 s, 1 s, 2 s,
 the last attempt never opened, and rejoins every topic it had, in order. A missed
 heartbeat counts as a drop. A channel the server errors is joined again after a
 second; one it closes (a kick) is not. A join refused as `unauthorized`,
-`forbidden` or `not_found` is dropped. Signing out disconnects.
+`forbidden` or `not_found` is dropped. Signing out disconnects. So does the
+account connecting elsewhere, on a server that keeps only the newest socket: the
+state is `Replaced`, nothing reconnects, and `connect()` takes the place back.
 
 Events arrive named: `Event::kind` is one of `gamend::events`, or `events::MESSAGE`
 for one the table does not name.

@@ -9,7 +9,9 @@
 //     var hook = await client.Realtime.CallHook("arena", "start");
 //
 // A dropped connection reconnects on its own, with a fresh token when the old
-// one would not do, and rejoins every topic it had; `OnState` says when. Tasks
+// one would not do, and rejoins every topic it had; `OnState` says when. Except
+// one the server closed for another connection of the same account
+// (`RealtimeState.Replaced`): it stays closed until `Connect()`. Tasks
 // complete and listeners run in `Client.Poll()`. The methods are safe to call
 // from any thread.
 using System;
@@ -30,6 +32,10 @@ namespace Gamend
         Connected,
         /// <summary>The connection dropped; the next attempt is scheduled or under way.</summary>
         Reconnecting,
+        /// <summary>Another connection of this account took this one's place, and the server allows
+        /// no more. Not trying, or the two would take turns; `Connect()` takes the place back, with
+        /// the topics it had.</summary>
+        Replaced,
     }
 
     /// <summary>A message the server pushed on a topic.</summary>
@@ -101,6 +107,9 @@ namespace Gamend
         // How long a channel that errored waits before it tries to join again.
         private const long RejoinMs = 1000;
 
+        // The close code of a socket another one of the account took the place of.
+        private const int ReplacedCode = 4001;
+
         private readonly Core _core;
         private readonly Phoenix _phoenix = new Phoenix();
         private volatile RealtimeState _state = RealtimeState.Disconnected;
@@ -145,7 +154,8 @@ namespace Gamend
         }
 
         /// <summary>Open the connection for the signed-in player and join `user:&lt;id&gt;`. Stays
-        /// connected, reconnecting as needed, until `Disconnect()` or a sign-out.</summary>
+        /// connected, reconnecting as needed, until `Disconnect()`, a sign-out, or another
+        /// connection replaces it (`RealtimeState.Replaced`).</summary>
         public void Connect()
         {
             lock (_core.Gate)
@@ -243,7 +253,11 @@ namespace Gamend
                 OnOpen = () => loop.Post(() => Opened(generation)),
                 OnText = text => loop.Post(() => Received(generation, text)),
                 OnBinary = bytes => loop.Post(() => ReceivedBinary(generation, bytes)),
-                OnClose = (code, reason) => loop.Post(() => Dropped(generation, "closed (" + code + ") " + reason)),
+                OnClose = (code, reason) => loop.Post(() =>
+                {
+                    if (code == ReplacedCode) Replaced(generation);
+                    else Dropped(generation, "closed (" + code + ") " + reason);
+                }),
                 OnError = error => loop.Post(() => Dropped(generation, error)),
             });
         }
@@ -463,6 +477,25 @@ namespace Gamend
             _core.Log(LogLevel.Info, "gamend: realtime connection lost: " + why);
             CloseSocket();
             ScheduleReconnect();
+        }
+
+        private void Replaced(long generation)
+        {
+            if (generation != _generation) return;
+            _core.Log(LogLevel.Warning, "gamend: another connection of this account replaced this one");
+            _wanted = false;
+            CloseSocket();
+            // The topics stay, for a `Connect()` that takes the place back; whoever
+            // waits on a join hears now that none is coming.
+            var waiting = new List<Action<Reply>>();
+            foreach (var topic in _topics)
+            {
+                _core.Loop.Cancel(topic.RejoinTimer);
+                waiting.AddRange(topic.Waiting);
+                topic.Waiting.Clear();
+            }
+            foreach (var done in waiting) done(LocalReply("disconnected"));
+            SetState(RealtimeState.Replaced);
         }
 
         private void ScheduleReconnect()

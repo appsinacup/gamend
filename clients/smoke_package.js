@@ -120,6 +120,12 @@ class BrowserWebSocket extends WebSocket {
   }
 }
 
+// The server closes its newest socket with `code`.
+function closeNewest (code) {
+  const socket = [...upgraded].pop()
+  socket.end(Buffer.from([0x88, 2, code >> 8, code & 0xff]))
+}
+
 function opens (realtime) {
   return new Promise((resolve) => {
     const timer = setTimeout(() => resolve(false), 5000)
@@ -156,6 +162,27 @@ server.listen(0, '127.0.0.1', async () => {
     check('GameRealtime reconnects with a refreshed token',
       opened && tokensSent[0] === 'expired' && tokensSent[tokensSent.length - 1] === 'fresh',
       `tokens sent: ${tokensSent.join(', ')}`)
+
+    // Another connection took this one's place (close code 4001): reconnecting
+    // would take it back. Any other close is reconnected, which shows the wait is
+    // long enough to have seen one.
+    const kicked = new GameRealtime(`ws://127.0.0.1:${port}`, () => 'fresh', { transport: BrowserWebSocket })
+    let replaced = 0
+    kicked.onReplaced(() => { replaced++ })
+    await opens(kicked)
+    const reopened = opens(kicked)
+    closeNewest(1011)
+    const cameBack = await reopened
+    const connects = tokensSent.length
+    closeNewest(4001)
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    check('GameRealtime stays closed once replaced',
+      cameBack && replaced === 1 && tokensSent.length === connects,
+      `came back ${cameBack}, heard ${replaced}, connected ${tokensSent.length - connects} more times`)
+    const tookBack = opens(kicked)
+    kicked.socket.connect()
+    check('GameRealtime takes the place back when asked', await tookBack)
+    kicked.disconnect()
 
     // GamendSession holds the tokens the app would otherwise juggle.
     const gamend = new GamendSession(`http://127.0.0.1:${port}`)

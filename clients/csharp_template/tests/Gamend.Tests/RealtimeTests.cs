@@ -193,6 +193,35 @@ namespace Gamend.Tests
         }
 
         [Fact]
+        public void ReplacedConnectionStaysClosedUntilConnectTakesThePlaceBack()
+        {
+            var h = new Harness();
+            h.SignedIn();
+            h.Client.Realtime.Connect();
+            h.Socket.Accept();
+            h.Client.Poll();
+            var lobbyJoin = See.Task(h.Client.Realtime.JoinLobby("l1"));
+            h.Client.Poll();
+            h.Socket.TakeFrames();
+
+            h.Socket.Drop(4001, "connection_replaced");
+            h.Client.Poll();
+            Assert.Equal(RealtimeState.Replaced, h.Client.Realtime.State);
+            Assert.Equal("disconnected", lobbyJoin.Last.Status);
+            h.AdvanceMs(60000);
+            Assert.Equal(1, h.Socket.Opens);
+
+            h.Client.Realtime.Connect();
+            Assert.Equal(2, h.Socket.Opens);
+            h.Socket.Accept();
+            h.Client.Poll();
+            var frames = h.Socket.TakeFrames();
+            Assert.Equal(2, frames.Count);
+            Assert.Equal("user:u1", (string)A(frames[0])[2]);
+            Assert.Equal("lobby:l1", (string)A(frames[1])[2]);
+        }
+
+        [Fact]
         public void PendingPushFailsWhenTheConnectionDrops()
         {
             var c = new Connected();

@@ -33,6 +33,9 @@
 import { Socket } from 'phoenix'
 import { decodeEvent, registerMetaSchema, registerKvSchema } from './gamend_proto.js'
 
+// The close code of a socket another one of the account took the place of.
+const REPLACED_CODE = 4001
+
 export class GameRealtime {
   /**
    * @param {string} serverUrl  - Base HTTP(S) or WS(S) server URL,
@@ -70,6 +73,14 @@ export class GameRealtime {
     // handshake failed (an expired token is a 403), so after any failure fetch
     // a token for its next retry, which it backs off from 10ms up to 5s.
     this._socket.onError(() => this._refreshToken())
+    // Phoenix reconnects after any close it did not ask for. After this one
+    // that would take the place back, and the two would take turns.
+    this._replacedCallbacks = new Set()
+    this._socket.onClose((event) => {
+      if (event?.code !== REPLACED_CODE) return
+      this._socket.disconnect()
+      this._replacedCallbacks.forEach((callback) => callback())
+    })
     /** @type {Map<string, Object>} topic → Phoenix Channel */
     this._channels = new Map()
     /** @type {Map<string, Object>} KV subscriptions to repeat on every rejoin */
@@ -348,6 +359,19 @@ export class GameRealtime {
    */
   get socket() {
     return this._socket
+  }
+
+  /**
+   * Hear that another connection of this account took this one's place: the
+   * player signed in elsewhere, and the server keeps only the newest. The
+   * socket stays closed; `realtime.socket.connect()` takes the place back and
+   * rejoins the channels.
+   * @param {() => void} callback
+   * @returns {() => void} stops the callback
+   */
+  onReplaced(callback) {
+    this._replacedCallbacks.add(callback)
+    return () => this._replacedCallbacks.delete(callback)
   }
 
   /**

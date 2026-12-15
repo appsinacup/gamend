@@ -1,6 +1,10 @@
 defmodule GamendWeb.UserSocket do
   use Phoenix.Socket
 
+  # `use Phoenix.Socket` defines the transport's callbacks without marking them
+  # overridable; `handle_info/2` below adds one message to them.
+  defoverridable handle_info: 2
+
   require Logger
 
   alias Gamend.Accounts.Scope
@@ -37,6 +41,13 @@ defmodule GamendWeb.UserSocket do
     channel(pattern, module)
   end
 
+  # Sent to a socket another one took the place of.
+  @replaced {__MODULE__, :replaced}
+
+  # What it closes with. Every Gamend SDK reconnects after any other close, and
+  # one that did after this would take the place back, and be replaced again.
+  @replaced_close {4001, "connection_replaced"}
+
   @doc "All channel routes as `{topic_pattern, module, description}`."
   def __channels__, do: @channels
 
@@ -60,15 +71,15 @@ defmodule GamendWeb.UserSocket do
   # Unauthenticated connections are rejected (connection-exhaustion DoS
   # guard) — all channel functionality requires a valid JWT token — and
   # each user may hold at most :max_sockets_per_user concurrent sockets, and
-  # the server at most :max_sockets in all.
+  # the server at most :max_sockets in all. Past a user's cap the new socket
+  # is refused, or takes the place of the oldest one (:socket_limit_policy).
   def connect(params, socket, _connect_info) do
     with token when is_binary(token) <- extract_token(params),
          # Access tokens only: a refresh token is a 30-day credential and must
          # not open a socket. Matches the two HTTP pipelines.
          {:ok, claims} <- Guardian.decode_and_verify(token, %{"typ" => TokenType.access()}),
          {:ok, user} <- Guardian.resource_from_claims(claims),
-         false <- socket_limit_reached?(user.id),
-         false <- server_full?() do
+         true <- room_for?(user.id) do
       format = extract_format(params, socket)
       _ = warn_on_format_downgrade(params, format, user.id)
 
@@ -80,6 +91,8 @@ defmodule GamendWeb.UserSocket do
         # answer is not the same as what the client asked for.
         format: format
       })
+
+      _ = replace_oldest(user.id)
 
       client_session = ClientSession.sanitize(extract_client_session(params))
       ClientSession.put_metadata(client_session)
@@ -163,6 +176,26 @@ defmodule GamendWeb.UserSocket do
 
   defp normalize_format(_, _), do: WsFormat.json()
 
+  # A socket that replaces another adds none to the server's count, so a full
+  # server still lets a player change device.
+  defp room_for?(user_id) do
+    if socket_limit_reached?(user_id),
+      do: limit_policy() == :replace,
+      else: not server_full?()
+  end
+
+  defp limit_policy, do: Gamend.Settings.get(GamendWeb.Realtime, :socket_limit_policy)
+
+  # Runs whether or not this node's count was at the cap: two sockets opening
+  # together each find room, and the account's other one may be on another node.
+  defp replace_oldest(user_id) do
+    limit = Gamend.Limits.get(:max_sockets_per_user)
+
+    if is_integer(limit) and limit > 0 and limit_policy() == :replace do
+      GamendWeb.ConnectionTracker.close_surplus_ws_sockets(user_id, limit, &send(&1, @replaced))
+    end
+  end
+
   # 0 disables; counted per app instance.
   #
   # Counted from the per-user registry key, not by filtering every registered
@@ -192,6 +225,15 @@ defmodule GamendWeb.UserSocket do
   defp extract_token(%{"token" => token}), do: token
   defp extract_token(%{token: token}), do: token
   defp extract_token(_), do: nil
+
+  @impl true
+  @doc false
+  def handle_info(@replaced, {_channels, socket} = state) do
+    GamendWeb.ConnectionTracker.unregister_ws_socket(Scope.user_id(socket.assigns.current_scope))
+    {:stop, :normal, @replaced_close, state}
+  end
+
+  def handle_info(message, state), do: super(message, state)
 
   # Return a user-scoped socket ID so we can force-disconnect a specific user:
   #

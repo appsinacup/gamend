@@ -69,7 +69,7 @@ defmodule GamendWeb.ConnectionTracker do
   """
   def register_ws_socket(user_id, metadata) do
     _ = register(:ws_socket, metadata)
-    _ = register({:ws_socket, user_id}, %{})
+    _ = register({:ws_socket, user_id}, %{opened_at: System.system_time(:microsecond)})
 
     try do
       _ = Registry.register(@sockets, self(), nil)
@@ -78,6 +78,62 @@ defmodule GamendWeb.ConnectionTracker do
     end
 
     :ok
+  end
+
+  @doc """
+  Takes the calling socket out of every count before its process ends: a
+  replaced socket waits for its peer's close frame, which a phone that lost
+  its network never sends.
+  """
+  def unregister_ws_socket(user_id) do
+    Registry.unregister(@registry, :ws_socket)
+    Registry.unregister(@registry, {:ws_socket, user_id})
+    Registry.unregister(@sockets, self())
+  rescue
+    ArgumentError -> :ok
+  end
+
+  @doc "This user's sockets on this node, `[{pid, opened_at}]`."
+  def ws_sockets(user_id) do
+    @registry
+    |> Registry.lookup({:ws_socket, user_id})
+    |> Enum.map(fn {pid, %{opened_at: opened_at}} -> {pid, opened_at} end)
+  rescue
+    ArgumentError -> []
+  end
+
+  @doc """
+  Calls `close` with each of the user's sockets past the `limit` newest,
+  cluster-wide.
+
+  Called by a socket once it is registered, so of two that open together the
+  later to register sees both, and the order they opened in decides for both.
+  Other nodes are asked in the background, so a slow one delays no connection.
+  """
+  @spec close_surplus_ws_sockets(Ecto.UUID.t(), pos_integer(), (pid() -> any())) :: :ok
+  def close_surplus_ws_sockets(user_id, limit, close) do
+    case Node.list() do
+      [] ->
+        close_surplus(ws_sockets(user_id), limit, close)
+
+      others ->
+        Gamend.Async.run(fn ->
+          [node() | others]
+          |> :erpc.multicall(__MODULE__, :ws_sockets, [user_id], 5_000)
+          |> Enum.flat_map(fn
+            {:ok, sockets} -> sockets
+            _ -> []
+          end)
+          |> close_surplus(limit, close)
+        end)
+    end
+  end
+
+  defp close_surplus(sockets, limit, close) do
+    sockets
+    |> Enum.sort_by(fn {pid, opened_at} -> {opened_at, pid} end, :desc)
+    |> Enum.drop(limit)
+    |> Enum.each(fn {pid, _opened_at} -> close.(pid) end)
   end
 
   @doc """

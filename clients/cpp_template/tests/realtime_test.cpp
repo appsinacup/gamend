@@ -190,6 +190,34 @@ TEST_CASE("topics join now or when the connection opens, and rejoin after a drop
   CHECK(h.client->realtime().state() == RealtimeState::Connected);
 }
 
+TEST_CASE("a replaced connection stays closed until connect takes the place back") {
+  Harness h;
+  h.signed_in();
+  h.client->realtime().connect();
+  h.socket->accept();
+  h.client->poll();
+  gamend::Reply lobby_join;
+  h.client->realtime().join_lobby("l1", [&](const gamend::Reply& r) { lobby_join = r; });
+  h.client->poll();
+  h.socket->take_frames();
+
+  h.socket->drop(4001, "connection_replaced");
+  h.client->poll();
+  CHECK(h.client->realtime().state() == RealtimeState::Replaced);
+  CHECK(lobby_join.status == "disconnected");
+  h.advance(milliseconds(60000));
+  CHECK(h.socket->opens() == 1);
+
+  h.client->realtime().connect();
+  CHECK(h.socket->opens() == 2);
+  h.socket->accept();
+  h.client->poll();
+  auto frames = h.socket->take_frames();
+  REQUIRE(frames.size() == 2);
+  CHECK(frame_of(frames[0])[2] == "user:u1");
+  CHECK(frame_of(frames[1])[2] == "lobby:l1");
+}
+
 TEST_CASE("a pending push fails when the connection drops") {
   Connected c;
   gamend::Reply got;

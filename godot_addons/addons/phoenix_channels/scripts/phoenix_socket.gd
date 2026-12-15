@@ -43,6 +43,7 @@ var _connected_at := -1
 var _last_connected_at := -1
 var _requested_disconnect := false
 var _last_close_reason := {}
+var _last_close_code := -1
 var _params_provider: Callable  ## If set, called to get fresh params dict before each connect
 
 var _last_heartbeat_at := 0
@@ -90,7 +91,9 @@ func _init(endpoint,opts = {}):
 		timeout = PhoenixUtils.get_key_or_default(opts, "timeout", DEFAULT_TIMEOUT_MS),
 		reconnect_after = PhoenixUtils.get_key_or_default(opts, "reconnect_after", DEFAULT_RECONNECT_AFTER_MS),
 		params = PhoenixUtils.get_key_or_default(opts, "params", {}),
-		tls_options = PhoenixUtils.get_key_or_default(opts, "tls_options", null)
+		tls_options = PhoenixUtils.get_key_or_default(opts, "tls_options", null),
+		# Close codes the server means for good: no reconnect after one.
+		final_close_codes = PhoenixUtils.get_key_or_default(opts, "final_close_codes", [])
 	}
 	var provider = PhoenixUtils.get_key_or_default(opts, "params_provider", Callable())
 	if provider.is_valid():
@@ -118,6 +121,7 @@ func _process(_delta):
 		if status == WebSocketPeer.STATE_CLOSED:
 			var code = _socket.get_close_code()
 			var reason = _socket.get_close_reason()
+			_last_close_code = code
 			_last_close_reason = {
 				message = "WebSocket closed with code: %d, reason %s. Clean: %s" % [code, reason, code != -1]
 			}
@@ -430,14 +434,18 @@ func _on_socket_error(reason = null):
 	emit_signal("on_error", _last_close_reason)
 		
 func _on_socket_closed():
-	if not _requested_disconnect:
-		_should_reconnect = true	
+	var will_reconnect: bool = not _requested_disconnect and not _settings.final_close_codes.has(_last_close_code)
+	if will_reconnect:
+		_should_reconnect = true
+	elif not _requested_disconnect:
+		_reset_reconnection()
 	
 	_last_close_reason = {message = "connection lost"} if _last_close_reason.is_empty() else _last_close_reason
 	
 	var payload = {
 		was_requested = _requested_disconnect,
-		will_reconnect = not _requested_disconnect,
+		will_reconnect = will_reconnect,
+		code = _last_close_code,
 		reason = _last_close_reason
 	}	
 	

@@ -179,6 +179,14 @@ Returns `last_seen_at` when present, otherwise a stable fallback timestamp.
 
 The minimum password length enforced at registration and change.
 
+# `password_ascii_only?`
+
+```elixir
+@spec password_ascii_only?() :: boolean()
+```
+
+Whether a new password may hold only printable ASCII characters.
+
 # `password_changeset`
 
 A user changeset for changing the password.

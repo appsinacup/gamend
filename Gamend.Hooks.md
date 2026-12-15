@@ -843,6 +843,30 @@ it) instead of the client calling to say it is there. Fire-and-forget.
 @callback before_report_create(map()) :: hook_result(map())
 ```
 
+# `validate_password`
+*optional* 
+
+```elixir
+@callback validate_password(String.t()) :: :ok | {:error, String.t() | atom()}
+```
+
+A game's own rules for a new password, on top of core's.
+
+Receives the password in plain text, once it passed core's checks (its
+length and, with `GAMEND_AUTH_PASSWORD_ASCII_ONLY`, its characters), and
+answers `:ok` or `{:error, message}` (shown to the player). Asked wherever a
+password is set, never at sign-in, so one set before the rule keeps working;
+a form asks as the player types, so answer fast and change nothing. Every
+module is asked and the first refusal wins. A hook that raises or times out
+is logged and refuses nothing, so a plugin bug never stops a player setting a
+password.
+
+Never log, store or send the password.
+
+    def validate_password(password) do
+      if password =~ ~r/[0-9]/, do: :ok, else: {:error, "needs a digit"}
+    end
+
 # `__using__`
 *macro* 
 

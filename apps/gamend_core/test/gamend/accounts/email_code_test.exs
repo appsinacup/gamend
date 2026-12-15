@@ -123,7 +123,9 @@ defmodule Gamend.Accounts.EmailCodeTest do
   end
 
   test "an account with no confirmed address is not asked" do
-    guest = Repo.insert!(%User{device_id: "d-#{System.unique_integer([:positive])}"})
+    {:ok, guest} =
+      Accounts.find_or_create_from_device("device-#{System.unique_integer([:positive])}")
+
     unconfirmed = unconfirmed_user_fixture()
 
     for user <- [guest, unconfirmed] do

@@ -29,13 +29,7 @@ defmodule Gamend.CacheSyncTest do
     Cache.L1.put({:test, :remote_key}, "value")
     assert Cache.L1.get!({:test, :remote_key}) == "value"
 
-    send(
-      Process.whereis(Gamend.Cache.Sync),
-      {:cache_invalidate, {:test, :remote_key}, :"other@remote-host"}
-    )
-
-    # Synchronize with the GenServer so the message has been processed.
-    _ = :sys.get_state(Gamend.Cache.Sync)
+    deliver({:cache_invalidate, {:test, :remote_key}, :"other@remote-host"})
 
     assert Cache.L1.get!({:test, :remote_key}) == nil
   end
@@ -44,12 +38,7 @@ defmodule Gamend.CacheSyncTest do
     generation = {Gamend.Cache, :generation, {:test, :remote_generation}}
     before = Cache.L1.get!(generation) || 0
 
-    send(
-      Process.whereis(Gamend.Cache.Sync),
-      {:cache_invalidate, {:test, :remote_generation}, :"other@remote-host"}
-    )
-
-    _ = :sys.get_state(Gamend.Cache.Sync)
+    deliver({:cache_invalidate, {:test, :remote_generation}, :"other@remote-host"})
 
     assert Cache.L1.get!(generation) == before + 1
   end
@@ -57,12 +46,7 @@ defmodule Gamend.CacheSyncTest do
   test "an event from this node is skipped (already deleted locally)" do
     Cache.L1.put({:test, :local_key}, "value")
 
-    send(
-      Process.whereis(Gamend.Cache.Sync),
-      {:cache_invalidate, {:test, :local_key}, Node.self()}
-    )
-
-    _ = :sys.get_state(Gamend.Cache.Sync)
+    deliver({:cache_invalidate, {:test, :local_key}, Node.self()})
 
     assert Cache.L1.get!({:test, :local_key}) == "value"
     Cache.L1.delete({:test, :local_key})
@@ -80,24 +64,14 @@ defmodule Gamend.CacheSyncTest do
   test "a bump event from another node increments the L1 counter" do
     Cache.L1.put({:test, :remote_version}, 5)
 
-    send(
-      Process.whereis(Gamend.Cache.Sync),
-      {:cache_bump_version, {:test, :remote_version}, :"other@remote-host"}
-    )
-
-    _ = :sys.get_state(Gamend.Cache.Sync)
+    deliver({:cache_bump_version, {:test, :remote_version}, :"other@remote-host"})
 
     assert Cache.L1.get!({:test, :remote_version}) == 6
     Cache.L1.delete({:test, :remote_version})
   end
 
   test "a bump event seeds a missing counter instead of deleting it" do
-    send(
-      Process.whereis(Gamend.Cache.Sync),
-      {:cache_bump_version, {:test, :fresh_version}, :"other@remote-host"}
-    )
-
-    _ = :sys.get_state(Gamend.Cache.Sync)
+    deliver({:cache_bump_version, {:test, :fresh_version}, :"other@remote-host"})
 
     assert Cache.L1.get!({:test, :fresh_version}) == 2
     Cache.L1.delete({:test, :fresh_version})
@@ -106,14 +80,15 @@ defmodule Gamend.CacheSyncTest do
   test "a bump event from this node is skipped (already bumped locally)" do
     Cache.L1.put({:test, :local_version}, 5)
 
-    send(
-      Process.whereis(Gamend.Cache.Sync),
-      {:cache_bump_version, {:test, :local_version}, Node.self()}
-    )
-
-    _ = :sys.get_state(Gamend.Cache.Sync)
+    deliver({:cache_bump_version, {:test, :local_version}, Node.self()})
 
     assert Cache.L1.get!({:test, :local_version}) == 5
     Cache.L1.delete({:test, :local_version})
   end
+
+  # An eviction as PubSub hands it on here. Made by the time this returns
+  # (`Gamend.Cache.Sync.send/4`): nothing to wait for, so whatever the same
+  # sender announces next finds the key gone.
+  defp deliver(message),
+    do: Phoenix.PubSub.local_broadcast(Gamend.PubSub, Cache.invalidation_topic(), message)
 end

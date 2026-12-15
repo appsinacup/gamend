@@ -106,6 +106,7 @@ defmodule Gamend.Retention do
   alias Gamend.Storage
 
   require Gamend.Chat.ChatType, as: ChatType
+  require Gamend.Matchmaking.TicketStatus, as: TicketStatus
 
   # First run shortly after boot, then every `interval_hours`.
   @initial_delay_ms :timer.minutes(5)
@@ -1046,13 +1047,20 @@ defmodule Gamend.Retention do
 
   # A ticket is ephemeral queue state in every status: matched ones have long
   # since produced their lobby, and a queued ticket this old belongs to a
-  # session that will never match.
+  # session that will never match: cancelled first, so its player is told and
+  # no kept read still says it is queued (`Matchmaking.queued_params/1`).
   defp prune_stale_tickets do
     hours = config(:matchmaking_tickets_hours)
 
     if hours > 0 do
       cutoff = DateTime.add(DateTime.utc_now(:second), -hours, :hour)
-      delete_in_batches(from(t in Gamend.Matchmaking.Ticket, where: t.inserted_at < ^cutoff))
+      _ = Gamend.Matchmaking.expire_queued(cutoff)
+
+      delete_in_batches(
+        from(t in Gamend.Matchmaking.Ticket,
+          where: t.inserted_at < ^cutoff and t.status != ^TicketStatus.queued()
+        )
+      )
     else
       0
     end

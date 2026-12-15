@@ -429,14 +429,10 @@ defmodule Gamend.Matchmaking do
   def cancel(user_id) when is_binary(user_id) do
     _ = decline_accept(user_id)
 
-    {count, cancelled} =
+    count =
       queued()
       |> where([t], t.user_id == ^user_id or t.party_id in subquery(party_ids_of(user_id)))
-      |> select([t], map(t, [:id, :user_id]))
-      |> Repo.update_all(set: cancelled_fields())
-
-    queue_moved(cancelled)
-    Broadcast.ticket_cancelled(cancelled, CancelReason.left())
+      |> cancel_queued(CancelReason.left())
 
     if count > 0 do
       Gamend.Async.run(fn ->
@@ -492,7 +488,7 @@ defmodule Gamend.Matchmaking do
   What the user is queued for now: their queued ticket's `match_params`, or
   nil. Kept per user, and evicted by every write here that puts a ticket in
   the queue or takes one out (a join, a cancel, a claim, a requeue, the
-  offline sweep), so a page may show "searching" on every render.
+  sweeps), so a page may show "searching" on every render.
 
   For showing only. A write (a cancel, a seat) is decided by
   `current_ticket/1`, which asks the database.
@@ -512,8 +508,8 @@ defmodule Gamend.Matchmaking do
   # `queued_params/1` reads whether a user has a queued ticket: every write
   # that moves a ticket into `queued` or out of it evicts its user's.
   # `discard/2`, `restamp/1` and `assign_lobby/2` write only tickets already
-  # matched; retention's delete of tickets hours old is read within the
-  # cache's TTL.
+  # matched, and retention deletes only tickets out of the queue
+  # (`expire_queued/1` first).
   defp queue_moved(tickets) do
     tickets
     |> Enum.map(& &1.user_id)
@@ -840,16 +836,35 @@ defmodule Gamend.Matchmaking do
       {ids, party_ids} = Enum.unzip(stale)
       party_ids = party_ids |> Enum.reject(&is_nil/1) |> Enum.uniq()
 
-      {count, cancelled} =
-        queued()
-        |> where([t], t.id in ^ids or t.party_id in ^party_ids)
-        |> select([t], map(t, [:id, :user_id]))
-        |> Repo.update_all(set: cancelled_fields())
-
-      queue_moved(cancelled)
-      Broadcast.ticket_cancelled(cancelled, CancelReason.offline())
-      count
+      queued()
+      |> where([t], t.id in ^ids or t.party_id in ^party_ids)
+      |> cancel_queued(CancelReason.offline())
     end
+  end
+
+  @doc """
+  Cancels the tickets still queued that were made before `cutoff`, and tells
+  their players (`"expired"`): `Gamend.Retention` deletes old tickets, and a
+  queued one deleted as it stood left its player shown as searching. Returns
+  how many.
+  """
+  @spec expire_queued(DateTime.t()) :: non_neg_integer()
+  def expire_queued(%DateTime{} = cutoff) do
+    queued()
+    |> where([t], t.inserted_at < ^cutoff)
+    |> cancel_queued(CancelReason.expired())
+  end
+
+  # The queued tickets of `query` out of the queue, each player told why.
+  defp cancel_queued(query, reason) do
+    {count, cancelled} =
+      query
+      |> select([t], map(t, [:id, :user_id]))
+      |> Repo.update_all(set: cancelled_fields())
+
+    queue_moved(cancelled)
+    Broadcast.ticket_cancelled(cancelled, reason)
+    count
   end
 
   @doc """

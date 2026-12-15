@@ -14,6 +14,7 @@
 - [changed] App store payments: renewals extend the entitlement, Play subscriptions and plan changes are followed and acknowledged, and named test accounts can buy in production.
 - [changed] One backdrop under every overlay, and panels, cards, menus and links hold still in Safari.
 - [changed] The navbar's quest count and a player's place in the matchmaking queue come from the cache: no query per page. `Matchmaking.queued_params/1` is the read to show a search with.
+- [fixed] On several nodes, a page told of a change no longer reads the value from before it. A matchmaking ticket too old to keep is cancelled (`expired`) before it is deleted, so its player stops seeing a search.
 - [fixed] Lobbies hand over to the longest seated member, quick join finds the right lobby, and hidden lobbies stay hidden. **Hosts:** run the migration.
 - [fixed] Prices in currencies without cents, clearer error codes, emails that can really be sent, and Redis caches with TLS.
 - [fixed] Only a refused refresh token (401) signs the player out in the C++, C#, Rust, Unity, Unreal and Godot SDKs. A rate limit (429) or a banned address (403) keeps the session, and in Godot so does a timeout or a server error.

@@ -383,8 +383,8 @@ message MatchmakingTicketQueued {
 }
 
 // "ticket_cancelled" on user:<id> channels: the user's ticket left the queue
-// with no match. reason: "left", "declined", "timeout", "offline", "admin"
-// or "unseated".
+// with no match. reason: "left", "declined", "timeout", "offline", "admin",
+// "expired", "replaced" or "unseated".
 message MatchmakingTicketCancelled {
   string ticket_id = 1;
   string reason = 2;

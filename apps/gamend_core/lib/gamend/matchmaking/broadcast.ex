@@ -35,8 +35,9 @@ defmodule Gamend.Matchmaking.Broadcast do
   Tells each ticket's user it left the queue with no match
   (`ticket_cancelled`), and why: `"left"` (they cancelled, or their socket
   closed), `"declined"` or `"timeout"` (an accept), `"offline"` (the sweep),
-  `"admin"`, `"unseated"` (the lobby could not seat them). `tickets` carry
-  `id` and `user_id`.
+  `"expired"` (queued past retention's window), `"replaced"` (they joined
+  again), `"admin"`, `"unseated"` (the lobby could not seat them). `tickets`
+  carry `id` and `user_id`.
   """
   @spec ticket_cancelled([map()], String.t()) :: :ok
   def ticket_cancelled(tickets, reason) do

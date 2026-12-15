@@ -196,6 +196,24 @@ defmodule Gamend.Matchmaking do
   end
 
   @doc ~S"""
+    Cancels the tickets still queued that were made before `cutoff`, and tells
+    their players (`"expired"`): `Gamend.Retention` deletes old tickets, and a
+    queued one deleted as it stood left its player shown as searching. Returns
+    how many.
+    
+  """
+  @spec expire_queued(DateTime.t()) :: non_neg_integer()
+  def expire_queued(_cutoff) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        0
+
+      _ ->
+        raise "Gamend.Matchmaking.expire_queued/1 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Fetches a ticket by id, or nil when the id is unknown or malformed.
   """
   @spec get_ticket(Ecto.UUID.t()) :: Gamend.Matchmaking.Ticket.t() | nil
@@ -319,7 +337,7 @@ defmodule Gamend.Matchmaking do
     What the user is queued for now: their queued ticket's `match_params`, or
     nil. Kept per user, and evicted by every write here that puts a ticket in
     the queue or takes one out (a join, a cancel, a claim, a requeue, the
-    offline sweep), so a page may show "searching" on every render.
+    sweeps), so a page may show "searching" on every render.
     
     For showing only. A write (a cancel, a seat) is decided by
     `current_ticket/1`, which asks the database.

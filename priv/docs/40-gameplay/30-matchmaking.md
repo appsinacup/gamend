@@ -142,7 +142,7 @@ After joining, keep the user channel connected and wait for `match_found` on
 changes come there too: `ticket_queued` (`{ticket_id, match_params,
 queued_at_ms, requeued}`: joined, or put back in its old place after a failed
 accept) and `ticket_cancelled` (`{ticket_id, reason}`: `left`, `replaced`, `declined`,
-`timeout`, `offline`, `admin` or `unseated`), so every device a player has
+`timeout`, `offline`, `expired`, `admin` or `unseated`), so every device a player has
 open knows where their ticket stands. Closing your last socket
 cancels your tickets (a reload or a second tab does not), and a periodic sweep also cancels tickets for users the server no
 longer sees, so a queued ticket always belongs to someone who can be seated.
@@ -243,7 +243,7 @@ Closing the user channel cancels the player's tickets at once, so a disconnect l
 - Admin HTTP: GET /api/v1/admin/matchmaking/tickets, GET /api/v1/admin/matchmaking/stats and DELETE /api/v1/admin/matchmaking/tickets/:id. The manual sweep is on the admin page only; there is no HTTP route for it.
 - Tuning via env vars: GAMEND_LIMITS_MATCHMAKING_TICK_MS (sweep interval), GAMEND_LIMITS_MATCHMAKING_TIMEOUT_MS (wait before a below-max group forms), GAMEND_LIMITS_MATCHMAKING_OFFLINE_GRACE_MS (how long a disconnected player keeps their place), GAMEND_LIMITS_MAX_MATCHMAKING_PLAYERS, GAMEND_LIMITS_MAX_MATCHMAKING_PARAMS_SIZE.
 - Multi-instance safe: every node runs the worker, but the sweep body is serialized cluster-wide by an advisory lock, so exactly one node forms matches per tick. A sweep seats up to 8 formed matches at once, so one slow `matchmaking_seat_match/1` does not hold up the rest.
-- Ticket rows in any status are deleted once older than GAMEND_RETENTION_MATCHMAKING_TICKETS_HOURS (24 by default; [data retention](/docs/data-retention)).
+- Ticket rows in any status are deleted once older than GAMEND_RETENTION_MATCHMAKING_TICKETS_HOURS (24 by default; [data retention](/docs/data-retention)). One still queued is cancelled first, and its player told (`expired`).
 
 ## Ready checks
 

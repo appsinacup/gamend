@@ -12,6 +12,7 @@
 - [added] More arrives live: a chat read on another device, a declined group invite, join requests to a group's admins, and a group's deletion. **Hosts:** on the `"groups"` PubSub topic, `:group_updated` and `:group_deleted` now say whether the group was hidden, as a third element.
 - [added] One connection per account: a new socket can replace the account's oldest instead of being refused (`GAMEND_REALTIME_SOCKET_LIMIT_POLICY=replace`). **Hosts:** ship the updated SDK before turning it on.
 - [changed] App store payments: renewals extend the entitlement, Play subscriptions and plan changes are followed and acknowledged, and named test accounts can buy in production.
+- [changed] The theme switch offers System, Light and Dark, so a reader can go back to following their device. It is in the footer for a visitor, no longer in the navbar. **Hosts:** translate "Theme", "System theme", "Light theme" and "Dark theme"; a custom switch sends `phx:set-theme` with `{theme}` in place of `phx:toggle-theme`.
 - [changed] One backdrop under every overlay, and panels, cards, menus and links hold still in Safari.
 - [changed] The navbar's quest count and a player's place in the matchmaking queue come from the cache: no query per page. `Matchmaking.queued_params/1` is the read to show a search with.
 - [fixed] On several nodes, a page told of a change no longer reads the value from before it. A matchmaking ticket too old to keep is cancelled (`expired`) before it is deleted, so its player stops seeing a search.

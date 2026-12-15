@@ -56,18 +56,11 @@ defmodule GamendWeb.HostLayoutNavigation do
         do: Enum.reject(assigns.primary_links, &side_link?/1),
         else: assigns.primary_links
 
-    # The theme toggle is the bar's for a reader with no menu of their own (a
-    # visitor, a guest); a signed-in reader finds it in their menu
-    # (`user_menu/1`, 2026-10-30, user). No dividers between the link groups
-    # (2026-10-30, user): the bar's spacing sets them apart.
-    assigns =
-      assigns
-      |> ChangeTracking.derive(:bar_links, [:primary_links, :side?], bar_links)
-      |> ChangeTracking.derive(
-        :toggle?,
-        [:current_scope],
-        is_nil(assigns.current_scope) or Scope.anonymous?(assigns.current_scope)
-      )
+    # The bar has no theme switch (2026-12-15, user): a signed-in reader finds
+    # it in their menu (`user_menu/1`), a visitor or a guest in the footer
+    # (`HostLayoutShell`). No dividers between the link groups (2026-10-30,
+    # user): the bar's spacing sets them apart.
+    assigns = ChangeTracking.derive(assigns, :bar_links, [:primary_links, :side?], bar_links)
 
     ~H"""
     <ul class="hidden [[data-nav~=bar]_&]:flex flex-row px-1 space-x-4 items-center">
@@ -87,11 +80,7 @@ defmodule GamendWeb.HostLayoutNavigation do
       <%!-- The language picker is NOT here: the shell renders it once, outside
             both layouts. A copy per layout puts the ~30 locale entries into the
             page twice — 26 KB of a 77 KB document — and a test asserts each
-            locale link appears exactly once. It therefore sits to the right of
-            this toggle rather than left of it, as it used to. --%>
-      <li :if={@toggle?}>
-        <GamendWeb.HostLayouts.theme_toggle />
-      </li>
+            locale link appears exactly once. --%>
     </ul>
     """
   end
@@ -242,8 +231,8 @@ defmodule GamendWeb.HostLayoutNavigation do
           </.link>
         </li>
         <.language_item />
-        <%!-- The theme toggle, the bar's for a visitor (`desktop_nav/1`), as
-              the phone's menu has it. --%>
+        <%!-- The theme switch, the footer's for a visitor
+              (`HostLayoutShell`), as the phone's menu has it. --%>
         <li class="mt-1">
           <div class="flex justify-start">
             <GamendWeb.HostLayouts.theme_toggle />

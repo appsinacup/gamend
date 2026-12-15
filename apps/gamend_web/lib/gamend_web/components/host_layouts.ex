@@ -11,6 +11,7 @@ defmodule GamendWeb.HostLayouts do
   alias GamendWeb.HostLayoutShell
   alias GamendWeb.Plugs.LocalePath
 
+  require Gamend.Accounts.ThemeName, as: ThemeName
   require GamendWeb.NavAuth, as: NavAuth
   require GamendWeb.NavLinkGroup, as: NavLinkGroup
   require Gamend.LocaleCode, as: LocaleCode
@@ -1114,34 +1115,63 @@ defmodule GamendWeb.HostLayouts do
   end
 
   @doc """
-  Provides dark vs light theme toggle based on themes defined in app.css.
+  The reader's theme: the device's (the default), light or dark.
 
-  One button, so a click anywhere on it switches: the thumb that marks the
-  current theme is drawn over the side it sits on and two buttons lost clicks
-  there. The label that is in the accessibility tree is the one it will do.
+  The button in use is marked from `<html data-theme-choice>`, which
+  `theme-init.js` sets before the first paint: the choice is the browser's,
+  so the markup is the same for every reader and a cached page is right too.
+  `theme.js` keeps `aria-pressed`, which a patch leaves alone.
   """
   def theme_toggle(assigns) do
     ~H"""
-    <button
-      type="button"
-      class="card relative flex flex-row items-center border-2 border-base-300 bg-base-300 rounded-full cursor-pointer group"
-      phx-click={JS.dispatch("phx:toggle-theme")}
+    <div
+      class="flex w-fit items-center gap-0.5 rounded-full bg-base-300 p-0.5"
+      role="group"
+      aria-label={translate("Theme")}
       data-theme-toggle
     >
-      <span class="absolute w-1/2 h-full rounded-full border-1 border-base-200 bg-base-100 brightness-200 start-0 [[data-theme=dark]_&]:start-1/2 transition-[inset-inline-start]" />
+      <.theme_choice
+        theme={ThemeName.system()}
+        icon="hero-computer-desktop-solid"
+        label={translate("System theme")}
+        class="[[data-theme-choice=system]_&]:bg-base-100 [[data-theme-choice=system]_&]:text-base-content"
+      />
+      <.theme_choice
+        theme={ThemeName.light()}
+        icon="hero-sun-solid"
+        label={translate("Light theme")}
+        class="[[data-theme-choice=light]_&]:bg-base-100 [[data-theme-choice=light]_&]:text-base-content"
+      />
+      <.theme_choice
+        theme={ThemeName.dark()}
+        icon="hero-moon-solid"
+        label={translate("Dark theme")}
+        class="[[data-theme-choice=dark]_&]:bg-base-100 [[data-theme-choice=dark]_&]:text-base-content"
+      />
+    </div>
+    """
+  end
 
-      <span class="relative flex p-2 w-1/2">
-        <.icon name="hero-sun-micro" class="size-4 opacity-75 group-hover:opacity-100" />
-      </span>
+  attr :theme, :string, required: true
+  attr :icon, :string, required: true
+  attr :label, :string, required: true
+  attr :class, :string, required: true, doc: "how it looks while it is the choice"
 
-      <span class="relative flex p-2 w-1/2">
-        <.icon name="hero-moon-micro" class="size-4 opacity-75 group-hover:opacity-100" />
-      </span>
-
-      <span class="sr-only [[data-theme=dark]_&]:hidden">{translate("Switch to dark theme")}</span>
-      <span class="sr-only hidden [[data-theme=dark]_&]:inline">
-        {translate("Switch to light theme")}
-      </span>
+  defp theme_choice(assigns) do
+    ~H"""
+    <button
+      type="button"
+      class={[
+        "flex size-8 cursor-pointer items-center justify-center rounded-full text-muted hover:text-base-content",
+        @class
+      ]}
+      title={@label}
+      aria-label={@label}
+      data-theme-value={@theme}
+      phx-click={JS.dispatch("phx:set-theme", detail: %{theme: @theme})}
+      phx-mounted={JS.ignore_attributes("aria-pressed")}
+    >
+      <.icon name={@icon} class="size-4" />
     </button>
     """
   end

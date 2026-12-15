@@ -370,6 +370,14 @@ defmodule GamendWeb.HostLayoutShell do
               </nav>
             </div>
           </div>
+          <%!-- The theme switch of a reader with no menu of their own on a
+                wide screen (a visitor, a guest): `desktop_nav/1`. --%>
+          <div
+            :if={is_nil(@current_scope) or Scope.anonymous?(@current_scope)}
+            class="mt-8 flex justify-center"
+          >
+            <GamendWeb.HostLayouts.theme_toggle />
+          </div>
         </footer>
       <% end %>
     </div>

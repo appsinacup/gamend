@@ -25,6 +25,15 @@ const syncThemeChrome = (theme) => {
   }
 };
 
+// The switch's pressed button, for a screen reader; its look is CSS's, from
+// `data-theme-choice`.
+const markChoice = () => {
+  const choice = document.documentElement.getAttribute("data-theme-choice");
+  document.querySelectorAll("[data-theme-value]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.themeValue === choice));
+  });
+};
+
 const setTheme = (theme) => {
   const actualTheme = theme === "system" ? getSystemTheme() : theme;
   if (theme !== "system") {
@@ -33,6 +42,8 @@ const setTheme = (theme) => {
     localStorage.removeItem("phx:theme");
   }
   document.documentElement.setAttribute("data-theme", actualTheme);
+  document.documentElement.setAttribute("data-theme-choice", theme);
+  markChoice();
   syncThemeChrome(actualTheme);
   // Sync a cookie so the server can render data-theme on full page loads
   document.cookie =
@@ -66,9 +77,11 @@ const saveTheme = (theme) => {
   }).catch(() => {});
 };
 
-window.addEventListener("phx:toggle-theme", () => {
-  const current = document.documentElement.getAttribute("data-theme");
-  const theme = current === "dark" ? "light" : "dark";
+// A page the socket drew has its own buttons.
+window.addEventListener("phx:page-loading-stop", markChoice);
+
+window.addEventListener("phx:set-theme", (event) => {
+  const theme = event.detail.theme;
   setTheme(theme);
   saveTheme(theme);
 });

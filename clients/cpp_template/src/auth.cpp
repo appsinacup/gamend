@@ -132,9 +132,20 @@ void Auth::reset_password(std::string email, std::string code, std::string passw
 
 void Auth::request_email_change(std::string email, std::string current_password,
                                 Callback done) {
+  request_email_change(std::move(email), std::move(current_password), std::string(),
+                       std::move(done));
+}
+
+void Auth::request_email_change(std::string email, std::string current_password,
+                                std::string email_code, Callback done) {
   json params = {{"email", std::move(email)}};
   if (!current_password.empty()) params["current_password"] = std::move(current_password);
+  if (!email_code.empty()) params["email_code"] = std::move(email_code);
   core_.rest.send("POST", "/api/v1/me/email", Body::of(std::move(params)), std::move(done));
+}
+
+void Auth::request_email_code(Callback done) {
+  core_.rest.send("POST", "/api/v1/me/email_code", Body::of(json::object()), std::move(done));
 }
 
 void Auth::confirm_email_change(std::string code, AuthCallback done) {
@@ -198,13 +209,25 @@ void Auth::sign_in(std::string provider, AuthCallback done) {
 }
 
 void Auth::link(std::string provider, Callback done) {
+  link(std::move(provider), std::string(), std::move(done));
+}
+
+void Auth::link(std::string provider, std::string email_code, Callback done) {
+  json params = json::object();
+  if (!email_code.empty()) params["email_code"] = std::move(email_code);
   auto path = "/api/v1/me/providers/" + detail::escape(provider) + "/authorize";
   provider_page("POST", path, "/api/v1/me/providers/sessions/", Caller::player,
-                std::move(done));
+                std::move(done), Body::of(std::move(params)));
 }
 
 void Auth::link_steam(std::string ticket, Callback done) {
-  core_.rest.send("POST", "/api/v1/me/providers/steam", Body::of({{"code", std::move(ticket)}}),
+  link_steam(std::move(ticket), std::string(), std::move(done));
+}
+
+void Auth::link_steam(std::string ticket, std::string email_code, Callback done) {
+  json params = {{"code", std::move(ticket)}};
+  if (!email_code.empty()) params["email_code"] = std::move(email_code);
+  core_.rest.send("POST", "/api/v1/me/providers/steam", Body::of(std::move(params)),
                   std::move(done));
 }
 
@@ -238,7 +261,8 @@ void Auth::renewed_then(std::function<void()> next) {
 }
 
 void Auth::provider_page(std::string start_method, std::string start_path,
-                         std::string status_path, Caller start, Callback finish) {
+                         std::string status_path, Caller start, Callback finish,
+                         Body start_body) {
   const bool authenticated = start == Caller::player;
   cancel_sign_in();
   std::uint64_t attempt = 0;
@@ -256,7 +280,7 @@ void Auth::provider_page(std::string start_method, std::string start_path,
     });
     return;
   }
-  send(start, start_method, std::move(start_path), Body::none(),
+  send(start, start_method, std::move(start_path), std::move(start_body),
        [this, attempt, status_path = std::move(status_path), authenticated](const Response& r) {
          if (!r.ok()) return end_page(attempt, r);
          auto url = text(r.data(), "authorization_url");

@@ -42,6 +42,9 @@ defmodule GamendWeb.Api.V1.PublicListingGatesTest do
 
       assert conn |> get("/api/v1/users") |> response(404)
       assert conn |> get("/api/v1/users/#{user.id}") |> response(404)
+
+      username = Gamend.Accounts.get_user!(user.id).username
+      assert conn |> get("/api/v1/users/by_username/#{username}") |> response(404)
     end
   end
 
@@ -177,6 +180,23 @@ defmodule GamendWeb.Api.V1.PublicListingGatesTest do
       assert conn |> get("/groups") |> html_response(200)
       assert conn |> get("/leaderboards") |> html_response(200)
       assert conn |> get("/quests") |> html_response(200)
+    end
+  end
+
+  describe "the watch channels follow their feature's flag" do
+    test "joining is rejected with the feature off" do
+      id = Ecto.UUID.generate()
+
+      for {feature, channel, topic} <- [
+            {:list_leaderboards, GamendWeb.LeaderboardChannel, "leaderboard:#{id}"},
+            {:list_tournaments, GamendWeb.TournamentChannel, "tournament:#{id}"},
+            {:list_quests, GamendWeb.QuestsChannel, "quests"}
+          ] do
+        disable(feature)
+
+        assert {:error, %{reason: "listing_disabled"}} =
+                 connect_user_socket() |> subscribe_and_join(channel, topic)
+      end
     end
   end
 

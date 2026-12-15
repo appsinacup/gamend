@@ -128,6 +128,10 @@ answer is a new session because the change revokes the old tokens.
 or Apple sign-in. Each keeps the session it answers and reports it in
 `session_changes()`.
 
+A server can require the account's own address to approve a change to how it
+signs in (`email_code_required`): `request_email_code()` emails it a code, which `request_email_change_with_code`,
+`link_with_code` and `link_steam_with_code` take.
+
 Keep the session between runs where your platform keeps secrets:
 
 ```rust

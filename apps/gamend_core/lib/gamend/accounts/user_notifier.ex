@@ -260,6 +260,26 @@ defmodule Gamend.Accounts.UserNotifier do
   end
 
   @doc """
+  Deliver the six digits that approve a change to how the account signs in
+  (`Gamend.Accounts.EmailCode`). It goes to the address the account has now,
+  so it also tells the owner that someone signed in is asking.
+  """
+  def deliver_verify_code(user, code) do
+    deliver(SentKind.verify_code(), user, "Your code to change your account", %Message{
+      title: "Approve a change to your account",
+      paragraphs: [
+        "Someone signed in to your account asked to change its email, its password or " <>
+          "another way to sign in. If it was you, enter this code:"
+      ],
+      code: code,
+      footer: [
+        "If it wasn't you, don't share this code: nothing changes without it. Set a new " <>
+          "password, which signs everyone out."
+      ]
+    })
+  end
+
+  @doc """
   Deliver the six digits a game signs in with: the magic link of a client
   with no page to open a link in.
   """

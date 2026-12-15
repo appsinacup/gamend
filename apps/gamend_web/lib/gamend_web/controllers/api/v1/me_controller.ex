@@ -6,6 +6,7 @@ defmodule GamendWeb.Api.V1.MeController do
   alias Gamend.Accounts.DeletionReason
   alias Gamend.Accounts.Scope
   alias Gamend.Accounts.User
+  alias GamendWeb.Auth.EmailCode
   alias GamendWeb.Auth.Tokens
   alias GamendWeb.AvatarForm
   alias GamendWeb.Schemas
@@ -63,7 +64,8 @@ defmodule GamendWeb.Api.V1.MeController do
           current_password: %Schema{
             type: :string,
             description: "Required when the account already has a password."
-          }
+          },
+          email_code: EmailCode.schema()
         },
         required: [:password]
       }
@@ -71,8 +73,10 @@ defmodule GamendWeb.Api.V1.MeController do
     security: [%{"authorization" => []}],
     responses: [
       ok: {"Password updated", "application/json", CurrentUserResponse},
-      unprocessable_entity: Schemas.error("Validation failed"),
-      unauthorized: Schemas.error("Not authenticated, or wrong current password")
+      unprocessable_entity: Schemas.error("Validation failed, or wrong_code"),
+      unauthorized: Schemas.error("Not authenticated, or wrong current password"),
+      forbidden: EmailCode.required_response(),
+      too_many_requests: EmailCode.locked_response()
     ]
   )
 
@@ -80,12 +84,13 @@ defmodule GamendWeb.Api.V1.MeController do
     user = Scope.user(conn.assigns.current_scope)
 
     if password_change_authorized?(user, params) do
-      case Gamend.Accounts.update_user_password(user, params) do
-        {:ok, {user, _tokens}} ->
-          reply_data(conn, current_user(user))
+      # A password the account would refuse is said first, so it costs no code.
+      case Accounts.change_user_password(user, params, hash_password: false) do
+        %{valid?: true} ->
+          EmailCode.gate(conn, user, params, fn -> set_password(conn, user, params) end)
 
-        {:error, changeset} ->
-          unprocessable(conn, changeset)
+        changeset ->
+          unprocessable(conn, %{changeset | action: :validate})
       end
     else
       reply_error(
@@ -97,14 +102,48 @@ defmodule GamendWeb.Api.V1.MeController do
     end
   end
 
+  defp set_password(conn, user, params) do
+    case Accounts.update_user_password(user, params) do
+      {:ok, {user, _tokens}} -> reply_data(conn, current_user(user))
+      {:error, changeset} -> unprocessable(conn, changeset)
+    end
+  end
+
   # Accounts with an existing password must prove it to change it (a stolen
   # access token must not be escalatable into a permanent password reset).
-  # OAuth/device accounts with no password yet may set one without re-auth.
+  # OAuth/device accounts with no password yet have none to prove; with
+  # `auth.require_email_verification` on, the emailed code stands for both.
   defp password_change_authorized?(user, params) do
     if is_nil(user.hashed_password) do
       true
     else
       Gamend.Accounts.valid_password?(user, params["current_password"])
+    end
+  end
+
+  operation(:request_email_code,
+    operation_id: "request_current_user_email_code",
+    summary: "Email a code that approves an account change",
+    description:
+      "Emails six digits to the account's current address. With " <>
+        "`GAMEND_AUTH_REQUIRE_EMAIL_VERIFICATION` on, changing the email or the password and " <>
+        "linking a provider or a device each take one as `email_code`, and answer " <>
+        "`403 email_code_required` without it. A code works once, for " <>
+        "`GAMEND_AUTH_MAGIC_LINK_MINUTES`. Answers `{ok: true}` also within a minute of the " <>
+        "last one, when nothing more is sent.",
+    security: [%{"authorization" => []}],
+    responses: [
+      ok: {"Sent", "application/json", OkResponse},
+      unauthorized: Schemas.error("Not authenticated"),
+      forbidden: Schemas.error("The account has no confirmed email (email_not_confirmed)"),
+      too_many_requests: EmailCode.locked_response()
+    ]
+  )
+
+  def request_email_code(conn, _params) do
+    case Accounts.request_email_code(Scope.user(conn.assigns.current_scope), notifier()) do
+      :ok -> reply_ok(conn)
+      {:error, reason} -> EmailCode.reply_refused(conn, reason)
     end
   end
 
@@ -128,7 +167,8 @@ defmodule GamendWeb.Api.V1.MeController do
           current_password: %Schema{
             type: :string,
             description: "Required when the account has a password."
-          }
+          },
+          email_code: EmailCode.schema()
         },
         required: [:email],
         example: %{email: "new@example.com", current_password: "the password"}
@@ -137,8 +177,11 @@ defmodule GamendWeb.Api.V1.MeController do
     security: [%{"authorization" => []}],
     responses: [
       ok: {"Sent, if there was anything to send", "application/json", OkResponse},
-      unprocessable_entity: Schemas.error("An address the account refuses, or its own"),
-      unauthorized: Schemas.error("Not authenticated, or wrong current password")
+      unprocessable_entity:
+        Schemas.error("An address the account refuses, or its own; or wrong_code"),
+      unauthorized: Schemas.error("Not authenticated, or wrong current password"),
+      forbidden: EmailCode.required_response(),
+      too_many_requests: EmailCode.locked_response()
     ]
   )
 
@@ -146,14 +189,13 @@ defmodule GamendWeb.Api.V1.MeController do
     user = Scope.user(conn.assigns.current_scope)
 
     if password_change_authorized?(user, params) do
-      case Accounts.request_user_email_change(
-             user,
-             %{"email" => email},
-             &url(~p"/users/settings/confirm_email/#{&1}"),
-             notifier()
-           ) do
-        :ok -> reply_ok(conn)
-        {:error, changeset} -> unprocessable(conn, changeset)
+      # An address no account could have is said first, so it costs no code.
+      case Accounts.change_user_email(user, %{"email" => email}, validate_unique: false) do
+        %{valid?: true} ->
+          EmailCode.gate(conn, user, params, fn -> send_email_change(conn, user, email) end)
+
+        changeset ->
+          unprocessable(conn, %{changeset | action: :validate})
       end
     else
       reply_error(
@@ -162,6 +204,18 @@ defmodule GamendWeb.Api.V1.MeController do
         "invalid_current_password",
         "current_password is required and must match your existing password"
       )
+    end
+  end
+
+  defp send_email_change(conn, user, email) do
+    case Accounts.request_user_email_change(
+           user,
+           %{"email" => email},
+           &url(~p"/users/settings/confirm_email/#{&1}"),
+           notifier()
+         ) do
+      :ok -> reply_ok(conn)
+      {:error, changeset} -> unprocessable(conn, changeset)
     end
   end
 

@@ -45,14 +45,18 @@ defmodule GamendWeb.Schemas.FriendPage do
 end
 
 defmodule GamendWeb.Schemas.FriendRequest do
-  @moduledoc "A pending friendship row, with both users and their player cards."
+  @moduledoc """
+  A pending friendship row, with both users and their player cards. Presence
+  and metadata are blank until the request is accepted.
+  """
   require OpenApiSpex
   alias GamendWeb.Schemas.UserCard
   alias OpenApiSpex.Schema
 
   OpenApiSpex.schema(%{
     title: "FriendRequest",
-    description: "A friend request",
+    description:
+      "A friend request. Both users' `is_online` and `last_seen_at` are blank (false, 1970-01-01T00:00:00Z) until it is accepted",
     type: :object,
     properties: %{
       id: %Schema{type: :string, format: :uuid, description: "The friendship row id"},
@@ -106,7 +110,7 @@ defmodule GamendWeb.Schemas.FriendRequestsResponse do
 end
 
 defmodule GamendWeb.Schemas.BlockedFriendship do
-  @moduledoc "A friendship the user blocked, with the blocked user."
+  @moduledoc "A friendship the user blocked, with the blocked user, whose presence is blank."
   require OpenApiSpex
   alias GamendWeb.Schemas.UserBrief
   alias OpenApiSpex.Schema

@@ -332,7 +332,17 @@ defmodule GamendWeb.GroupsLive do
     {:noreply, load_groups(socket)}
   end
 
+  # On "groups" (with the group's visibility) and on the open group's topic.
+  def handle_info({:group_updated, _group, _was_hidden?}, socket) do
+    {:noreply, load_groups(socket)}
+  end
+
   def handle_info({:group_updated, _group}, socket) do
+    {:noreply, load_groups(socket)}
+  end
+
+  # Any group's, so only its own topic's closes the open one.
+  def handle_info({:group_deleted, _group_id, _hidden?}, socket) do
     {:noreply, load_groups(socket)}
   end
 
@@ -764,7 +774,12 @@ defmodule GamendWeb.GroupsLive do
                 <td>
                   <div class="flex items-center gap-2">
                     <.player_avatar user={member.user} class="w-8 h-8" />
-                    <.presence_dot status={PresenceStatus.status(member.user)} />
+                    <%!-- Presence is for the group's own members, as on
+                    `GET /groups/:id/members`; the page itself is public. --%>
+                    <.presence_dot
+                      :if={MapSet.member?(@member_group_ids, @selected_group.id)}
+                      status={PresenceStatus.status(member.user)}
+                    />
                     <span>
                       <.player_name name={LiveHelpers.public_user_name(member.user)} />
                     </span>

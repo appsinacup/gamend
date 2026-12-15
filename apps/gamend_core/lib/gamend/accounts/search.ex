@@ -9,6 +9,7 @@ defmodule Gamend.Accounts.Search do
   import Ecto.Query, warn: false
   alias Gamend.Accounts
   alias Gamend.Accounts.User
+  alias Gamend.Accounts.Username
   alias Gamend.Repo
   alias Gamend.Types
 
@@ -24,9 +25,13 @@ defmodule Gamend.Accounts.Search do
   @admin_id_fields ~w(device_id google_id apple_id facebook_id github_id steam_id discord_id)a
 
   @doc """
-  Search users by display name (case-insensitive prefix match) or exact numeric id.
+  Search users by the start of their username or display name (any case), or
+  by exact id.
 
-  Returns a list of User structs.
+  Best match first: the player with exactly that id, then that username, then
+  that display name, then the other matches by username. A page is therefore
+  stable, and the player someone typed in full is never past the first one,
+  however many names start the same way.
 
   ## Options
 
@@ -42,10 +47,13 @@ defmodule Gamend.Accounts.Search do
     if q == "" do
       []
     else
-      normalized_q = String.downcase(q)
-      text_results = search_users_by_text(normalized_q, page, page_size)
-
-      maybe_prepend_id_match(text_results, q)
+      from(u in User)
+      |> match_text(q)
+      |> order_by_match(q)
+      |> limit(^page_size)
+      |> offset(^((page - 1) * page_size))
+      |> Repo.all()
+      |> maybe_prepend_id_match(q)
     end
   end
 
@@ -60,26 +68,52 @@ defmodule Gamend.Accounts.Search do
     end
   end
 
-  # Whether a user's display_name starts with `q` (case-insensitive), meaning
-  # the text search already includes them.
+  # Whether the text search already includes the user: `match_text/2`'s rule
+  # for one row.
   defp text_search_matches_user?(user, q) do
-    nq = String.downcase(q)
-    dn = (user.display_name || "") |> String.downcase()
-    String.starts_with?(dn, nq)
+    String.starts_with?(String.downcase(user.display_name || ""), String.downcase(q)) or
+      String.starts_with?(user.username || "", Username.normalize(q))
   end
 
-  defp search_users_by_text(normalized_q, page, page_size) do
-    pattern = "#{Repo.escape_like(normalized_q)}%"
-    offset = (page - 1) * page_size
+  @doc """
+  The rows of `query` (over users) whose username or display name starts with
+  `q`. The username is compared in the spelling it is stored in
+  (`Username.normalize/1`): a fullwidth or decomposed handle typed as it looks
+  finds its player.
+  """
+  @spec match_text(Ecto.Queryable.t(), String.t()) :: Ecto.Query.t()
+  def match_text(query, q) when is_binary(q) do
+    display_name = "#{Repo.escape_like(String.downcase(q))}%"
+    username = "#{Repo.escape_like(Username.normalize(q))}%"
 
-    Repo.all(
-      from u in User,
-        where:
-          fragment("lower(?) LIKE ? ESCAPE '\\'", u.display_name, ^pattern) or
-            fragment("? LIKE ? ESCAPE '\\'", u.username, ^pattern),
-        limit: ^page_size,
-        offset: ^offset
-    )
+    from u in query,
+      where:
+        fragment("lower(?) LIKE ? ESCAPE '\\'", u.display_name, ^display_name) or
+          fragment("? LIKE ? ESCAPE '\\'", u.username, ^username)
+  end
+
+  @doc """
+  Orders `match_text/2`'s rows: the exact username, the exact display name,
+  then by username. The id settles a tie, so pages neither repeat nor skip a
+  player.
+  """
+  @spec order_by_match(Ecto.Queryable.t(), String.t()) :: Ecto.Query.t()
+  def order_by_match(query, q) when is_binary(q) do
+    display_name = String.downcase(q)
+    username = Username.normalize(q)
+
+    from u in query,
+      order_by: [
+        fragment(
+          "CASE WHEN ? = ? THEN 0 WHEN lower(?) = ? THEN 1 ELSE 2 END",
+          u.username,
+          ^username,
+          u.display_name,
+          ^display_name
+        ),
+        u.username,
+        u.id
+      ]
   end
 
   @doc """
@@ -92,10 +126,10 @@ defmodule Gamend.Accounts.Search do
     if q == "" do
       0
     else
-      normalized_q = String.downcase(q)
-      text_count = count_search_users_by_text(normalized_q)
-
-      maybe_add_id_match_count(text_count, q)
+      from(u in User)
+      |> match_text(q)
+      |> Repo.aggregate(:count, :id)
+      |> maybe_add_id_match_count(q)
     end
   end
 
@@ -109,18 +143,6 @@ defmodule Gamend.Accounts.Search do
     else
       _ -> text_count
     end
-  end
-
-  defp count_search_users_by_text(normalized_q) do
-    pattern = "#{Repo.escape_like(normalized_q)}%"
-
-    Repo.one(
-      from u in User,
-        where:
-          fragment("lower(?) LIKE ? ESCAPE '\\'", u.display_name, ^pattern) or
-            fragment("? LIKE ? ESCAPE '\\'", u.username, ^pattern),
-        select: count(u.id)
-    ) || 0
   end
 
   @doc """

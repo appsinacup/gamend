@@ -34,6 +34,15 @@ const USER_ID: str = "user_id";
 const LOBBY_ID: str = "lobby_id";
 const VALUE: str = "value";
 const DATA: str = "data";
+const OK: str = "ok";
+const RESPONSE: str = "response";
+const ROWS: str = "rows";
+const SUBSCRIBED: str = "subscribed";
+const MISSING: str = "missing";
+/// What a hook's answer over the socket says, as a REST call's would: the
+/// server answered, or refused.
+const ANSWERED: int = 200;
+const REFUSED: int = 400;
 /// Between a key and its scope in a row's id, which no key holds: the unit
 /// separator. A global row's id is its key alone.
 const SCOPE_MARK: str = "\u{1f}";
@@ -336,6 +345,18 @@ pub async fn connect(node: Node) -> any {
     opened
 }
 
+/// The server's clock minus this device's, in seconds: add it to the
+/// device's clock for the server's. The session's channel says the server's
+/// clock as it joins, and half that trip is taken off, so no call reads it.
+/// Nil before the socket opened, and from a server that does not say.
+pub fn clock_skew(socket: int) -> any {
+    let held = core::socket_node(socket);
+    if !held.is_valid() {
+        return nil;
+    }
+    held.call("skew")
+}
+
 /// Hand an event to the node's own handler for it. A server message goes to
 /// `on_<kind>`, named as `events::decode` names it (`on_lobby_member_joined`),
 /// with the decoded event; the socket's own to `on_socket_<kind>` (`open`,
@@ -425,6 +446,28 @@ pub async fn call_in(socket: int, plugin: str, name: str, args: any) -> HookRepl
     unpack_hook(name, reply)
 }
 
+/// A host module's function over the socket, answered as a REST call's
+/// `core::unpack` is, `{ ok, data, error, status }`: status 200 where the
+/// server answered, 400 where it refused, none where the call never reached
+/// it. What a game that calls its hooks over HTTP and over the socket alike
+/// reads one way.
+pub async fn call_unpacked(socket: int, plugin: str, name: str, args: any) -> any {
+    if socket <= 0 {
+        return { OK: false, DATA: nil, ERROR: "gamend: {name} needs a connection" };
+    }
+    let reply = await task::wait(core::call_hook(socket, plugin, name, args));
+    if reply == nil || reply[KIND].text() == ERROR {
+        let why = if reply == nil { "gamend: {name} sent no reply" } else { reply[ERROR].text() };
+        return { OK: false, DATA: nil, ERROR: why };
+    }
+    let response = reply[RESPONSE];
+    if response != nil && response.has(core::ERROR) {
+        return { OK: false, DATA: nil, ERROR: response[core::ERROR].text(), core::STATUS: REFUSED };
+    }
+    let data = if response == nil { nil } else { response[core::DATA] };
+    { OK: true, DATA: data, ERROR: "", core::STATUS: ANSWERED }
+}
+
 /// Fire a hook and do not wait. The push leaves in the frame it is made,
 /// which is the only transport that escapes a process about to stop
 /// ticking; the caller reconciles from a later payload.
@@ -475,15 +518,17 @@ pub fn lobby_row(lobby_id: str) -> RowScope {
 }
 
 /// What the cache and the subscription list file a row under: its key for a
-/// global row, else its key and whose it is.
+/// global row, else its key and whose it is: a user's, a lobby's, or a
+/// user's in a lobby (a member's row of that lobby).
 pub fn row_id(key: str, scope: RowScope) -> str {
+    let id = key;
     if scope.user_id != "" {
-        return key + SCOPE_MARK + USER_MARK + SCOPE_MARK + scope.user_id;
+        id = id + SCOPE_MARK + USER_MARK + SCOPE_MARK + scope.user_id;
     }
     if scope.lobby_id != "" {
-        return key + SCOPE_MARK + LOBBY_MARK + SCOPE_MARK + scope.lobby_id;
+        id = id + SCOPE_MARK + LOBBY_MARK + SCOPE_MARK + scope.lobby_id;
     }
-    key
+    id
 }
 
 /// The key a row id names.
@@ -494,13 +539,25 @@ pub fn row_key(id: str) -> str {
 /// Whose row a row id names.
 pub fn row_scope(id: str) -> RowScope {
     let parts = id.split(SCOPE_MARK);
-    if parts.len() == 3 && parts[1] == USER_MARK {
-        return user_row(parts[2]);
+    let scope = global_row();
+    if parts.len() >= 3 {
+        scope = marked(scope, parts[1], parts[2]);
     }
-    if parts.len() == 3 && parts[1] == LOBBY_MARK {
-        return lobby_row(parts[2]);
+    if parts.len() >= 5 {
+        scope = marked(scope, parts[3], parts[4]);
     }
-    global_row()
+    scope
+}
+
+// `scope` with one of a row id's marks read into it: whose, or which lobby's.
+fn marked(scope: RowScope, mark: str, id: str) -> RowScope {
+    if mark == USER_MARK {
+        return RowScope { user_id: id, lobby_id: scope.lobby_id };
+    }
+    if mark == LOBBY_MARK {
+        return RowScope { user_id: scope.user_id, lobby_id: id };
+    }
+    scope
 }
 
 /// Subscribe to a global key-value row and keep it: `register_row` with
@@ -541,6 +598,76 @@ pub fn unregister_row(socket: int, key: str, scope: RowScope) -> bool {
     core::push(socket, user_topic(), "kv:unsubscribe", subscription(key, scope)) > 0
 }
 
+/// A row to subscribe to (`watch_rows`): its key and whose it is. A row of a
+/// user in a lobby names both.
+pub class RowAsk {
+    pub key: str,
+    pub scope: RowScope,
+}
+
+/// Subscribe to rows in as few messages as the server takes
+/// (`kv:subscribe_many`, `SUBSCRIBE_BATCH` rows a message), and keep each as
+/// the server answered it, as `fetch_row_in` keeps a read: its value, or an
+/// empty map where the server has no row. No read follows: the answer
+/// carries the row. Answers the ids (`row_id`) the server subscribed; one
+/// it refused stays unfilled, and is asked for again on a reconnect, as
+/// `register_row`'s is.
+pub async fn watch_rows(socket: int, asked: [RowAsk]) -> [str] {
+    let subscribed: [str] = [];
+    if socket <= 0 || asked.len() == 0 {
+        return subscribed;
+    }
+    let held = registered();
+    for each in asked {
+        let id = row_id(each.key, each.scope);
+        if !contains(held, id) {
+            held.push(id);
+        }
+    }
+    let state = service::get();
+    state.keys = held;
+    let batch: [any] = [];
+    for each in asked {
+        batch.push(subscription(each.key, each.scope));
+        if batch.len() == SUBSCRIBE_BATCH {
+            let kept = await subscribe_kept(socket, batch);
+            for one in kept {
+                subscribed.push(one);
+            }
+            batch = [];
+        }
+    }
+    if batch.len() > 0 {
+        let kept = await subscribe_kept(socket, batch);
+        for one in kept {
+            subscribed.push(one);
+        }
+    }
+    subscribed
+}
+
+/// One `kv:subscribe_many` of `watch_rows`, each row the server subscribed
+/// kept as it answered: their row ids. Each answer names its row.
+async fn subscribe_kept(socket: int, batch: [any]) -> [str] {
+    let kept: [str] = [];
+    let reply = await task::wait(core::push(socket, user_topic(), "kv:subscribe_many", { ROWS: batch }));
+    let answers = if reply == nil || reply[RESPONSE] == nil { nil } else { reply[RESPONSE][ROWS] };
+    if answers == nil || answers.kind() != types::KIND_LIST {
+        log::info("gamend: {batch.len()} rows not subscribed, {if reply == nil { "no reply" } else { reply[ERROR].text() }}");
+        return kept;
+    }
+    for answer in answers {
+        if answer != nil && answer.kind() == types::KIND_MAP && answer[SUBSCRIBED].as_bool() {
+            let key = answer[KEY].text();
+            let scope = RowScope { user_id: given_text(answer, USER_ID), lobby_id: given_text(answer, LOBBY_ID) };
+            let none: any = {};
+            keep_row_in(key, scope, if answer[MISSING].as_bool() || answer[DATA] == nil { none } else { answer[DATA] });
+            kept.push(row_id(key, scope));
+        }
+    }
+    kept
+}
+
 /// Every row this session subscribed, by row id, in the order it asked for
 /// them. A global row's id is its key.
 pub fn registered() -> [str] {
@@ -578,7 +705,8 @@ pub fn absorb(event: any) -> bool {
     if kind == user::KV_DELETED {
         clear_row_in(key, scope);
     } else {
-        keep_row_in(key, scope, payload[VALUE]);
+        // The server names the row's value `data`, as a read does.
+        keep_row_in(key, scope, if payload.has(DATA) { payload[DATA] } else { payload[VALUE] });
     }
     true
 }
@@ -741,17 +869,20 @@ fn user_topic() -> str {
 /// A channel the server brought back holds none of the last one's
 /// subscriptions, so every row is asked for again, with whose it is, in as
 /// few messages as the server takes: one for up to `SUBSCRIBE_BATCH` rows.
+/// What it kept of each goes, as a row may have moved while the connection
+/// was down: the next read asks the server.
 fn subscribe_again(socket: int) {
     let batch: [any] = [];
     for id in registered() {
+        clear_row_in(row_key(id), row_scope(id));
         batch.push(subscription(row_key(id), row_scope(id)));
         if batch.len() == SUBSCRIBE_BATCH {
-            core::push(socket, user_topic(), "kv:subscribe_many", { "rows": batch });
+            core::push(socket, user_topic(), "kv:subscribe_many", { ROWS: batch });
             batch = [];
         }
     }
     if batch.len() > 0 {
-        core::push(socket, user_topic(), "kv:subscribe_many", { "rows": batch });
+        core::push(socket, user_topic(), "kv:subscribe_many", { ROWS: batch });
     }
 }
 

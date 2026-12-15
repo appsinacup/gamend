@@ -11,6 +11,7 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
   import Phoenix.LiveView
 
   alias Gamend.Accounts
+  alias Gamend.Accounts.EmailCode
   alias Gamend.Accounts.User
   alias Gamend.OAuth.AuthProvider
   alias Gamend.OAuth.Providers
@@ -18,6 +19,7 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
   alias GamendWeb.AvatarForm
   alias GamendWeb.Features
   alias GamendWeb.LiveHelpers
+  alias GamendWeb.UserLive.Settings.EmailCodeDialog
   alias GamendWeb.UserLive.Settings.Shared
 
   require GamendWeb.UserLive.Settings.SettingsTab, as: SettingsTab
@@ -36,6 +38,10 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
     |> assign(:username_form, to_form(Accounts.change_username(user)))
     |> assign(:password_form, to_form(password_changeset))
     |> assign(:trigger_submit, false)
+    |> assign(:email_code_required, Accounts.email_code_required?(user))
+    # The code a form posts on, checked and not yet spent.
+    |> assign(:email_code, "")
+    |> assign(:link_provider, nil)
     |> assign(:image_uploads, Features.enabled?(:user_image_uploads))
     |> assign(:can_upload_avatar, can_upload_avatar?(user))
     # A host's own page of pictures in place of the icons (`Gamend.Avatars`).
@@ -231,6 +237,12 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
               autocomplete="username"
               value={@current_email}
             />
+            <input
+              name="email_code"
+              type="hidden"
+              id="password_email_code"
+              value={@email_code}
+            />
             <.input
               field={@password_form[:password]}
               type="password"
@@ -253,6 +265,19 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
 
       <div class="card bg-base-200 p-4 rounded-lg mt-6">
         <div class="font-semibold">{gettext("Account")}</div>
+        <%!-- Posted once the code is entered, in a body: a URL is logged and
+              copied. --%>
+        <.form
+          :if={@email_code_required}
+          for={%{}}
+          id="link-provider-form"
+          action={~p"/users/link_provider"}
+          method="post"
+          phx-trigger-action={@link_provider != nil}
+        >
+          <input type="hidden" name="email_code" id="link_email_code" value={@email_code} />
+          <input type="hidden" name="provider" id="link_provider_name" value={@link_provider} />
+        </.form>
         <div class="mt-2 grid grid-cols-1 md:grid-cols-2 gap-4">
           <% provider_count =
             Enum.count(
@@ -294,6 +319,17 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
                   <button class="btn btn-disabled btn-sm" disabled aria-disabled>
                     <.icon name="hero-trash-solid" class="size-4" />
                     {gettext("Remove")}
+                  </button>
+                <% @email_code_required -> %>
+                  <button
+                    id={"link-provider-#{provider}"}
+                    type="button"
+                    phx-click="link_provider"
+                    phx-value-provider={provider}
+                    class="btn btn-primary btn-sm"
+                  >
+                    <.icon name="hero-link-solid" class="size-4" />
+                    {gettext("Link")}
                   </button>
                 <% true -> %>
                   <.link href={"/auth/#{provider}"} class="btn btn-primary btn-sm">
@@ -371,23 +407,28 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
     changeset = Accounts.change_user_email(user, user_params)
     sent = gettext("Check your new email address for a link to confirm the change.")
 
-    cond do
-      changeset.valid? ->
-        Accounts.deliver_user_update_email_instructions(
-          Ecto.Changeset.apply_action!(changeset, :insert),
-          user.email,
-          &url(~p"/users/settings/confirm_email/#{&1}")
-        )
+    # The same answer for an address another account has, and no email:
+    # refusing would tell any account which addresses have one.
+    taken? = Accounts.email_taken?(changeset) and Accounts.drop_email_taken(changeset).valid?
 
-        {:noreply, email_sent(socket, user, sent)}
-
-      # The same answer, and no email: refusing would tell any account which
-      # addresses have one.
-      Accounts.email_taken?(changeset) and Accounts.drop_email_taken(changeset).valid? ->
-        {:noreply, email_sent(socket, user, sent)}
-
-      true ->
+    with {:valid, true} <- {:valid, changeset.valid? or taken?},
+         {:recent, true} <- {:recent, signed_in_lately?(user)} do
+      {:noreply,
+       EmailCodeDialog.approve(socket, fn socket, code ->
+         with :ok <- Accounts.verify_email_code(user, code) do
+           if not taken?, do: send_email_change(user, changeset)
+           {:ok, email_sent(socket, user, sent)}
+         end
+       end)}
+    else
+      {:valid, false} ->
         {:noreply, assign(socket, :email_form, to_form(changeset, action: :insert))}
+
+      {:recent, false} ->
+        {:noreply,
+         socket
+         |> put_flash(:error, gettext("Log in again to change your email."))
+         |> redirect(to: ~p"/users/log_in?return_to=/users/settings")}
     end
   end
 
@@ -531,11 +572,33 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
 
     case Accounts.change_user_password(user, user_params) do
       %{valid?: true} = changeset ->
-        {:noreply, assign(socket, trigger_submit: true, password_form: to_form(changeset))}
+        post = fn socket, code ->
+          assign(socket,
+            trigger_submit: true,
+            email_code: code || "",
+            password_form: to_form(changeset)
+          )
+        end
+
+        # An old sign-in is refused by the POST, so it is not asked for a code.
+        if Accounts.sudo_mode?(user),
+          do: {:noreply, EmailCodeDialog.approve(socket, &post_checked(user, post, &1, &2))},
+          else: {:noreply, post.(socket, nil)}
 
       changeset ->
         {:noreply, assign(socket, password_form: to_form(changeset, action: :insert))}
     end
+  end
+
+  event("link_provider", provider: {:in, AuthProvider.all()})
+
+  def handle_event("link_provider", %{"provider" => provider}, socket) do
+    post = fn socket, code ->
+      assign(socket, link_provider: provider, email_code: code || "")
+    end
+
+    user = Shared.current_user(socket)
+    {:noreply, EmailCodeDialog.approve(socket, &post_checked(user, post, &1, &2))}
   end
 
   event("unlink_provider", provider: {:in, AuthProvider.all()})
@@ -604,6 +667,24 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
       _ ->
         {:noreply, put_flash(socket, :error, gettext("Not found"))}
     end
+  end
+
+  # As `GamendWeb.UserSessionController.update_password/2` asks of a password:
+  # a remembered session is weeks old, and the email is how the password is
+  # reset. A guest has no way to sign in again and no email to lose.
+  defp signed_in_lately?(user), do: User.anonymous?(user) or Accounts.sudo_mode?(user)
+
+  # Only checked here: the request the form makes spends the code.
+  defp post_checked(user, post, socket, code) do
+    with :ok <- EmailCode.check(user, code), do: {:ok, post.(socket, code)}
+  end
+
+  defp send_email_change(user, changeset) do
+    Accounts.deliver_user_update_email_instructions(
+      Ecto.Changeset.apply_action!(changeset, :insert),
+      user.email,
+      &url(~p"/users/settings/confirm_email/#{&1}")
+    )
   end
 
   defp email_sent(socket, user, message) do

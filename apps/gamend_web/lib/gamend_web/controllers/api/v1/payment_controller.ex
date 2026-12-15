@@ -6,6 +6,7 @@ defmodule GamendWeb.Api.V1.PaymentController do
   alias Gamend.Payments
   alias Gamend.Payments.ProviderId
   alias GamendWeb.Api.V1.PaymentErrors
+  alias GamendWeb.MountedRoutes
   alias GamendWeb.Pagination
   alias GamendWeb.Schemas
 
@@ -13,10 +14,12 @@ defmodule GamendWeb.Api.V1.PaymentController do
     EntitlementPage,
     FreeForm,
     PaymentCatalogEntryPage,
+    PurchasePage,
     PurchaseResponse,
     PurchaseValidationResponse,
     SteamCheckoutResponse,
-    StripeCheckoutResponse
+    StripeCheckoutResponse,
+    StripePortalResponse
   }
 
   alias GamendWeb.Serializers
@@ -85,6 +88,70 @@ defmodule GamendWeb.Api.V1.PaymentController do
       |> Enum.map(&serialize_entitlement/1)
 
     reply_page(conn, entitlements, page, page_size, Payments.count_user_entitlements(user.id))
+  end
+
+  operation(:purchases,
+    operation_id: "payments_purchases",
+    summary: "List current user's purchases",
+    description:
+      "The caller's own purchases, newest first and whatever their `status`: an abandoned " <>
+        "checkout and a refund are listed too. What the player owns is `payments_entitlements`.",
+    security: [%{"authorization" => []}],
+    parameters: @page_params,
+    responses: [
+      ok: {"Purchases, newest first", "application/json", PurchasePage},
+      unauthorized: Schemas.error("Not authenticated")
+    ]
+  )
+
+  def purchases(conn, params) do
+    user = Scope.user(conn.assigns.current_scope)
+    {page, page_size} = Pagination.params(params)
+
+    purchases =
+      user.id
+      |> Payments.list_user_purchases(page: page, page_size: page_size)
+      |> Enum.map(&serialize_purchase/1)
+
+    reply_page(conn, purchases, page, page_size, Payments.count_user_purchases(user.id))
+  end
+
+  operation(:stripe_portal,
+    operation_id: "payments_stripe_portal",
+    summary: "Open Stripe's billing portal",
+    description:
+      "A short-lived link to Stripe's own page for this account, where the player changes a " <>
+        "card, reads invoices or cancels a subscription. Open it in a browser at once; ask " <>
+        "for a new one each time. Its back link leads to this server.",
+    security: [%{"authorization" => []}],
+    responses: [
+      ok: {"The portal's link", "application/json", StripePortalResponse},
+      bad_request: Schemas.error("Stripe refused (`payment_failed`)"),
+      not_found: Schemas.error("The account never paid through Stripe (`no_stripe_customer`)"),
+      service_unavailable: Schemas.error("Stripe is not configured on this server"),
+      unauthorized: Schemas.error("Not authenticated")
+    ]
+  )
+
+  # The return address is ours, never the caller's: a Stripe page that sends
+  # the player on to any address asked for is an open redirect with Stripe's
+  # name on it.
+  def stripe_portal(conn, _params) do
+    user = Scope.user(conn.assigns.current_scope)
+
+    case Payments.create_stripe_billing_portal(user, portal_return_url()) do
+      {:ok, url} -> reply_data(conn, %{portal_url: url})
+      {:error, reason} -> PaymentErrors.reply(conn, reason)
+    end
+  end
+
+  defp portal_return_url do
+    path =
+      if MountedRoutes.mounted?("/users/settings") and MountedRoutes.settings_tab?("payments"),
+        do: ~p"/users/settings?tab=payments",
+        else: "/"
+
+    GamendWeb.Endpoint.url() <> path
   end
 
   operation(:stripe_checkout,

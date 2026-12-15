@@ -271,11 +271,32 @@ impl Auth {
     /// when the account has a password (`invalid_current_password`); empty
     /// sends none.
     pub fn request_email_change(&self, email: &str, current_password: &str) -> Ticket<Response> {
+        self.request_email_change_with_code(email, current_password, "")
+    }
+
+    /// `request_email_change` with the code `request_email_code` emailed.
+    pub fn request_email_change_with_code(
+        &self,
+        email: &str,
+        current_password: &str,
+        email_code: &str,
+    ) -> Ticket<Response> {
         let mut body = json!({ "email": email });
         if !current_password.is_empty() {
             body["current_password"] = json!(current_password);
         }
-        self.post(true, "/api/v1/me/email", body)
+        self.post(true, "/api/v1/me/email", with_email_code(body, email_code))
+    }
+
+    /// Email six digits to the address the account has now. A server that
+    /// requires email verification answers `email_code_required` to a change of
+    /// email or password and to linking a provider or a device: ask for a code
+    /// here, and make the change again with it, through the `_with_code` calls
+    /// (`email_code` in the body of a call made through `rest()`). Each change
+    /// takes a new code. Fails with `email_not_confirmed` (no confirmed address)
+    /// or `account_locked`.
+    pub fn request_email_code(&self) -> Ticket<Response> {
+        self.post(true, "/api/v1/me/email_code", json!({}))
     }
 
     /// Take the new address with the code `request_email_change` emailed. The
@@ -331,6 +352,7 @@ impl Auth {
                 core,
                 "GET",
                 path,
+                Body::none(),
                 "/api/v1/auth/session/",
                 Caller::Guest,
                 Box::new(move |core, r| {
@@ -363,12 +385,19 @@ impl Auth {
     /// signs in through it. Answers the final link status: ok once linked, else
     /// its code (`provider_already_linked`, ...). The session does not change.
     pub fn link(&self, provider: &str) -> Ticket<Response> {
+        self.link_with_code(provider, "")
+    }
+
+    /// `link` with the code `request_email_code` emailed.
+    pub fn link_with_code(&self, provider: &str, email_code: &str) -> Ticket<Response> {
+        let body = Body::of(with_email_code(json!({}), email_code));
         let path = format!("/api/v1/me/providers/{}/authorize", escape(provider));
         self.shared.start(|core, ticket| {
             provider_page(
                 core,
                 "POST",
                 path,
+                body,
                 "/api/v1/me/providers/sessions/",
                 Caller::Player,
                 Box::new(move |core, reply| core.complete(ticket, reply)),
@@ -379,13 +408,19 @@ impl Auth {
     /// Link Steam to the signed-in account with a session ticket. Answers the
     /// current user, whose `linked_providers` now has `steam`.
     pub fn link_steam(&self, steam_ticket: &str) -> Ticket<Response> {
+        self.link_steam_with_code(steam_ticket, "")
+    }
+
+    /// `link_steam` with the code `request_email_code` emailed.
+    pub fn link_steam_with_code(&self, steam_ticket: &str, email_code: &str) -> Ticket<Response> {
+        let body = with_email_code(json!({ "code": steam_ticket }), email_code);
         self.shared.start(|core, ticket| {
             rest::send(
                 core,
                 true,
                 "POST",
                 "/api/v1/me/providers/steam".to_string(),
-                Body::of(json!({ "code": steam_ticket })),
+                Body::of(body),
                 Box::new(move |core, reply| core.complete(ticket, reply)),
             );
         })
@@ -574,6 +609,13 @@ fn renewed_then(core: &mut Core, next: Box<dyn FnOnce(&mut Core) + Send>) {
     }
 }
 
+fn with_email_code(mut body: serde_json::Value, email_code: &str) -> serde_json::Value {
+    if !email_code.is_empty() {
+        body["email_code"] = json!(email_code);
+    }
+    body
+}
+
 // Open the page `start_path` answers, then poll `status_path` + its session id
 // until the player is done there. `finish` gets the completed status reply, or a
 // reply whose `error` says why not. One page at a time: a second cancels the
@@ -582,6 +624,7 @@ fn provider_page(
     core: &mut Core,
     start_method: &'static str,
     start_path: String,
+    start_body: Body,
     status_path: &'static str,
     start: Caller,
     finish: Done,
@@ -604,7 +647,7 @@ fn provider_page(
         start,
         start_method,
         start_path,
-        Body::none(),
+        start_body,
         Box::new(move |core, mut r| {
             if !r.ok() {
                 return end_page(core, attempt, r);

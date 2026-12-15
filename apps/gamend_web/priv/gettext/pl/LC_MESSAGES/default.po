@@ -4323,3 +4323,28 @@ msgstr "kończy się"
 #, elixir-autogen, elixir-format
 msgid "Resets"
 msgstr "Reset"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "We emailed a code to %{email}. Enter it to make this change."
+msgstr "Wysłaliśmy kod na %{email}. Wpisz go, aby wprowadzić tę zmianę."
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Send a new code"
+msgstr "Wyślij nowy kod"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Check your email for the code."
+msgstr "Sprawdź kod w swojej poczcie e-mail."
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Enter the code we email you first."
+msgstr "Najpierw wpisz kod, który wysyłamy e-mailem."
+
+#: lib/gamend_web/live/user_live/settings/account_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Log in again to change your email."
+msgstr "Zaloguj się ponownie, aby zmienić adres e-mail."

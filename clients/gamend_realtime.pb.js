@@ -6828,6 +6828,8 @@ export const gamend = $root.gamend = (() => {
                  * @typedef {Object} gamend.realtime.v1.GroupInviteEvent.$Properties
                  * @property {string|null} [group_id] GroupInviteEvent group_id
                  * @property {string|null} [group_title] GroupInviteEvent group_title
+                 * @property {string|null} [user_id] GroupInviteEvent user_id
+                 * @property {string|null} [reason] GroupInviteEvent reason
                  * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
                  */
 
@@ -6875,12 +6877,40 @@ export const gamend = $root.gamend = (() => {
                  */
                 GroupInviteEvent.prototype.group_title = null;
 
+                /**
+                 * GroupInviteEvent user_id.
+                 * @member {string|null|undefined} user_id
+                 * @memberof gamend.realtime.v1.GroupInviteEvent
+                 * @instance
+                 */
+                GroupInviteEvent.prototype.user_id = null;
+
+                /**
+                 * GroupInviteEvent reason.
+                 * @member {string|null|undefined} reason
+                 * @memberof gamend.realtime.v1.GroupInviteEvent
+                 * @instance
+                 */
+                GroupInviteEvent.prototype.reason = null;
+
                 // OneOf field names bound to virtual getters and setters
                 let $oneOfFields;
 
                 // Virtual OneOf for proto3 optional field
                 $Object.defineProperty(GroupInviteEvent.prototype, "_group_title", {
                     get: $util.oneOfGetter($oneOfFields = ["group_title"]),
+                    set: $util.oneOfSetter($oneOfFields)
+                });
+
+                // Virtual OneOf for proto3 optional field
+                $Object.defineProperty(GroupInviteEvent.prototype, "_user_id", {
+                    get: $util.oneOfGetter($oneOfFields = ["user_id"]),
+                    set: $util.oneOfSetter($oneOfFields)
+                });
+
+                // Virtual OneOf for proto3 optional field
+                $Object.defineProperty(GroupInviteEvent.prototype, "_reason", {
+                    get: $util.oneOfGetter($oneOfFields = ["reason"]),
                     set: $util.oneOfSetter($oneOfFields)
                 });
 
@@ -6904,6 +6934,10 @@ export const gamend = $root.gamend = (() => {
                         writer.uint32(/* id 1, wireType 2 =*/10).string(message.group_id);
                     if (message.group_title != null && $Object.hasOwnProperty.call(message, "group_title"))
                         writer.uint32(/* id 2, wireType 2 =*/18).string(message.group_title);
+                    if (message.user_id != null && $Object.hasOwnProperty.call(message, "user_id"))
+                        writer.uint32(/* id 3, wireType 2 =*/26).string(message.user_id);
+                    if (message.reason != null && $Object.hasOwnProperty.call(message, "reason"))
+                        writer.uint32(/* id 4, wireType 2 =*/34).string(message.reason);
                     if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                         for (let i = 0; i < message.$unknowns.length; ++i)
                             writer.raw(message.$unknowns[i]);
@@ -6964,6 +6998,20 @@ export const gamend = $root.gamend = (() => {
                                 message._group_title = "group_title";
                                 continue;
                             }
+                        case 3: {
+                                if (wireType !== 2)
+                                    break;
+                                message.user_id = reader.stringVerify();
+                                message._user_id = "user_id";
+                                continue;
+                            }
+                        case 4: {
+                                if (wireType !== 2)
+                                    break;
+                                message.reason = reader.stringVerify();
+                                message._reason = "reason";
+                                continue;
+                            }
                         }
                         reader.skipType(wireType, _depth, tag);
                         if (!reader.discardUnknown) {
@@ -7004,6 +7052,10 @@ export const gamend = $root.gamend = (() => {
                             message.group_id = $String(object.group_id);
                     if (object.group_title != null)
                         message.group_title = $String(object.group_title);
+                    if (object.user_id != null)
+                        message.user_id = $String(object.user_id);
+                    if (object.reason != null)
+                        message.reason = $String(object.reason);
                     return message;
                 };
 
@@ -7030,6 +7082,10 @@ export const gamend = $root.gamend = (() => {
                         object.group_id = message.group_id;
                     if (message.group_title != null && $Object.hasOwnProperty.call(message, "group_title"))
                         object.group_title = message.group_title;
+                    if (message.user_id != null && $Object.hasOwnProperty.call(message, "user_id"))
+                        object.user_id = message.user_id;
+                    if (message.reason != null && $Object.hasOwnProperty.call(message, "reason"))
+                        object.reason = message.reason;
                     return object;
                 };
 
@@ -8988,6 +9044,268 @@ export const gamend = $root.gamend = (() => {
                 return Entitlement;
             })();
 
+            v1.ChatRead = (function() {
+
+                /**
+                 * Properties of a ChatRead.
+                 * @typedef {Object} gamend.realtime.v1.ChatRead.$Properties
+                 * @property {string|null} [chat_type] ChatRead chat_type
+                 * @property {string|null} [chat_ref_id] ChatRead chat_ref_id
+                 * @property {string|null} [last_read_message_id] ChatRead last_read_message_id
+                 * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+                 */
+
+                /**
+                 * Properties of a ChatRead.
+                 * @memberof gamend.realtime.v1
+                 * @interface IChatRead
+                 * @augments gamend.realtime.v1.ChatRead.$Properties
+                 * @deprecated Use gamend.realtime.v1.ChatRead.$Properties instead.
+                 */
+
+                /**
+                 * Shape of a ChatRead.
+                 * @typedef {gamend.realtime.v1.ChatRead.$Properties} gamend.realtime.v1.ChatRead.$Shape
+                 */
+
+                /**
+                 * Constructs a new ChatRead.
+                 * @memberof gamend.realtime.v1
+                 * @classdesc Represents a ChatRead.
+                 * @constructor
+                 * @param {gamend.realtime.v1.ChatRead.$Properties=} [properties] Properties to set
+                 * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+                 */
+                const ChatRead = function (properties) {
+                    if (properties)
+                        for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                            if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                                this[keys[i]] = properties[keys[i]];
+                };
+
+                /**
+                 * ChatRead chat_type.
+                 * @member {string} chat_type
+                 * @memberof gamend.realtime.v1.ChatRead
+                 * @instance
+                 */
+                ChatRead.prototype.chat_type = "";
+
+                /**
+                 * ChatRead chat_ref_id.
+                 * @member {string} chat_ref_id
+                 * @memberof gamend.realtime.v1.ChatRead
+                 * @instance
+                 */
+                ChatRead.prototype.chat_ref_id = "";
+
+                /**
+                 * ChatRead last_read_message_id.
+                 * @member {string} last_read_message_id
+                 * @memberof gamend.realtime.v1.ChatRead
+                 * @instance
+                 */
+                ChatRead.prototype.last_read_message_id = "";
+
+                /**
+                 * Encodes the specified ChatRead message. Does not implicitly {@link gamend.realtime.v1.ChatRead.verify|verify} messages.
+                 * @function encode
+                 * @memberof gamend.realtime.v1.ChatRead
+                 * @static
+                 * @param {gamend.realtime.v1.ChatRead.$Properties} message ChatRead message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                ChatRead.encode = function (message, writer, _depth) {
+                    if (!writer)
+                        writer = $Writer.create();
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $util.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    if (message.chat_type != null && $Object.hasOwnProperty.call(message, "chat_type") && message.chat_type !== "")
+                        writer.uint32(/* id 1, wireType 2 =*/10).string(message.chat_type);
+                    if (message.chat_ref_id != null && $Object.hasOwnProperty.call(message, "chat_ref_id") && message.chat_ref_id !== "")
+                        writer.uint32(/* id 2, wireType 2 =*/18).string(message.chat_ref_id);
+                    if (message.last_read_message_id != null && $Object.hasOwnProperty.call(message, "last_read_message_id") && message.last_read_message_id !== "")
+                        writer.uint32(/* id 3, wireType 2 =*/26).string(message.last_read_message_id);
+                    if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                        for (let i = 0; i < message.$unknowns.length; ++i)
+                            writer.raw(message.$unknowns[i]);
+                    return writer;
+                };
+
+                /**
+                 * Decodes a ChatRead message from the specified reader or buffer.
+                 * @function decode
+                 * @memberof gamend.realtime.v1.ChatRead
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @param {number} [length] Message length if known beforehand
+                 * @returns {gamend.realtime.v1.ChatRead & gamend.realtime.v1.ChatRead.$Shape} ChatRead
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                ChatRead.decode = function (reader, length, _end, _depth, _target) {
+                    if (!(reader instanceof $Reader))
+                        reader = $Reader.create(reader);
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $Reader.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    let end, message, value;
+                    if (length === $undefined)
+                        end = reader.len;
+                    else {
+                        end = reader.pos + length;
+                        if (end > reader.len)
+                            throw $RangeError("index out of range");
+                        length = reader.len;
+                        reader.len = end;
+                    }
+                    message = _target || new $root.gamend.realtime.v1.ChatRead();
+                    while (reader.pos < end) {
+                        let start = reader.pos;
+                        let tag = reader.tag();
+                        if (tag === _end) {
+                            _end = $undefined;
+                            break;
+                        }
+                        let wireType = tag & 7;
+                        switch (tag >>>= 3) {
+                        case 1: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.chat_type = value;
+                                else
+                                    delete message.chat_type;
+                                continue;
+                            }
+                        case 2: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.chat_ref_id = value;
+                                else
+                                    delete message.chat_ref_id;
+                                continue;
+                            }
+                        case 3: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.last_read_message_id = value;
+                                else
+                                    delete message.last_read_message_id;
+                                continue;
+                            }
+                        }
+                        reader.skipType(wireType, _depth, tag);
+                        if (!reader.discardUnknown) {
+                            $util.makeProp(message, "$unknowns", false);
+                            (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                        }
+                    }
+                    if (length !== $undefined) {
+                        if (reader.pos !== end)
+                            throw $RangeError("index out of range");
+                        reader.len = length;
+                    }
+                    if (_end !== $undefined)
+                        throw $Error("missing end group");
+                    return message;
+                };
+
+                /**
+                 * Creates a ChatRead message from a plain object. Also converts values to their respective internal types.
+                 * @function fromObject
+                 * @memberof gamend.realtime.v1.ChatRead
+                 * @static
+                 * @param {Object.<string,*>} object Plain object
+                 * @returns {gamend.realtime.v1.ChatRead} ChatRead
+                 */
+                ChatRead.fromObject = function (object, _depth) {
+                    if (object instanceof $root.gamend.realtime.v1.ChatRead)
+                        return object;
+                    if (!$util.isObject(object))
+                        throw $TypeError(".gamend.realtime.v1.ChatRead: object expected");
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $util.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    let message = new $root.gamend.realtime.v1.ChatRead();
+                    if (object.chat_type != null)
+                        if (typeof object.chat_type !== "string" || object.chat_type.length)
+                            message.chat_type = $String(object.chat_type);
+                    if (object.chat_ref_id != null)
+                        if (typeof object.chat_ref_id !== "string" || object.chat_ref_id.length)
+                            message.chat_ref_id = $String(object.chat_ref_id);
+                    if (object.last_read_message_id != null)
+                        if (typeof object.last_read_message_id !== "string" || object.last_read_message_id.length)
+                            message.last_read_message_id = $String(object.last_read_message_id);
+                    return message;
+                };
+
+                /**
+                 * Creates a plain object from a ChatRead message. Also converts values to other types if specified.
+                 * @function toObject
+                 * @memberof gamend.realtime.v1.ChatRead
+                 * @static
+                 * @param {gamend.realtime.v1.ChatRead} message ChatRead
+                 * @param {$protobuf.IConversionOptions} [options] Conversion options
+                 * @returns {Object.<string,*>} Plain object
+                 */
+                ChatRead.toObject = function (message, options, _depth) {
+                    if (!options)
+                        options = {};
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $util.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    let object = {};
+                    if (options.defaults) {
+                        object.chat_type = "";
+                        object.chat_ref_id = "";
+                        object.last_read_message_id = "";
+                    }
+                    if (message.chat_type != null && $Object.hasOwnProperty.call(message, "chat_type"))
+                        object.chat_type = message.chat_type;
+                    if (message.chat_ref_id != null && $Object.hasOwnProperty.call(message, "chat_ref_id"))
+                        object.chat_ref_id = message.chat_ref_id;
+                    if (message.last_read_message_id != null && $Object.hasOwnProperty.call(message, "last_read_message_id"))
+                        object.last_read_message_id = message.last_read_message_id;
+                    return object;
+                };
+
+                /**
+                 * Converts this ChatRead to JSON.
+                 * @function toJSON
+                 * @memberof gamend.realtime.v1.ChatRead
+                 * @instance
+                 * @returns {Object.<string,*>} JSON object
+                 */
+                ChatRead.prototype.toJSON = function() {
+                    return ChatRead.toObject(this, $protobuf.util.toJSONOptions);
+                };
+
+                /**
+                 * Gets the type url for ChatRead
+                 * @function getTypeUrl
+                 * @memberof gamend.realtime.v1.ChatRead
+                 * @static
+                 * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+                 * @returns {string} The type url
+                 */
+                ChatRead.getTypeUrl = function(prefix) {
+                    if (prefix === $undefined)
+                        prefix = "type.googleapis.com";
+                    return prefix + "/gamend.realtime.v1.ChatRead";
+                };
+
+                return ChatRead;
+            })();
+
             v1.ChatMute = (function() {
 
                 /**
@@ -9536,6 +9854,7 @@ export const gamend = $root.gamend = (() => {
                  * @property {string|null} [tournament_id] TournamentEvent tournament_id
                  * @property {string|null} [slug] TournamentEvent slug
                  * @property {string|null} [state] TournamentEvent state
+                 * @property {number|null} [entry_count] TournamentEvent entry_count
                  * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
                  */
 
@@ -9592,6 +9911,23 @@ export const gamend = $root.gamend = (() => {
                 TournamentEvent.prototype.state = "";
 
                 /**
+                 * TournamentEvent entry_count.
+                 * @member {number|null|undefined} entry_count
+                 * @memberof gamend.realtime.v1.TournamentEvent
+                 * @instance
+                 */
+                TournamentEvent.prototype.entry_count = null;
+
+                // OneOf field names bound to virtual getters and setters
+                let $oneOfFields;
+
+                // Virtual OneOf for proto3 optional field
+                $Object.defineProperty(TournamentEvent.prototype, "_entry_count", {
+                    get: $util.oneOfGetter($oneOfFields = ["entry_count"]),
+                    set: $util.oneOfSetter($oneOfFields)
+                });
+
+                /**
                  * Encodes the specified TournamentEvent message. Does not implicitly {@link gamend.realtime.v1.TournamentEvent.verify|verify} messages.
                  * @function encode
                  * @memberof gamend.realtime.v1.TournamentEvent
@@ -9613,6 +9949,8 @@ export const gamend = $root.gamend = (() => {
                         writer.uint32(/* id 2, wireType 2 =*/18).string(message.slug);
                     if (message.state != null && $Object.hasOwnProperty.call(message, "state") && message.state !== "")
                         writer.uint32(/* id 3, wireType 2 =*/26).string(message.state);
+                    if (message.entry_count != null && $Object.hasOwnProperty.call(message, "entry_count"))
+                        writer.uint32(/* id 4, wireType 0 =*/32).int32(message.entry_count);
                     if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                         for (let i = 0; i < message.$unknowns.length; ++i)
                             writer.raw(message.$unknowns[i]);
@@ -9684,6 +10022,13 @@ export const gamend = $root.gamend = (() => {
                                     delete message.state;
                                 continue;
                             }
+                        case 4: {
+                                if (wireType !== 0)
+                                    break;
+                                message.entry_count = reader.int32();
+                                message._entry_count = "entry_count";
+                                continue;
+                            }
                         }
                         reader.skipType(wireType, _depth, tag);
                         if (!reader.discardUnknown) {
@@ -9728,6 +10073,8 @@ export const gamend = $root.gamend = (() => {
                     if (object.state != null)
                         if (typeof object.state !== "string" || object.state.length)
                             message.state = $String(object.state);
+                    if (object.entry_count != null)
+                        message.entry_count = object.entry_count | 0;
                     return message;
                 };
 
@@ -9759,6 +10106,8 @@ export const gamend = $root.gamend = (() => {
                         object.slug = message.slug;
                     if (message.state != null && $Object.hasOwnProperty.call(message, "state"))
                         object.state = message.state;
+                    if (message.entry_count != null && $Object.hasOwnProperty.call(message, "entry_count"))
+                        object.entry_count = message.entry_count;
                     return object;
                 };
 
@@ -10144,6 +10493,242 @@ export const gamend = $root.gamend = (() => {
                 };
 
                 return TournamentMatchEvent;
+            })();
+
+            v1.LeaderboardEvent = (function() {
+
+                /**
+                 * Properties of a LeaderboardEvent.
+                 * @typedef {Object} gamend.realtime.v1.LeaderboardEvent.$Properties
+                 * @property {string|null} [leaderboard_id] LeaderboardEvent leaderboard_id
+                 * @property {string|null} [slug] LeaderboardEvent slug
+                 * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+                 */
+
+                /**
+                 * Properties of a LeaderboardEvent.
+                 * @memberof gamend.realtime.v1
+                 * @interface ILeaderboardEvent
+                 * @augments gamend.realtime.v1.LeaderboardEvent.$Properties
+                 * @deprecated Use gamend.realtime.v1.LeaderboardEvent.$Properties instead.
+                 */
+
+                /**
+                 * Shape of a LeaderboardEvent.
+                 * @typedef {gamend.realtime.v1.LeaderboardEvent.$Properties} gamend.realtime.v1.LeaderboardEvent.$Shape
+                 */
+
+                /**
+                 * Constructs a new LeaderboardEvent.
+                 * @memberof gamend.realtime.v1
+                 * @classdesc Represents a LeaderboardEvent.
+                 * @constructor
+                 * @param {gamend.realtime.v1.LeaderboardEvent.$Properties=} [properties] Properties to set
+                 * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+                 */
+                const LeaderboardEvent = function (properties) {
+                    if (properties)
+                        for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                            if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                                this[keys[i]] = properties[keys[i]];
+                };
+
+                /**
+                 * LeaderboardEvent leaderboard_id.
+                 * @member {string} leaderboard_id
+                 * @memberof gamend.realtime.v1.LeaderboardEvent
+                 * @instance
+                 */
+                LeaderboardEvent.prototype.leaderboard_id = "";
+
+                /**
+                 * LeaderboardEvent slug.
+                 * @member {string} slug
+                 * @memberof gamend.realtime.v1.LeaderboardEvent
+                 * @instance
+                 */
+                LeaderboardEvent.prototype.slug = "";
+
+                /**
+                 * Encodes the specified LeaderboardEvent message. Does not implicitly {@link gamend.realtime.v1.LeaderboardEvent.verify|verify} messages.
+                 * @function encode
+                 * @memberof gamend.realtime.v1.LeaderboardEvent
+                 * @static
+                 * @param {gamend.realtime.v1.LeaderboardEvent.$Properties} message LeaderboardEvent message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                LeaderboardEvent.encode = function (message, writer, _depth) {
+                    if (!writer)
+                        writer = $Writer.create();
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $util.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    if (message.leaderboard_id != null && $Object.hasOwnProperty.call(message, "leaderboard_id") && message.leaderboard_id !== "")
+                        writer.uint32(/* id 1, wireType 2 =*/10).string(message.leaderboard_id);
+                    if (message.slug != null && $Object.hasOwnProperty.call(message, "slug") && message.slug !== "")
+                        writer.uint32(/* id 2, wireType 2 =*/18).string(message.slug);
+                    if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                        for (let i = 0; i < message.$unknowns.length; ++i)
+                            writer.raw(message.$unknowns[i]);
+                    return writer;
+                };
+
+                /**
+                 * Decodes a LeaderboardEvent message from the specified reader or buffer.
+                 * @function decode
+                 * @memberof gamend.realtime.v1.LeaderboardEvent
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @param {number} [length] Message length if known beforehand
+                 * @returns {gamend.realtime.v1.LeaderboardEvent & gamend.realtime.v1.LeaderboardEvent.$Shape} LeaderboardEvent
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                LeaderboardEvent.decode = function (reader, length, _end, _depth, _target) {
+                    if (!(reader instanceof $Reader))
+                        reader = $Reader.create(reader);
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $Reader.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    let end, message, value;
+                    if (length === $undefined)
+                        end = reader.len;
+                    else {
+                        end = reader.pos + length;
+                        if (end > reader.len)
+                            throw $RangeError("index out of range");
+                        length = reader.len;
+                        reader.len = end;
+                    }
+                    message = _target || new $root.gamend.realtime.v1.LeaderboardEvent();
+                    while (reader.pos < end) {
+                        let start = reader.pos;
+                        let tag = reader.tag();
+                        if (tag === _end) {
+                            _end = $undefined;
+                            break;
+                        }
+                        let wireType = tag & 7;
+                        switch (tag >>>= 3) {
+                        case 1: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.leaderboard_id = value;
+                                else
+                                    delete message.leaderboard_id;
+                                continue;
+                            }
+                        case 2: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.slug = value;
+                                else
+                                    delete message.slug;
+                                continue;
+                            }
+                        }
+                        reader.skipType(wireType, _depth, tag);
+                        if (!reader.discardUnknown) {
+                            $util.makeProp(message, "$unknowns", false);
+                            (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                        }
+                    }
+                    if (length !== $undefined) {
+                        if (reader.pos !== end)
+                            throw $RangeError("index out of range");
+                        reader.len = length;
+                    }
+                    if (_end !== $undefined)
+                        throw $Error("missing end group");
+                    return message;
+                };
+
+                /**
+                 * Creates a LeaderboardEvent message from a plain object. Also converts values to their respective internal types.
+                 * @function fromObject
+                 * @memberof gamend.realtime.v1.LeaderboardEvent
+                 * @static
+                 * @param {Object.<string,*>} object Plain object
+                 * @returns {gamend.realtime.v1.LeaderboardEvent} LeaderboardEvent
+                 */
+                LeaderboardEvent.fromObject = function (object, _depth) {
+                    if (object instanceof $root.gamend.realtime.v1.LeaderboardEvent)
+                        return object;
+                    if (!$util.isObject(object))
+                        throw $TypeError(".gamend.realtime.v1.LeaderboardEvent: object expected");
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $util.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    let message = new $root.gamend.realtime.v1.LeaderboardEvent();
+                    if (object.leaderboard_id != null)
+                        if (typeof object.leaderboard_id !== "string" || object.leaderboard_id.length)
+                            message.leaderboard_id = $String(object.leaderboard_id);
+                    if (object.slug != null)
+                        if (typeof object.slug !== "string" || object.slug.length)
+                            message.slug = $String(object.slug);
+                    return message;
+                };
+
+                /**
+                 * Creates a plain object from a LeaderboardEvent message. Also converts values to other types if specified.
+                 * @function toObject
+                 * @memberof gamend.realtime.v1.LeaderboardEvent
+                 * @static
+                 * @param {gamend.realtime.v1.LeaderboardEvent} message LeaderboardEvent
+                 * @param {$protobuf.IConversionOptions} [options] Conversion options
+                 * @returns {Object.<string,*>} Plain object
+                 */
+                LeaderboardEvent.toObject = function (message, options, _depth) {
+                    if (!options)
+                        options = {};
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $util.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    let object = {};
+                    if (options.defaults) {
+                        object.leaderboard_id = "";
+                        object.slug = "";
+                    }
+                    if (message.leaderboard_id != null && $Object.hasOwnProperty.call(message, "leaderboard_id"))
+                        object.leaderboard_id = message.leaderboard_id;
+                    if (message.slug != null && $Object.hasOwnProperty.call(message, "slug"))
+                        object.slug = message.slug;
+                    return object;
+                };
+
+                /**
+                 * Converts this LeaderboardEvent to JSON.
+                 * @function toJSON
+                 * @memberof gamend.realtime.v1.LeaderboardEvent
+                 * @instance
+                 * @returns {Object.<string,*>} JSON object
+                 */
+                LeaderboardEvent.prototype.toJSON = function() {
+                    return LeaderboardEvent.toObject(this, $protobuf.util.toJSONOptions);
+                };
+
+                /**
+                 * Gets the type url for LeaderboardEvent
+                 * @function getTypeUrl
+                 * @memberof gamend.realtime.v1.LeaderboardEvent
+                 * @static
+                 * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+                 * @returns {string} The type url
+                 */
+                LeaderboardEvent.getTypeUrl = function(prefix) {
+                    if (prefix === $undefined)
+                        prefix = "type.googleapis.com";
+                    return prefix + "/gamend.realtime.v1.LeaderboardEvent";
+                };
+
+                return LeaderboardEvent;
             })();
 
             v1.MatchmakingFound = (function() {

@@ -75,6 +75,23 @@ defmodule Gamend.KVComputedTest do
     refute_receive {:kv_stale, _row}, 50
   end
 
+  test "refresh of a computed row moves the rows worked out from it", %{user: user} do
+    Application.put_env(:gamend_core, :computed_rows, %{
+      "level" => %{value: {Host, :level}, from: ["points"]},
+      "title" => %{value: {Host, :level}, from: ["level", "preferences"]}
+    })
+
+    :ok = KV.subscribe("title", user_id: user.id)
+    user_id = user.id
+
+    assert :ok = KV.refresh("level", user_id: user.id)
+    assert_receive {:kv_stale, %{key: "title", user_id: ^user_id}}
+
+    # Core's own row of the account's preferences moves it too.
+    {:ok, _user} = Preferences.put_client(user, "theme", "dark")
+    assert_receive {:kv_stale, %{key: "title", user_id: ^user_id}}
+  end
+
   test "inside a transaction it is said once it commits", %{user: user} do
     :ok = KV.subscribe("level", user_id: user.id)
 
@@ -137,6 +154,38 @@ defmodule Gamend.KVComputedTest do
     :ok = KV.unsubscribe_family("word_count:*", user_id: user.id)
     :ok = KV.refresh("word_count:*", user_id: user.id)
     refute_receive {:kv_stale, _row}, 50
+  end
+
+  describe "the wallet and the unread count" do
+    test "are rows of their owner's alone, and move with each change", %{user: user} do
+      user_id = user.id
+      assert {:ok, %{value: wallet}} = KV.get("wallet", user_id: user_id)
+      assert wallet == Gamend.Economy.balances(user_id)
+      assert {:ok, %{value: %{"count" => 0}}} = KV.get("unread_notifications", user_id: user_id)
+      assert :error == KV.get("wallet")
+      assert :error == KV.get("unread_notifications")
+      assert Computed.access("wallet") == :owner_only
+      assert Computed.access("unread_notifications") == :owner_only
+
+      :ok = KV.subscribe("wallet", user_id: user_id)
+      {:ok, _balance} = Gamend.Economy.grant(user_id, "coins", 5, reason: "test")
+      assert_receive {:kv_stale, %{key: "wallet", user_id: ^user_id}}
+      assert {:ok, %{value: %{"coins" => coins}}} = KV.get("wallet", user_id: user_id)
+      assert coins == Gamend.Economy.balance(user_id, "coins")
+
+      :ok = KV.subscribe("unread_notifications", user_id: user_id)
+      sender = AccountsFixtures.user_fixture()
+
+      {:ok, _notification} =
+        Gamend.Notifications.admin_create_notification(sender.id, user_id, %{"title" => "Hi"})
+
+      assert_receive {:kv_stale, %{key: "unread_notifications", user_id: ^user_id}}
+      assert {:ok, %{value: %{"count" => 1}}} = KV.get("unread_notifications", user_id: user_id)
+
+      {1, 0} = Gamend.Notifications.mark_all_notifications_read(user_id)
+      assert_receive {:kv_stale, %{key: "unread_notifications", user_id: ^user_id}}
+      assert {:ok, %{value: %{"count" => 0}}} = KV.get("unread_notifications", user_id: user_id)
+    end
   end
 
   describe "the account's preferences" do

@@ -16,7 +16,10 @@ defmodule GamendWeb.Api.V1.UserController do
 
   operation(:index,
     operation_id: "search_users",
+    security: [%{}, %{"authorization" => []}],
     summary: "Search users by id, username, or display_name",
+    description:
+      "Public. The players whose username or display name starts with `q`, or whose id it is, best match first: that id, that exact username, that exact display name, then the rest by username. For one player whose username you know, call `get_user_by_username`. `profile_url` is empty without a token, and presence is always blank: friends and members of a shared lobby, party or group get it from those endpoints and their channels.",
     parameters: [
       q: [in: :query, schema: %Schema{type: :string}],
       page: [in: :query, schema: %Schema{type: :integer}],
@@ -29,12 +32,28 @@ defmodule GamendWeb.Api.V1.UserController do
 
   operation(:show,
     operation_id: "get_user",
+    security: [%{}, %{"authorization" => []}],
     summary: "Get a user by id",
+    description:
+      "Public. `profile_url` is empty without a token, and presence is always blank, as in `GET /users`.",
     parameters: [id: [in: :path, schema: %Schema{type: :string, format: :uuid}, required: true]],
     responses: [
       ok: {"User", "application/json", PublicUserResponse},
       bad_request: Schemas.error("Malformed id"),
       not_found: Schemas.error("Not found")
+    ]
+  )
+
+  operation(:show_by_username,
+    operation_id: "get_user_by_username",
+    security: [%{}, %{"authorization" => []}],
+    summary: "Get a user by username",
+    description:
+      "The player with exactly this username, in any letter case. Answers as `GET /users/:id` does.",
+    parameters: [username: [in: :path, schema: %Schema{type: :string}, required: true]],
+    responses: [
+      ok: {"User", "application/json", PublicUserResponse},
+      not_found: Schemas.error("No player has this username")
     ]
   )
 
@@ -56,10 +75,10 @@ defmodule GamendWeb.Api.V1.UserController do
 
     users = if q == "", do: [], else: Accounts.search_users(q, page: page, page_size: page_size)
 
+    reader = Scope.user(conn.assigns[:current_scope])
+
     serialized =
-      Serializers.in_reader_locale(Scope.user(conn.assigns[:current_scope]), fn ->
-        Enum.map(users, &serialize_user/1)
-      end)
+      Serializers.in_reader_locale(reader, fn -> Enum.map(users, &serialize_user(&1, reader)) end)
 
     total_count = if q == "", do: 0, else: Accounts.count_search_users(q)
 
@@ -72,50 +91,46 @@ defmodule GamendWeb.Api.V1.UserController do
         reply_error(conn, :bad_request, "invalid_id")
 
       user_id ->
-        case Accounts.get_user(user_id) do
-          %{} = user ->
-            reader = Scope.user(conn.assigns[:current_scope])
-            reply_data(conn, Serializers.in_reader_locale(reader, fn -> serialize_user(user) end))
-
-          nil ->
-            reply_error(conn, :not_found, "not_found")
-        end
+        reply_user(conn, Accounts.get_user(user_id))
     end
   end
 
+  def show_by_username(conn, %{"username" => username}),
+    do: reply_user(conn, Accounts.get_user_by_username(username))
+
+  defp reply_user(conn, nil), do: reply_error(conn, :not_found, "not_found")
+
+  defp reply_user(conn, user) do
+    reader = Scope.user(conn.assigns[:current_scope])
+
+    reply_data(
+      conn,
+      Serializers.in_reader_locale(reader, fn -> serialize_user(user, reader) end)
+    )
+  end
+
   # `serialize_brief/1` is built for party, lobby and friend member lists, where
-  # the caller is already in the room with the user. These two endpoints are
-  # public and unauthenticated, so handing back the same payload gives a
-  # name-prefix search the whole game-defined metadata map. For a game that
-  # keeps position, destination or study state in there, that is a stranger
-  # tracking a named player with no account.
+  # the caller is already in the room with the user. Anyone may call these two
+  # endpoints, signed in or not, so a found user is a stranger
+  # (`Serializers.stranger_brief/1`): no presence, and no metadata but the keys a
+  # host made public with :public_user_metadata_keys. A game keeps position,
+  # destination or study state in there, and a name-prefix search handing it out
+  # is a stranger tracking a named player.
   #
-  # Metadata is therefore default-deny here, and a host opts individual
-  # sections back in through :public_user_metadata_keys.
-  # `profile_url` goes with the metadata, for the same reason and one of its
-  # own: it is set from an upload *or* imported verbatim from a Google, Discord,
-  # Steam or Facebook profile, which means it is frequently a photograph of the
-  # account holder. Handing that out from an unauthenticated endpoint, keyed to
-  # a name prefix, is the picture and the name together.
+  # The avatar takes a signed-in caller, as in `GET /groups/:id/members`: it is
+  # often a photograph of the account holder, copied from the provider they
+  # signed in with, and an open endpoint would hand out the picture and the name
+  # together to anyone with a name prefix.
   #
   # No lobby or party id either. A lobby id is enough to join a lobby or walk
   # into a WebRTC signaling room, so "which room is this player in" next to a
-  # name search was the discovery half of several other problems. The fields
-  # went out blank for a while, carrying nothing; now they are gone.
-  # Authenticated callers get membership from the lobby, party and channel
-  # APIs, which check the caller's relationship to it.
-  #
-  # Presence too goes out blank, as in `GET /groups/:id/members` to a stranger:
-  # whether a named player is online, and when they last were, is for the people
-  # who play with them. Friends and members hear it on their channels.
-  defp serialize_user(user) do
-    user
-    |> Serializers.public_brief()
-    |> Map.drop([:profile_url])
-    |> Map.merge(%{
-      is_online: false,
-      last_seen_at: ~U[1970-01-01 00:00:00Z],
-      card: Serializers.player_card(user)
-    })
+  # name search was the discovery half of several other problems. Authenticated
+  # callers get membership from the lobby, party and channel APIs, which check
+  # the caller's relationship to it.
+  defp serialize_user(user, reader) do
+    brief = Serializers.stranger_brief(user)
+    brief = if reader, do: brief, else: %{brief | profile_url: ""}
+
+    Map.put(brief, :card, Serializers.player_card(user))
   end
 end

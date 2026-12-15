@@ -53,19 +53,22 @@ defmodule GamendWeb.AdminLive.UsersTest do
     {:ok, _d1} =
       Accounts.find_or_create_from_discord(%{
         discord_id: "d1",
-        email: "discord1@example.com"
+        email: "discord1@example.com",
+        email_verified: true
       })
 
     {:ok, _d2} =
       Accounts.find_or_create_from_discord(%{
         discord_id: "d2",
-        email: "discord2@example.com"
+        email: "discord2@example.com",
+        email_verified: true
       })
 
     {:ok, _g1} =
       Accounts.find_or_create_from_google(%{
         google_id: "g1",
-        email: "google1@example.com"
+        email: "google1@example.com",
+        email_verified: true
       })
 
     {:ok, _s1} =
@@ -152,10 +155,18 @@ defmodule GamendWeb.AdminLive.UsersTest do
 
     # Create users with specific IDs
     {:ok, _u1} =
-      Accounts.find_or_create_from_discord(%{discord_id: "discord-123", email: "d@ex.com"})
+      Accounts.find_or_create_from_discord(%{
+        discord_id: "discord-123",
+        email: "d@ex.com",
+        email_verified: true
+      })
 
     {:ok, _u2} =
-      Accounts.find_or_create_from_google(%{google_id: "google-456", email: "g@ex.com"})
+      Accounts.find_or_create_from_google(%{
+        google_id: "google-456",
+        email: "g@ex.com",
+        email_verified: true
+      })
 
     {:ok, _u3} = Accounts.find_or_create_from_device("device-789")
 

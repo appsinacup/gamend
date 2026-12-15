@@ -123,6 +123,17 @@ pub async fn request_current_user_email_change(params: any) -> any {
     reply
 }
 
+/// Email a code that approves an account change
+/// `POST /api/v1/me/email_code`
+pub async fn request_current_user_email_code() -> any {
+    let reply = await core::rest("POST", "/api/v1/me/email_code");
+    if core::response_is(reply, 200) {
+        let result = types::decode(ok_response::OkResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
+    reply
+}
+
 /// Search users by id, username, or display_name
 /// `GET /api/v1/users`
 pub async fn search_users(options: any) -> any {

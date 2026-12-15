@@ -15,7 +15,9 @@ defmodule Gamend.KV.Computed do
       (`%{user_id: id | nil, lobby_id: id | nil, part: part | nil}`): a map
       is the row's value, anything else no row.
     * `from` lists the stored keys it is worked out from. A write or a delete
-      of one, in the same scope, says the computed row moved.
+      of one, in the same scope, says the computed row moved. It may name a
+      computed row too (`"preferences"`, for a row in the reader's
+      language): `Gamend.KV.refresh/2` of that one moves this one.
     * `access`, where it is given, is the least a reader must be, in the
       words `before_kv_get` answers in (`:owner_only` and the like): the
       hook can close the row further, never open it. A row of what is
@@ -47,9 +49,12 @@ defmodule Gamend.KV.Computed do
 
   A computed key is never stored: a row written under it is never read.
 
-  Core computes one row itself, `preferences`: what a page may set on the
-  account (`Gamend.Accounts.Preferences.row/1`), its owner's only. A host's
-  row under the same key replaces it.
+  Core computes three rows itself, each its owner's only: `preferences`,
+  what a page may set on the account (`Gamend.Accounts.Preferences.row/1`);
+  `wallet`, every balance by currency (`Gamend.Economy.row/1`); and
+  `unread_notifications`, how many notifications are not yet read
+  (`Gamend.Notifications.unread_row/1`). A host's row under the same key
+  replaces core's.
   """
 
   @type scope :: %{
@@ -61,7 +66,12 @@ defmodule Gamend.KV.Computed do
   @family "*"
 
   @core %{
-    "preferences" => %{value: {Gamend.Accounts.Preferences, :row}, access: :owner_only}
+    "preferences" => %{value: {Gamend.Accounts.Preferences, :row}, access: :owner_only},
+    "wallet" => %{value: {Gamend.Economy, :row}, access: :owner_only},
+    "unread_notifications" => %{
+      value: {Gamend.Notifications, :unread_row},
+      access: :owner_only
+    }
   }
 
   @doc """
@@ -116,7 +126,10 @@ defmodule Gamend.KV.Computed do
     end
   end
 
-  @doc "The computed rows worked out from the stored key `key`."
+  @doc """
+  The computed rows worked out from `key` (their `from` names it): a stored
+  key, or a computed row said to have moved (`Gamend.KV.refresh/2`).
+  """
   @spec dependents(String.t()) :: [String.t()]
   def dependents(key) when is_binary(key) do
     for {computed, %{from: from}} <- rows(),

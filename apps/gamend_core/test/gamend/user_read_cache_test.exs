@@ -1,9 +1,10 @@
 defmodule Gamend.UserReadCacheTest do
   @moduledoc """
   The per-user reads a page makes on every render — wallet balances, the
-  entitlements behind a paid plan, KV rows that are not there — come from
-  `Gamend.Cache`: one query fills them, and the writes that change them evict
-  them. Each was a query per call, and a page made several of the same one.
+  entitlements behind a paid plan, KV rows that are not there, the quest
+  claims waiting, the queue the user is in — come from `Gamend.Cache`: one
+  query fills them, and the writes that change them evict them. Each was a
+  query per call, and a page made several of the same one.
 
   The app cache runs in bypass mode during tests, so this module points the
   calling process at a real instance, as `Gamend.QuestsDoneMarkerTest` does.
@@ -14,7 +15,9 @@ defmodule Gamend.UserReadCacheTest do
   alias Gamend.Cache
   alias Gamend.Economy
   alias Gamend.KV
+  alias Gamend.Matchmaking
   alias Gamend.Payments
+  alias Gamend.Quests
 
   setup do
     name = :"user_read_cache_#{System.unique_integer([:positive])}"
@@ -128,6 +131,78 @@ defmodule Gamend.UserReadCacheTest do
         queries("kv_entries", fn ->
           assert KV.get("read_cache_probe_tx", user_id: user.id) == :error
         end)
+
+      assert count == 1
+    end
+  end
+
+  describe "quest claims waiting" do
+    test "are counted once, until a run is finished or claimed", %{user: user} do
+      {:ok, _} =
+        Quests.create_quest(%{
+          key: "read_cache_repeat",
+          title: "Read cache",
+          reset: "repeat",
+          auto_claim: false,
+          objectives: [%{event: "read_cache_event", target: 1}]
+        })
+
+      assert Quests.claimable_count(user.id) == 0
+
+      {_, count} =
+        queries("quest_progress", fn -> assert Quests.claimable_count(user.id) == 0 end)
+
+      assert count == 0
+
+      # Two runs at once: one finished, one banked on the same row.
+      {:ok, [_progress]} = Quests.report_event(user.id, "read_cache_event", 2)
+      assert Quests.claimable_count(user.id) == 2
+
+      # A claim re-arms the row, which stays completed for the banked run.
+      {:ok, _} = Quests.claim(user.id, "read_cache_repeat")
+      assert Quests.claimable_count(user.id) == 1
+
+      {:ok, _} = Quests.claim(user.id, "read_cache_repeat")
+      assert Quests.claimable_count(user.id) == 0
+    end
+
+    test "are not remembered inside a transaction", %{user: user} do
+      {:ok, 0} = Repo.transaction(fn -> Quests.claimable_count(user.id) end)
+
+      {_, count} =
+        queries("quest_progress", fn -> assert Quests.claimable_count(user.id) == 0 end)
+
+      assert count == 1
+    end
+  end
+
+  describe "the queue a user is in" do
+    test "is read once, until a ticket enters or leaves the queue", %{user: user} do
+      assert Matchmaking.queued_params(user.id) == nil
+
+      {_, count} =
+        queries("matchmaking_tickets", fn -> assert Matchmaking.queued_params(user.id) == nil end)
+
+      assert count == 0
+
+      {:ok, ticket} = Matchmaking.join(user, %{"mode" => "duel"}, 2, 2)
+      assert Matchmaking.queued_params(user.id) == %{"mode" => "duel"}
+
+      {:ok, claimed} = Matchmaking.claim([ticket])
+      assert Matchmaking.queued_params(user.id) == nil
+
+      :ok = Matchmaking.requeue(claimed)
+      assert Matchmaking.queued_params(user.id) == %{"mode" => "duel"}
+
+      assert Matchmaking.cancel(user.id) == 1
+      assert Matchmaking.queued_params(user.id) == nil
+    end
+
+    test "is not remembered inside a transaction", %{user: user} do
+      {:ok, nil} = Repo.transaction(fn -> Matchmaking.queued_params(user.id) end)
+
+      {_, count} =
+        queries("matchmaking_tickets", fn -> assert Matchmaking.queued_params(user.id) == nil end)
 
       assert count == 1
     end

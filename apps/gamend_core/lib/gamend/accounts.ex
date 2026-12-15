@@ -26,6 +26,7 @@ defmodule Gamend.Accounts do
   alias Gamend.Accounts.{
     Broadcasts,
     DeletionReason,
+    EmailCode,
     Identities,
     LoginLockouts,
     PasswordHash,
@@ -213,6 +214,18 @@ defmodule Gamend.Accounts do
 
   @doc delegate_to: {Identities, :unlink_provider, 2}
   defdelegate unlink_provider(user, provider), to: Identities
+
+  # The owner's approval of a new way to sign in — `Gamend.Accounts.EmailCode`.
+  @doc delegate_to: {EmailCode, :required?, 1}
+  defdelegate email_code_required?(user), to: EmailCode, as: :required?
+
+  @doc delegate_to: {EmailCode, :request, 2}
+  defdelegate request_email_code(user, notifier \\ Gamend.Accounts.UserNotifier),
+    to: EmailCode,
+    as: :request
+
+  @doc delegate_to: {EmailCode, :verify, 2}
+  defdelegate verify_email_code(user, code), to: EmailCode, as: :verify
 
   # Session and magic-link tokens — `Gamend.Accounts.Sessions`.
   @doc delegate_to: {Sessions, :generate_user_session_token, 1}
@@ -884,7 +897,8 @@ defmodule Gamend.Accounts do
   setting(:magic_link_minutes, :integer,
     default: 15,
     doc:
-      "How long an emailed login link stays valid, in minutes. Capped at 60: anyone who " <>
+      "How long an emailed login link stays valid, in minutes, and the code that approves " <>
+        "an account change (`auth.require_email_verification`). Capped at 60: anyone who " <>
         "can read the email can sign in while the link lives."
   )
 
@@ -900,11 +914,20 @@ defmodule Gamend.Accounts do
     doc: "How long the link and the code confirming a new email address stay valid, in days."
   )
 
+  setting(:require_email_verification, :boolean,
+    default: false,
+    doc:
+      "Changing an account's email or password, linking a provider or a device, and making " <>
+        "an API token also take a six-digit code emailed to the account's current address, " <>
+        "so a stolen password or session is not enough to take the account. Needs working " <>
+        "email. Accounts with no confirmed address are not asked."
+  )
+
   setting(:sudo_mode_minutes, :integer,
     default: 10,
     doc:
-      "How recently a user must have signed in to open the settings that change their " <>
-        "password or email. Submitting the form is allowed 10 minutes more."
+      "How recently a user must have signed in to change their password or email on the " <>
+        "website, or to open the admin settings. Submitting a form is allowed 10 minutes more."
   )
 
   setting(:api_token_max_days, :integer,

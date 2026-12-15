@@ -8,6 +8,7 @@ const COMPLETED: str = "completed";
 const PENDING: str = "pending";
 const EXPIRES_IN: str = "expires_in";
 const EXPIRES_AT: str = "expires_at";
+const EMAIL_CODE: str = "email_code";
 // Frames within which a platform with no sign-in sheet says so.
 const PAGE_ANSWERS_WITHIN: int = 3;
 
@@ -66,7 +67,7 @@ pub async fn providers() -> any {
 /// refused, or the wait ran out. Always a sign-in, even for a player signed
 /// in already: `link` adds a provider to their account instead.
 pub async fn sign_in(provider: str) -> any {
-    let status = await provider_page(provider, false);
+    let status = await provider_page(provider, false, "");
     if status.kind() != types::KIND_MAP {
         return nil;
     }
@@ -87,17 +88,28 @@ pub async fn sign_in(provider: str) -> any {
 /// the server to say the link resolved. True once linked; the user channel's
 /// `user_updated` carries the new `linked_providers`.
 pub async fn link(provider: str) -> bool {
-    let status = await provider_page(provider, true);
+    await link_with_code(provider, "")
+}
+
+/// `link` on a server that requires email verification, which refuses it with
+/// `email_code_required` otherwise: `email_code` is the six digits
+/// `users::request_current_user_email_code` emailed to the account's address.
+pub async fn link_with_code(provider: str, email_code: str) -> bool {
+    let status = await provider_page(provider, true, email_code);
     status.kind() == types::KIND_MAP
 }
 
 /// Start a sign-in, or a link with `linking`, open the page it answers, and
 /// ask until the player is done there. The completed status, or nil, and
 /// the sheet shut either way; nil at once when the player shuts it.
-async fn provider_page(provider: str, linking: bool) -> any {
+async fn provider_page(provider: str, linking: bool, email_code: str) -> any {
     let started: any = nil;
     if linking {
-        started = await authentication::link_provider_request(provider);
+        let params: any = {};
+        if email_code != "" {
+            params = { EMAIL_CODE: email_code };
+        }
+        started = await authentication::link_provider_request(provider, params);
     } else {
         started = await authentication::oauth_request(provider);
     }

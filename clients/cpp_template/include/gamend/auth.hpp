@@ -97,6 +97,16 @@ class GAMEND_EXPORT Auth {
   /// sends none.
   void request_email_change(std::string email, std::string current_password = {},
                             Callback done = {});
+  /// `request_email_change` with the code `request_email_code` emailed.
+  void request_email_change(std::string email, std::string current_password,
+                            std::string email_code, Callback done);
+  /// Email six digits to the address the account has now. A server that
+  /// requires email verification answers `email_code_required` to a change of
+  /// email or password and to linking a provider or a device: ask for a code
+  /// here, and make the change again with it (`email_code` in the body of a
+  /// call made through `rest()`). Each change takes a new code. Fails with
+  /// `email_not_confirmed` (no confirmed address) or `account_locked`.
+  void request_email_code(Callback done = {});
   /// Take the new address with the code `request_email_change` emailed. The
   /// change revokes the account's tokens, so the answer is a new session,
   /// adopted as a sign-in's is. Fails with `wrong_code` (422, not 401: the
@@ -121,9 +131,13 @@ class GAMEND_EXPORT Auth {
   /// once linked, else its code (`provider_already_linked`, ...). The session
   /// does not change.
   void link(std::string provider, Callback done = {});
+  /// `link` with the code `request_email_code` emailed.
+  void link(std::string provider, std::string email_code, Callback done);
   /// Link Steam to the signed-in account with a session ticket. `done` gets
   /// the current user, whose `linked_providers` now has `steam`.
   void link_steam(std::string ticket, Callback done = {});
+  /// `link_steam` with the code `request_email_code` emailed.
+  void link_steam(std::string ticket, std::string email_code, Callback done);
   /// Stop waiting for a provider; its callback gets `cancelled`.
   void cancel_sign_in();
 
@@ -186,7 +200,7 @@ class GAMEND_EXPORT Auth {
   /// `start` sends the first call; the polls go as the player only when it
   /// is `player` (a link).
   void provider_page(std::string start_method, std::string start_path, std::string status_path,
-                     Caller start, Callback finish);
+                     Caller start, Callback finish, Body start_body = Body::none());
   void poll_page(std::uint64_t attempt, std::string status_path, bool authenticated,
                  std::chrono::milliseconds deadline);
   void end_page(std::uint64_t attempt, Response response);

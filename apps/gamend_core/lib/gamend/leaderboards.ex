@@ -162,10 +162,32 @@ defmodule Gamend.Leaderboards do
     :ok
   end
 
+  # Every write of a record comes through here, so it is also where a board's
+  # watchers hear of it.
   defp invalidate_records_cache(leaderboard_id) when is_binary(leaderboard_id) do
     _ = Gamend.Cache.bump_version({:leaderboards, :records_version, leaderboard_id})
-    :ok
+
+    Gamend.Coalesce.run({:leaderboard_records, leaderboard_id}, fn ->
+      Gamend.Broadcast.publish(
+        leaderboard_topic(leaderboard_id),
+        {:leaderboard_records_changed, leaderboard_id}
+      )
+    end)
   end
+
+  defp leaderboard_topic(leaderboard_id), do: "leaderboard:#{leaderboard_id}"
+
+  @doc """
+  Subscribe to one board, on `"leaderboard:<id>"`:
+
+  - `{:leaderboard_records_changed, leaderboard_id}`: scores were written. Once
+    for a burst (`Gamend.Coalesce`), whatever the number of players
+  - `{:leaderboard_updated, leaderboard}`: the board was edited or ended
+  - `{:leaderboard_deleted, leaderboard}`
+  """
+  @spec subscribe_leaderboard(Ecto.UUID.t()) :: :ok | {:error, term()}
+  def subscribe_leaderboard(leaderboard_id) when is_binary(leaderboard_id),
+    do: Phoenix.PubSub.subscribe(Gamend.PubSub, leaderboard_topic(leaderboard_id))
 
   defp invalidate_record_cache(record_id) when is_binary(record_id) do
     _ = Gamend.Cache.bump_version({:leaderboards, :record_version, record_id})
@@ -229,6 +251,7 @@ defmodule Gamend.Leaderboards do
       {:ok, lb} = ok ->
         _ = invalidate_leaderboards_cache()
         _ = invalidate_records_cache(lb.id)
+        Gamend.Broadcast.publish(leaderboard_topic(lb.id), {:leaderboard_updated, lb})
         if all_time?(lb), do: rebuild_all_time(lb.slug)
         ok
 
@@ -248,6 +271,7 @@ defmodule Gamend.Leaderboards do
       {:ok, lb} = ok ->
         _ = invalidate_leaderboards_cache()
         _ = invalidate_records_cache(lb.id)
+        Gamend.Broadcast.publish(leaderboard_topic(lb.id), {:leaderboard_deleted, lb})
         ok
 
       other ->
@@ -1122,6 +1146,7 @@ defmodule Gamend.Leaderboards do
         with %Leaderboard{} = board <- get_all_time_board(slug) do
           {:ok, _} = Repo.delete(board)
           _ = invalidate_leaderboards_cache()
+          Gamend.Broadcast.publish(leaderboard_topic(board.id), {:leaderboard_deleted, board})
         end
 
         :error

@@ -185,12 +185,26 @@ defmodule Gamend.Economy do
 
   defp topic(user_id), do: @topic_prefix <> user_id
 
+  @row "wallet"
+
   defp broadcast_wallet(user_id, currency, balance, delta) do
     Gamend.Broadcast.publish(
       topic(user_id),
       {:wallet_updated, %{currency: currency, balance: balance, delta: delta}}
     )
+
+    Gamend.KV.refresh(@row, user_id: user_id)
   end
+
+  @doc """
+  The row `wallet` (`Gamend.KV.Computed`) for the user in `scope`: every
+  balance by currency, as `balances/1` answers, or nil with no user. A
+  client subscribed to it has the balances from its subscription's answer
+  and each change after, with no read of its own.
+  """
+  @spec row(%{user_id: String.t() | nil}) :: map() | nil
+  def row(%{user_id: id}) when is_binary(id), do: balances(id)
+  def row(_scope), do: nil
 
   defp run_change(user_id, currency, delta, reason, idem, metadata) do
     Gamend.Ledger.change(

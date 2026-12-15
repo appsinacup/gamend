@@ -155,10 +155,11 @@ func provider_auth(provider: String) -> String:
 
 ## Link a provider to the signed-in account through its page, as provider_auth
 ## signs in through it. The session does not change; the user channel's
-## user_updated carries the new linked_providers.
-func provider_link(provider: String) -> String:
+## user_updated carries the new linked_providers. `email_code` on a server that
+## requires email verification: see GamendApi.user_request_current_user_email_code.
+func provider_link(provider: String, email_code := "") -> String:
 	return await _provider_page(
-		func() -> GamendResult: return await _api.authenticate_link_provider_request(provider),
+		func() -> GamendResult: return await _api.authenticate_link_provider_request(provider, email_code),
 		func(session_id: String) -> GamendResult: return await _api.authenticate_link_session_status(session_id)
 	)
 

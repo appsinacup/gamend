@@ -112,6 +112,8 @@ Detailed payload shapes for every event pushed from the server to the client, gr
 
 ### UserChannel `user:{user_id}`
 
+The join's reply carries the server's clock, `{"server_now": <milliseconds since the Unix epoch>}`, so a client that joined has it with no `GET /api/v1/time`: the server's clock minus the device's is `server_now` minus the middle of the join's trip. The Balaur SDK keeps it (`client::clock_skew(socket)`, in seconds).
+
 | Event | When | Payload |
 |---|---|---|
 | updated | Profile changes, on join | {id, email, profile_url, metadata, username, display_name, lobby_id, party_id, is_online, last_seen_at, linked_providers, has_password} |

@@ -280,6 +280,29 @@ TEST_CASE("an email change asks as the player and adopts the session its code an
   CHECK(h.changes.back()->refresh_token == "r2");
 }
 
+TEST_CASE("a change the server wants approved carries the code it emailed") {
+  Harness h;
+  h.signed_in();
+  auto ok = [&h] {
+    h.server->reply(200, R"({"ok": true})");
+    h.client->poll();
+  };
+  h.client->auth().request_email_code();
+  auto request = h.server->next();
+  CHECK(request.url == "http://game.test/api/v1/me/email_code");
+  CHECK(FakeHttp::header(request, "authorization") == "Bearer a1");
+  ok();
+
+  h.client->auth().request_email_change("new@example.com", "", "042137", {});
+  CHECK(json::parse(h.server->next().body) ==
+        json{{"email", "new@example.com"}, {"email_code", "042137"}});
+  ok();
+
+  h.client->auth().link_steam("ticket", "042137", {});
+  CHECK(json::parse(h.server->next().body) == json{{"code", "ticket"}, {"email_code", "042137"}});
+  ok();
+}
+
 TEST_CASE("a native Google or Apple sign-in posts its token and keeps the session") {
   Harness h;
   SeenAuth seen;

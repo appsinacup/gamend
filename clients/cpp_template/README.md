@@ -186,6 +186,9 @@ revokes the old tokens. `login_google(id_token)` and `login_apple(code)` take a
 platform's native Google or Apple sign-in. Each keeps the session it answers
 and calls `on_session_changed`, as a login does.
 
+A server can require the account's own address to approve a change to how it
+signs in (`email_code_required`): `request_email_code()` emails it a code, which `request_email_change`, `link` and `link_steam` take as `email_code`.
+
 Keep the session between runs where your platform keeps secrets:
 
 ```cpp

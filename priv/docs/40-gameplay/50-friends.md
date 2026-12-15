@@ -60,6 +60,21 @@ it), `title_class` (its look), `badge` (the tag after the name) and `mark`
 `config :gamend_web, :user_title`, `:user_title_class`, `:user_badge` and
 `:user_mark`.
 
+## Who sees an avatar and online state
+
+| Reader | Avatar (`profile_url`) | Presence (`is_online`, `last_seen_at`) |
+|---|---|---|
+| A friend, or someone in the same lobby, party or group | yes | yes |
+| Someone watching a public lobby | yes | yes, its members' |
+| Any other signed-in player: user search, a request not yet accepted, a block, a public group's members | yes | no |
+| Signed out | no, except on a public leaderboard's rows (`avatar_url`) | no |
+
+A presence not given is sent blank, `is_online` false and `last_seen_at`
+`1970-01-01T00:00:00Z`, which means "not shared", not "offline". No client can
+join another player's `user:{user_id}` channel: it carries their email,
+notifications and purchases. A game that wants more of it public computes a
+[key-value row](/docs/key-value) and opens it in `before_kv_get/2`.
+
 ## Realtime events
 
 Each friendship change is pushed on `user:{user_id}` to the users it involves,

@@ -4223,3 +4223,28 @@ msgstr "สิ้นสุด"
 #, elixir-autogen, elixir-format
 msgid "Resets"
 msgstr "รีเซ็ต"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "We emailed a code to %{email}. Enter it to make this change."
+msgstr "เราส่งรหัสไปที่ %{email} แล้ว ป้อนรหัสเพื่อทำการเปลี่ยนแปลงนี้"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Send a new code"
+msgstr "ส่งรหัสใหม่"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Check your email for the code."
+msgstr "ตรวจสอบรหัสในอีเมลของคุณ"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Enter the code we email you first."
+msgstr "กรอกรหัสที่เราส่งให้คุณทางอีเมลก่อน"
+
+#: lib/gamend_web/live/user_live/settings/account_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Log in again to change your email."
+msgstr "เข้าสู่ระบบอีกครั้งเพื่อเปลี่ยนอีเมลของคุณ"

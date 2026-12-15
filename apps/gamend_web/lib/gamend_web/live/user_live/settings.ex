@@ -17,6 +17,7 @@ defmodule GamendWeb.UserLive.Settings do
   alias GamendWeb.UserLive.Settings.ApiTokensTab
   alias GamendWeb.UserLive.Settings.DataTab
   alias GamendWeb.UserLive.Settings.DevicesTab
+  alias GamendWeb.UserLive.Settings.EmailCodeDialog
   alias GamendWeb.UserLive.Settings.FriendsTab
   alias GamendWeb.UserLive.Settings.GroupsTab
   alias GamendWeb.UserLive.Settings.ItemsTab
@@ -37,7 +38,7 @@ defmodule GamendWeb.UserLive.Settings do
   @account_events ~w(validate_email update_email validate_display_name update_display_name
                      validate_username update_username validate_avatar cancel_avatar
                      save_avatar
-                     validate_password update_password unlink_provider delete_user
+                     validate_password update_password link_provider unlink_provider delete_user
                      delete_conflicting_account)
   @friends_events ~w(search_users send_friend block_friend accept_friend reject_friend
                      cancel_friend remove_friend unblock_friend search_prev search_next
@@ -52,6 +53,7 @@ defmodule GamendWeb.UserLive.Settings do
   @api_tokens_events ~w(api_token_create api_token_dismiss api_token_revoke api_tokens_prev
                         api_tokens_next)
   @groups_events GroupsTab.events()
+  @email_code_events EmailCodeDialog.events()
 
   @impl true
   def render(assigns) do
@@ -150,6 +152,11 @@ defmodule GamendWeb.UserLive.Settings do
       <DevicesTab.tab {tab_assigns(assigns)} />
       <ApiTokensTab.tab {tab_assigns(assigns)} />
       <GroupsTab.tab :if={tab_enabled?("groups")} {tab_assigns(assigns)} />
+      <EmailCodeDialog.email_code_dialog
+        open={@email_code_change != nil}
+        email={@current_email}
+        error={@email_code_error}
+      />
     </Layouts.app>
     """
   end
@@ -187,6 +194,7 @@ defmodule GamendWeb.UserLive.Settings do
       # (`load_tab/2`, from `handle_params/3`). Reading all ten on every
       # mount was ~30 queries a render for the one tab on screen.
       |> AccountTab.assign_defaults(user)
+      |> EmailCodeDialog.assign_defaults()
       |> NotificationsTab.assign_defaults(user)
       |> FriendsTab.assign_defaults()
       |> DataTab.assign_defaults()
@@ -215,6 +223,9 @@ defmodule GamendWeb.UserLive.Settings do
 
   def handle_event(event, params, socket) when event in @account_events,
     do: AccountTab.handle_event(event, params, socket)
+
+  def handle_event(event, params, socket) when event in @email_code_events,
+    do: EmailCodeDialog.handle_event(event, params, socket)
 
   def handle_event(event, params, socket) when event in @notifications_events,
     do: NotificationsTab.handle_event(event, params, socket)
@@ -280,19 +291,17 @@ defmodule GamendWeb.UserLive.Settings do
   # anywhere on the site. One of the reader's own reloads the tab; any other
   # can only move the directory under it, two queries rather than the tab's
   # seven a message.
-  def handle_info({event, payload}, socket)
-      when event in [:group_created, :group_updated, :group_deleted] do
-    cond do
-      socket.assigns.settings_tab != SettingsTab.groups() -> {:noreply, socket}
-      own_group?(socket, payload) -> {:noreply, reload_soon(socket, SettingsTab.groups())}
-      true -> {:noreply, LiveHelpers.reload_soon(socket, :reload_browse_groups)}
-    end
-  end
+  def handle_info({event, payload, _hidden?}, socket)
+      when event in [:group_updated, :group_deleted],
+      do: group_changed(payload, socket)
+
+  def handle_info({:group_created, group}, socket), do: group_changed(group, socket)
 
   # The reader's own invites and requests, on "user:<id>".
   def handle_info({event, _payload}, socket)
       when event in [
              :group_invite_accepted,
+             :group_invite_declined,
              :group_invite_cancelled,
              :group_join_request_approved,
              :group_join_request_rejected,
@@ -344,6 +353,8 @@ defmodule GamendWeb.UserLive.Settings do
        conflict_provider: conflict_provider,
        settings_tab: tab
      )
+     # The change it asks about belongs to the tab being left.
+     |> EmailCodeDialog.close()
      |> apply_group_params(params)
      |> load_tab(tab)}
   end
@@ -389,6 +400,14 @@ defmodule GamendWeb.UserLive.Settings do
   end
 
   # `my_groups` holds every group the reader is in (the tab lists them all).
+  defp group_changed(group, socket) do
+    cond do
+      socket.assigns.settings_tab != SettingsTab.groups() -> {:noreply, socket}
+      own_group?(socket, group) -> {:noreply, reload_soon(socket, SettingsTab.groups())}
+      true -> {:noreply, LiveHelpers.reload_soon(socket, :reload_browse_groups)}
+    end
+  end
+
   defp own_group?(socket, %{id: id} = group),
     do: group.creator_id == Shared.current_user(socket).id or member_of?(socket, id)
 

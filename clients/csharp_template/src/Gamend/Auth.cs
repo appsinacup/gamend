@@ -169,12 +169,30 @@ namespace Gamend
         /// <summary>Ask to change the signed-in account's email (a guest's first one too): the new
         /// address is emailed six digits for `ConfirmEmailChange`, and nothing changes until they
         /// come back. `currentPassword` is required when the account has a password
-        /// (`invalid_current_password`); empty sends none.</summary>
-        public Task<Response> RequestEmailChange(string email, string currentPassword = "")
+        /// (`invalid_current_password`); empty sends none. `emailCode`: see
+        /// `RequestEmailCode`.</summary>
+        public Task<Response> RequestEmailChange(string email, string currentPassword = "", string emailCode = "")
         {
             var body = new JObject { ["email"] = email };
             if (!string.IsNullOrEmpty(currentPassword)) body["current_password"] = currentPassword;
-            return _core.Rest.Send("POST", "/api/v1/me/email", Body.Of(body));
+            return _core.Rest.Send("POST", "/api/v1/me/email", Body.Of(WithEmailCode(body, emailCode)));
+        }
+
+        /// <summary>Email six digits to the address the account has now. A server that requires
+        /// email verification answers `email_code_required` to a change of email or password and to
+        /// linking a provider or a device: ask for a code here, and make the change again with it as
+        /// `emailCode` (`email_code` in the body of a call made through `Rest`). Each change takes a
+        /// new code. Fails with `email_not_confirmed` (no confirmed address) or
+        /// `account_locked`.</summary>
+        public Task<Response> RequestEmailCode()
+        {
+            return _core.Rest.Send("POST", "/api/v1/me/email_code", Body.Of(new JObject()));
+        }
+
+        private static JObject WithEmailCode(JObject body, string emailCode)
+        {
+            if (!string.IsNullOrEmpty(emailCode)) body["email_code"] = emailCode;
+            return body;
         }
 
         /// <summary>Take the new address with the code `RequestEmailChange` emailed. The change
@@ -299,24 +317,26 @@ namespace Gamend
                         result = Failed(r, "no_session");
                     }
                     done(result);
-                }));
+                }, Body.None));
         }
 
         /// <summary>Link a provider to the signed-in account through its page, as `SignIn` signs in
         /// through it. Answers the final link status: ok once linked, else its code
-        /// (`provider_already_linked`, ...). The session does not change.</summary>
-        public Task<Response> Link(string provider)
+        /// (`provider_already_linked`, ...). The session does not change. `emailCode`:
+        /// see `RequestEmailCode`.</summary>
+        public Task<Response> Link(string provider, string emailCode = "")
         {
             var path = "/api/v1/me/providers/" + Query.Escape(provider) + "/authorize";
             return _core.Start<Response>(done =>
-                ProviderPage("POST", path, "/api/v1/me/providers/sessions/", Caller.Player, done));
+                ProviderPage("POST", path, "/api/v1/me/providers/sessions/", Caller.Player, done,
+                    Body.Of(WithEmailCode(new JObject(), emailCode))));
         }
 
         /// <summary>Link Steam to the signed-in account with a session ticket. Answers the current
-        /// user, whose `linked_providers` now has `steam`.</summary>
-        public Task<Response> LinkSteam(string ticket)
+        /// user, whose `linked_providers` now has `steam`. `emailCode`: see `RequestEmailCode`.</summary>
+        public Task<Response> LinkSteam(string ticket, string emailCode = "")
         {
-            return _core.Rest.Send("POST", "/api/v1/me/providers/steam", Body.Of(new JObject { ["code"] = ticket }));
+            return _core.Rest.Send("POST", "/api/v1/me/providers/steam", Body.Of(WithEmailCode(new JObject { ["code"] = ticket }, emailCode)));
         }
 
         // Open the page `startPath` answers, then poll `statusPath` + its session
@@ -324,7 +344,7 @@ namespace Gamend
         // reply, or a reply whose `Error` says why not. One page at a time: a
         // second cancels the first. `start` sends the first call; the polls go
         // as the player only when it is `Player` (a link).
-        private void ProviderPage(string startMethod, string startPath, string statusPath, Caller start, Action<Response> finish)
+        private void ProviderPage(string startMethod, string startPath, string statusPath, Caller start, Action<Response> finish, Body startBody)
         {
             var authenticated = start == Caller.Player;
             CancelSignIn();
@@ -336,7 +356,7 @@ namespace Gamend
                 _core.Post(() => EndPage(attempt, new Response { Error = "no open_url configured" }));
                 return;
             }
-            SendAs(start, startMethod, startPath, Body.None, r =>
+            SendAs(start, startMethod, startPath, startBody, r =>
             {
                 if (!r.Ok)
                 {

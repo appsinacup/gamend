@@ -49,10 +49,13 @@ defmodule Gamend.Groups do
 
   ## PubSub Events
 
-  - `"groups"` topic:
-    - `{:group_created, group}`
-    - `{:group_updated, group}`
-    - `{:group_deleted, group_id}`
+  - `"groups"` topic, every group whatever its type, so each event says whether
+    the group is hidden and a public list can leave it out:
+    - `{:group_created, group}` (`group.type`)
+    - `{:group_updated, group, was_hidden?}`: `group` is the row after the
+      write and `was_hidden?` its visibility before it, so a group going hidden
+      or visible is told apart from an ordinary update
+    - `{:group_deleted, group_id, hidden?}`
 
   - `"group:<group_id>"` topic:
     - `{:member_joined, group_id, user_id}`
@@ -61,7 +64,9 @@ defmodule Gamend.Groups do
     - `{:member_promoted, group_id, user_id}`
     - `{:member_demoted, group_id, user_id}`
     - `{:group_updated, group}`
+    - `{:group_deleted, group_id}`
     - `{:join_request_created, group_id, user_id}`
+    - `{:join_request_cancelled, group_id, user_id}`
     - `{:join_request_approved, group_id, user_id}`
     - `{:join_request_rejected, group_id, user_id}`
     - `{:group_notification, group_id, sender_id}`
@@ -75,6 +80,7 @@ defmodule Gamend.Groups do
     group: :groups,
     label: "Groups"
 
+  alias Gamend.Accounts.Search
   alias Gamend.Accounts.User
   alias Gamend.Groups.Group
   alias Gamend.Groups.GroupInviteLink
@@ -207,8 +213,8 @@ defmodule Gamend.Groups do
 
   @doc """
   The players a group's invite search offers: `Gamend.Accounts.search_users/2`'s
-  match (a display name or username prefix, or an exact id) with the group's
-  members left out by the query. Filtered after the page, a page of members
+  match and order (a display name or username prefix, or an exact id) with the
+  group's members left out by the query. Filtered after the page, a page of members
   came back empty, and the filter read every member with their user first.
 
   See `t:Gamend.Types.pagination_opts/0` for the options.
@@ -224,19 +230,15 @@ defmodule Gamend.Groups do
       q ->
         page = max(Keyword.get(opts, :page, 1), 1)
         page_size = Gamend.Limits.clamp_page_size(Keyword.get(opts, :page_size, 25))
-        pattern = "#{Repo.escape_like(String.downcase(q))}%"
 
-        text =
-          from(u in invitable_users(group_id),
-            where:
-              fragment("lower(?) LIKE ? ESCAPE '\\'", u.display_name, ^pattern) or
-                fragment("? LIKE ? ESCAPE '\\'", u.username, ^pattern),
-            limit: ^page_size,
-            offset: ^((page - 1) * page_size)
-          )
-          |> Repo.all()
-
-        prepend_invitable_id_match(text, group_id, q)
+        group_id
+        |> invitable_users()
+        |> Search.match_text(q)
+        |> Search.order_by_match(q)
+        |> limit(^page_size)
+        |> offset(^((page - 1) * page_size))
+        |> Repo.all()
+        |> prepend_invitable_id_match(group_id, q)
     end
   end
 
@@ -815,14 +817,14 @@ defmodule Gamend.Groups do
         group.id
         |> update_locked(attrs_to_use, floor_at_members?)
         |> case do
-          {:ok, updated} ->
+          {:ok, {updated, was_hidden?}} ->
             Gamend.Async.run(fn ->
               Gamend.Hooks.internal_call(:after_group_updated, [updated])
             end)
 
             _ = invalidate_group_cache(updated.id)
             broadcast_group(updated.id, {:group_updated, updated})
-            broadcast_groups({:group_updated, updated})
+            broadcast_groups({:group_updated, updated, was_hidden?})
             {:ok, updated}
 
           error ->
@@ -844,7 +846,7 @@ defmodule Gamend.Groups do
            changeset = Group.changeset(current, attrs),
            :ok <- check_max_members(changeset, floor_at_members?),
            {:ok, updated} <- Repo.update(changeset) do
-        updated
+        {updated, current.type == GroupType.hidden()}
       else
         {:error, reason} -> Repo.rollback(reason)
       end
@@ -936,7 +938,7 @@ defmodule Gamend.Groups do
         Shared.notify_invite_users_group_deleted(pending_invite_user_ids, deleted)
         notify_members_group_deleted(deleted, member_ids -- [deleted_by], deleted_by)
         Gamend.Chat.cleanup_chat(ChatType.group(), deleted.id)
-        broadcast_groups({:group_deleted, deleted.id})
+        broadcast_deleted(deleted)
 
         Gamend.Async.run(fn ->
           Gamend.Hooks.internal_call(:after_group_deleted, [deleted])
@@ -1224,9 +1226,15 @@ defmodule Gamend.Groups do
     end
   end
 
+  # To its own channel, which closes on it, and to the list.
+  defp broadcast_deleted(%Group{id: group_id} = group) do
+    broadcast_group(group_id, {:group_deleted, group_id})
+    broadcast_groups({:group_deleted, group_id, group.type == GroupType.hidden()})
+  end
+
   defp announce_group_deleted(%Group{id: group_id} = group) do
     _ = invalidate_group_cache(group_id)
-    broadcast_groups({:group_deleted, group_id})
+    broadcast_deleted(group)
 
     Gamend.Async.run(fn ->
       Gamend.Chat.cleanup_chat(ChatType.group(), group_id)
@@ -1773,8 +1781,12 @@ defmodule Gamend.Groups do
   defdelegate cancel_join_request(user_id, request_id), to: JoinRequests
 
   @doc "List pending join requests sent by a user."
-  @spec list_user_pending_requests(Ecto.UUID.t()) :: [GroupJoinRequest.t()]
-  defdelegate list_user_pending_requests(user_id), to: JoinRequests
+  @spec list_user_pending_requests(Ecto.UUID.t(), keyword()) :: [GroupJoinRequest.t()]
+  defdelegate list_user_pending_requests(user_id, opts \\ []), to: JoinRequests
+
+  @doc "Count the pending join requests a user has sent."
+  @spec count_user_pending_requests(Ecto.UUID.t()) :: non_neg_integer()
+  defdelegate count_user_pending_requests(user_id), to: JoinRequests
 
   # ---------------------------------------------------------------------------
   # Invites — implemented in Gamend.Groups.Invites

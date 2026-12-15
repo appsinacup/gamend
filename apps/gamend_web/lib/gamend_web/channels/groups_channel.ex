@@ -5,7 +5,9 @@ defmodule GamendWeb.GroupsChannel do
   Topic: "groups"
 
   Clients may join this topic to receive real-time notifications when groups
-  are created, updated, or deleted. Hidden groups are excluded from broadcasts.
+  are created, updated, or deleted. Hidden groups are excluded from broadcasts:
+  one made hidden leaves the list as if deleted, and one made visible joins it as
+  if created.
 
   ## Events pushed to clients
 
@@ -66,17 +68,27 @@ defmodule GamendWeb.GroupsChannel do
   end
 
   @impl true
-  def handle_info({:group_updated, group}, socket) do
-    if group.type != GroupType.hidden() do
-      payload = Serializers.serialize_group(group)
-      {:noreply, ChannelUpdates.push(socket, RealtimeEvent.group_updated(), payload.id, payload)}
-    else
-      {:noreply, socket}
+  def handle_info({:group_updated, group, was_hidden?}, socket) do
+    case {was_hidden?, group.type == GroupType.hidden()} do
+      {true, true} ->
+        {:noreply, socket}
+
+      {false, true} ->
+        handle_info({:group_deleted, group.id, false}, socket)
+
+      {true, false} ->
+        handle_info({:group_created, group}, socket)
+
+      {false, false} ->
+        payload = Serializers.serialize_group(group)
+        {:noreply, ChannelUpdates.push(socket, RealtimeEvent.group_updated(), payload.id, payload)}
     end
   end
 
   @impl true
-  def handle_info({:group_deleted, group_id}, socket) do
+  def handle_info({:group_deleted, _group_id, true = _hidden?}, socket), do: {:noreply, socket}
+
+  def handle_info({:group_deleted, group_id, false}, socket) do
     push_event(socket, RealtimeEvent.group_deleted(), %{id: group_id})
     {:noreply, ChannelUpdates.forget(socket, RealtimeEvent.group_updated(), group_id)}
   end

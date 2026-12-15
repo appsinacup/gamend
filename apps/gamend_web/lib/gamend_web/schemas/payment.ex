@@ -164,6 +164,20 @@ defmodule GamendWeb.Schemas.StripeCheckout do
   })
 end
 
+defmodule GamendWeb.Schemas.StripePortal do
+  @moduledoc "A link to Stripe's billing portal, for the account that asked."
+  require OpenApiSpex
+  alias OpenApiSpex.Schema
+
+  OpenApiSpex.schema(%{
+    title: "StripePortal",
+    description: "A short-lived link to the player's Stripe billing portal",
+    type: :object,
+    properties: %{portal_url: %Schema{type: :string}},
+    required: [:portal_url]
+  })
+end
+
 defmodule GamendWeb.Schemas.SteamCheckout do
   @moduledoc "A started Steam MicroTxn: the overlay confirms it, then finalize."
   require OpenApiSpex
@@ -232,6 +246,16 @@ end
 defmodule GamendWeb.Schemas.EntitlementPage do
   @moduledoc "A page of entitlements."
   use GamendWeb.Schemas.Envelope, page: GamendWeb.Schemas.Entitlement
+end
+
+defmodule GamendWeb.Schemas.PurchasePage do
+  @moduledoc "A page of purchases."
+  use GamendWeb.Schemas.Envelope, page: GamendWeb.Schemas.Purchase
+end
+
+defmodule GamendWeb.Schemas.StripePortalResponse do
+  @moduledoc "A billing portal link under `data`."
+  use GamendWeb.Schemas.Envelope, data: GamendWeb.Schemas.StripePortal
 end
 
 defmodule GamendWeb.Schemas.PurchaseResponse do

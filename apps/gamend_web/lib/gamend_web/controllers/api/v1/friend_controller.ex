@@ -608,7 +608,7 @@ defmodule GamendWeb.Api.V1.FriendController do
   end
 
   # Someone blocked is no friend: what `serialize_friend/1` sends is for friends.
-  defp serialize_user(user), do: Serializers.public_brief(user)
+  defp serialize_user(user), do: Serializers.stranger_brief(user)
 
   defp serialize_friend(%{friendship_id: fid, user: user}) do
     user
@@ -641,8 +641,9 @@ defmodule GamendWeb.Api.V1.FriendController do
 
   # A side that was not preloaded is sent as a blank member row with its id,
   # built by the same serializer, so it has every field a loaded one has.
-  # Anyone can send a request, so a side's metadata waits for the acceptance.
+  # Anyone can send a request, so a side's metadata and presence wait for the
+  # acceptance.
   defp brief(%User{} = user, _id, FriendshipStatus.accepted()), do: User.serialize_brief(user)
-  defp brief(%User{} = user, _id, _status), do: Serializers.public_brief(user)
+  defp brief(%User{} = user, _id, _status), do: Serializers.stranger_brief(user)
   defp brief(_not_loaded, id, _status), do: User.serialize_brief(%User{id: id})
 end

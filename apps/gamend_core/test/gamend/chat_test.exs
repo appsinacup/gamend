@@ -137,6 +137,45 @@ defmodule Gamend.ChatTest do
                Chat.mark_read(member.id, "group", group_a.id, message_b.id)
     end
 
+    test "tells the reader's own topic, once for each time the cursor moves" do
+      reader = create_user()
+      friend = create_user()
+      make_friends(reader, friend)
+      [first, second] = for body <- ["1", "2"], do: insert_message(friend, "friend", reader.id, body)
+
+      for id <- [reader.id, friend.id], do: Phoenix.PubSub.subscribe(Gamend.PubSub, "user:#{id}")
+
+      {:ok, _} = Chat.mark_read(reader.id, "friend", friend.id, second.id)
+
+      assert_received {:chat_read, payload}
+      assert payload.chat_type == "friend"
+      assert payload.chat_ref_id == friend.id
+      assert payload.last_read_message_id == second.id
+
+      # The same message again, or an older one: nothing moved, and the answer
+      # is where the cursor is.
+      for message <- [second, first] do
+        {:ok, cursor} = Chat.mark_read(reader.id, "friend", friend.id, message.id)
+        assert cursor.last_read_message_id == second.id
+      end
+
+      # Subscribed to both users: the sender was told nothing either.
+      refute_received {:chat_read, _}
+    end
+
+    test "moves on from a message that was deleted since" do
+      owner = create_user()
+      {:ok, group} = Groups.create_group(owner.id, %{"title" => "read-on", "type" => "public"})
+      [read, unread] = for body <- ["1", "2"], do: insert_message(owner, "group", group.id, body)
+
+      {:ok, _} = Chat.mark_read(owner.id, "group", group.id, read.id)
+      Repo.delete_all(from m in Message, where: m.id == ^read.id)
+      assert is_nil(Chat.get_read_cursor(owner.id, "group", group.id).last_read_message_id)
+
+      {:ok, _} = Chat.mark_read(owner.id, "group", group.id, unread.id)
+      assert Chat.get_read_cursor(owner.id, "group", group.id).last_read_message_id == unread.id
+    end
+
     test "marking read a message deleted as it is validated answers message_not_found" do
       owner = create_user()
       {:ok, group} = Groups.create_group(owner.id, %{"title" => "read-gone", "type" => "public"})

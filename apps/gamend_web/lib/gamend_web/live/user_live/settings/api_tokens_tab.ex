@@ -11,9 +11,11 @@ defmodule GamendWeb.UserLive.Settings.ApiTokensTab do
   use GamendWeb.LiveEvents
   import Phoenix.LiveView, only: [put_flash: 3]
 
+  alias Gamend.Accounts
   alias Gamend.Accounts.ApiToken
   alias Gamend.Accounts.ApiTokens
   alias GamendWeb.LiveHelpers
+  alias GamendWeb.UserLive.Settings.EmailCodeDialog
 
   require GamendWeb.UserLive.Settings.SettingsTab, as: SettingsTab
 
@@ -165,21 +167,22 @@ defmodule GamendWeb.UserLive.Settings.ApiTokensTab do
       "expires_in_days" => parse_days(params["expires_in_days"])
     }
 
-    case ApiTokens.create(socket.assigns.user, attrs) do
-      {:ok, token, _row} ->
-        {:noreply,
-         socket
-         |> assign(:api_token_created, token)
-         |> assign(:api_token_form, blank_form())
-         |> assign(:api_tokens_page, 1)
-         |> reload_api_tokens()}
+    # A token outlives the session that makes it, so it takes the owner's
+    # approval as a new way to sign in does.
+    user = socket.assigns.user
+    # What was typed stays in the form under the popup.
+    socket = assign(socket, :api_token_form, to_form(params, as: :api_token))
 
-      {:error, :limit_reached} ->
+    case ApiToken.changeset(%ApiToken{user_id: user.id}, attrs) do
+      %{valid?: true} ->
         {:noreply,
-         put_flash(socket, :error, gettext("You have reached the token limit. Revoke one first."))}
+         EmailCodeDialog.approve(socket, fn socket, code ->
+           with :ok <- Accounts.verify_email_code(user, code),
+                do: {:ok, create_token(socket, attrs)}
+         end)}
 
-      {:error, %Ecto.Changeset{} = changeset} ->
-        {:noreply, assign(socket, :api_token_form, to_form(changeset, as: :api_token))}
+      changeset ->
+        {:noreply, refuse_token(socket, changeset)}
     end
   end
 
@@ -213,6 +216,28 @@ defmodule GamendWeb.UserLive.Settings.ApiTokensTab do
   def handle_event("api_tokens_next", _params, socket) do
     page = (socket.assigns.api_tokens_page || 1) + 1
     {:noreply, socket |> assign(:api_tokens_page, page) |> reload_api_tokens()}
+  end
+
+  defp create_token(socket, attrs) do
+    case ApiTokens.create(socket.assigns.user, attrs) do
+      {:ok, token, _row} ->
+        socket
+        |> assign(:api_token_created, token)
+        |> assign(:api_token_form, blank_form())
+        |> assign(:api_tokens_page, 1)
+        |> reload_api_tokens()
+
+      {:error, :limit_reached} ->
+        put_flash(socket, :error, gettext("You have reached the token limit. Revoke one first."))
+
+      {:error, %Ecto.Changeset{} = changeset} ->
+        refuse_token(socket, changeset)
+    end
+  end
+
+  defp refuse_token(socket, changeset) do
+    changeset = Map.put(changeset, :action, :insert)
+    assign(socket, :api_token_form, to_form(changeset, as: :api_token))
   end
 
   @doc "Reloads the token list for the current page."

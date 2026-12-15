@@ -4223,3 +4223,28 @@ msgstr "終了"
 #, elixir-autogen, elixir-format
 msgid "Resets"
 msgstr "リセット"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "We emailed a code to %{email}. Enter it to make this change."
+msgstr "%{email} にコードを送信しました。変更するにはコードを入力してください。"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Send a new code"
+msgstr "新しいコードを送信"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Check your email for the code."
+msgstr "メールでコードを確認してください。"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Enter the code we email you first."
+msgstr "先に、メールで送信するコードを入力してください。"
+
+#: lib/gamend_web/live/user_live/settings/account_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Log in again to change your email."
+msgstr "メールアドレスを変更するには、もう一度ログインしてください。"

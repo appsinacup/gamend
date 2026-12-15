@@ -83,11 +83,11 @@ pub async fn link_provider(provider: str, params: any) -> any {
 
 /// Start linking a provider
 /// `POST /api/v1/me/providers/{provider}/authorize`
-pub async fn link_provider_request(provider: str) -> any {
+pub async fn link_provider_request(provider: str, params: any) -> any {
     if provider == "" {
         return core::missing("gamend::authentication::link_provider_request", "provider");
     }
-    let reply = await core::rest("POST", "/api/v1/me/providers/{provider}/authorize");
+    let reply = await core::rest("POST", "/api/v1/me/providers/{provider}/authorize", params);
     if core::response_is(reply, 200) {
         let result = types::decode(o_auth_authorization_response::OAuthAuthorizationResponse, core::body(reply));
         return core::checked_reply(reply, result.errors);

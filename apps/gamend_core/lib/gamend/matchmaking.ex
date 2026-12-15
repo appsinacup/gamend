@@ -179,6 +179,7 @@ defmodule Gamend.Matchmaking do
            {:ok, cancelled} <- cancel_replaced_tickets(old, ids),
            :ok <- ensure_none_queued(members) do
         inserted = insert_member_tickets(members, ticket_attrs(caller, members, attrs))
+        queue_moved(cancelled ++ Enum.map(inserted, &elem(&1, 1)))
 
         Gamend.AfterCommit.defer(fn ->
           Broadcast.ticket_cancelled(cancelled, CancelReason.replaced())
@@ -350,6 +351,7 @@ defmodule Gamend.Matchmaking do
       end)
 
     with {:ok, inserted} <- result do
+      queue_moved(Enum.map(inserted, &elem(&1, 1)))
       Gamend.AfterCommit.defer(fn -> announce_queued(inserted) end)
       {:ok, caller_ticket(inserted, caller.id)}
     end
@@ -433,6 +435,7 @@ defmodule Gamend.Matchmaking do
       |> select([t], map(t, [:id, :user_id]))
       |> Repo.update_all(set: cancelled_fields())
 
+    queue_moved(cancelled)
     Broadcast.ticket_cancelled(cancelled, CancelReason.left())
 
     if count > 0 do
@@ -467,6 +470,7 @@ defmodule Gamend.Matchmaking do
     with %Ticket{id: id} <- Repo.get_uuid(Ticket, ticket_id),
          {:ok, ticket} <-
            queued() |> where([t], t.id == ^id) |> Repo.compare_and_set(set: cancelled_fields()) do
+      queue_moved([ticket])
       Broadcast.ticket_cancelled([ticket], CancelReason.admin())
       {:ok, ticket}
     else
@@ -482,6 +486,39 @@ defmodule Gamend.Matchmaking do
     |> order_by([t], desc: t.queued_at)
     |> limit(1)
     |> Repo.one()
+  end
+
+  @doc """
+  What the user is queued for now: their queued ticket's `match_params`, or
+  nil. Kept per user, and evicted by every write here that puts a ticket in
+  the queue or takes one out (a join, a cancel, a claim, a requeue, the
+  offline sweep), so a page may show "searching" on every render.
+
+  For showing only. A write (a cancel, a seat) is decided by
+  `current_ticket/1`, which asks the database.
+  """
+  @spec queued_params(Ecto.UUID.t()) :: map() | nil
+  def queued_params(user_id) when is_binary(user_id) do
+    Gamend.Cache.cached(queued_key(user_id), [ttl: Gamend.Cache.ttl()], fn ->
+      case current_ticket(user_id) do
+        %Ticket{match_params: params} -> params
+        nil -> nil
+      end
+    end)
+  end
+
+  defp queued_key(user_id), do: {:matchmaking, :queued, user_id}
+
+  # `queued_params/1` reads whether a user has a queued ticket: every write
+  # that moves a ticket into `queued` or out of it evicts its user's.
+  # `discard/2`, `restamp/1` and `assign_lobby/2` write only tickets already
+  # matched; retention's delete of tickets hours old is read within the
+  # cache's TTL.
+  defp queue_moved(tickets) do
+    tickets
+    |> Enum.map(& &1.user_id)
+    |> Enum.uniq()
+    |> Enum.each(&Gamend.Cache.invalidate(queued_key(&1)))
   end
 
   @doc "Fetches a ticket by id, or nil when the id is unknown or malformed."
@@ -643,6 +680,7 @@ defmodule Gamend.Matchmaking do
       )
 
     claimed = Enum.map(tickets, &%{&1 | status: Constants.status_matched(), matched_at: now})
+    queue_moved(Enum.filter(tickets, &(&1.id in flipped)))
 
     if count == length(ids) do
       {:ok, claimed}
@@ -697,6 +735,8 @@ defmodule Gamend.Matchmaking do
           updated_at: DateTime.utc_now()
         ]
       )
+
+    queue_moved(requeued)
 
     # Told only when its player saw it leave (a failed accept): a claim
     # refused within a sweep, or a lobby that could not be made, put it back
@@ -806,6 +846,7 @@ defmodule Gamend.Matchmaking do
         |> select([t], map(t, [:id, :user_id]))
         |> Repo.update_all(set: cancelled_fields())
 
+      queue_moved(cancelled)
       Broadcast.ticket_cancelled(cancelled, CancelReason.offline())
       count
     end

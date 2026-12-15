@@ -188,6 +188,8 @@ defmodule GamendWeb.HostSupervision do
       # only need: the endpoint's sockets track themselves on it, and the stale
       # sweeper reads it on its first sweep at boot.
       {Gamend.Presence, pool_size: pool_size(:presence_pool_size)},
+      # One broadcast for a burst of changes to the same thing
+      Gamend.Coalesce,
       # Apply cache invalidations broadcast by other instances
       Gamend.Cache.Sync,
       GamendWeb.ConnectionTracker,

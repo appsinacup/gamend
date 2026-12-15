@@ -187,8 +187,9 @@ message Party {
 // lobby "user_joined"/"user_left"/"user_kicked"/"member_online"/"member_offline",
 // party "member_joined"/"member_left", and the group member events
 // ("member_joined"/"member_left"/"member_kicked"/"member_promoted"/
-// "member_demoted"/"join_request_approved"/"join_request_rejected"/
-// "member_online"/"member_offline", which carry group_id).
+// "member_demoted"/"join_request_created"/"join_request_cancelled"/
+// "join_request_approved"/"join_request_rejected"/"member_online"/
+// "member_offline", which carry group_id).
 // Join events additionally carry the user's brief fields when known.
 message MemberEvent {
   string user_id = 1;
@@ -206,7 +207,7 @@ message MemberEvent {
 
 // List-feed and deletion events that reference an entity by id:
 // "lobby_deleted", "lobby_membership_changed", "group_deleted",
-// "chat_message_deleted".
+// "chat_message_deleted", and "deleted" on group:<id> channels.
 message EntityId {
   string id = 1;
 }
@@ -231,12 +232,17 @@ message LobbyStateChanged {
   optional int64 state_changed_at_ms = 4;
 }
 
-// "group_invite_accepted", "group_invite_cancelled", "group_join_request_approved",
-// "group_join_request_rejected". `group_title` is sent on "group_invite_cancelled"
-// only: the group is gone by then, so the id alone names nothing.
+// "group_invite_accepted", "group_invite_declined", "group_invite_cancelled",
+// "group_join_request_approved", "group_join_request_rejected". `group_title` is
+// sent on "group_invite_cancelled" only: the group is gone by then, so the id
+// alone names nothing.
 message GroupInviteEvent {
   string group_id = 1;
   optional string group_title = 2;
+  // Set on "group_invite_declined": who did not join.
+  optional string user_id = 3;
+  // Set on "group_invite_declined" when they accepted and could not: "full".
+  optional string reason = 4;
 }
 
 // "party_invite_accepted", "party_invite_declined", "party_invite_cancelled".
@@ -296,6 +302,14 @@ message Entitlement {
 
 // ── Moderation ───────────────────────────────────────────────────────────
 
+// "chat_read": how far the user has read a conversation, marked on any of
+// their devices. It only moves forward.
+message ChatRead {
+  string chat_type = 1;
+  string chat_ref_id = 2;
+  string last_read_message_id = 3;
+}
+
 // "chat_muted". Named for its unit: this one is Unix *seconds*, not the
 // milliseconds every other timestamp here carries, and a bare `expires_at`
 // would be indistinguishable from the ISO-8601 string the REST API sends under
@@ -316,15 +330,19 @@ message ChatUnmute {
 // ── Tournaments ──────────────────────────────────────────────────────────
 
 // "tournament_updated" and "tournament_finished" on user:<id> channels,
-// pushed to every registered participant.
+// pushed to every registered participant; "updated" and "deleted" on
+// tournament:<id> channels, pushed to whoever watches it.
 message TournamentEvent {
   string tournament_id = 1;
   string slug = 2;
   string state = 3;
+  // Set only on tournament:<id>'s "updated".
+  optional int32 entry_count = 4;
 }
 
 // "tournament_match_ready" and "tournament_match_resolved" on user:<id>
-// channels, pushed to both entry leaders of the match.
+// channels, pushed to both entry leaders of the match; "match_resolved" on
+// tournament:<id> channels.
 message TournamentMatchEvent {
   string tournament_id = 1;
   string slug = 2;
@@ -332,8 +350,17 @@ message TournamentMatchEvent {
   int32 round = 4;
   // Unix ms; 0 when the match has no deadline.
   int64 deadline_at_ms = 5;
-  // Set only on "tournament_match_resolved".
+  // Set only on "tournament_match_resolved" and "match_resolved".
   string winner_entry_id = 6;
+}
+
+// ── Leaderboards ─────────────────────────────────────────────────────────
+
+// "records_changed", "updated" and "deleted" on leaderboard:<id> channels. No
+// scores: the client reads the page it shows again.
+message LeaderboardEvent {
+  string leaderboard_id = 1;
+  string slug = 2;
 }
 
 // ── Matchmaking ──────────────────────────────────────────────────────────
@@ -469,7 +496,7 @@ message AccountBan {
 }
 
 // An event with nothing to say but its name: "account_unbanned",
-// "webrtc:channel_closed".
+// "quests_changed", "webrtc:channel_closed".
 message Empty {
 }
 

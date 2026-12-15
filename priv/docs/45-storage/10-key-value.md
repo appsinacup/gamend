@@ -147,6 +147,27 @@ Core computes one row itself: `preferences`, what a page or a client may set on 
 
 A host's `:client_preferences` value is the list of what a key may be, or a `{module, function}` that answers it, such as the languages the site serves (`%{"locale" => {MyGame.Locales, :all}}`). A host's row under the same key replaces core's.
 
+### The wallet and the unread count
+
+Core computes two more rows, each its owner's only, so a client that subscribes has them from the subscription's answer and each change after, with no read of its own:
+
+- `wallet`: every balance by currency, as `GET /api/v1/me/wallet` answers (`{"coins": 120}`). It moves with each change of a balance; the `wallet_updated` event still says the change itself.
+- `unread_notifications`: `{"count": 3}`, how many notifications are not yet read. It moves when one comes, is read or is deleted.
+
+A host whose `before_kv_get` denies by default lets their owner read them, as it does `preferences`.
+
+### The reader's quests
+
+`GamendWeb.QuestsRow` is the same for quests: `{"quests": [...]}`, each as `GET /api/v1/me/quests` lists it, read again for a subscribed socket whenever one of that user's quests moves. A host offers it by declaring it:
+
+```elixir
+config :gamend_core, :computed_rows, %{
+  "quests" => %{value: {GamendWeb.QuestsRow, :row}, access: :owner_only}
+}
+```
+
+It is read in the reading process's language; a host whose readers have their own wraps `row/1` in `Gettext.with_locale/2` and names `"preferences"` in the row's `from`: a `from` may name a computed row, and `Gamend.KV.refresh/2` of that one moves this one. A day's reset or a change of definitions the host says itself (`Gamend.KV.refresh/2`).
+
 ## Typed schemas
 
 KV values are JSON, but a plugin can map keys to protobuf messages by exporting `kv_schemas/0`, which lists exact keys or `*`-suffixed prefixes:

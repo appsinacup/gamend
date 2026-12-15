@@ -79,9 +79,10 @@ end
 
 defmodule GamendWeb.Schemas.GroupMember do
   @moduledoc """
-  A membership row with its user. For a caller who is not signed in, the
-  presence and avatar fields are blanked (`profile_url` empty, `is_online`
-  false, `last_seen_at` the epoch) rather than left out.
+  A membership row with its user. For a caller who is not in the group the
+  presence is blanked (`is_online` false, `last_seen_at` the epoch), and for
+  one who is not signed in the avatar too (`profile_url` empty), rather than
+  left out.
   """
   require OpenApiSpex
   alias Gamend.Groups.GroupRole
@@ -103,8 +104,15 @@ defmodule GamendWeb.Schemas.GroupMember do
         description:
           "The avatar: an image we host, or one of the server's icons (`/icons/<name>.svg?color=<color>`), one the user's id gives them when they set none. Empty when signed out"
       },
-      is_online: %Schema{type: :boolean},
-      last_seen_at: %Schema{type: :string, format: :"date-time"},
+      is_online: %Schema{
+        type: :boolean,
+        description: "False for a caller who is not in the group"
+      },
+      last_seen_at: %Schema{
+        type: :string,
+        format: :"date-time",
+        description: "1970-01-01T00:00:00Z for a caller who is not in the group"
+      },
       inserted_at: %Schema{type: :string, format: :"date-time", description: "When they joined"}
     },
     required: [
@@ -141,15 +149,34 @@ defmodule GamendWeb.Schemas.GroupJoinRequest do
       id: %Schema{type: :string, format: :uuid},
       user_id: %Schema{type: :string, format: :uuid},
       group_id: %Schema{type: :string, format: :uuid},
+      group_title: %Schema{
+        type: :string,
+        description: "Set in lists; empty in the answer to one request"
+      },
       status: %Schema{
         type: :string,
         enum: JoinRequestStatus.all()
       },
-      username: %Schema{type: :string},
-      display_name: %Schema{type: :string},
+      username: %Schema{
+        type: :string,
+        description: "Set in lists; empty in the answer to one request"
+      },
+      display_name: %Schema{
+        type: :string,
+        description: "Set in lists; empty in the answer to one request"
+      },
       inserted_at: %Schema{type: :string, format: :"date-time"}
     },
-    required: [:id, :user_id, :group_id, :status, :username, :display_name, :inserted_at]
+    required: [
+      :id,
+      :user_id,
+      :group_id,
+      :group_title,
+      :status,
+      :username,
+      :display_name,
+      :inserted_at
+    ]
   })
 end
 

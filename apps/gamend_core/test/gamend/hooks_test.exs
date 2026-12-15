@@ -64,7 +64,7 @@ defmodule Gamend.HooksTest do
 
   test "linking a provider retires the account's device credential" do
     device_id = "dev-#{System.unique_integer([:positive])}"
-    user = unconfirmed_user_fixture()
+    user = user_fixture()
     {:ok, user} = Accounts.link_device_id(user, device_id)
 
     assert is_binary(user.device_id)

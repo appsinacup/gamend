@@ -50,9 +50,8 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
 
   @reloads [
     :group_created,
-    :group_updated,
-    :group_deleted,
     :group_invite_accepted,
+    :group_invite_declined,
     :group_invite_cancelled,
     :group_join_request_approved,
     :group_join_request_rejected,
@@ -644,13 +643,6 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
                     class="flex items-center justify-between p-2 rounded-lg bg-base-200/60"
                   >
                     <div class="flex items-center gap-2">
-                      <div class={[
-                        "w-2 h-2 rounded-full",
-                        if(Map.get(u, :is_online, false),
-                          do: "bg-success",
-                          else: "bg-base-content/30"
-                        )
-                      ]} />
                       <.player_avatar user={u} class="size-6 shrink-0" />
                       <div>
                         <span class="text-sm font-medium"><.player_name name={

@@ -468,7 +468,7 @@ defmodule Gamend.Accounts.Registration do
     changeset =
       if user.confirmed_at,
         do: User.confirm_changeset(user),
-        else: user |> User.confirm_changeset() |> Ecto.Changeset.put_change(:hashed_password, nil)
+        else: User.claim_changeset(user)
 
     result =
       Gamend.AfterCommit.transaction(fn ->
@@ -657,12 +657,10 @@ defmodule Gamend.Accounts.Registration do
         true ->
           # Hashed here, before `update_user_and_delete_all_tokens/1` opens its
           # transaction: the hash is the slow part.
-          user
+          claimed = if user.confirmed_at, do: user, else: User.claim_changeset(user)
+
+          claimed
           |> User.password_changeset(attrs)
-          |> Ecto.Changeset.put_change(
-            :confirmed_at,
-            user.confirmed_at || DateTime.utc_now(:second)
-          )
           |> Accounts.update_user_and_delete_all_tokens()
       end
     else

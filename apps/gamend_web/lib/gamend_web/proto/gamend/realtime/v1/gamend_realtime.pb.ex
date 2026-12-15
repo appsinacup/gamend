@@ -338,6 +338,8 @@ defmodule Gamend.Realtime.V1.GroupInviteEvent do
 
   field :group_id, 1, type: :string, json_name: "groupId"
   field :group_title, 2, proto3_optional: true, type: :string, json_name: "groupTitle"
+  field :user_id, 3, proto3_optional: true, type: :string, json_name: "userId"
+  field :reason, 4, proto3_optional: true, type: :string
 end
 
 defmodule Gamend.Realtime.V1.PartyInviteEvent do
@@ -421,6 +423,19 @@ defmodule Gamend.Realtime.V1.Entitlement do
   field :metadata_json, 9, type: :bytes, json_name: "metadataJson"
 end
 
+defmodule Gamend.Realtime.V1.ChatRead do
+  @moduledoc false
+
+  use Protobuf,
+    full_name: "gamend.realtime.v1.ChatRead",
+    protoc_gen_elixir_version: "0.17.0",
+    syntax: :proto3
+
+  field :chat_type, 1, type: :string, json_name: "chatType"
+  field :chat_ref_id, 2, type: :string, json_name: "chatRefId"
+  field :last_read_message_id, 3, type: :string, json_name: "lastReadMessageId"
+end
+
 defmodule Gamend.Realtime.V1.ChatMute do
   @moduledoc false
 
@@ -458,6 +473,7 @@ defmodule Gamend.Realtime.V1.TournamentEvent do
   field :tournament_id, 1, type: :string, json_name: "tournamentId"
   field :slug, 2, type: :string
   field :state, 3, type: :string
+  field :entry_count, 4, proto3_optional: true, type: :int32, json_name: "entryCount"
 end
 
 defmodule Gamend.Realtime.V1.TournamentMatchEvent do
@@ -474,6 +490,18 @@ defmodule Gamend.Realtime.V1.TournamentMatchEvent do
   field :round, 4, type: :int32
   field :deadline_at_ms, 5, type: :int64, json_name: "deadlineAtMs"
   field :winner_entry_id, 6, type: :string, json_name: "winnerEntryId"
+end
+
+defmodule Gamend.Realtime.V1.LeaderboardEvent do
+  @moduledoc false
+
+  use Protobuf,
+    full_name: "gamend.realtime.v1.LeaderboardEvent",
+    protoc_gen_elixir_version: "0.17.0",
+    syntax: :proto3
+
+  field :leaderboard_id, 1, type: :string, json_name: "leaderboardId"
+  field :slug, 2, type: :string
 end
 
 defmodule Gamend.Realtime.V1.MatchmakingFound.MatchParamsEntry do

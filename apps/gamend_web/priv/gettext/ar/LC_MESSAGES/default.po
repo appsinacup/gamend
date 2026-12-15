@@ -4473,3 +4473,28 @@ msgstr "ينتهي"
 #, elixir-autogen, elixir-format
 msgid "Resets"
 msgstr "يُعاد ضبطه"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "We emailed a code to %{email}. Enter it to make this change."
+msgstr "أرسلنا رمزًا إلى %{email}. أدخله لإجراء هذا التغيير."
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Send a new code"
+msgstr "إرسال رمز جديد"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Check your email for the code."
+msgstr "تحقق من بريدك الإلكتروني للحصول على الرمز."
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Enter the code we email you first."
+msgstr "أدخل أولًا الرمز الذي نرسله إليك بالبريد الإلكتروني."
+
+#: lib/gamend_web/live/user_live/settings/account_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Log in again to change your email."
+msgstr "سجّل الدخول مجددًا لتغيير بريدك الإلكتروني."

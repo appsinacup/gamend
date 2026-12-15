@@ -20,16 +20,30 @@ defmodule Gamend.Groups.JoinRequests do
   require Gamend.Groups.JoinRequestStatus, as: JoinRequestStatus
   require Gamend.Notifications.NotificationType, as: NotificationType
 
-  @doc "List pending join requests sent by a user."
-  @spec list_user_pending_requests(Ecto.UUID.t()) :: [GroupJoinRequest.t()]
-  def list_user_pending_requests(user_id) when is_binary(user_id) do
-    from(r in GroupJoinRequest,
-      where: r.user_id == ^user_id and r.status == ^JoinRequestStatus.pending(),
-      join: g in assoc(r, :group),
-      order_by: [desc: r.inserted_at],
-      preload: [group: g]
-    )
+  @doc """
+  List pending join requests sent by a user, newest first, each with its group
+  and the user. One page with `:page` (and `:page_size`), else all of them up
+  to `Gamend.Query.unpaginated_limit/0`.
+  """
+  @spec list_user_pending_requests(Ecto.UUID.t(), keyword()) :: [GroupJoinRequest.t()]
+  def list_user_pending_requests(user_id, opts \\ []) when is_binary(user_id) do
+    user_id
+    |> user_pending_requests()
+    |> order_by([r], desc: r.inserted_at, desc: r.id)
+    |> preload([:group, :user])
+    |> Gamend.Query.maybe_page(opts)
     |> Repo.all()
+  end
+
+  @doc "Count the pending join requests a user has sent."
+  @spec count_user_pending_requests(Ecto.UUID.t()) :: non_neg_integer()
+  def count_user_pending_requests(user_id) when is_binary(user_id),
+    do: user_id |> user_pending_requests() |> Repo.aggregate(:count, :id)
+
+  defp user_pending_requests(user_id) do
+    from(r in GroupJoinRequest,
+      where: r.user_id == ^user_id and r.status == ^JoinRequestStatus.pending()
+    )
   end
 
   @doc """
@@ -132,7 +146,7 @@ defmodule Gamend.Groups.JoinRequests do
           order_by: [asc: r.inserted_at],
           limit: ^page_size,
           offset: ^offset,
-          preload: [:user]
+          preload: [:group, :user]
         )
         |> Repo.all()
 

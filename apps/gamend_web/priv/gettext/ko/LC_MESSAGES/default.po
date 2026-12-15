@@ -4223,3 +4223,28 @@ msgstr "종료"
 #, elixir-autogen, elixir-format
 msgid "Resets"
 msgstr "초기화"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "We emailed a code to %{email}. Enter it to make this change."
+msgstr "%{email}(으)로 코드를 보냈습니다. 변경하려면 코드를 입력하세요."
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Send a new code"
+msgstr "새 코드 보내기"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Check your email for the code."
+msgstr "이메일에서 코드를 확인하세요."
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Enter the code we email you first."
+msgstr "먼저 이메일로 보내는 코드를 입력하세요."
+
+#: lib/gamend_web/live/user_live/settings/account_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Log in again to change your email."
+msgstr "이메일을 변경하려면 다시 로그인하세요."

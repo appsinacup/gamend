@@ -54,7 +54,7 @@ defmodule GamendWeb.Serializers do
     do: NotificationEmail.in_locale(AccountPreferences.locale(reader), fun)
 
   @doc """
-  A user as someone outside their lobby, party and friends sees them:
+  A user as someone watching their lobby from outside it sees them:
   `User.serialize_brief/1` with the metadata cut to the keys the host made
   public (`:public_user_metadata_keys`, none by default). A game keeps position,
   destination or study state in there, which is for the people in the room.
@@ -69,6 +69,21 @@ defmodule GamendWeb.Serializers do
 
     user |> User.serialize_brief() |> Map.put(:metadata, metadata)
   end
+
+  @doc """
+  A user as someone with no tie to them sees them: `public_brief/1` with the
+  presence blank (`no_presence/0`). Whether a player is online, and when they
+  last were, is for their friends and for whoever is in a lobby, party or group
+  with them, or watching their lobby. A pending request and a block are no tie:
+  anyone can make either.
+  """
+  @spec stranger_brief(User.t()) :: map()
+  def stranger_brief(%User{} = user), do: user |> public_brief() |> Map.merge(no_presence())
+
+  @doc "The presence fields for a reader who may not have them: offline, last seen at the epoch."
+  @spec no_presence() :: %{is_online: false, last_seen_at: DateTime.t()}
+  def no_presence,
+    do: %{is_online: false, last_seen_at: User.last_seen_at_or_fallback(%User{last_seen_at: nil})}
 
   @doc """
   The raw `display_name` column for a user id, `""` when unset or unknown.

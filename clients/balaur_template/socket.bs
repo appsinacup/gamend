@@ -28,6 +28,7 @@ const RETRY_AFTER: str = "retry_after";
 const REASON: str = "reason";
 const RESPONSE: str = "response";
 const TOPIC: str = "topic";
+const SERVER_NOW: str = "server_now";
 const EVENT: str = "event";
 const PAYLOAD: str = "payload";
 const MS: str = "ms";
@@ -118,6 +119,12 @@ pub class Socket {
     next_ref: int,
     user_topic: str,
     user_ref: str,
+    // When the user channel's join was sent, and the server's clock minus
+    // this device's as its reply said it (`server_now`), half the trip
+    // taken off: seconds, once `clocked`.
+    user_asked: float,
+    skew: float,
+    clocked: bool,
     // Topic → the join ref this connection joined it under.
     joins: { str: str },
     // Ref → the call waiting on its reply.
@@ -294,6 +301,7 @@ impl Socket {
         if kind == websocket::EVENT_OPEN {
             self.linked = true;
             let none: any = {};
+            self.user_asked = time::unix_time();
             self.user_ref = self.send_join(self.user_topic, none);
         } else if kind == websocket::EVENT_MESSAGE {
             self.frame(e[JSON]);
@@ -355,6 +363,10 @@ impl Socket {
 
     fn replied(reference: str, status: str, response: any) {
         if !self.joined && reference == self.user_ref {
+            if status == OK && response != nil && response.kind() == types::KIND_MAP && response[SERVER_NOW] != nil {
+                self.skew = response[SERVER_NOW].as_float() / 1000.0 - (self.user_asked + time::unix_time()) / 2.0;
+                self.clocked = true;
+            }
             self.user_joined(status);
             return;
         }
@@ -426,6 +438,13 @@ impl Socket {
         for command in held {
             self.perform(command);
         }
+    }
+
+    /// The server's clock minus this device's, in seconds, as the user
+    /// channel's join said it; nil before it joined, and from a server that
+    /// does not say.
+    pub fn skew() -> any {
+        if self.clocked { self.skew } else { nil }
     }
 
     pub fn join(topic: str, payload: any, row: int) -> int {

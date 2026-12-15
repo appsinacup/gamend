@@ -114,6 +114,9 @@ answer is a new session because the change revokes the old tokens.
 `LoginGoogle(idToken)` and `LoginApple(code)` take a platform's native Google or
 Apple sign-in. Each keeps the session it answers and calls `OnSessionChanged`.
 
+A server can require the account's own address to approve a change to how it
+signs in (`email_code_required`): `RequestEmailCode()` emails it a code, which `RequestEmailChange`, `Link` and `LinkSteam` take as `emailCode`.
+
 Keep the session between runs where your platform keeps secrets:
 
 ```csharp

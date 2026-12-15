@@ -16,10 +16,12 @@ defmodule GamendWeb.AuthController do
   alias Gamend.Accounts.User
   alias Gamend.OAuth.Providers
   alias Gamend.OAuthSessions
+  alias GamendWeb.Auth.EmailCode
   alias GamendWeb.Auth.OAuthExchange
   alias GamendWeb.Auth.Tokens
   alias GamendWeb.Schemas
   alias GamendWeb.UserAuth
+  alias GamendWeb.UserLive.Settings.EmailCodeDialog
 
   require GamendWeb.Auth.AuthError, as: AuthError
   require Gamend.OAuth.AuthProvider, as: AuthProvider
@@ -96,7 +98,8 @@ defmodule GamendWeb.AuthController do
   defp put_oauth_state(conn, provider) do
     nonce = :crypto.strong_rand_bytes(16) |> Base.url_encode64(padding: false)
     state = @browser_state_prefix <> nonce
-    data = browser_oauth_state_data(conn)
+    {conn, approved_for} = EmailCode.pop_link_approval(conn, provider)
+    data = conn |> browser_oauth_state_data() |> Map.put(:link_approved_for, approved_for)
 
     {:ok, _session} =
       OAuthSessions.create_session(state, %{
@@ -156,7 +159,10 @@ defmodule GamendWeb.AuthController do
         # OAuth: Apple form_post callbacks can legitimately arrive without them.
         _ = OAuthSessions.update_session(browser_state, %{status: SessionStatus.completed()})
 
-        conn = maybe_restore_browser_link_scope(conn, session)
+        conn =
+          conn
+          |> maybe_restore_browser_link_scope(session)
+          |> assign(:link_approved_for, approved_for(session))
 
         {:browser, conn}
 
@@ -173,6 +179,10 @@ defmodule GamendWeb.AuthController do
         end
     end
   end
+
+  # Carried by the state row, not the cookie: Apple's callback has no cookie.
+  defp approved_for(%{data: %{} = data}),
+    do: Map.get(data, "link_approved_for") || Map.get(data, :link_approved_for)
 
   defp maybe_restore_browser_link_scope(conn, %{data: %{} = data}) do
     case Map.get(data, "link_user_id") || Map.get(data, :link_user_id) do
@@ -223,6 +233,13 @@ defmodule GamendWeb.AuthController do
             session_error(
               AuthError.provider_already_linked(),
               "This provider is already linked to another account",
+              %{link_user_id: link_user_id, provider: provider}
+            )
+
+          {:error, :email_not_confirmed} ->
+            session_error(
+              "email_not_confirmed",
+              "The account's email must be confirmed first",
               %{link_user_id: link_user_id, provider: provider}
             )
 
@@ -359,12 +376,7 @@ defmodule GamendWeb.AuthController do
       %User{} = current_user ->
         guest? = User.anonymous?(current_user)
 
-        case Accounts.link_account(
-               current_user,
-               user_params,
-               config.id_field,
-               config.changeset
-             ) do
+        case link_if_approved(conn, current_user, user_params, config) do
           {:ok, _user} ->
             conn
             |> put_flash(:info, gettext("Success."))
@@ -396,6 +408,11 @@ defmodule GamendWeb.AuthController do
               "user_id" => other_user.id,
               "at" => System.system_time(:second)
             })
+            |> redirect(to: ~p"/users/settings")
+
+          {:error, reason} when reason in [:email_code_required, :email_not_confirmed] ->
+            conn
+            |> put_flash(:error, EmailCodeDialog.error_text(reason))
             |> redirect(to: ~p"/users/settings")
 
           {:error, changeset} ->
@@ -435,6 +452,18 @@ defmodule GamendWeb.AuthController do
             |> redirect(to: ~p"/users/log_in")
         end
     end
+  end
+
+  # Asked at the link and not where the flow starts: a flow started signed out
+  # comes back to whatever account the browser holds by then. A provider the
+  # account already has is no new way in, so signing in with it again is free.
+  defp link_if_approved(conn, user, user_params, config) do
+    linked? = Map.get(user, config.id_field) == Map.get(user_params, config.id_field)
+
+    if linked? or conn.assigns[:link_approved_for] == user.id or
+         not Accounts.email_code_required?(user),
+       do: Accounts.link_account(user, user_params, config.id_field, config.changeset),
+       else: {:error, :email_code_required}
   end
 
   defp dev_env? do
@@ -668,7 +697,11 @@ defmodule GamendWeb.AuthController do
 
     case pop_steam_session(conn) do
       {conn, nil} ->
-        handle_browser_oauth_callback(conn, AuthProvider.steam(), user_params)
+        {conn, approved_for} = EmailCode.pop_link_approval(conn, AuthProvider.steam())
+
+        conn
+        |> assign(:link_approved_for, approved_for)
+        |> handle_browser_oauth_callback(AuthProvider.steam(), user_params)
 
       {conn, session_id} ->
         # Only a pending Steam session, as `dispatch_oauth_state/2` requires

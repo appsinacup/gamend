@@ -58,6 +58,7 @@ defmodule GamendWeb.ErrorStatus do
     cannot_demote_self: :forbidden,
     cannot_kick_self: :forbidden,
     cannot_promote_self: :forbidden,
+    email_code_required: :forbidden,
     email_not_confirmed: :forbidden,
     forbidden: :forbidden,
     full: :forbidden,
@@ -109,6 +110,7 @@ defmodule GamendWeb.ErrorStatus do
     invalid_lobby: :not_found,
     no_invite: :not_found,
     no_open_check: :not_found,
+    no_stripe_customer: :not_found,
     not_a_participant: :not_found,
     not_found: :not_found,
     not_in_lobby: :not_found,
@@ -138,7 +140,7 @@ defmodule GamendWeb.ErrorStatus do
     too_many_participants: :unprocessable_entity,
     too_small: :unprocessable_entity,
     unknown_color: :unprocessable_entity,
-    # An email change's code: not `invalid_code`'s 401, which a signed-in
+    # A signed-in account's emailed code: not `invalid_code`'s 401, which a signed-in
     # client answers by renewing its session.
     wrong_code: :unprocessable_entity,
     unknown_icon: :unprocessable_entity,

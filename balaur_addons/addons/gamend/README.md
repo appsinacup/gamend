@@ -18,7 +18,7 @@ let reply = await lobbies::quick_join({ "title": "duel", "max_users": 2 });
 if e["kind"].as_str() == lobby::MEMBER_JOINED { }
 ```
 
-302 operations in 45 modules, and 103 realtime events, 16 socket commands.
+303 operations in 45 modules, and 103 realtime events, 16 socket commands.
 
 Beside the generated modules and `events.bs`, written by hand:
 
@@ -316,7 +316,7 @@ Authentication.
 | `link_device(params)` | `POST /api/v1/me/device` | Link device ID |
 | `link_google_id_token(params)` | `POST /api/v1/me/providers/google/id_token` | Link Google with an ID token |
 | `link_provider(provider, params)` | `POST /api/v1/me/providers/{provider}` | Link a provider with a code |
-| `link_provider_request(provider)` | `POST /api/v1/me/providers/{provider}/authorize` | Start linking a provider |
+| `link_provider_request(provider, params)` | `POST /api/v1/me/providers/{provider}/authorize` | Start linking a provider |
 | `link_session_status(session_id)` | `GET /api/v1/me/providers/sessions/{session_id}` | Poll a provider link |
 | `list_auth_providers()` | `GET /api/v1/auth/providers` | List sign-in providers |
 | `logout()` | `DELETE /api/v1/logout` | Logout |
@@ -675,6 +675,7 @@ Users.
 | `list_avatar_icons()` | `GET /api/v1/avatar_icons` | The icons and colours an avatar is picked from |
 | `pick_current_user_avatar_icon(params)` | `POST /api/v1/me/avatar/icon` | Make one of the site's icons the avatar |
 | `request_current_user_email_change(params)` | `POST /api/v1/me/email` | Ask to change the account's email |
+| `request_current_user_email_code()` | `POST /api/v1/me/email_code` | Email a code that approves an account change |
 | `search_users(options)` | `GET /api/v1/users` | Search users by id, username, or display_name |
 | `set_current_user_avatar(params)` | `POST /api/v1/me/avatar` | Confirm an uploaded avatar |
 | `update_current_user_display_name(params)` | `PATCH /api/v1/me/display_name` | Update current user's display name |

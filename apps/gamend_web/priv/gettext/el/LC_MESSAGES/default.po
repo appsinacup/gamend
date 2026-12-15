@@ -4273,3 +4273,28 @@ msgstr "λήγει"
 #, elixir-autogen, elixir-format
 msgid "Resets"
 msgstr "Μηδενίζεται"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "We emailed a code to %{email}. Enter it to make this change."
+msgstr "Στείλαμε έναν κωδικό στο %{email}. Πληκτρολόγησέ τον για να γίνει η αλλαγή."
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Send a new code"
+msgstr "Αποστολή νέου κωδικού"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Check your email for the code."
+msgstr "Έλεγξε το email σου για τον κωδικό."
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Enter the code we email you first."
+msgstr "Βάλε πρώτα τον κωδικό που σου στέλνουμε με email."
+
+#: lib/gamend_web/live/user_live/settings/account_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Log in again to change your email."
+msgstr "Συνδέσου ξανά για να αλλάξεις το email σου."

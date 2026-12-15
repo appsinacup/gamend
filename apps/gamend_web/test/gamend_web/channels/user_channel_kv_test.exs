@@ -418,6 +418,40 @@ defmodule GamendWeb.UserChannelKvTest do
     end
   end
 
+  describe "the reader's quests (GamendWeb.QuestsRow)" do
+    setup do
+      Application.put_env(:gamend_core, :computed_rows, %{
+        "quests" => %{value: {GamendWeb.QuestsRow, :row}, access: :owner_only}
+      })
+
+      on_exit(fn -> Application.delete_env(:gamend_core, :computed_rows) end)
+      :ok
+    end
+
+    test "are a row as the API lists them, pushed again as one of them moves" do
+      {:ok, _quest} =
+        Gamend.Quests.create_quest(%{
+          key: unique_key("row_quest"),
+          title: "Row quest",
+          objectives: [%{event: "row_event", target: 2}]
+        })
+
+      user = user_fixture()
+      socket = join_user_channel(user)
+
+      ref = push(socket, "kv:subscribe", %{"key" => "quests", "user_id" => user.id})
+      assert_reply ref, :ok, %{subscribed: true, data: %{"quests" => quests}}
+      assert %{"progress" => nil} = Enum.find(quests, &(&1["title"] == "Row quest"))
+
+      {:ok, _} = Gamend.Quests.report_event(user.id, "row_event")
+
+      assert_push "kv_updated", %{key: "quests", data: %{"quests" => moved}}
+
+      assert %{"progress" => %{"status" => _}} =
+               Enum.find(moved, &(&1["title"] == "Row quest"))
+    end
+  end
+
   defp join_user_channel(user) do
     {:ok, token, _claims} = Guardian.encode_and_sign(user)
     {:ok, socket} = connect(GamendWeb.UserSocket, %{"token" => token})

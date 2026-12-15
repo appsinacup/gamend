@@ -28,6 +28,15 @@ defmodule GamendWeb.Api.V1.PaymentControllerTest do
       {:ok, %{"id" => session_id, "object" => "checkout.session", "status" => "expired"}}
     end
 
+    # The return URL rides back in the link, for the test to read.
+    def create_billing_portal_session("cus_" <> _ = customer, return_url) do
+      {:ok,
+       %{
+         "id" => "bps_test",
+         "url" => "https://billing.test/#{customer}?back=" <> URI.encode_www_form(return_url)
+       }}
+    end
+
     def verify_webhook(raw_body, _signature), do: Jason.decode(raw_body)
   end
 
@@ -164,6 +173,69 @@ defmodule GamendWeb.Api.V1.PaymentControllerTest do
       assert entitlement["product_id"] == product.id
       assert entitlement["source_purchase_id"] == purchase.id
       assert body["meta"]["total_count"] == 1
+    end
+  end
+
+  describe "GET /api/v1/payments/purchases" do
+    test "lists the caller's own, newest first, whatever the status", %{conn: conn} do
+      user = AccountsFixtures.user_fixture()
+      {_product, coins} = create_provider_product("stripe", "price_history")
+
+      {:ok, paid} = Payments.create_purchase(user, coins)
+      {:ok, _} = Payments.fulfill_purchase(paid)
+      {:ok, pending} = Payments.create_purchase(user, coins)
+      {:ok, _} = Payments.create_purchase(AccountsFixtures.user_fixture(), coins)
+
+      page = fn page ->
+        conn
+        |> auth_conn(user)
+        |> get("/api/v1/payments/purchases", %{page: page, page_size: 1})
+        |> json_response(200)
+      end
+
+      assert %{"data" => [%{"id" => newest, "status" => "pending"}], "meta" => meta} = page.(1)
+      assert newest == pending.id
+      assert %{"total_count" => 2, "has_more" => true} = meta
+
+      assert %{"data" => [%{"id" => older, "status" => "completed"}]} = page.(2)
+      assert older == paid.id
+    end
+
+    test "requires authentication", %{conn: conn} do
+      assert conn |> get("/api/v1/payments/purchases") |> json_response(401)
+    end
+  end
+
+  describe "POST /api/v1/payments/stripe/portal" do
+    test "answers the caller's portal, whose way back is this server", %{conn: conn} do
+      user = AccountsFixtures.user_fixture()
+      {_product, coins} = create_provider_product("stripe", "price_portal")
+      {:ok, purchase} = Payments.create_purchase(user, coins)
+
+      {:ok, _} =
+        Payments.fulfill_purchase(purchase, %{"stripe_session" => %{"customer" => "cus_portal"}})
+
+      resp =
+        conn
+        |> auth_conn(user)
+        |> post("/api/v1/payments/stripe/portal", %{return_url: "https://elsewhere.test"})
+        |> json_response(200)
+
+      uri = URI.parse(resp["data"]["portal_url"])
+      assert uri.path == "/cus_portal"
+
+      assert URI.decode_query(uri.query)["back"] ==
+               GamendWeb.Endpoint.url() <> "/users/settings?tab=payments"
+    end
+
+    test "is not found for an account that never paid through Stripe", %{conn: conn} do
+      resp =
+        conn
+        |> auth_conn(AccountsFixtures.user_fixture())
+        |> post("/api/v1/payments/stripe/portal")
+        |> json_response(404)
+
+      assert resp["error"] == "no_stripe_customer"
     end
   end
 

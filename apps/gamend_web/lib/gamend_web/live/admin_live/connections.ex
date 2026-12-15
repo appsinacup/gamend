@@ -133,6 +133,27 @@ defmodule GamendWeb.AdminLive.Connections do
                         Per-party events (members)
                       </td>
                     </tr>
+                    <tr>
+                      <td class="font-medium">Tournament</td>
+                      <td class="text-right font-mono">{@conn_stats.tournament_channels}</td>
+                      <td class="text-right text-xs text-muted">
+                        Per-tournament events (watchers)
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="font-medium">Leaderboard</td>
+                      <td class="text-right font-mono">{@conn_stats.leaderboard_channels}</td>
+                      <td class="text-right text-xs text-muted">
+                        Per-leaderboard events (watchers)
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="font-medium">Quests</td>
+                      <td class="text-right font-mono">{@conn_stats.quests_channels}</td>
+                      <td class="text-right text-xs text-muted">
+                        Quest catalogue feed
+                      </td>
+                    </tr>
                     <tr class="font-bold border-t border-base-300">
                       <td>Total (excl. signaling)</td>
                       <td class="text-right font-mono">{@conn_stats.total_channels}</td>
@@ -434,7 +455,9 @@ defmodule GamendWeb.AdminLive.Connections do
       {:user_channel, ChannelTopic.user()},
       {:lobby_channel, ChannelTopic.lobby()},
       {:group_channel, ChannelTopic.group()},
-      {:party_channel, ChannelTopic.party()}
+      {:party_channel, ChannelTopic.party()},
+      {:tournament_channel, ChannelTopic.tournament()},
+      {:leaderboard_channel, ChannelTopic.leaderboard()}
     ]
 
     user_data =

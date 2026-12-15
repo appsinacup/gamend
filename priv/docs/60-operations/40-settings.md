@@ -7,7 +7,7 @@ generated: by `mix gamend.settings.guide` - do not edit by hand; edit the
 # Settings
 
 Every setting the server has, with the environment variable that sets it.
-340 settings across 32 groups.
+341 settings across 32 groups.
 
 A setting is declared in the module that owns it, so this page and
 `.env.example` are generated from the same source the server reads. The
@@ -93,14 +93,15 @@ That declares `GAMEND_UGC_MAX_UPLOADS`, read with
 | `GAMEND_AUTH_LOCKOUT_ATTEMPTS` | integer | `10` | Failed passwords and six-digit codes (registration, sign-in, password reset, email change) for one email address that lock its password sign-in and its code. Counted per address across every IP. 0 disables the lockout, which leaves the six-digit codes to the per-IP auth rate limit alone. |
 | `GAMEND_AUTH_LOCKOUT_MINUTES` | integer | `15` | How long a lock lasts. Emailed login links and provider sign-in still work meanwhile, so the owner is never shut out. |
 | `GAMEND_AUTH_LOCKOUT_WINDOW_MINUTES` | integer | `15` | The failures must fall within this many minutes to lock. |
-| `GAMEND_AUTH_MAGIC_LINK_MINUTES` | integer | `15` | How long an emailed login link stays valid, in minutes. Capped at 60: anyone who can read the email can sign in while the link lives. |
+| `GAMEND_AUTH_MAGIC_LINK_MINUTES` | integer | `15` | How long an emailed login link stays valid, in minutes, and the code that approves an account change (`auth.require_email_verification`). Capped at 60: anyone who can read the email can sign in while the link lives. |
 | `GAMEND_AUTH_MIN_PASSWORD_LENGTH` | integer | `8` | Minimum password length enforced at registration and change. |
 | `GAMEND_AUTH_PASSWORD_ASCII_ONLY` | boolean | `false` | Accept only printable ASCII characters (English letters, digits, spaces and symbols) in a new password. Passwords set before keep working. |
 | `GAMEND_AUTH_REFRESH_TOKEN_TTL_DAYS` | integer | `30` | Lifetime of API refresh tokens, in days. A refresh answers a new one, so this is how long a client stays signed in without using the API. |
 | `GAMEND_AUTH_REQUIRE_ACTIVATION` | boolean | `false` | New accounts cannot log in until an admin activates them (beta mode). |
+| `GAMEND_AUTH_REQUIRE_EMAIL_VERIFICATION` | boolean | `false` | Changing an account's email or password, linking a provider or a device, and making an API token also take a six-digit code emailed to the account's current address, so a stolen password or session is not enough to take the account. Needs working email. Accounts with no confirmed address are not asked. |
 | `GAMEND_AUTH_SECRET_KEY_BASE` | string | - | Signs and encrypts cookies, tokens and LiveView sessions. **Required in production.** Secret - never log or commit it. |
 | `GAMEND_AUTH_SESSION_DAYS` | integer | `14` | Lifetime of a browser session and its remember-me cookie, in days. An active session is renewed once it is half this old. |
-| `GAMEND_AUTH_SUDO_MODE_MINUTES` | integer | `10` | How recently a user must have signed in to open the settings that change their password or email. Submitting the form is allowed 10 minutes more. |
+| `GAMEND_AUTH_SUDO_MODE_MINUTES` | integer | `10` | How recently a user must have signed in to change their password or email on the website, or to open the admin settings. Submitting a form is allowed 10 minutes more. |
 
 
 ## Background jobs

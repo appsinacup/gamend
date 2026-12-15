@@ -315,7 +315,9 @@ defmodule Gamend.Quests do
   @doc ~S"""
     Claims waiting for a user (badge count): every finished run of an active
     quest not yet claimed, whatever period it finished in, and each run a
-    `repeat` row banked.
+    `repeat` row banked. Kept per user and evicted by every write that moves
+    it (`claimable_key/1`), so a navbar may ask it on every page. For showing:
+    a claim is decided by its own write, never by this count.
     
   """
   @spec claimable_count(user_id()) :: non_neg_integer()

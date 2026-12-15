@@ -120,7 +120,8 @@ defmodule GamendWeb.Api.V1.SessionControllerTest do
         })
 
       # Registration ignores a submitted `device_id` on purpose; attaching one is
-      # an authenticated action.
+      # an authenticated action, and takes a confirmed address.
+      user = user |> User.confirm_changeset() |> Gamend.Repo.update!()
       {:ok, user} = Gamend.Accounts.link_device_id(user, device_id)
 
       assert user.device_id == device_id

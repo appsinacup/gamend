@@ -16,6 +16,9 @@ defmodule GamendWeb.ConnectionTracker do
   - `:group_channel`   — per-group channels
   - `:groups_channel`  — global groups listing channel
   - `:party_channel`   — per-party channels
+  - `:tournament_channel` — per-tournament channels (watchers)
+  - `:leaderboard_channel` — per-leaderboard channels (watchers)
+  - `:quests_channel`  — quest catalogue channel
   - `:live_view`       — active LiveView connections (browser tabs)
   - `:webrtc_peer`     — active WebRTC DataChannel peers
   """
@@ -223,6 +226,9 @@ defmodule GamendWeb.ConnectionTracker do
       :group_channel,
       :groups_channel,
       :party_channel,
+      :tournament_channel,
+      :leaderboard_channel,
+      :quests_channel,
       :webrtc_peer,
       :live_view
     ]
@@ -243,10 +249,14 @@ defmodule GamendWeb.ConnectionTracker do
     group = count(:group_channel)
     groups = count(:groups_channel)
     party = count(:party_channel)
+    tournament = count(:tournament_channel)
+    leaderboard = count(:leaderboard_channel)
+    quests = count(:quests_channel)
     webrtc = count(:webrtc_peer)
     live_views = count(:live_view)
 
-    total_channels = user + lobby + lobbies + group + groups + party
+    total_channels =
+      user + lobby + lobbies + group + groups + party + tournament + leaderboard + quests
 
     %{
       ws_sockets: ws_sockets,
@@ -256,6 +266,9 @@ defmodule GamendWeb.ConnectionTracker do
       group_channels: group,
       groups_channels: groups,
       party_channels: party,
+      tournament_channels: tournament,
+      leaderboard_channels: leaderboard,
+      quests_channels: quests,
       webrtc_peers: webrtc,
       live_views: live_views,
       total_channels: total_channels,
@@ -290,6 +303,9 @@ defmodule GamendWeb.ConnectionTracker do
           group_channels: 0,
           groups_channels: 0,
           party_channels: 0,
+          tournament_channels: 0,
+          leaderboard_channels: 0,
+          quests_channels: 0,
           webrtc_peers: 0,
           live_views: 0,
           total_channels: 0,

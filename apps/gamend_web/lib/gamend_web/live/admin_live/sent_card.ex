@@ -23,6 +23,7 @@ defmodule GamendWeb.AdminLive.SentCard do
     SentKind.change_email() => "Change email",
     SentKind.login_code() => "Log-in code",
     SentKind.password_code() => "Password code",
+    SentKind.verify_code() => "Account change code",
     SentKind.deletion_warning() => "Deletion warning",
     SentKind.account_approved() => "Account approved",
     SentKind.notification() => "Notification",

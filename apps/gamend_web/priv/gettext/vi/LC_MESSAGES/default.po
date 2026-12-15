@@ -4223,3 +4223,28 @@ msgstr "kết thúc"
 #, elixir-autogen, elixir-format
 msgid "Resets"
 msgstr "Đặt lại"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "We emailed a code to %{email}. Enter it to make this change."
+msgstr "Chúng tôi đã gửi mã đến %{email}. Nhập mã để thực hiện thay đổi này."
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Send a new code"
+msgstr "Gửi mã mới"
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Check your email for the code."
+msgstr "Kiểm tra email của bạn để lấy mã."
+
+#: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
+#, elixir-autogen, elixir-format
+msgid "Enter the code we email you first."
+msgstr "Trước tiên hãy nhập mã chúng tôi gửi qua email cho bạn."
+
+#: lib/gamend_web/live/user_live/settings/account_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Log in again to change your email."
+msgstr "Đăng nhập lại để thay đổi email của bạn."

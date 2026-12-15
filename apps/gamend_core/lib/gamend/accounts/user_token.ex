@@ -65,7 +65,7 @@ defmodule Gamend.Accounts.UserToken do
     from t in __MODULE__,
       where:
         (t.context == ^TokenContext.session() and t.inserted_at < ago(^session_days, ^@day)) or
-          (t.context == ^TokenContext.login() and
+          (t.context in ^[TokenContext.login(), TokenContext.verify_code()] and
              t.inserted_at < ago(^magic_link_minutes, "minute")) or
           ((like(t.context, "change:%") or like(t.context, "change_code:%")) and
              t.inserted_at < ago(^change_email_days, ^@day)) or
@@ -304,6 +304,42 @@ defmodule Gamend.Accounts.UserToken do
     from token in UserToken,
       where: token.user_id == ^user.id and token.context == ^change_code_context(user.email),
       where: token.inserted_at > ago(^days, ^@day),
+      order_by: [desc: token.inserted_at],
+      limit: 1
+  end
+
+  @doc """
+  The code that approves a change to how the account signs in
+  (`Gamend.Accounts.EmailCode`): six digits sent to the address the account
+  has now. Returns `{code, user_token}`; only a hash is stored, as a
+  confirmation code's.
+  """
+  @spec build_verify_code_token(Gamend.Accounts.User.t()) :: {String.t(), t()}
+  def build_verify_code_token(user) do
+    code = random_code()
+
+    {code,
+     %UserToken{
+       token: hash_confirm_code(user.id, code),
+       context: TokenContext.verify_code(),
+       sent_to: user.email,
+       user_id: user.id
+     }}
+  end
+
+  @doc """
+  The approval code `user` waits on: the newest sent to the address it has
+  now, younger than `magic_link_validity_in_minutes/0`. It proves the inbox
+  as a login link does, so it lives as short.
+  """
+  @spec pending_verify_code_query(Gamend.Accounts.User.t()) :: Ecto.Query.t()
+  def pending_verify_code_query(user) do
+    minutes = magic_link_validity_in_minutes()
+
+    from token in UserToken,
+      where: token.user_id == ^user.id and token.context == ^TokenContext.verify_code(),
+      where: token.sent_to == ^user.email,
+      where: token.inserted_at > ago(^minutes, "minute"),
       order_by: [desc: token.inserted_at],
       limit: 1
   end

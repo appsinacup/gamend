@@ -150,7 +150,11 @@ defmodule Gamend.AccountsTest do
       # credential for the row the victim would later claim.
       assert is_nil(user.device_id)
 
-      # Attaching one while authenticated is still the supported path.
+      # Attaching one while authenticated is still the supported path, once the
+      # address is proved: before that, its owner may yet claim the account.
+      assert {:error, :email_not_confirmed} = Accounts.link_device_id(user, device_id)
+
+      user = user |> User.confirm_changeset() |> Repo.update!()
       assert {:ok, linked} = Accounts.link_device_id(user, device_id)
       assert linked.device_id == device_id
     end
@@ -751,6 +755,40 @@ defmodule Gamend.AccountsTest do
       results = Accounts.search_users("alpha")
       assert results != []
       assert Enum.any?(results, &(&1.id == user.id))
+    end
+
+    test "answers the exact username first, then the exact display name" do
+      # Every one of these starts with the query, so only the order tells the
+      # player who was named in full from the ones who share their prefix.
+      shared = "rank#{System.unique_integer([:positive])}"
+
+      named = fn username, display_name ->
+        user = user_fixture(%{username: username})
+        {:ok, user} = Accounts.update_user_display_name(user, %{"display_name" => display_name})
+        user.id
+      end
+
+      longer = for n <- 1..3, do: named.("#{shared}a#{n}", "Longer")
+      shown = named.("zz#{shared}", String.upcase(shared))
+      exact = named.(shared, "Exact")
+
+      assert Enum.map(Accounts.search_users(shared), & &1.id) == [exact, shown | longer]
+      assert [%{id: ^exact}] = Accounts.search_users(String.upcase(shared), page_size: 1)
+
+      pages =
+        for page <- 1..5, do: Accounts.search_users(shared, page: page, page_size: 1)
+
+      assert pages |> List.flatten() |> Enum.map(& &1.id) == [exact, shown | longer]
+    end
+
+    test "finds a username typed in another Unicode spelling" do
+      user = user_fixture(%{username: "fi-wide#{System.unique_integer([:positive])}"})
+      # The ligature and the fullwidth letters the stored handle was folded from.
+      typed = String.replace(user.username, "fi-wide", "\uFB01-\uFF37ide")
+
+      assert [%{id: id}] = Accounts.search_users(typed)
+      assert id == user.id
+      assert Accounts.count_search_users(typed) == 1
     end
 
     test "treats LIKE wildcards in the query literally" do

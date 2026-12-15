@@ -44,6 +44,7 @@ defmodule Gamend.GDScript.API do
       "display_name" => [1],
       "drop_email_taken" => [1],
       "due_deletions_query" => [0],
+      "email_code_required?" => [1],
       "email_taken?" => [1],
       "find_or_create_from_apple" => [1],
       "find_or_create_from_device" => [1, 2],
@@ -88,6 +89,7 @@ defmodule Gamend.GDScript.API do
       "register_user" => [1],
       "register_user_and_deliver" => [2, 3],
       "request_deletion" => [1, 2],
+      "request_email_code" => [1, 2],
       "request_login_code" => [2, 3],
       "request_password_reset" => [2, 3],
       "request_user_email_change" => [3, 4],
@@ -119,7 +121,8 @@ defmodule Gamend.GDScript.API do
       "user_activated?" => [1],
       "user_exists?" => [1],
       "users_by_ids" => [1],
-      "valid_password?" => [2]
+      "valid_password?" => [2],
+      "verify_email_code" => [2]
     },
     "Analytics" => %{
       "activation" => [0, 1, 2],
@@ -290,6 +293,7 @@ defmodule Gamend.GDScript.API do
       "grant" => [3, 4],
       "list_ledger" => [0],
       "list_wallets" => [0],
+      "row" => [1],
       "spend" => [3, 4],
       "subscribe" => [1],
       "unsubscribe" => [1]
@@ -574,6 +578,7 @@ defmodule Gamend.GDScript.API do
       "list_queued_by_params" => [0],
       "list_tickets" => [0, 1],
       "prune_offline" => [0],
+      "queued_params" => [1],
       "replace_ticket" => [5],
       "requeue" => [1, 2],
       "restamp" => [1],
@@ -608,6 +613,7 @@ defmodule Gamend.GDScript.API do
       "notify" => [3],
       "send_notification" => [2],
       "subscribe" => [1],
+      "unread_row" => [1],
       "unsubscribe" => [1]
     },
     "Parties" => %{

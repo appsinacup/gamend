@@ -993,6 +993,20 @@ defmodule Gamend.Accounts do
   end
 
   @doc ~S"""
+    Whether a change to how `user` signs in takes an emailed code.
+  """
+  @spec email_code_required?(Gamend.Accounts.User.t()) :: boolean()
+  def email_code_required?(_user) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        :erlang.phash2(make_ref(), 2) == 0
+
+      _ ->
+        raise "Gamend.Accounts.email_code_required?/1 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Whether `changeset` refuses its email because another account has it.
     
     The person who typed the address may not learn that: it would say which
@@ -1754,13 +1768,18 @@ defmodule Gamend.Accounts do
     via the provider's oauth changeset while being careful not to overwrite
     existing email or avatars.
     
+    `{:error, :email_not_confirmed}` for an account whose address nobody has
+    proved, unless the provider vouches for that very address: the link would
+    outlive the owner claiming the account by its inbox.
+    
     Example: link_account(user, %{discord_id: "123", profile_url: "https://..."}, :discord_id, &User.discord_oauth_changeset/2)
     
   """
   @spec link_account(Gamend.Accounts.User.t(), map(), atom(), (Gamend.Accounts.User.t(), map() ->
                                                                  Ecto.Changeset.t())) ::
           {:ok, Gamend.Accounts.User.t()}
-          | {:error, Ecto.Changeset.t() | {:conflict, Gamend.Accounts.User.t()}}
+          | {:error,
+             :email_not_confirmed | Ecto.Changeset.t() | {:conflict, Gamend.Accounts.User.t()}}
   def link_account(_user, _attrs, _provider_id_field, _changeset_fn) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
@@ -1788,11 +1807,12 @@ defmodule Gamend.Accounts do
     authenticate using the device_id in addition to their OAuth providers.
     
     Returns {:ok, user} on success or {:error, changeset} if the device_id
-    is already used by another account.
+    is already used by another account. `{:error, :email_not_confirmed}` for an
+    account whose address nobody has proved, as `link_account/4`.
     
   """
   @spec link_device_id(Gamend.Accounts.User.t(), String.t()) ::
-          {:ok, Gamend.Accounts.User.t()} | {:error, Ecto.Changeset.t()}
+          {:ok, Gamend.Accounts.User.t()} | {:error, :email_not_confirmed | Ecto.Changeset.t()}
   def link_device_id(_user, _device_id) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
@@ -2347,6 +2367,27 @@ defmodule Gamend.Accounts do
 
       _ ->
         raise "Gamend.Accounts.request_deletion/2 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    Emails `user` a code, replacing the one before it.
+    
+    - `:ok` also within a minute of the last one, when nothing more is sent and
+      that one still works, so a stolen session cannot fill the inbox.
+    - `{:error, :email_not_confirmed}` for an account with no confirmed address.
+    - `{:error, {:locked, seconds}}` while the address is locked by failures.
+    
+  """
+  @spec request_email_code(Gamend.Accounts.User.t(), module()) ::
+          :ok | {:error, :email_not_confirmed | {:locked, pos_integer()}}
+  def request_email_code(_user, _notifier \\ nil) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error), do: {:error, reason}, else: 0
+
+      _ ->
+        raise "Gamend.Accounts.request_email_code/2 is a stub - only available at runtime on Gamend"
     end
   end
 
@@ -3249,6 +3290,30 @@ defmodule Gamend.Accounts do
 
       _ ->
         raise "Gamend.Accounts.valid_password?/2 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    Spends the code `request/2` emailed. `:ok` at once, whatever the code, when
+    `required?/1` says none is needed.
+    
+    - `{:error, :email_code_required}` with no code.
+    - `{:error, :wrong_code}` for a wrong, spent or expired one.
+    - `{:error, {:locked, seconds}}`: a wrong code counts toward the address's
+      sign-in lockout (`Gamend.Accounts.LoginLockouts`), and the failure that
+      locks it voids the code. With the lockout off, every wrong code voids it,
+      so a guess always costs an email, which go out one a minute.
+    
+  """
+  @spec verify_email_code(Gamend.Accounts.User.t(), String.t() | nil) ::
+          :ok | {:error, :email_code_required | :wrong_code | {:locked, pos_integer()}}
+  def verify_email_code(_given, _code) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error), do: {:error, reason}, else: 0
+
+      _ ->
+        raise "Gamend.Accounts.verify_email_code/2 is a stub - only available at runtime on Gamend"
     end
   end
 end

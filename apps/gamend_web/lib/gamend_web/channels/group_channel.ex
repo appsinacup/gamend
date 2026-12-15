@@ -14,8 +14,13 @@ defmodule GamendWeb.GroupChannel do
   - `"member_promoted"` - A user was promoted to admin. Payload: `%{group_id, user_id}`
   - `"member_demoted"` - A user was demoted to member. Payload: `%{group_id, user_id}`
   - `"updated"` - Group settings were updated. Payload: group object
+  - `"join_request_created"` - Someone asked to join. Sent to the group's admins only.
+    Payload: `%{group_id, user_id}`
+  - `"join_request_cancelled"` - Someone took their request back. Sent to the group's
+    admins only. Payload: `%{group_id, user_id}`
   - `"join_request_approved"` - A join request was approved. Payload: `%{group_id, user_id}`
   - `"join_request_rejected"` - A join request was rejected. Payload: `%{group_id, user_id}`
+  - `"deleted"` - The group was deleted; the channel closes. Payload: `%{id}`
   - `"chat_message_created"` - A new chat message. Payload: chat message object
   - `"chat_message_updated"` - A chat message was updated. Payload: chat message object
   - `"chat_message_deleted"` - A chat message was deleted. Payload: `%{id: integer}`
@@ -82,7 +87,21 @@ defmodule GamendWeb.GroupChannel do
   def handle_info({:after_join, group}, socket) do
     payload = Serializers.serialize_group(group)
     push_event(socket, RealtimeEvent.updated(), payload)
-    {:noreply, ChannelUpdates.remember(socket, RealtimeEvent.updated(), :group, payload)}
+
+    # Read here and not at the join: the channel hears of promotions only once
+    # it is subscribed, which is after `join/3`.
+    admin? = Groups.can_manage_group?(socket.assigns.current_scope.user_id, group.id)
+
+    {:noreply,
+     socket
+     |> assign(:admin?, admin?)
+     |> ChannelUpdates.remember(RealtimeEvent.updated(), :group, payload)}
+  end
+
+  @impl true
+  def handle_info({:group_deleted, group_id}, socket) do
+    push_event(socket, RealtimeEvent.deleted(), %{id: group_id})
+    {:stop, :normal, socket}
   end
 
   @impl true
@@ -132,7 +151,7 @@ defmodule GamendWeb.GroupChannel do
       display_name: Serializers.display_name(user_id)
     })
 
-    {:noreply, socket}
+    {:noreply, put_own_role(socket, user_id, true)}
   end
 
   @impl true
@@ -143,8 +162,20 @@ defmodule GamendWeb.GroupChannel do
       display_name: Serializers.display_name(user_id)
     })
 
-    {:noreply, socket}
+    {:noreply, put_own_role(socket, user_id, false)}
   end
+
+  @impl true
+  def handle_info({:join_request_created, group_id, user_id}, socket),
+    do:
+      {:noreply,
+       push_to_admin(socket, RealtimeEvent.join_request_created(), group_id, user_id)}
+
+  @impl true
+  def handle_info({:join_request_cancelled, group_id, user_id}, socket),
+    do:
+      {:noreply,
+       push_to_admin(socket, RealtimeEvent.join_request_cancelled(), group_id, user_id)}
 
   @impl true
   def handle_info({:join_request_approved, group_id, user_id}, socket) do
@@ -227,6 +258,27 @@ defmodule GamendWeb.GroupChannel do
       _ ->
         :ok
     end
+  end
+
+  # Who is asking to join is the admins' to know, as in
+  # `GET /groups/:id/join_requests`. A request's answer goes to every member:
+  # an approved one is a new member, and it always has.
+  defp push_to_admin(%{assigns: %{admin?: true}} = socket, event, group_id, user_id) do
+    push_event(socket, event, %{
+      group_id: group_id,
+      user_id: user_id,
+      display_name: Serializers.display_name(user_id)
+    })
+
+    socket
+  end
+
+  defp push_to_admin(socket, _event, _group_id, _user_id), do: socket
+
+  defp put_own_role(socket, user_id, admin?) do
+    if user_id == socket.assigns.current_scope.user_id,
+      do: assign(socket, :admin?, admin?),
+      else: socket
   end
 
   # Joining requires membership, so losing it has to end the channel — otherwise

@@ -80,6 +80,7 @@ defmodule GamendWeb.EventCodec do
   # Messages that existed for these all along; only the encoder side was
   # missing, so the client decoded a binary frame the server never sent.
   defp message_for(_, RealtimeEvent.group_invite_accepted(), p), do: group_invite(p)
+  defp message_for(_, RealtimeEvent.group_invite_declined(), p), do: group_invite(p)
   defp message_for(_, RealtimeEvent.group_invite_cancelled(), p), do: group_invite(p)
   defp message_for(_, RealtimeEvent.group_join_request_approved(), p), do: group_invite(p)
   defp message_for(_, RealtimeEvent.group_join_request_rejected(), p), do: group_invite(p)
@@ -90,6 +91,14 @@ defmodule GamendWeb.EventCodec do
   defp message_for(_, RealtimeEvent.inventory_updated(), p), do: inventory_change(p)
   defp message_for(_, RealtimeEvent.purchase_updated(), p), do: purchase(p)
   defp message_for(_, RealtimeEvent.entitlement_changed(), p), do: entitlement(p)
+
+  defp message_for(_, RealtimeEvent.chat_read(), p),
+    do: %PB.ChatRead{
+      chat_type: get(p, :chat_type) || "",
+      chat_ref_id: get(p, :chat_ref_id) || "",
+      last_read_message_id: get(p, :last_read_message_id) || ""
+    }
+
   defp message_for(_, RealtimeEvent.chat_muted(), p), do: chat_mute(p)
   defp message_for(_, RealtimeEvent.chat_unmuted(), p), do: chat_unmute(p)
   defp message_for(_, RealtimeEvent.quest_progress(), p), do: quest_progress(p)
@@ -146,12 +155,17 @@ defmodule GamendWeb.EventCodec do
               RealtimeEvent.member_kicked(),
               RealtimeEvent.member_promoted(),
               RealtimeEvent.member_demoted(),
+              RealtimeEvent.join_request_created(),
+              RealtimeEvent.join_request_cancelled(),
               RealtimeEvent.join_request_approved(),
               RealtimeEvent.join_request_rejected(),
               RealtimeEvent.member_online(),
               RealtimeEvent.member_offline()
             ],
        do: member_event(p)
+
+  defp message_for(ChannelTopic.group(), RealtimeEvent.deleted(), p),
+    do: %PB.EntityId{id: get(p, :id)}
 
   defp message_for(ChannelTopic.groups(), event, p)
        when event in [RealtimeEvent.group_created(), RealtimeEvent.group_updated()],
@@ -193,25 +207,34 @@ defmodule GamendWeb.EventCodec do
 
   defp message_for(ChannelTopic.user(), event, p)
        when event in [RealtimeEvent.tournament_updated(), RealtimeEvent.tournament_finished()],
-       do: %PB.TournamentEvent{
-         tournament_id: get(p, :tournament_id),
-         slug: get(p, :slug) || "",
-         state: get(p, :state) || ""
-       }
+       do: tournament_event(p)
+
+  defp message_for(ChannelTopic.tournament(), event, p)
+       when event in [RealtimeEvent.updated(), RealtimeEvent.deleted()],
+       do: tournament_event(p)
 
   defp message_for(ChannelTopic.user(), event, p)
        when event in [
               RealtimeEvent.tournament_match_ready(),
               RealtimeEvent.tournament_match_resolved()
             ],
-       do: %PB.TournamentMatchEvent{
-         tournament_id: get(p, :tournament_id),
-         slug: get(p, :slug) || "",
-         match_id: get(p, :match_id),
-         round: get(p, :round),
-         deadline_at_ms: ms(p, :deadline_at),
-         winner_entry_id: get(p, :winner_entry_id) || ""
+       do: tournament_match_event(p)
+
+  defp message_for(ChannelTopic.tournament(), RealtimeEvent.match_resolved(), p),
+    do: tournament_match_event(p)
+
+  defp message_for(ChannelTopic.leaderboard(), event, p)
+       when event in [
+              RealtimeEvent.records_changed(),
+              RealtimeEvent.updated(),
+              RealtimeEvent.deleted()
+            ],
+       do: %PB.LeaderboardEvent{
+         leaderboard_id: get(p, :leaderboard_id) || "",
+         slug: get(p, :slug) || ""
        }
+
+  defp message_for(ChannelTopic.quests(), RealtimeEvent.quests_changed(), _p), do: %PB.Empty{}
 
   defp message_for(_kind, event, p)
        when event in [
@@ -705,7 +728,27 @@ defmodule GamendWeb.EventCodec do
   defp group_invite(p),
     do: %PB.GroupInviteEvent{
       group_id: id_string(get(p, :group_id)),
-      group_title: get(p, :group_title)
+      group_title: get(p, :group_title),
+      user_id: get(p, :user_id),
+      reason: get(p, :reason)
+    }
+
+  defp tournament_event(p),
+    do: %PB.TournamentEvent{
+      tournament_id: get(p, :tournament_id),
+      slug: get(p, :slug) || "",
+      state: get(p, :state) || "",
+      entry_count: get(p, :entry_count)
+    }
+
+  defp tournament_match_event(p),
+    do: %PB.TournamentMatchEvent{
+      tournament_id: get(p, :tournament_id),
+      slug: get(p, :slug) || "",
+      match_id: get(p, :match_id),
+      round: get(p, :round),
+      deadline_at_ms: ms(p, :deadline_at),
+      winner_entry_id: get(p, :winner_entry_id) || ""
     }
 
   defp party_invite(p),

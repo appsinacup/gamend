@@ -89,6 +89,41 @@ defmodule GamendWeb.Api.V1.FriendControllerTest do
     assert request["target"]["metadata"] == %{}
   end
 
+  test "presence waits for the acceptance, and a block hides it", %{conn: conn} do
+    a = AccountsFixtures.user_fixture()
+    b = AccountsFixtures.user_fixture()
+    {:ok, _} = Gamend.Accounts.set_user_online(a.id)
+    {:ok, _} = Gamend.Accounts.set_user_online(b.id)
+
+    authed = fn user ->
+      {:ok, token, _} = Guardian.encode_and_sign(user)
+      put_req_header(conn, "authorization", "Bearer " <> token)
+    end
+
+    data = fn user, path ->
+      authed.(user) |> get(path) |> json_response(200) |> Map.get("data")
+    end
+
+    created =
+      authed.(a) |> post("/api/v1/friends", %{target_user_id: b.id}) |> json_response(201)
+
+    [outgoing] = data.(a, "/api/v1/me/friend_requests")["outgoing"]
+    [incoming] = data.(b, "/api/v1/me/friend_requests")["incoming"]
+
+    for side <- [created["data"]["target"], outgoing["target"], incoming["requester"]] do
+      assert side["is_online"] == false
+      assert side["last_seen_at"] == "1970-01-01T00:00:00Z"
+      assert side["profile_url"] != "" or side["username"] == ""
+    end
+
+    authed.(b) |> post("/api/v1/friends/#{outgoing["id"]}/accept") |> json_response(200)
+    assert [%{"is_online" => true}] = data.(a, "/api/v1/me/friends")
+
+    {:ok, _} = Friends.block_user(a, b.id)
+    blocked = data.(a, "/api/v1/me/blacklist")
+    assert [%{"is_online" => false, "last_seen_at" => "1970-01-01T00:00:00Z"}] = blocked
+  end
+
   test "requests endpoint returns incoming and outgoing", %{conn: conn} do
     a = AccountsFixtures.user_fixture()
     b = AccountsFixtures.user_fixture()

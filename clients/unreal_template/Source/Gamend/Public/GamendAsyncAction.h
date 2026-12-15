@@ -78,9 +78,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Gamend|Session", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Gamend Reset Password"))
 	static UGamendAsyncAction* ResetPassword(UObject* WorldContextObject, const FString& Email, const FString& Code, const FString& Password);
 
-	/** Ask to change the signed-in account's email: the new address is emailed six digits for "Gamend Confirm Email Change". CurrentPassword: required when the account has one, empty otherwise. */
+	/** Ask to change the signed-in account's email: the new address is emailed six digits for "Gamend Confirm Email Change". CurrentPassword: required when the account has one, empty otherwise. EmailCode: the code of "Gamend Request Email Code" when the server asks for one (email_code_required), empty otherwise. */
 	UFUNCTION(BlueprintCallable, Category = "Gamend|Session", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Gamend Request Email Change"))
-	static UGamendAsyncAction* RequestEmailChange(UObject* WorldContextObject, const FString& Email, const FString& CurrentPassword);
+	static UGamendAsyncAction* RequestEmailChange(UObject* WorldContextObject, const FString& Email, const FString& CurrentPassword, const FString& EmailCode = TEXT(""));
+
+	/** Email six digits to the address the account has now. A server that requires email verification answers email_code_required to a change of email or password and to linking a provider or a device, until the change carries such a code. Each change takes a new one. Error: email_not_confirmed, account_locked. */
+	UFUNCTION(BlueprintCallable, Category = "Gamend|Session", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Gamend Request Email Code"))
+	static UGamendAsyncAction* RequestEmailCode(UObject* WorldContextObject);
 
 	/** Take the new address with the code "Gamend Request Email Change" emailed. The change revokes the old tokens and answers a new session, which is kept as a sign-in's is. Error: wrong_code, account_locked. */
 	UFUNCTION(BlueprintCallable, Category = "Gamend|Session", meta = (BlueprintInternalUseOnly = "true", WorldContext = "WorldContextObject", DisplayName = "Gamend Confirm Email Change"))

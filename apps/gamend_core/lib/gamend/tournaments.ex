@@ -13,7 +13,14 @@ defmodule Gamend.Tournaments do
 
   Realtime: entry leaders receive `{:tournament_event, event, payload}` on the
   `"tournaments:user:<user_id>"` PubSub topic (forwarded by the user channel
-  as `tournament_*` events).
+  as `tournament_*` events). Anyone watching a tournament, entered or not,
+  gets these on `"tournament:<id>"` (`subscribe_tournament/1`):
+
+  - `{:tournament_changed, payload}`: its state, its settings or its number of
+    entries moved. Once for a burst (`Gamend.Coalesce`), with the values as
+    they are when it is sent
+  - `{:tournament_match_resolved, payload}`: a match got its result
+  - `{:tournament_deleted, payload}`
   """
 
   import Bitwise
@@ -67,15 +74,29 @@ defmodule Gamend.Tournaments do
   @spec update_tournament(Tournament.t(), map()) ::
           {:ok, Tournament.t()} | {:error, Ecto.Changeset.t()}
   def update_tournament(%Tournament{} = tournament, attrs) do
-    tournament
-    |> Tournament.changeset(attrs)
-    |> Repo.update()
-    |> tap_bump_tournament()
+    with {:ok, updated} <-
+           tournament
+           |> Tournament.changeset(attrs)
+           |> Repo.update()
+           |> tap_bump_tournament() do
+      broadcast_changed(updated.id)
+      {:ok, updated}
+    end
   end
 
   @spec delete_tournament(Tournament.t()) :: {:ok, Tournament.t()} | {:error, term()}
-  def delete_tournament(%Tournament{} = tournament),
-    do: Repo.rescue_stale(:not_found, fn -> Repo.delete(tournament) end) |> tap_bump_tournament()
+  def delete_tournament(%Tournament{} = tournament) do
+    with {:ok, deleted} <-
+           Repo.rescue_stale(:not_found, fn -> Repo.delete(tournament) end)
+           |> tap_bump_tournament() do
+      Gamend.Broadcast.publish(
+        tournament_topic(deleted.id),
+        {:tournament_deleted, tournament_ref(deleted)}
+      )
+
+      {:ok, deleted}
+    end
+  end
 
   # Bump the tournament cache version on any successful tournament-row write.
   defp tap_bump_tournament({:ok, _} = result) do
@@ -1621,8 +1642,34 @@ defmodule Gamend.Tournaments do
     :ok
   end
 
+  @doc "Subscribe to one tournament's changes, as its watchers get them (see the moduledoc)."
+  @spec subscribe_tournament(Ecto.UUID.t()) :: :ok | {:error, term()}
+  def subscribe_tournament(tournament_id) when is_binary(tournament_id),
+    do: Phoenix.PubSub.subscribe(Gamend.PubSub, tournament_topic(tournament_id))
+
+  defp tournament_topic(tournament_id), do: "tournament:#{tournament_id}"
+
+  defp tournament_ref(tournament),
+    do: %{tournament_id: tournament.id, slug: tournament.slug, state: tournament.state}
+
+  # Read when it is sent: registration opening is a join a player, and every
+  # watcher would be sent each of them.
+  defp broadcast_changed(tournament_id) do
+    Gamend.Coalesce.run({:tournament, tournament_id}, fn ->
+      with %Tournament{} = tournament <- Repo.get(Tournament, tournament_id) do
+        payload = Map.put(tournament_ref(tournament), :entry_count, count_entries(tournament_id))
+
+        Gamend.Broadcast.publish(
+          tournament_topic(tournament_id),
+          {:tournament_changed, payload}
+        )
+      end
+    end)
+  end
+
   defp broadcast_tournament(tournament, event) do
-    payload = %{tournament_id: tournament.id, slug: tournament.slug, state: tournament.state}
+    broadcast_changed(tournament.id)
+    payload = tournament_ref(tournament)
 
     for %Entry{leader_id: leader_id} <- list_entries(tournament.id) do
       broadcast_user(leader_id, event, payload)
@@ -1640,6 +1687,13 @@ defmodule Gamend.Tournaments do
       deadline_at: match.deadline_at,
       winner_entry_id: match.winner_entry_id
     }
+
+    if event == RealtimeEvent.tournament_match_resolved(),
+      do:
+        Gamend.Broadcast.publish(
+          tournament_topic(tournament.id),
+          {:tournament_match_resolved, payload}
+        )
 
     for entry_id <- [match.a_entry_id, match.b_entry_id], entry_id != nil do
       case Repo.get(Entry, entry_id) do

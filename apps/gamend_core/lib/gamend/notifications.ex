@@ -77,9 +77,24 @@ defmodule Gamend.Notifications do
     Phoenix.PubSub.unsubscribe(Gamend.PubSub, "notifications:user:#{user_id}")
   end
 
+  @unread_row "unread_notifications"
+
   defp broadcast_user(user_id, event) when is_binary(user_id) do
     Gamend.Broadcast.publish("notifications:user:#{user_id}", event)
+    Gamend.KV.refresh(@unread_row, user_id: user_id)
   end
+
+  @doc """
+  The row `unread_notifications` (`Gamend.KV.Computed`) for the user in
+  `scope`: `%{"count" => n}`, how many of their notifications are not yet
+  read, or nil with no user. A client subscribed to it has the count from
+  its subscription's answer and each change after, with no read of its own.
+  """
+  @spec unread_row(%{user_id: String.t() | nil}) :: map() | nil
+  def unread_row(%{user_id: id}) when is_binary(id),
+    do: %{"count" => count_unread_notifications(id)}
+
+  def unread_row(_scope), do: nil
 
   # ---------------------------------------------------------------------------
   # Cache helpers

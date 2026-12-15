@@ -224,12 +224,20 @@ UGamendAsyncAction* UGamendAsyncAction::ResetPassword(UObject* WorldContextObjec
 	});
 }
 
-UGamendAsyncAction* UGamendAsyncAction::RequestEmailChange(UObject* WorldContextObject, const FString& Email, const FString& CurrentPassword)
+UGamendAsyncAction* UGamendAsyncAction::RequestEmailChange(UObject* WorldContextObject, const FString& Email, const FString& CurrentPassword, const FString& EmailCode)
 {
-	return Make(WorldContextObject, [Email, CurrentPassword](UGamendSubsystem& Gamend, const FDone& Done)
+	return Make(WorldContextObject, [Email, CurrentPassword, EmailCode](UGamendSubsystem& Gamend, const FDone& Done)
 	{
-		Gamend.GetClient().auth().request_email_change(GamendUnreal::ToStd(Email), GamendUnreal::ToStd(CurrentPassword),
+		Gamend.GetClient().auth().request_email_change(GamendUnreal::ToStd(Email), GamendUnreal::ToStd(CurrentPassword), GamendUnreal::ToStd(EmailCode),
 			[Done](const gamend::Response& Response) { Done(FromResponse(Response)); });
+	});
+}
+
+UGamendAsyncAction* UGamendAsyncAction::RequestEmailCode(UObject* WorldContextObject)
+{
+	return Make(WorldContextObject, [](UGamendSubsystem& Gamend, const FDone& Done)
+	{
+		Gamend.GetClient().auth().request_email_code([Done](const gamend::Response& Response) { Done(FromResponse(Response)); });
 	});
 }
 

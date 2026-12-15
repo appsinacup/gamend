@@ -332,6 +332,19 @@ defmodule Gamend.Accounts.User do
     change(user, confirmed_at: now)
   end
 
+  @doc """
+  Confirms an account its inbox's owner has just claimed, and drops what
+  was put on it before anyone proved the address: the password and the
+  device id. Whoever registered the address chose them, may not be its owner,
+  and each would go on signing them in.
+  """
+  def claim_changeset(user) do
+    user
+    |> confirm_changeset()
+    |> put_change(:hashed_password, nil)
+    |> put_change(:device_id, nil)
+  end
+
   # The provider owns the avatar URL, not us: Google in particular hands back
   # `picture` URLs that run past max_profile_url. Rejecting the changeset over
   # one failed the whole sign-in ("Failed to create user from Google:

@@ -156,8 +156,56 @@ Each proves the player owns the inbox. None keeps a password set before that,
 because whoever set it may not be the address's owner; the page a link opens
 says so first, and only after its button does it confirm, so a mail scanner
 that opens every link confirms nothing. The code, a login link and a provider
-also revoke every session and token the account held. An admin can also mark
+also revoke every session and token the account held, and all of them remove
+its device id, which whoever registered the address may have put there. A
+guest in a game who adds an address with `POST /api/v1/me/email` keeps its
+device: the code is entered in the guest's own session. An admin can also mark
 an email confirmed in **Admin → Users**.
+
+## Approving a change by email
+
+A stolen session or password is enough, by default, to add a new way to sign
+in, and with it to keep the account. With
+`GAMEND_AUTH_REQUIRE_EMAIL_VERIFICATION=true`, each change that adds one also
+takes six digits emailed to the address the account has now:
+
+| Change | API | Website |
+|---|---|---|
+| The email | `POST /api/v1/me/email` | Account settings |
+| The password | `PATCH /api/v1/me/password` | Account settings |
+| A provider linked | `POST /api/v1/me/providers/…`, all four routes | The **Link** buttons, checked when the provider sends the player back |
+| A device linked | `POST /api/v1/me/device` | |
+| A personal API token | | The **API tokens** tab |
+
+`POST /api/v1/me/email_code` emails the code (at most one a minute, answering
+`{"ok": true}` either way), and the change carries it as `email_code`:
+
+| Answer | Why |
+|---|---|
+| `403 email_code_required` | The change carried no code: ask for one, and send it again |
+| `422 wrong_code` | Wrong, spent or expired. Not a `401`, which a client would answer by renewing |
+| `429 account_locked` | Too many wrong codes: they count toward the address's lockout (below), and the one that locks it voids the code |
+| `403 email_not_confirmed` | From `/me/email_code`: the account has no confirmed address to send to |
+
+A code approves one change, and works for `GAMEND_AUTH_MAGIC_LINK_MINUTES`. It
+is no sign-in code, and a sign-in code does not approve a change. A change
+refused for another reason first (a password too short, a bad address) spends
+none.
+
+On the website, **Save** (or **Link**, or **Create token**) emails the code and
+opens a popup that asks for it. The change is made once the right code is
+entered there. Closing the popup changes nothing.
+
+Only an account with a confirmed address is asked. A guest, or an account with
+a provider and no email, has no inbox to ask, so for those a stolen session is
+still enough. A server's own code is never asked: a plugin that calls
+`Accounts.update_user_password/2` changes the password.
+
+The server must be able to send email, and a game must know the answers above
+before this is turned on: one whose SDK is older has its changes refused. The
+SDKs ask for the code with `request_email_code` (Balaur:
+`users::request_current_user_email_code`, Godot:
+`user_request_current_user_email_code`).
 
 ## Browser sessions and emailed links
 
@@ -166,10 +214,11 @@ The website signs in with a session cookie rather than JWTs. The windows are set
 | Setting | Default | What it bounds |
 |---|---|---|
 | `GAMEND_AUTH_SESSION_DAYS` | `14` | A browser session and its remember-me cookie. An active session is renewed once it is half this old, so only an idle one runs out. |
-| `GAMEND_AUTH_MAGIC_LINK_MINUTES` | `15` | An emailed login link. Capped at 60: whoever can read the email can sign in while it lives. |
+| `GAMEND_AUTH_MAGIC_LINK_MINUTES` | `15` | An emailed login link, and the code that approves an account change (above). Capped at 60: whoever can read the email can sign in while it lives. |
 | `GAMEND_AUTH_CONFIRM_EMAIL_DAYS` | `7` | The link and the code that confirm a new account's email. |
 | `GAMEND_AUTH_CHANGE_EMAIL_DAYS` | `7` | The link and the code that confirm a changed email address. |
-| `GAMEND_AUTH_SUDO_MODE_MINUTES` | `10` | How recently a user must have signed in to open the settings that change their password or email. Submitting the form is allowed ten minutes more. |
+| `GAMEND_AUTH_SUDO_MODE_MINUTES` | `10` | How recently a user must have signed in to change their password or email on the website. Submitting the form is allowed ten minutes more. A guest, who has no sign-in to repeat, may add a first email at any time. |
+| `GAMEND_AUTH_REQUIRE_EMAIL_VERIFICATION` | `false` | Whether a change to how an account signs in takes a code from its current address (above). |
 
 ### A guest who signs in
 
@@ -218,7 +267,7 @@ The per-IP auth rate limit caps how fast one machine can guess, not guesses spre
 
 While locked, the password is not checked at all: `POST /api/v1/login` answers `429 account_locked` with a `Retry-After` header, and the browser form says to try again later. An address with no account counts and locks exactly like one with an account, so the lock never reveals which addresses are registered.
 
-A wrong emailed code counts as a failure too (`POST /api/v1/register/confirm`, `/password/reset/confirm`, `/login/code/confirm`; an email change's code, `POST /api/v1/me/email/confirm`, toward the new address), and a locked address refuses codes as it refuses passwords. The failure that locks it also voids the account's code, so each new email gives a guesser only a few tries at six digits. With the lockout off, codes are left to the per-IP rate limit alone.
+A wrong emailed code counts as a failure too (`POST /api/v1/register/confirm`, `/password/reset/confirm`, `/login/code/confirm`; an email change's code, `POST /api/v1/me/email/confirm`, toward the new address; the code that approves an account change, toward the current one), and a locked address refuses codes as it refuses passwords. The failure that locks it also voids the account's code, so each new email gives a guesser only a few tries at six digits. With the lockout off, codes are left to the per-IP rate limit alone, except the one that approves an account change, which a single wrong try voids.
 
 Only password sign-in and codes are locked. An emailed login link, the confirmation link and provider sign-ins still work, so someone failing at a player's password cannot shut the player out. An admin can lift a lock from the user's page in **Admin → Users**.
 
@@ -346,6 +395,14 @@ already belongs to another player is `409 provider_already_linked`; a polled
 link ends with that code in `error`. `DELETE /api/v1/me/providers/{provider}`
 unlinks, refusing the last provider (`last_auth_method`); `POST` and
 `DELETE /api/v1/me/device` do the same for the device id.
+
+An account whose email is not confirmed links nothing
+(`403 email_not_confirmed`), unless the provider vouches for that same
+address: its owner may yet claim the account, and a link made before would
+still open it. A provider's email is stored only when the provider says it is
+verified. Facebook never does, so an account made with Facebook has no email
+until the player adds one. A link can also take an emailed code
+([Approving a change by email](#approving-a-change-by-email)).
 
 ## Captcha
 

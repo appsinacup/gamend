@@ -664,10 +664,14 @@ defmodule Gamend.Chat do
   @doc """
   Mark a chat conversation as read up to a given message id.
 
-  Uses an upsert to create or update the read cursor. Fails with the
-  conversation's refusal (`t:access_error/0`), `:invalid_message` for a
-  missing id, `:message_not_found`, or `:message_not_in_chat` for a message of
-  another conversation.
+  Uses an upsert to create or update the read cursor, which only moves
+  forward: marking an older message than the one it is on changes nothing and
+  answers the cursor as it is. One that moves is told to the reader's own
+  devices, and to no one else, as `{:chat_read, payload}` on `"user:<id>"`.
+
+  Fails with the conversation's refusal (`t:access_error/0`),
+  `:invalid_message` for a missing id, `:message_not_found`, or
+  `:message_not_in_chat` for a message of another conversation.
   """
   @spec mark_read(Ecto.UUID.t(), String.t(), Ecto.UUID.t(), Ecto.UUID.t()) ::
           {:ok, ReadCursor.t()}
@@ -680,13 +684,26 @@ defmodule Gamend.Chat do
   def mark_read(user_id, chat_type, chat_ref_id, message_id) do
     with :ok <- authorize_access(user_id, chat_type, chat_ref_id),
          :ok <- validate_read_message(user_id, chat_type, chat_ref_id, message_id) do
-      attrs = %{
-        chat_type: chat_type,
-        chat_ref_id: chat_ref_id,
-        last_read_message_id: message_id
-      }
+      case get_read_cursor(user_id, chat_type, chat_ref_id) do
+        %ReadCursor{last_read_message_id: last_id} = cursor
+        when is_binary(last_id) and last_id >= message_id ->
+          {:ok, cursor}
 
-      # Validated above, but the message may be deleted before this lands.
+        _behind ->
+          move_read_cursor(user_id, chat_type, chat_ref_id, message_id)
+      end
+    end
+  end
+
+  defp move_read_cursor(user_id, chat_type, chat_ref_id, message_id) do
+    attrs = %{
+      chat_type: chat_type,
+      chat_ref_id: chat_ref_id,
+      last_read_message_id: message_id
+    }
+
+    # Validated above, but the message may be deleted before this lands.
+    moved =
       Repo.rescue_foreign_key(:message_not_found, fn ->
         %ReadCursor{user_id: user_id}
         |> ReadCursor.changeset(attrs)
@@ -703,16 +720,23 @@ defmodule Gamend.Chat do
               update: [
                 set: [last_read_message_id: ^message_id, updated_at: ^DateTime.utc_now(:second)]
               ],
-              where: fragment("EXCLUDED.last_read_message_id > ?", c.last_read_message_id)
+              # Null once the message it was on is deleted: anything is ahead.
+              where:
+                is_nil(c.last_read_message_id) or
+                  fragment("EXCLUDED.last_read_message_id > ?", c.last_read_message_id)
             ),
           conflict_target: {:unsafe_fragment, "(user_id, chat_type, chat_ref_id)"},
-          # A mark that is not ahead of the cursor updates no row, which Ecto
-          # reports as stale and raises on. That is the forward-only rule doing
-          # its job — the chat page marks on its dead render and again on
-          # connect, and the second raised through the mount.
+          # `mark_read/4` writes only a mark ahead of the cursor it read, but
+          # another tab's may have passed it since. That updates no row, which
+          # Ecto reports as stale and raises on: here it is the forward-only
+          # rule doing its job.
           allow_stale: true
         )
       end)
+
+    with {:ok, _cursor} <- moved do
+      Gamend.Broadcast.publish("user:#{user_id}", {:chat_read, attrs})
+      moved
     end
   end
 

@@ -127,7 +127,10 @@ defmodule Gamend.Accounts.LoginLockouts do
 
   defp key(email), do: :crypto.hash(:sha256, email |> String.trim() |> String.downcase())
 
-  defp enabled?, do: attempts() > 0
+  @doc "Whether failures lock at all (`auth.lockout_attempts` above 0)."
+  @spec enabled?() :: boolean()
+  def enabled?, do: attempts() > 0
+
   defp attempts, do: Gamend.Settings.get(Gamend.Accounts, :lockout_attempts)
   defp window_minutes, do: max(Gamend.Settings.get(Gamend.Accounts, :lockout_window_minutes), 1)
   defp lockout_minutes, do: max(Gamend.Settings.get(Gamend.Accounts, :lockout_minutes), 1)

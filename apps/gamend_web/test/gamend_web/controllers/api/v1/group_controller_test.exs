@@ -609,6 +609,34 @@ defmodule GamendWeb.Api.V1.GroupControllerTest do
       assert %{"data" => [_owner], "meta" => meta} = json_response(conn, 200)
       assert %{"total_count" => 1, "page" => 1} = meta
     end
+
+    test "tells presence to members and the avatar to anyone signed in", %{conn: conn} do
+      owner = create_user()
+      {:ok, group} = Groups.create_group(owner.id, %{"title" => "Seen"})
+      {:ok, _} = Gamend.Accounts.set_user_online(owner.id)
+
+      row = fn conn ->
+        assert %{"data" => [row]} =
+                 conn |> get("/api/v1/groups/#{group.id}/members") |> json_response(200)
+
+        row
+      end
+
+      assert %{"is_online" => true, "profile_url" => "/icons/" <> _} =
+               row.(auth_conn(conn, owner))
+
+      assert %{
+               "is_online" => false,
+               "last_seen_at" => "1970-01-01T00:00:00Z",
+               "profile_url" => "/icons/" <> _
+             } = row.(auth_conn(conn, create_user()))
+
+      assert %{
+               "is_online" => false,
+               "last_seen_at" => "1970-01-01T00:00:00Z",
+               "profile_url" => ""
+             } = row.(conn)
+    end
   end
 
   # ---------------------------------------------------------------------------
@@ -1063,4 +1091,80 @@ defmodule GamendWeb.Api.V1.GroupControllerTest do
   # Confirm re-checks the stored bytes, so a placeholder string is no longer an
   # image as far as the server is concerned.
   defp png, do: <<0x89, "PNG\r\n", 0x1A, "\n", "rest-of-the-file">>
+
+  describe "GET /api/v1/groups/by_slug/:owner/:slug" do
+    setup do
+      owner = create_user()
+      %{owner: owner, owner_name: Gamend.Accounts.get_user!(owner.id).username}
+    end
+
+    test "answers the group the link names", %{conn: conn, owner: owner, owner_name: name} do
+      {:ok, group} = Groups.create_group(owner.id, %{"title" => "Slug Guild"})
+
+      resp = conn |> get("/api/v1/groups/by_slug/#{name}/#{group.slug}") |> json_response(200)
+      assert resp["data"]["id"] == group.id
+
+      for path <- ["#{name}/nope", "nobody-here/#{group.slug}"] do
+        assert conn |> get("/api/v1/groups/by_slug/#{path}") |> json_response(404)
+      end
+    end
+
+    test "a hidden group is not found for anyone outside it",
+         %{conn: conn, owner: owner, owner_name: name} do
+      {:ok, group} = Groups.create_group(owner.id, %{"title" => "Secret", "type" => "hidden"})
+      path = "/api/v1/groups/by_slug/#{name}/#{group.slug}"
+
+      assert conn |> get(path) |> json_response(404)
+      assert conn |> auth_conn(create_user()) |> get(path) |> json_response(404)
+
+      resp = conn |> auth_conn(owner) |> get(path) |> json_response(200)
+      assert resp["data"]["id"] == group.id
+    end
+  end
+
+  describe "GET /api/v1/groups/join_requests/me" do
+    test "lists the caller's own pending requests, newest first", %{conn: conn} do
+      owner = create_user()
+      me = create_user()
+
+      [first, second, rejected] =
+        for title <- ["First", "Second", "Rejected"] do
+          {:ok, group} = Groups.create_group(owner.id, %{"title" => title, "type" => "private"})
+          {:ok, request} = Groups.request_join(me.id, group.id)
+          {:ok, _} = Groups.request_join(create_user().id, group.id)
+          request
+        end
+
+      {:ok, _} = Groups.reject_join_request(owner.id, rejected.id)
+
+      resp =
+        conn
+        |> auth_conn(me)
+        |> get("/api/v1/groups/join_requests/me", %{page_size: 1})
+        |> json_response(200)
+
+      assert [%{"id" => id, "group_title" => "Second", "status" => "pending"} = row] =
+               resp["data"]
+
+      assert id == second.id
+      assert row["group_id"] == second.group_id
+      assert row["user_id"] == me.id
+      assert %{"total_count" => 2, "has_more" => true} = resp["meta"]
+
+      # What it answers is what cancelling takes.
+      assert conn
+             |> auth_conn(me)
+             |> delete("/api/v1/groups/#{row["group_id"]}/join_requests/#{row["id"]}")
+             |> json_response(200)
+
+      resp =
+        conn |> auth_conn(me) |> get("/api/v1/groups/join_requests/me") |> json_response(200)
+
+      assert Enum.map(resp["data"], & &1["id"]) == [first.id]
+    end
+
+    test "requires authentication", %{conn: conn} do
+      assert conn |> get("/api/v1/groups/join_requests/me") |> json_response(401)
+    end
+  end
 end

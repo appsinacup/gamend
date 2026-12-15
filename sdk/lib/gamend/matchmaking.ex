@@ -316,6 +316,27 @@ defmodule Gamend.Matchmaking do
   end
 
   @doc ~S"""
+    What the user is queued for now: their queued ticket's `match_params`, or
+    nil. Kept per user, and evicted by every write here that puts a ticket in
+    the queue or takes one out (a join, a cancel, a claim, a requeue, the
+    offline sweep), so a page may show "searching" on every render.
+    
+    For showing only. A write (a cancel, a seat) is decided by
+    `current_ticket/1`, which asks the database.
+    
+  """
+  @spec queued_params(Ecto.UUID.t()) :: map() | nil
+  def queued_params(_user_id) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        nil
+
+      _ ->
+        raise "Gamend.Matchmaking.queued_params/1 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Replaces the caller's queued ticket and its party's tickets as one transaction.
   """
   @spec replace_ticket(

@@ -34,6 +34,10 @@ defmodule GamendWeb.UserSocket do
     {"group:*", GamendWeb.GroupChannel, "One group: state, members, join requests, chat"},
     {"groups", GamendWeb.GroupsChannel, "Global group list: created/updated/deleted"},
     {"party:*", GamendWeb.PartyChannel, "One party: state, members, chat, disband"},
+    {"tournament:*", GamendWeb.TournamentChannel,
+     "One tournament, for anyone watching it: state, entry count, match results"},
+    {"leaderboard:*", GamendWeb.LeaderboardChannel, "One leaderboard: scores changed, edits"},
+    {"quests", GamendWeb.QuestsChannel, "Quest catalogue: changed"},
     {"signaling:*", GamendWeb.SignalingChannel, "Signaling channel for WebRTC"}
   ]
 

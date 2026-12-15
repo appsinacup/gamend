@@ -82,6 +82,11 @@ defmodule GamendWeb.UserLive.Groups do
   def handle_info({event, _payload}, socket) when event in @reloads,
     do: {:noreply, GroupsTab.reload_groups(socket)}
 
+  # Any group's, on the "groups" topic.
+  def handle_info({event, _group, _hidden?}, socket)
+      when event in [:group_updated, :group_deleted],
+      do: {:noreply, GroupsTab.reload_groups(socket)}
+
   def handle_info(_msg, socket), do: {:noreply, socket}
 
   @impl true

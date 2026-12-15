@@ -112,7 +112,9 @@ defmodule GamendWeb.UserChannel do
             user = current_user(socket)
             GamendWeb.ConnectionTracker.register_user_channel(user_id)
             send(self(), {:after_join, user})
-            {:ok, socket}
+            # The server's clock, so a client that joined has it with no
+            # call of its own: half the join's trip is its error.
+            {:ok, %{server_now: Gamend.Time.now_ms()}, socket}
 
           _ ->
             Logger.warning("UserChannel: unauthorized join attempt for user=#{user_id}")
@@ -688,6 +690,19 @@ defmodule GamendWeb.UserChannel do
   end
 
   @impl true
+  def handle_info({:group_invite_declined, payload}, socket) do
+    push_event(socket, RealtimeEvent.group_invite_declined(), payload)
+    {:noreply, socket}
+  end
+
+  # The reader's own devices: one that did not mark it clears its badge.
+  @impl true
+  def handle_info({:chat_read, payload}, socket) do
+    push_event(socket, RealtimeEvent.chat_read(), payload)
+    {:noreply, socket}
+  end
+
+  @impl true
   def handle_info({:party_invite_accepted, payload}, socket) do
     push_event(socket, RealtimeEvent.party_invite_accepted(), payload)
     {:noreply, socket}
@@ -713,7 +728,7 @@ defmodule GamendWeb.UserChannel do
       Serializers.serialize_quest_progress(progress)
     )
 
-    {:noreply, socket}
+    {:noreply, quests_moved(socket)}
   end
 
   @impl true
@@ -724,7 +739,7 @@ defmodule GamendWeb.UserChannel do
       Serializers.serialize_quest_progress(progress)
     )
 
-    {:noreply, socket}
+    {:noreply, quests_moved(socket)}
   end
 
   @impl true
@@ -735,7 +750,7 @@ defmodule GamendWeb.UserChannel do
       Serializers.serialize_quest_progress(progress)
     )
 
-    {:noreply, socket}
+    {:noreply, quests_moved(socket)}
   end
 
   # ── WebRTC peer messages ────────────────────────────────────────────────────
@@ -887,6 +902,16 @@ defmodule GamendWeb.UserChannel do
   # Jason implementation, but a map is what every push carries.
   defp result_payload(result), do: result |> Jason.encode!() |> Jason.decode!()
   defp event_payload(event), do: event |> Jason.encode!() |> Jason.decode!()
+
+  # The user's quest moved: their `quests` row (`GamendWeb.QuestsRow`) is read
+  # again, where this socket is subscribed to it.
+  defp quests_moved(socket) do
+    scope = {GamendWeb.QuestsRow.key(), socket.assigns.current_scope.user_id, nil}
+
+    if MapSet.member?(Map.get(socket.assigns, :kv_subscriptions, MapSet.new()), scope),
+      do: kv_stale(socket, scope),
+      else: socket
+  end
 
   # One read of a computed row's scope waits in the mailbox, however many
   # times it is said to have moved.

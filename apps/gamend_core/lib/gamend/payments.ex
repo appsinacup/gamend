@@ -289,18 +289,31 @@ defmodule Gamend.Payments do
     |> preload_purchase()
   end
 
+  @doc """
+  A user's purchases, newest first, whatever their status. One page with
+  `:page` (and `:page_size`), else the newest `:limit` (100, at most 250).
+  """
   @spec list_user_purchases(Ecto.UUID.t(), keyword()) :: [Purchase.t()]
   def list_user_purchases(user_id, opts \\ []) when is_binary(user_id) do
-    limit = opts |> Keyword.get(:limit, 100) |> min(250)
-
     from(p in Purchase,
       where: p.user_id == ^user_id,
-      order_by: [desc: p.inserted_at],
-      limit: ^limit,
+      order_by: [desc: p.inserted_at, desc: p.id],
       preload: [:product, :provider_product]
     )
+    |> window_purchases(opts)
     |> Repo.all()
   end
+
+  defp window_purchases(query, opts) do
+    if Keyword.has_key?(opts, :page),
+      do: Gamend.Query.page(query, opts),
+      else: limit(query, ^(opts |> Keyword.get(:limit, 100) |> min(250)))
+  end
+
+  @doc "Counts a user's purchases, whatever their status."
+  @spec count_user_purchases(Ecto.UUID.t()) :: non_neg_integer()
+  def count_user_purchases(user_id) when is_binary(user_id),
+    do: Repo.aggregate(from(p in Purchase, where: p.user_id == ^user_id), :count, :id)
 
   @spec fulfill_purchase(Purchase.t(), map()) :: {:ok, Purchase.t()} | {:error, term()}
   def fulfill_purchase(%Purchase{} = purchase, provider_payload \\ %{})

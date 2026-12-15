@@ -480,9 +480,10 @@ defmodule GamendWeb.Router.Shared do
       end
 
       scope "/api/v1", GamendWeb.Api.V1, as: :api_v1 do
-        pipe_through [:api, :list_users_gate]
+        pipe_through [:api, :api_optional_auth, :list_users_gate]
 
         get "/users", UserController, :index
+        get "/users/by_username/:username", UserController, :show_by_username
         get "/users/:id", UserController, :show
       end
 
@@ -533,7 +534,8 @@ defmodule GamendWeb.Router.Shared do
   @doc """
   A signed-in client opens a Stripe Checkout for any active Stripe row it
   names. Left out by a host that sells only through its own page, which calls
-  `Gamend.Payments.create_stripe_checkout/3` and picks the row itself.
+  `Gamend.Payments.create_stripe_checkout/3` and picks the row itself. The
+  billing portal comes with it, for what was bought here.
   """
   defmacro gamend_stripe_checkout_api_routes do
     quote do
@@ -541,6 +543,7 @@ defmodule GamendWeb.Router.Shared do
         pipe_through [:api, :api_auth]
 
         post "/payments/checkout/stripe", PaymentController, :stripe_checkout
+        post "/payments/stripe/portal", PaymentController, :stripe_portal
       end
     end
   end
@@ -637,6 +640,7 @@ defmodule GamendWeb.Router.Shared do
         post "/groups/invitations/:invite_id/accept", GroupController, :accept_invite
         post "/groups/invitations/:invite_id/decline", GroupController, :decline_invite
         get "/groups/me", GroupController, :my_groups
+        get "/groups/join_requests/me", GroupController, :my_join_requests
         get "/groups/sent_invitations", GroupController, :sent_invitations
         delete "/groups/sent_invitations/:invite_id", GroupController, :cancel_invite
         get "/groups/invite_links/:token", GroupController, :invite_link_preview
@@ -649,6 +653,7 @@ defmodule GamendWeb.Router.Shared do
       scope "/api/v1", GamendWeb.Api.V1, as: :api_v1 do
         pipe_through [:api, :api_optional_auth, :list_groups_gate]
 
+        get "/groups/by_slug/:owner/:slug", GroupController, :show_by_slug
         get "/groups/:id", GroupController, :show
         get "/groups/:id/members", GroupController, :members
       end
@@ -709,6 +714,7 @@ defmodule GamendWeb.Router.Shared do
         get "/me/ready_check", ReadyCheckController, :show
         post "/me/ready_check", ReadyCheckController, :respond
         patch "/me/password", MeController, :update_password
+        post "/me/email_code", MeController, :request_email_code
         post "/me/email", MeController, :request_email_change
         post "/me/email/confirm", MeController, :confirm_email_change
         patch "/me/display_name", MeController, :update_display_name
@@ -721,6 +727,7 @@ defmodule GamendWeb.Router.Shared do
         get "/me/wallet/ledger", EconomyController, :ledger
         get "/me/inventory", EconomyController, :inventory
         get "/payments/entitlements", PaymentController, :entitlements
+        get "/payments/purchases", PaymentController, :purchases
         post "/payments/checkout/steam", PaymentController, :steam_checkout
         post "/payments/steam/finalize", PaymentController, :steam_finalize
         post "/payments/validate/:provider", PaymentController, :validate
@@ -1273,6 +1280,7 @@ defmodule GamendWeb.Router.Shared do
         unquote(group_route)
 
         post "/users/update_password", UserSessionController, :update_password
+        post "/users/link_provider", UserSessionController, :link_provider
         get "/payments/downloads/:id", PaymentDownloadController, :show
       end
     end

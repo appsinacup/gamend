@@ -127,7 +127,7 @@ defmodule GamendWeb.SingleDeliveryTest do
     socket = join_as(user(), "groups")
     group_id = Ecto.UUID.generate()
 
-    Phoenix.PubSub.broadcast(Gamend.PubSub, "groups", {:group_deleted, group_id})
+    Phoenix.PubSub.broadcast(Gamend.PubSub, "groups", {:group_deleted, group_id, false})
 
     assert_push "group_deleted", %{id: ^group_id}
     refute_second(socket, "group_deleted")

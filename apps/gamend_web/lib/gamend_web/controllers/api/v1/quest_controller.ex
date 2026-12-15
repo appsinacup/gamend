@@ -355,7 +355,14 @@ defmodule GamendWeb.Api.V1.QuestController do
 
   # In the caller's language, as the quests page shows it (`ContentText`):
   # translated before the counter is collapsed, since the msgid holds `%{n}`.
-  defp serialize_entry(%{quest: quest} = entry, reader) do
+  @doc """
+  One of `Gamend.Quests.user_quest_page/2`'s entries as this API lists it to
+  `reader`: the quest in the caller's language, its progress, its group and
+  what the host says of it (`action`, `note`, `lock`). `GamendWeb.QuestsRow`
+  lists the same.
+  """
+  @spec serialize_entry(map(), String.t() | nil) :: map()
+  def serialize_entry(%{quest: quest} = entry, reader) do
     %{entry | quest: ContentText.translate(quest)}
     |> serialize_quest()
     |> Map.put(:group_key, quest.group_key || "")

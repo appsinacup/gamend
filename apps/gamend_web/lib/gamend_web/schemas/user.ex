@@ -98,7 +98,8 @@ end
 defmodule GamendWeb.Schemas.PublicUser do
   @moduledoc """
   Another user, as `GET /users` and `GET /users/:id` send them: the member-list
-  row without the avatar, with metadata cut to the public keys.
+  row with metadata cut to the public keys, the avatar for a signed-in caller
+  only, and the presence always blank.
   """
   require OpenApiSpex
   alias GamendWeb.Schemas.FreeForm
@@ -117,15 +118,28 @@ defmodule GamendWeb.Schemas.PublicUser do
           description:
             "User metadata, restricted to the keys named by the :public_user_metadata_keys setting. Empty by default."
         ),
-      is_online: %Schema{type: :boolean},
+      profile_url: %Schema{
+        type: :string,
+        description:
+          "The avatar: an image we host, or one of the server's icons (`/icons/<name>.svg?color=<color>`), one the user's id gives them when they set none. Empty when signed out"
+      },
+      is_online: %Schema{
+        type: :boolean,
+        description: "Always false here: presence is for friends and members of a shared room"
+      },
       is_activated: %Schema{type: :boolean},
-      last_seen_at: %Schema{type: :string, format: :"date-time"},
+      last_seen_at: %Schema{
+        type: :string,
+        format: :"date-time",
+        description: "Always 1970-01-01T00:00:00Z here, as `is_online` is always false"
+      },
       card: GamendWeb.Schemas.PlayerCard
     },
     required: [
       :id,
       :username,
       :display_name,
+      :profile_url,
       :metadata,
       :is_online,
       :is_activated,

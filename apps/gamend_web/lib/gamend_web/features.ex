@@ -48,18 +48,20 @@ defmodule GamendWeb.Features do
 
   setting(:list_leaderboards, :boolean,
     default: true,
-    doc: "Public GET/resolve /api/v1/leaderboards* and the /leaderboards pages."
+    doc:
+      "Public GET/resolve /api/v1/leaderboards*, the \"leaderboard:<id>\" channel and the /leaderboards pages."
   )
 
   setting(:list_quests, :boolean,
     default: true,
     doc:
-      "Public GET /api/v1/quests*, the /quests page and the \"Quests\" row on the Notifications tab. Achievements are quests of kind `achievement`, so this is them too."
+      "Public GET /api/v1/quests*, the \"quests\" channel, the /quests page and the \"Quests\" row on the Notifications tab. Achievements are quests of kind `achievement`, so this is them too."
   )
 
   setting(:list_tournaments, :boolean,
     default: true,
-    doc: "Public GET /api/v1/tournaments* and the /tournaments pages."
+    doc:
+      "Public GET /api/v1/tournaments*, the \"tournament:<id>\" channel and the /tournaments pages."
   )
 
   setting(:list_matchmaking, :boolean,

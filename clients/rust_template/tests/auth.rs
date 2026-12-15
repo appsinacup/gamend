@@ -263,6 +263,34 @@ fn a_password_reset_sets_the_new_password_and_signs_in() {
 }
 
 #[test]
+fn a_change_the_server_wants_approved_carries_the_code_it_emailed() {
+    let h = Harness::new();
+    h.signed_in();
+    h.client.auth().request_email_code();
+    let request = h.server.next();
+    assert_eq!(request.url, "http://game.test/api/v1/me/email_code");
+    assert_eq!(request.header("authorization"), Some("Bearer a1"));
+    h.server.reply(200, r#"{"ok": true}"#);
+    h.poll();
+
+    h.client
+        .auth()
+        .request_email_change_with_code("new@example.com", "", "042137");
+    assert_eq!(
+        parsed(&h.server.next().body),
+        json!({ "email": "new@example.com", "email_code": "042137" })
+    );
+    h.server.reply(200, r#"{"ok": true}"#);
+    h.poll();
+
+    h.client.auth().link_steam_with_code("ticket", "042137");
+    assert_eq!(
+        parsed(&h.server.next().body),
+        json!({ "code": "ticket", "email_code": "042137" })
+    );
+}
+
+#[test]
 fn an_email_change_asks_as_the_player_and_adopts_the_session_its_code_answers() {
     let h = Harness::new();
     h.signed_in();

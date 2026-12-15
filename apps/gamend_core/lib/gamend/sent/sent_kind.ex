@@ -6,5 +6,5 @@ defmodule Gamend.Sent.SentKind do
   """
 
   use Gamend.Names,
-      ~w(login_link confirm_account change_email login_code password_code deletion_warning account_approved notification digest test other)
+      ~w(login_link confirm_account change_email login_code password_code verify_code deletion_warning account_approved notification digest test other)
 end

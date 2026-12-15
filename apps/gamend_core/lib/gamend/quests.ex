@@ -105,6 +105,11 @@ defmodule Gamend.Quests do
   require Gamend.Notifications.NotificationType, as: NotificationType
 
   @quests "quests"
+  # Every player's completions and claims, for the server's own pages. Its own
+  # topic, because a client's `quests` channel is subscribed to `"quests"`: one
+  # player's progress is not another's to be sent, nor worth waking every
+  # socket for.
+  @quest_activity "quests:activity"
 
   @type user_id :: Ecto.UUID.t()
 
@@ -148,6 +153,27 @@ defmodule Gamend.Quests do
     :ok
   end
 
+  # `claimable_count/1` is kept per user (a navbar asks it on every page) and
+  # counts the user's `completed` rows, so every write that makes a row
+  # completed, takes one out of it or moves what a completed row holds evicts
+  # it: an advance or an insert that completes (`claimable_moved/2`), a code
+  # redeemed, a claim, a re-arm, an admin's completion or reset, a guest's
+  # rows merged. A write that leaves the row `active` or `claimed` on both
+  # sides changes nothing the count reads, and `prune_old_periods/0` never
+  # deletes a completed row. The definitions' version is in the key: a quest
+  # created, changed or deleted asks again.
+  defp claimable_key(user_id), do: {:quests, :claimable, quests_version(), user_id}
+
+  defp evict_claimable(user_id) when is_binary(user_id) do
+    _ = Gamend.Cache.invalidate(claimable_key(user_id))
+    :ok
+  end
+
+  # `statuses`: the row's before and after the write.
+  defp claimable_moved(user_id, statuses) do
+    if QuestStatus.completed() in statuses, do: evict_claimable(user_id), else: :ok
+  end
+
   # ---------------------------------------------------------------------------
   # PubSub
   # ---------------------------------------------------------------------------
@@ -157,7 +183,8 @@ defmodule Gamend.Quests do
   @doc "Subscribe to global quest events (definition changes, completions)."
   @spec subscribe_quests() :: :ok | {:error, term()}
   def subscribe_quests do
-    Phoenix.PubSub.subscribe(@pubsub, @quests)
+    with :ok <- Phoenix.PubSub.subscribe(@pubsub, @quests),
+         do: Phoenix.PubSub.subscribe(@pubsub, @quest_activity)
   end
 
   defp broadcast_definition_change do
@@ -174,7 +201,7 @@ defmodule Gamend.Quests do
 
   defp broadcast_progress(event, user_id, payload) do
     Gamend.Broadcast.publish("user:#{user_id}", {event, payload})
-    Gamend.Broadcast.publish(@quests, {event, user_id, payload})
+    Gamend.Broadcast.publish(@quest_activity, {event, user_id, payload})
   end
 
   # ---------------------------------------------------------------------------
@@ -493,6 +520,10 @@ defmodule Gamend.Quests do
 
       match?({:ok, _}, moved)
     end)
+    |> tap(fn _moved ->
+      evict_claimable(from_user_id)
+      evict_claimable(to_user_id)
+    end)
   end
 
   # Once a period's row is completed/claimed it can never advance again, so
@@ -732,6 +763,7 @@ defmodule Gamend.Quests do
     end)
     |> case do
       {:ok, progress} ->
+        claimable_moved(user_id, [progress.status])
         {if(completed?, do: :completed, else: :advanced), progress}
 
       {:error, :quest_gone} ->
@@ -790,8 +822,12 @@ defmodule Gamend.Quests do
 
       try do
         case Repo.update(changeset) do
-          {:ok, updated} -> {if(new_run?, do: :completed, else: :advanced), updated}
-          {:error, changeset} -> {:error, changeset}
+          {:ok, updated} ->
+            claimable_moved(updated.user_id, [progress.status, updated.status])
+            {if(new_run?, do: :completed, else: :advanced), updated}
+
+          {:error, changeset} ->
+            {:error, changeset}
         end
       rescue
         # The version moved between the read and the write: this merge was
@@ -1170,6 +1206,7 @@ defmodule Gamend.Quests do
     |> Repo.insert()
     |> case do
       {:ok, progress} ->
+        evict_claimable(user_id)
         progress
 
       # A foreign key: the quest or the code went away since the read.
@@ -1340,6 +1377,7 @@ defmodule Gamend.Quests do
 
         cond do
           count == 1 ->
+            evict_claimable(row.user_id)
             {:rearmed, if(banked?, do: :banked, else: :open)}
 
           attempts_left > 1 ->
@@ -1570,8 +1608,12 @@ defmodule Gamend.Quests do
       inc: [lock_version: 1]
     )
     |> case do
-      {:ok, claimed} -> {:ok, claimed}
-      {:error, :precondition_failed} -> {:error, :already_claimed}
+      {:ok, claimed} ->
+        evict_claimable(claimed.user_id)
+        {:ok, claimed}
+
+      {:error, :precondition_failed} ->
+        {:error, :already_claimed}
     end
   end
 
@@ -2265,10 +2307,18 @@ defmodule Gamend.Quests do
   @doc """
   Claims waiting for a user (badge count): every finished run of an active
   quest not yet claimed, whatever period it finished in, and each run a
-  `repeat` row banked.
+  `repeat` row banked. Kept per user and evicted by every write that moves
+  it (`claimable_key/1`), so a navbar may ask it on every page. For showing:
+  a claim is decided by its own write, never by this count.
   """
   @spec claimable_count(user_id()) :: non_neg_integer()
   def claimable_count(user_id) when is_binary(user_id) do
+    Gamend.Cache.cached(claimable_key(user_id), [ttl: Gamend.Cache.ttl()], fn ->
+      read_claimable_count(user_id)
+    end)
+  end
+
+  defp read_claimable_count(user_id) do
     quests = Map.new(active_quests(), &{&1.key, &1})
 
     from(p in QuestProgress,
@@ -2434,6 +2484,7 @@ defmodule Gamend.Quests do
         {:error, :contended}
 
       {:ok, progress} ->
+        evict_claimable(user_id)
         {:ok, progress}
 
       {:error, reason} ->
@@ -2452,6 +2503,7 @@ defmodule Gamend.Quests do
       # The done marker would otherwise keep suppressing events for up to
       # its TTL; invalidate propagates the delete to every node's cache.
       Gamend.Cache.invalidate(done_marker_key(user_id, quest, DateTime.utc_now(:second)))
+      evict_claimable(user_id)
       {:ok, deleted}
     else
       nil -> {:ok, :not_found}

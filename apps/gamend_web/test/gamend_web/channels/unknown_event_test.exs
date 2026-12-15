@@ -94,6 +94,38 @@ defmodule GamendWeb.UnknownEventTest do
     assert_survives_unknown_event(join_as(user(), "groups"), "GroupsChannel")
   end
 
+  test "tournament channel" do
+    {:ok, tournament} =
+      Gamend.Tournaments.create_tournament(%{
+        slug: "unknown-event-#{System.unique_integer([:positive])}",
+        title: "Cup",
+        starts_at: DateTime.add(DateTime.utc_now(:second), 3600),
+        round_window_sec: 600
+      })
+
+    assert_survives_unknown_event(
+      join_as(user(), "tournament:#{tournament.id}"),
+      "TournamentChannel"
+    )
+  end
+
+  test "leaderboard channel" do
+    {:ok, board} =
+      Gamend.Leaderboards.create_leaderboard(%{
+        slug: "unknown-event-#{System.unique_integer([:positive])}",
+        title: "Board"
+      })
+
+    assert_survives_unknown_event(
+      join_as(user(), "leaderboard:#{board.id}"),
+      "LeaderboardChannel"
+    )
+  end
+
+  test "quests channel" do
+    assert_survives_unknown_event(join_as(user(), "quests"), "QuestsChannel")
+  end
+
   test "signaling channel" do
     host = user()
     {:ok, lobby} = Lobbies.create_lobby(%{"title" => "unknown-event", "host_id" => host.id})

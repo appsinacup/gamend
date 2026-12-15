@@ -89,6 +89,24 @@ defmodule Gamend.Economy do
   end
 
   @doc ~S"""
+    The row `wallet` (`Gamend.KV.Computed`) for the user in `scope`: every
+    balance by currency, as `balances/1` answers, or nil with no user. A
+    client subscribed to it has the balances from its subscription's answer
+    and each change after, with no read of its own.
+    
+  """
+  @spec row(%{user_id: String.t() | nil}) :: map() | nil
+  def row(_arg1) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        nil
+
+      _ ->
+        raise "Gamend.Economy.row/1 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Remove `amount` of `currency` from a user's wallet, atomically.
     
     Returns `{:ok, new_balance}` or `{:error, :insufficient_funds}` — the balance

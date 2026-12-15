@@ -1084,18 +1084,37 @@ func user_update_current_user_username(username: String) -> GamendResult:
 	request.username = username
 	return await _call_api(UsersApi.new(_config), "update_current_user_username", [request])
 
-## Update current user's password
-func user_update_current_user_password(password: String) -> GamendResult:
-	return await _call_api(UsersApi.new(_config), "update_current_user_password", [password])
+## Update current user's password. `current_password` when the account has one
+## (`invalid_current_password`). `email_code`: see
+## `user_request_current_user_email_code`.
+func user_update_current_user_password(password: String, current_password := "", email_code := "") -> GamendResult:
+	var request := {"password": password}
+	if current_password != "":
+		request["current_password"] = current_password
+	if email_code != "":
+		request["email_code"] = email_code
+	return await _call_api(UsersApi.new(_config), "update_current_user_password", [request])
+
+## Email six digits to the address the account has now. A server that requires
+## email verification answers `email_code_required` to a change of email or
+## password and to linking a provider or a device: ask for a code here, and send
+## the change again with it as `email_code`. Each change takes a new code.
+## Errors: `email_not_confirmed` (no confirmed address), `account_locked` (too
+## many wrong codes).
+func user_request_current_user_email_code() -> GamendResult:
+	return await _call_api(UsersApi.new(_config), "request_current_user_email_code", [])
 
 ## Ask to change the account's email, or add a guest's first: the new address
 ## is emailed a link and six digits `user_confirm_current_user_email_change`
 ## takes. `current_password` when the account has one. Succeeds also for an
-## address another account has, which is sent nothing.
-func user_request_current_user_email_change(email: String, current_password: String = "") -> GamendResult:
+## address another account has, which is sent nothing. `email_code`: see
+## `user_request_current_user_email_code`.
+func user_request_current_user_email_change(email: String, current_password: String = "", email_code := "") -> GamendResult:
 	var request := {"email": email}
 	if current_password != "":
 		request["current_password"] = current_password
+	if email_code != "":
+		request["email_code"] = email_code
 	return await _call_api(UsersApi.new(_config), "request_current_user_email_change", [request])
 
 ## Take the new address with the code it was emailed: the change ends the
@@ -1152,32 +1171,42 @@ func authenticate_unlink_provider(provider: String) -> GamendResult:
 	return await _call_api(AuthenticationApi.new(_config), "unlink_provider", [provider])
 
 ## Link a provider to the signed-in account with a code (for Steam, a session
-## ticket). Signing in with one is authenticate_oauth_api_callback.
-func authenticate_link_provider(provider: String, code: String) -> GamendResult:
+## ticket). Signing in with one is authenticate_oauth_api_callback. `email_code`,
+## here and in the other links: see `user_request_current_user_email_code`.
+func authenticate_link_provider(provider: String, code: String, email_code := "") -> GamendResult:
 	var link_request := GamendLinkProviderRequest.new()
 	link_request.code = code
+	if email_code != "":
+		link_request.email_code = email_code
 	return await _call_api(AuthenticationApi.new(_config), "link_provider", [provider, link_request])
 
 ## Link Google to the signed-in account with a Google ID token
-func authenticate_link_google_id_token(id_token: String) -> GamendResult:
+func authenticate_link_google_id_token(id_token: String, email_code := "") -> GamendResult:
 	var link_request := GamendLinkGoogleIdTokenRequest.new()
 	link_request.id_token = id_token
+	if email_code != "":
+		link_request.email_code = email_code
 	return await _call_api(AuthenticationApi.new(_config), "link_google_id_token", [link_request])
 
 ## Link Apple to the signed-in account with a native Sign in with Apple code.
 ## given_name/family_name come from the credential (Apple sends them only on
 ## the first authorization) and fill a blank display name.
-func authenticate_link_apple_ios(code: String, given_name := "", family_name := "") -> GamendResult:
+func authenticate_link_apple_ios(code: String, given_name := "", family_name := "", email_code := "") -> GamendResult:
 	var link_request := GamendLinkAppleIosRequest.new()
 	link_request.code = code
 	link_request.given_name = given_name
 	link_request.family_name = family_name
+	if email_code != "":
+		link_request.email_code = email_code
 	return await _call_api(AuthenticationApi.new(_config), "link_apple_ios", [link_request])
 
 ## Start linking a provider through its page: answers the URL to open and a
 ## session to poll with authenticate_link_session_status
-func authenticate_link_provider_request(provider: String) -> GamendResult:
-	return await _call_api(AuthenticationApi.new(_config), "link_provider_request", [provider])
+func authenticate_link_provider_request(provider: String, email_code := "") -> GamendResult:
+	var link_request := {}
+	if email_code != "":
+		link_request["email_code"] = email_code
+	return await _call_api(AuthenticationApi.new(_config), "link_provider_request", [provider, link_request])
 
 ## Poll a provider link started with authenticate_link_provider_request
 func authenticate_link_session_status(session_id: String) -> GamendResult:
@@ -1188,9 +1217,11 @@ func authenticate_unlink_device() -> GamendResult:
 	return await _call_api(AuthenticationApi.new(_config), "unlink_device", [])
 
 ## Link device
-func authenticate_link_device(device_id: String) -> GamendResult:
+func authenticate_link_device(device_id: String, email_code := "") -> GamendResult:
 	var linkDeviceRequest:= GamendLinkDeviceRequest.new()
 	linkDeviceRequest.device_id = device_id
+	if email_code != "":
+		linkDeviceRequest.email_code = email_code
 	return await _call_api(AuthenticationApi.new(_config), "link_device", [linkDeviceRequest])
 
 ## Refresh access token

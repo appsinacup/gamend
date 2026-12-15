@@ -28,6 +28,9 @@ defmodule GamendWeb.RealtimeEvents do
   @groups "groups"
   @party "party:*"
   @signaling "signaling:*"
+  @tournament "tournament:*"
+  @leaderboard "leaderboard:*"
+  @quests "quests"
 
   @events [
     # ── user:* ──────────────────────────────────────────────────────────
@@ -53,6 +56,8 @@ defmodule GamendWeb.RealtimeEvents do
     {@user, "chat_message_created", true, "chat message", "DM or watched-conversation message"},
     {@user, "chat_message_updated", true, "chat message", "A visible chat message was edited"},
     {@user, "chat_message_deleted", true, "message id", "A visible chat message was deleted"},
+    {@user, "chat_read", true, "chat_type + chat_ref_id + last_read_message_id",
+     "The user read a conversation up to this message, on any of their devices"},
     {@user, "chat_muted", true, "scope + scope_ref_id + expires_at + reason",
      "The user was muted; the client greys out its chat input"},
     {@user, "chat_unmuted", true, "scope + scope_ref_id", "The user's mute was lifted"},
@@ -65,6 +70,8 @@ defmodule GamendWeb.RealtimeEvents do
     {@user, "quest_claimed", true, "quest progress", "The quest's rewards were granted"},
     {@user, "group_invite_accepted", true, "group id",
      "Someone accepted the user's group invite"},
+    {@user, "group_invite_declined", true, "group id + user id + reason",
+     "Someone declined the user's group invite, or accepted it and found the group full (reason full)"},
     {@user, "group_invite_cancelled", true, "group id",
      "A group invite to the user was cancelled"},
     {@user, "group_join_request_approved", true, "group id",
@@ -152,8 +159,13 @@ defmodule GamendWeb.RealtimeEvents do
     {@group, "member_online", true, "member event", "A member came online"},
     {@group, "member_offline", true, "member event", "A member went offline"},
     {@group, "member_updated", true, "user brief", "A member's profile changed"},
+    {@group, "join_request_created", true, "member event",
+     "Someone asked to join the group (sent to its admins only)"},
+    {@group, "join_request_cancelled", true, "member event",
+     "Someone took their join request back (sent to its admins only)"},
     {@group, "join_request_approved", true, "member event", "A join request was approved"},
     {@group, "join_request_rejected", true, "member event", "A join request was rejected"},
+    {@group, "deleted", true, "group id", "The group was deleted; the channel closes"},
     {@group, "chat_message_created", true, "chat message", "Group chat message"},
     {@group, "chat_message_updated", true, "chat message", "Group chat message edited"},
     {@group, "chat_message_deleted", true, "message id", "Group chat message deleted"},
@@ -180,6 +192,24 @@ defmodule GamendWeb.RealtimeEvents do
     {@party, "chat_message_updated", true, "chat message", "Party chat message edited"},
     {@party, "chat_message_deleted", true, "message id", "Party chat message deleted"},
 
+    # ── tournament:* ────────────────────────────────────────────────────
+    {@tournament, "updated", true, "tournament ref + entry_count",
+     "The tournament's state, settings or entry count moved (at most once a second)"},
+    {@tournament, "match_resolved", true, "match ref", "A match of the tournament got its result"},
+    {@tournament, "deleted", true, "tournament ref",
+     "The tournament was deleted; the channel closes"},
+
+    # ── leaderboard:* ───────────────────────────────────────────────────
+    {@leaderboard, "records_changed", true, "leaderboard ref",
+     "Scores were written to the board (at most once a second): read it again"},
+    {@leaderboard, "updated", true, "leaderboard ref", "The board was edited, or ended"},
+    {@leaderboard, "deleted", true, "leaderboard ref",
+     "The board was deleted; the channel closes"},
+
+    # ── quests ──────────────────────────────────────────────────────────
+    {@quests, "quests_changed", true, "empty",
+     "A quest was added, edited or removed (at most once a second): read the list again"},
+
     # ── signaling:* ─────────────────────────────────────────────────────
     {@signaling, "user_joined", true, "user id + role", "A user joined the signaling room"},
     {@signaling, "user_rejoined", true, "user id + role",
@@ -200,6 +230,9 @@ defmodule GamendWeb.RealtimeEvents do
     {"group", "chat_message_created"} => "group_chat_message",
     {"group", "chat_message_deleted"} => "group_chat_message_deleted",
     {"group", "chat_message_updated"} => "group_chat_message_updated",
+    {"group", "deleted"} => "joined_group_deleted",
+    {"group", "join_request_cancelled"} => "group_join_request_cancelled",
+    {"group", "join_request_created"} => "group_join_request_created",
     {"group", "join_request_approved"} => "group_join_request_approved",
     {"group", "join_request_rejected"} => "group_join_request_rejected",
     {"group", "member_demoted"} => "group_member_demoted",
@@ -212,6 +245,9 @@ defmodule GamendWeb.RealtimeEvents do
     {"group", "member_updated"} => "group_member_updated",
     {"group", "updated"} => "group_updated",
     {"groups", "group_updated"} => "group_list_updated",
+    {"leaderboard", "deleted"} => "leaderboard_deleted",
+    {"leaderboard", "records_changed"} => "leaderboard_records_changed",
+    {"leaderboard", "updated"} => "leaderboard_updated",
     {"lobbies", "lobby_updated"} => "lobby_list_updated",
     {"lobby", "chat_message_created"} => "lobby_chat_message",
     {"lobby", "chat_message_deleted"} => "lobby_chat_message_deleted",
@@ -245,6 +281,9 @@ defmodule GamendWeb.RealtimeEvents do
     {"signaling", "user_joined"} => "signaling_user_joined",
     {"signaling", "user_left"} => "signaling_user_left",
     {"signaling", "user_rejoined"} => "signaling_user_rejoined",
+    {"tournament", "deleted"} => "watched_tournament_deleted",
+    {"tournament", "match_resolved"} => "watched_tournament_match_resolved",
+    {"tournament", "updated"} => "watched_tournament_updated",
     {"user", "chat_message_created"} => "friend_chat_message",
     {"user", "chat_message_deleted"} => "friend_chat_message_deleted",
     {"user", "chat_message_updated"} => "friend_chat_message_updated",

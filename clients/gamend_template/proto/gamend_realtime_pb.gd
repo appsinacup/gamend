@@ -3311,6 +3311,16 @@ class GroupInviteEvent:
 		service.field = __group_title
 		data[__group_title.tag] = service
 		
+		__user_id = PBField.new("user_id", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 3, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __user_id
+		data[__user_id.tag] = service
+		
+		__reason = PBField.new("reason", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 4, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __reason
+		data[__reason.tag] = service
+		
 	var data = {}
 	
 	var __group_id: PBField
@@ -3334,6 +3344,28 @@ class GroupInviteEvent:
 		__group_title.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
 	func set_group_title(value : String) -> void:
 		__group_title.value = value
+	
+	var __user_id: PBField
+	func has_user_id() -> bool:
+		return data[3].state == PB_SERVICE_STATE.FILLED
+	func get_user_id() -> String:
+		return __user_id.value
+	func clear_user_id() -> void:
+		data[3].state = PB_SERVICE_STATE.UNFILLED
+		__user_id.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_user_id(value : String) -> void:
+		__user_id.value = value
+	
+	var __reason: PBField
+	func has_reason() -> bool:
+		return data[4].state == PB_SERVICE_STATE.FILLED
+	func get_reason() -> String:
+		return __reason.value
+	func clear_reason() -> void:
+		data[4].state = PB_SERVICE_STATE.UNFILLED
+		__reason.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_reason(value : String) -> void:
+		__reason.value = value
 	
 	func _to_string() -> String:
 		return PBPacker.message_to_string(data)
@@ -3992,6 +4024,82 @@ class Entitlement:
 			return PB_ERR.PARSE_INCOMPLETE
 		return result
 	
+class ChatRead:
+	extends RefCounted
+	func _init():
+		var service
+		
+		__chat_type = PBField.new("chat_type", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 1, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __chat_type
+		data[__chat_type.tag] = service
+		
+		__chat_ref_id = PBField.new("chat_ref_id", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 2, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __chat_ref_id
+		data[__chat_ref_id.tag] = service
+		
+		__last_read_message_id = PBField.new("last_read_message_id", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 3, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __last_read_message_id
+		data[__last_read_message_id.tag] = service
+		
+	var data = {}
+	
+	var __chat_type: PBField
+	func has_chat_type() -> bool:
+		return data[1].state == PB_SERVICE_STATE.FILLED
+	func get_chat_type() -> String:
+		return __chat_type.value
+	func clear_chat_type() -> void:
+		data[1].state = PB_SERVICE_STATE.UNFILLED
+		__chat_type.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_chat_type(value : String) -> void:
+		__chat_type.value = value
+	
+	var __chat_ref_id: PBField
+	func has_chat_ref_id() -> bool:
+		return data[2].state == PB_SERVICE_STATE.FILLED
+	func get_chat_ref_id() -> String:
+		return __chat_ref_id.value
+	func clear_chat_ref_id() -> void:
+		data[2].state = PB_SERVICE_STATE.UNFILLED
+		__chat_ref_id.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_chat_ref_id(value : String) -> void:
+		__chat_ref_id.value = value
+	
+	var __last_read_message_id: PBField
+	func has_last_read_message_id() -> bool:
+		return data[3].state == PB_SERVICE_STATE.FILLED
+	func get_last_read_message_id() -> String:
+		return __last_read_message_id.value
+	func clear_last_read_message_id() -> void:
+		data[3].state = PB_SERVICE_STATE.UNFILLED
+		__last_read_message_id.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_last_read_message_id(value : String) -> void:
+		__last_read_message_id.value = value
+	
+	func _to_string() -> String:
+		return PBPacker.message_to_string(data)
+		
+	func to_bytes() -> PackedByteArray:
+		return PBPacker.pack_message(data)
+		
+	func from_bytes(bytes : PackedByteArray, offset : int = 0, limit : int = -1) -> int:
+		var cur_limit = bytes.size()
+		if limit != -1:
+			cur_limit = limit
+		var result = PBPacker.unpack_message(data, bytes, offset, cur_limit)
+		if result == cur_limit:
+			if PBPacker.check_required(data):
+				if limit == -1:
+					return PB_ERR.NO_ERRORS
+			else:
+				return PB_ERR.REQUIRED_FIELDS
+		elif limit == -1 && result > 0:
+			return PB_ERR.PARSE_INCOMPLETE
+		return result
+	
 class ChatMute:
 	extends RefCounted
 	func _init():
@@ -4164,6 +4272,11 @@ class TournamentEvent:
 		service.field = __state
 		data[__state.tag] = service
 		
+		__entry_count = PBField.new("entry_count", PB_DATA_TYPE.INT32, PB_RULE.OPTIONAL, 4, true, DEFAULT_VALUES_3[PB_DATA_TYPE.INT32])
+		service = PBServiceField.new()
+		service.field = __entry_count
+		data[__entry_count.tag] = service
+		
 	var data = {}
 	
 	var __tournament_id: PBField
@@ -4198,6 +4311,17 @@ class TournamentEvent:
 		__state.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
 	func set_state(value : String) -> void:
 		__state.value = value
+	
+	var __entry_count: PBField
+	func has_entry_count() -> bool:
+		return data[4].state == PB_SERVICE_STATE.FILLED
+	func get_entry_count() -> int:
+		return __entry_count.value
+	func clear_entry_count() -> void:
+		data[4].state = PB_SERVICE_STATE.UNFILLED
+		__entry_count.value = DEFAULT_VALUES_3[PB_DATA_TYPE.INT32]
+	func set_entry_count(value : int) -> void:
+		__entry_count.value = value
 	
 	func _to_string() -> String:
 		return PBPacker.message_to_string(data)
@@ -4322,6 +4446,66 @@ class TournamentMatchEvent:
 		__winner_entry_id.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
 	func set_winner_entry_id(value : String) -> void:
 		__winner_entry_id.value = value
+	
+	func _to_string() -> String:
+		return PBPacker.message_to_string(data)
+		
+	func to_bytes() -> PackedByteArray:
+		return PBPacker.pack_message(data)
+		
+	func from_bytes(bytes : PackedByteArray, offset : int = 0, limit : int = -1) -> int:
+		var cur_limit = bytes.size()
+		if limit != -1:
+			cur_limit = limit
+		var result = PBPacker.unpack_message(data, bytes, offset, cur_limit)
+		if result == cur_limit:
+			if PBPacker.check_required(data):
+				if limit == -1:
+					return PB_ERR.NO_ERRORS
+			else:
+				return PB_ERR.REQUIRED_FIELDS
+		elif limit == -1 && result > 0:
+			return PB_ERR.PARSE_INCOMPLETE
+		return result
+	
+class LeaderboardEvent:
+	extends RefCounted
+	func _init():
+		var service
+		
+		__leaderboard_id = PBField.new("leaderboard_id", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 1, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __leaderboard_id
+		data[__leaderboard_id.tag] = service
+		
+		__slug = PBField.new("slug", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 2, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __slug
+		data[__slug.tag] = service
+		
+	var data = {}
+	
+	var __leaderboard_id: PBField
+	func has_leaderboard_id() -> bool:
+		return data[1].state == PB_SERVICE_STATE.FILLED
+	func get_leaderboard_id() -> String:
+		return __leaderboard_id.value
+	func clear_leaderboard_id() -> void:
+		data[1].state = PB_SERVICE_STATE.UNFILLED
+		__leaderboard_id.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_leaderboard_id(value : String) -> void:
+		__leaderboard_id.value = value
+	
+	var __slug: PBField
+	func has_slug() -> bool:
+		return data[2].state == PB_SERVICE_STATE.FILLED
+	func get_slug() -> String:
+		return __slug.value
+	func clear_slug() -> void:
+		data[2].state = PB_SERVICE_STATE.UNFILLED
+		__slug.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_slug(value : String) -> void:
+		__slug.value = value
 	
 	func _to_string() -> String:
 		return PBPacker.message_to_string(data)

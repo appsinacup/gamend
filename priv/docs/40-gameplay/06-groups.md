@@ -44,6 +44,8 @@ Endpoints live under `/api/v1/groups` - see [/api/docs](/api/docs). What the spe
 
 ## Realtime events
 
+Anyone may list the members of a `public` or `private` group (`GET /api/v1/groups/:id/members`), but only a member of it is sent who is online ([who sees what](/docs/friends#who-sees-an-avatar-and-online-state)).
+
 Members listen on `group:{group_id}`: `updated`, `member_joined`, `member_left`, `member_kicked`, `member_promoted`, `member_demoted`, `member_online`, `member_offline`, `member_updated`, `join_request_approved`, `join_request_rejected` and the three `chat_message_*` events. A group browser listens on the `groups` topic: `group_created`, `group_updated`, `group_deleted` - hidden groups never appear there. Invite and request outcomes for a specific user arrive on their `user:{user_id}` channel (`group_invite_accepted`, `group_invite_cancelled`, `group_join_request_approved`, `group_join_request_rejected`).
 
 ## Server scripting

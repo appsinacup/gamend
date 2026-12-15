@@ -155,23 +155,68 @@ defmodule GamendWeb.Api.V1.UserControllerTest do
       refute Map.has_key?(resp["metadata"], "map_city_id")
     end
 
-    test "the profile picture is never returned", %{conn: conn, user: user} do
-      # profile_url is imported verbatim from Google/Discord/Steam/Facebook at
-      # OAuth sign-in, so it is routinely a photograph of the account holder.
-      # An unauthenticated name search must not return it.
-      allow_keys(["learning"])
+    test "the avatar takes a signed-in caller", %{conn: conn, user: user} do
+      # profile_url is often a photograph of the account holder, copied from the
+      # provider they signed in with: an open name search must not return it.
+      reader = user_fixture()
+      {:ok, token, _} = GamendWeb.Auth.Guardian.encode_and_sign(reader)
+      authed = put_req_header(conn, "authorization", "Bearer " <> token)
+      avatar = Accounts.User.public_avatar_url(user)
 
-      row =
+      for {conn, shown} <- [{conn, ""}, {authed, avatar}] do
+        row =
+          conn
+          |> get("/api/v1/users", %{q: "MetaLeak"})
+          |> json_response(200)
+          |> Map.fetch!("data")
+          |> Enum.find(&(&1["id"] == user.id))
+
+        assert row["profile_url"] == shown
+
+        resp = conn |> get("/api/v1/users/#{user.id}") |> json_response(200)
+        assert resp["data"]["profile_url"] == shown
+      end
+    end
+
+    test "presence is blank for a signed-in stranger too", %{conn: conn, user: user} do
+      {:ok, _} = Accounts.set_user_online(user.id)
+      {:ok, token, _} = GamendWeb.Auth.Guardian.encode_and_sign(user_fixture())
+
+      resp =
         conn
-        |> get("/api/v1/users", %{q: "MetaLeak"})
+        |> put_req_header("authorization", "Bearer " <> token)
+        |> get("/api/v1/users/#{user.id}")
         |> json_response(200)
         |> Map.fetch!("data")
-        |> Enum.find(&(&1["id"] == user.id))
 
-      refute Map.has_key?(row, "profile_url")
+      assert resp["is_online"] == false
+      assert resp["last_seen_at"] == "1970-01-01T00:00:00Z"
+    end
+  end
 
-      resp = conn |> get("/api/v1/users/#{user.id}") |> json_response(200)
-      refute Map.has_key?(resp["data"], "profile_url")
+  describe "GET /api/v1/users/by_username/:username" do
+    test "answers that one player, in any letter case", %{conn: conn} do
+      user = user_fixture(%{username: "handle#{System.unique_integer([:positive])}"})
+      _longer = user_fixture(%{username: user.username <> "2"})
+
+      for username <- [user.username, String.upcase(user.username)] do
+        resp = conn |> get("/api/v1/users/by_username/#{username}") |> json_response(200)
+        assert resp["data"]["id"] == user.id
+      end
+
+      # The answer is `GET /users/:id`'s, with what it leaves out.
+      by_username = conn |> get("/api/v1/users/by_username/#{user.username}") |> json_response(200)
+      assert by_username == conn |> get("/api/v1/users/#{user.id}") |> json_response(200)
+      refute Map.has_key?(by_username["data"], "email")
+    end
+
+    test "a prefix, an id or an email is not a username", %{conn: conn} do
+      user = user_fixture(%{username: "handle#{System.unique_integer([:positive])}"})
+
+      for other <- [String.slice(user.username, 0..-2//1), user.id, user.email] do
+        resp = conn |> get("/api/v1/users/by_username/#{other}") |> json_response(404)
+        assert resp["error"] == "not_found"
+      end
     end
   end
 end

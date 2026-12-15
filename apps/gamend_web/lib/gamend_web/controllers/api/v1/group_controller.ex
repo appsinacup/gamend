@@ -104,6 +104,33 @@ defmodule GamendWeb.Api.V1.GroupController do
     ]
   )
 
+  operation(:show_by_slug,
+    operation_id: "get_group_by_slug",
+    security: [%{}, %{"authorization" => []}],
+    summary: "Get a group by its slug",
+    description:
+      "The group a link names, `<owner's username>/<slug>`. Answers as `GET /groups/:id` " <>
+        "does: a hidden group is not found for anyone outside it.",
+    parameters: [
+      owner: [
+        in: :path,
+        schema: %Schema{type: :string},
+        description: "The username of the group's creator",
+        required: true
+      ],
+      slug: [
+        in: :path,
+        schema: %Schema{type: :string},
+        description: "The group's slug, unique among its creator's groups",
+        required: true
+      ]
+    ],
+    responses: [
+      ok: {"Group details", "application/json", GroupResponse},
+      not_found: Schemas.error("Group not found")
+    ]
+  )
+
   operation(:create,
     operation_id: "create_group",
     summary: "Create a group",
@@ -336,7 +363,8 @@ defmodule GamendWeb.Api.V1.GroupController do
     operation_id: "list_group_members",
     security: [%{}, %{"authorization" => []}],
     summary: "List group members",
-    description: "Get paginated members of a group with their roles.",
+    description:
+      "Get paginated members of a group with their roles. Presence is blank for a caller who is not in the group, and `profile_url` empty without a token.",
     parameters: [
       id: [
         in: :path,
@@ -660,6 +688,27 @@ defmodule GamendWeb.Api.V1.GroupController do
     ]
   )
 
+  operation(:my_join_requests,
+    operation_id: "list_my_join_requests",
+    summary: "List my pending join requests",
+    description:
+      "The caller's own requests to join private groups that no admin has answered yet, " <>
+        "newest first. `group_id` and `id` are what cancelling one takes.",
+    security: [%{"authorization" => []}],
+    parameters: [
+      page: [in: :query, schema: %Schema{type: :integer}, description: "Page number (default: 1)"],
+      page_size: [
+        in: :query,
+        schema: %Schema{type: :integer},
+        description: "Items per page (default: 25)"
+      ]
+    ],
+    responses: [
+      ok: {"My pending join requests", "application/json", GroupJoinRequestPage},
+      unauthorized: Schemas.error("Not authenticated")
+    ]
+  )
+
   operation(:sent_invitations,
     operation_id: "list_sent_invitations",
     summary: "List group invitations I have sent",
@@ -900,10 +949,17 @@ defmodule GamendWeb.Api.V1.GroupController do
         reply_error(conn, :not_found, "not_found")
 
       group_id ->
-        case visible_group(conn, group_id) do
-          nil -> reply_error(conn, :not_found, "not_found")
-          group -> reply_data(conn, serialize_group(group))
-        end
+        reply_visible_group(conn, Groups.get_group(group_id))
+    end
+  end
+
+  def show_by_slug(conn, %{"owner" => owner, "slug" => slug}),
+    do: reply_visible_group(conn, Groups.get_group_by_full_slug("#{owner}/#{slug}"))
+
+  defp reply_visible_group(conn, group) do
+    case visible_group(conn, group) do
+      nil -> reply_error(conn, :not_found, "not_found")
+      group -> reply_data(conn, serialize_group(group))
     end
   end
 
@@ -914,18 +970,14 @@ defmodule GamendWeb.Api.V1.GroupController do
   # invite notifications and as a chat's `chat_ref_id`) could read a hidden
   # group and its full roster without a token. Hidden groups are invite-only by
   # definition, so non-members get the same 404 as a group that does not exist.
-  defp visible_group(conn, group_id) do
-    case Groups.get_group(group_id) do
-      %{type: GroupType.hidden()} = group ->
-        case Scope.user(conn.assigns[:current_scope]) do
-          %User{id: user_id} -> if Groups.member?(group_id, user_id), do: group
-          _ -> nil
-        end
-
-      group ->
-        group
+  defp visible_group(conn, %{type: GroupType.hidden()} = group) do
+    case Scope.user(conn.assigns[:current_scope]) do
+      %User{id: user_id} -> if Groups.member?(group.id, user_id), do: group
+      _ -> nil
     end
   end
+
+  defp visible_group(_conn, group), do: group
 
   def create(conn, params) do
     with_auth(conn, fn user ->
@@ -1164,18 +1216,18 @@ defmodule GamendWeb.Api.V1.GroupController do
         reply_error(conn, :not_found, "not_found")
 
       group_id ->
-        case visible_group(conn, group_id) do
+        case visible_group(conn, Groups.get_group(group_id)) do
           nil ->
             reply_error(conn, :not_found, "not_found")
 
           _group ->
             {page, page_size} = GamendWeb.Pagination.params(params)
-            authenticated? = match?(%User{}, Scope.user(conn.assigns[:current_scope]))
+            reader = member_reader(group_id, Scope.user(conn.assigns[:current_scope]))
 
             members =
               Groups.get_group_members_paginated(group_id, page: page, page_size: page_size)
 
-            serialized = Enum.map(members, &serialize_member(&1, authenticated?))
+            serialized = Enum.map(members, &serialize_member(&1, reader))
             total_count = Groups.count_group_members(group_id)
 
             reply_page(conn, serialized, page, page_size, total_count)
@@ -1220,6 +1272,18 @@ defmodule GamendWeb.Api.V1.GroupController do
             {:error, reason} -> reply_reason(conn, reason)
           end
       end
+    end)
+  end
+
+  def my_join_requests(conn, params) do
+    with_auth(conn, fn user ->
+      {page, page_size} = GamendWeb.Pagination.params(params)
+
+      requests = Groups.list_user_pending_requests(user.id, page: page, page_size: page_size)
+      total_count = Groups.count_user_pending_requests(user.id)
+      serialized = Enum.map(requests, &serialize_join_request/1)
+
+      reply_page(conn, serialized, page, page_size, total_count)
     end)
   end
 
@@ -1520,52 +1584,52 @@ defmodule GamendWeb.Api.V1.GroupController do
     )
   end
 
-  # `authenticated?` controls the presence and avatar fields.
-  #
-  # `UserController.serialize_user/1` deliberately strips `profile_url` and
-  # `last_seen_at` from its unauthenticated responses; this listing returned
-  # both for every member of any group, which made it the easier way to collect
-  # exactly what that endpoint protects.
-  defp serialize_member(member, authenticated? \\ true) do
-    user_loaded? = Ecto.assoc_loaded?(member.user) and member.user != nil
+  # Who reads a member list, for what a row tells them: a member of the group,
+  # someone signed in (a stranger to the members), or no one.
+  defp member_reader(_group_id, nil), do: :anonymous
 
-    username = if user_loaded?, do: member.user.username, else: nil
-    display_name = if user_loaded?, do: member.user.display_name, else: nil
+  defp member_reader(group_id, %User{id: user_id}),
+    do: if(Groups.member?(group_id, user_id), do: :member, else: :stranger)
 
-    profile_url =
-      if user_loaded? and authenticated?, do: User.public_avatar_url(member.user), else: nil
+  # The avatar takes a signed-in reader and presence one in the group, the
+  # split `UserController.serialize_user/2` makes: a public group's list is
+  # otherwise the easier way to collect what that endpoint leaves out.
+  defp serialize_member(member, reader \\ :member) do
+    user = if Ecto.assoc_loaded?(member.user), do: member.user
 
-    is_online =
-      if user_loaded? and authenticated?, do: member.user.is_online || false, else: false
+    presence =
+      if user != nil and reader == :member,
+        do: %{
+          is_online: user.is_online || false,
+          last_seen_at: User.last_seen_at_or_fallback(user)
+        },
+        else: Serializers.no_presence()
 
-    last_seen_at =
-      if user_loaded? and authenticated?,
-        do: User.last_seen_at_or_fallback(member.user),
-        else: ~U[1970-01-01 00:00:00Z]
+    profile_url = if user != nil and reader != :anonymous, do: User.public_avatar_url(user)
 
-    %{
+    Map.merge(presence, %{
       id: member.id,
       user_id: member.user_id,
       group_id: member.group_id,
       role: member.role,
-      username: username || "",
-      display_name: display_name || "",
+      username: (user && user.username) || "",
+      display_name: (user && user.display_name) || "",
       profile_url: profile_url || "",
-      is_online: is_online,
-      last_seen_at: last_seen_at,
       inserted_at: member.inserted_at
-    }
+    })
   end
 
   defp serialize_join_request(request) do
     user_loaded? = Ecto.assoc_loaded?(request.user) and request.user != nil
     username = if user_loaded?, do: request.user.username, else: nil
     display_name = if user_loaded?, do: request.user.display_name, else: nil
+    group_loaded? = Ecto.assoc_loaded?(request.group) and request.group != nil
 
     %{
       id: request.id,
       user_id: request.user_id,
       group_id: request.group_id,
+      group_title: if(group_loaded?, do: request.group.title, else: ""),
       status: request.status,
       username: username || "",
       display_name: display_name || "",

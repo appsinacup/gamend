@@ -14,6 +14,7 @@ defmodule GamendWeb.Api.V1.ProviderController do
   alias Gamend.Accounts.Scope
   alias Gamend.OAuth.Providers
   alias Gamend.OAuthSessions
+  alias GamendWeb.Auth.EmailCode
   alias GamendWeb.Auth.OAuthExchange
   alias GamendWeb.Schemas
 
@@ -58,7 +59,8 @@ defmodule GamendWeb.Api.V1.ProviderController do
            code: %Schema{
              type: :string,
              description: "Authorization code; for Steam, a Steam auth ticket (hex)"
-           }
+           },
+           email_code: EmailCode.schema()
          }
        }},
     responses: [
@@ -67,14 +69,16 @@ defmodule GamendWeb.Api.V1.ProviderController do
       unauthorized: Schemas.error("Not authenticated"),
       not_found: Schemas.error("Unknown or disabled provider"),
       conflict: Schemas.error("Linked to another account"),
-      unprocessable_entity: Schemas.error("Validation failed")
+      forbidden: EmailCode.required_response(),
+      too_many_requests: EmailCode.locked_response(),
+      unprocessable_entity: Schemas.error("Validation failed, or wrong_code")
     ]
   )
 
   def link(conn, %{"provider" => provider} = params) do
     with :ok <- enabled(provider),
          {:ok, user_params} <- OAuthExchange.code_params(provider, params["code"]) do
-      link_with(conn, provider, user_params)
+      link_with(conn, provider, user_params, params)
     else
       {:error, :unknown_provider} -> unknown_provider(conn)
       {:error, reason} -> OAuthExchange.reply_refused(conn, reason)
@@ -94,7 +98,10 @@ defmodule GamendWeb.Api.V1.ProviderController do
        %Schema{
          type: :object,
          required: [:id_token],
-         properties: %{id_token: %Schema{type: :string, description: "Google id_token JWT"}}
+         properties: %{
+           id_token: %Schema{type: :string, description: "Google id_token JWT"},
+           email_code: EmailCode.schema()
+         }
        }},
     responses: [
       ok: {"Linked", "application/json", CurrentUserResponse},
@@ -102,7 +109,9 @@ defmodule GamendWeb.Api.V1.ProviderController do
       unauthorized: Schemas.error("Not authenticated"),
       not_found: Schemas.error("Google sign-in disabled"),
       conflict: Schemas.error("Linked to another account"),
-      unprocessable_entity: Schemas.error("Validation failed"),
+      forbidden: EmailCode.required_response(),
+      too_many_requests: EmailCode.locked_response(),
+      unprocessable_entity: Schemas.error("Validation failed, or wrong_code"),
       service_unavailable: Schemas.error("Google sign-in not configured")
     ]
   )
@@ -110,7 +119,7 @@ defmodule GamendWeb.Api.V1.ProviderController do
   def link_google_id_token(conn, params) do
     with :ok <- enabled(AuthProvider.google()),
          {:ok, user_params} <- OAuthExchange.google_params(params["id_token"]) do
-      link_with(conn, AuthProvider.google(), user_params)
+      link_with(conn, AuthProvider.google(), user_params, params)
     else
       {:error, :unknown_provider} -> unknown_provider(conn)
       {:error, reason} -> OAuthExchange.reply_refused(conn, reason)
@@ -132,7 +141,8 @@ defmodule GamendWeb.Api.V1.ProviderController do
          properties: %{
            code: %Schema{type: :string, description: "Apple authorization code"},
            given_name: %Schema{type: :string, description: "Ignored: a legal name is not kept"},
-           family_name: %Schema{type: :string, description: "Ignored, as `given_name`"}
+           family_name: %Schema{type: :string, description: "Ignored, as `given_name`"},
+           email_code: EmailCode.schema()
          }
        }},
     responses: [
@@ -141,7 +151,9 @@ defmodule GamendWeb.Api.V1.ProviderController do
       unauthorized: Schemas.error("Not authenticated"),
       not_found: Schemas.error("Apple sign-in disabled"),
       conflict: Schemas.error("Linked to another account"),
-      unprocessable_entity: Schemas.error("Validation failed"),
+      forbidden: EmailCode.required_response(),
+      too_many_requests: EmailCode.locked_response(),
+      unprocessable_entity: Schemas.error("Validation failed, or wrong_code"),
       service_unavailable: Schemas.error("Apple sign-in not configured")
     ]
   )
@@ -149,7 +161,7 @@ defmodule GamendWeb.Api.V1.ProviderController do
   def link_apple_ios(conn, params) do
     with :ok <- enabled(AuthProvider.apple()),
          {:ok, user_params} <- OAuthExchange.apple_ios_params(params["code"]) do
-      link_with(conn, AuthProvider.apple(), user_params)
+      link_with(conn, AuthProvider.apple(), user_params, params)
     else
       {:error, :unknown_provider} -> unknown_provider(conn)
       {:error, reason} -> OAuthExchange.reply_refused(conn, reason)
@@ -165,18 +177,30 @@ defmodule GamendWeb.Api.V1.ProviderController do
         "there. Signing in that way is `GET /api/v1/auth/{provider}`.",
     security: [%{"authorization" => []}],
     parameters: [provider: @provider_param],
+    request_body:
+      {"Approval", "application/json",
+       %Schema{type: :object, properties: %{email_code: EmailCode.schema()}}, required: false},
     responses: [
       ok: {"Provider page and session", "application/json", OAuthAuthorizationResponse},
       unauthorized: Schemas.error("Not authenticated"),
+      forbidden: EmailCode.required_response(),
+      unprocessable_entity: Schemas.error("wrong_code"),
+      too_many_requests: EmailCode.locked_response(),
       not_found: Schemas.error("Unknown or disabled provider")
     ]
   )
 
-  def authorize(conn, %{"provider" => provider}) do
+  def authorize(conn, %{"provider" => provider} = params) do
     case enabled(provider) do
       :ok ->
         user = Scope.user(conn.assigns.current_scope)
-        reply_data(conn, OAuthExchange.start_session(provider, %{link_user_id: user.id}))
+
+        # Asked here and not at the callback, which the provider's page opens
+        # in a browser nobody is signed in to: a session that links is one
+        # the owner approved.
+        EmailCode.gate(conn, user, params, fn ->
+          reply_data(conn, OAuthExchange.start_session(provider, %{link_user_id: user.id}))
+        end)
 
       {:error, :unknown_provider} ->
         unknown_provider(conn)
@@ -228,27 +252,37 @@ defmodule GamendWeb.Api.V1.ProviderController do
       {"Device ID", "application/json",
        %Schema{
          type: :object,
-         properties: %{device_id: %Schema{type: :string}},
+         properties: %{
+           device_id: %Schema{type: :string},
+           email_code: EmailCode.schema()
+         },
          required: [:device_id]
        }},
     responses: [
       ok: {"Linked", "application/json", CurrentUserResponse},
       bad_request: Schemas.error("Bad request"),
       unauthorized: Schemas.error("Unauthorized"),
-      unprocessable_entity: Schemas.error("Validation failed")
+      forbidden: EmailCode.required_response(),
+      too_many_requests: EmailCode.locked_response(),
+      unprocessable_entity: Schemas.error("Validation failed, or wrong_code")
     ]
   )
 
-  def link_device(conn, %{"device_id" => device_id}) when is_binary(device_id) do
+  def link_device(conn, %{"device_id" => device_id} = params) when is_binary(device_id) do
     user = Scope.user(conn.assigns.current_scope)
 
-    case Accounts.link_device_id(user, device_id) do
-      {:ok, user} ->
-        reply_data(conn, Serializers.serialize_current_user(user))
+    EmailCode.gate(conn, user, params, fn ->
+      case Accounts.link_device_id(user, device_id) do
+        {:ok, user} ->
+          reply_data(conn, Serializers.serialize_current_user(user))
 
-      {:error, %Ecto.Changeset{} = changeset} ->
-        unprocessable(conn, changeset)
-    end
+        {:error, %Ecto.Changeset{} = changeset} ->
+          unprocessable(conn, changeset)
+
+        {:error, :email_not_confirmed} ->
+          reply_reason(conn, :email_not_confirmed)
+      end
+    end)
   end
 
   def link_device(conn, _params) do
@@ -329,8 +363,14 @@ defmodule GamendWeb.Api.V1.ProviderController do
     end
   end
 
-  defp link_with(conn, provider, user_params) do
+  # The emailed code last, once the provider has vouched: a refused provider
+  # code then costs none.
+  defp link_with(conn, provider, user_params, params) do
     user = Scope.user(conn.assigns.current_scope)
+    EmailCode.gate(conn, user, params, fn -> link_to(conn, user, provider, user_params) end)
+  end
+
+  defp link_to(conn, user, provider, user_params) do
     config = OAuthExchange.provider!(provider)
 
     case Accounts.link_account(user, user_params, config.id_field, config.changeset) do
@@ -344,6 +384,9 @@ defmodule GamendWeb.Api.V1.ProviderController do
           "provider_already_linked",
           "This provider is already linked to another account"
         )
+
+      {:error, :email_not_confirmed} ->
+        reply_reason(conn, :email_not_confirmed)
 
       {:error, %Ecto.Changeset{} = changeset} ->
         unprocessable(conn, changeset)

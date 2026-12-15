@@ -697,8 +697,11 @@ defmodule GamendWeb.AdminLive.Groups do
   # ---------------------------------------------------------------------------
 
   @impl true
-  def handle_info({event, _payload}, socket)
-      when event in [:group_created, :group_updated, :group_deleted] do
+  def handle_info({:group_created, _group}, socket), do: {:noreply, reload_groups(socket)}
+
+  @impl true
+  def handle_info({event, _payload, _hidden?}, socket)
+      when event in [:group_updated, :group_deleted] do
     {:noreply, reload_groups(socket)}
   end
 

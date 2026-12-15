@@ -512,6 +512,24 @@ defmodule Gamend.Notifications do
   end
 
   @doc ~S"""
+    The row `unread_notifications` (`Gamend.KV.Computed`) for the user in
+    `scope`: `%{"count" => n}`, how many of their notifications are not yet
+    read, or nil with no user. A client subscribed to it has the count from
+    its subscription's answer and each change after, with no read of its own.
+    
+  """
+  @spec unread_row(%{user_id: String.t() | nil}) :: map() | nil
+  def unread_row(_arg1) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        nil
+
+      _ ->
+        raise "Gamend.Notifications.unread_row/1 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Unsubscribe from notification events for a specific user.
   """
   @spec unsubscribe(user_id()) :: :ok

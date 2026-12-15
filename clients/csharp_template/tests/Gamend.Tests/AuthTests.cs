@@ -241,6 +241,27 @@ namespace Gamend.Tests
         }
 
         [Fact]
+        public void AChangeTheServerWantsApprovedCarriesTheCodeItEmailed()
+        {
+            var h = new Harness();
+            h.SignedIn();
+            h.Client.Auth.RequestEmailCode();
+            var request = h.Server.Next;
+            Assert.Equal("http://game.test/api/v1/me/email_code", request.Url);
+            Assert.Equal("Bearer a1", FakeHttp.Header(request, "authorization"));
+            h.Server.Reply(200, Q("{'ok': true}"));
+            h.Client.Poll();
+
+            h.Client.Auth.RequestEmailChange("new@example.com", emailCode: "042137");
+            Same(J("{'email': 'new@example.com', 'email_code': '042137'}"), Json.Parse(h.Server.Next.BodyText));
+            h.Server.Reply(200, Q("{'ok': true}"));
+            h.Client.Poll();
+
+            h.Client.Auth.LinkSteam("ticket", "042137");
+            Same(J("{'code': 'ticket', 'email_code': '042137'}"), Json.Parse(h.Server.Next.BodyText));
+        }
+
+        [Fact]
         public void EmailChangeAsksAsThePlayerAndAdoptsTheSessionItsCodeAnswers()
         {
             var h = new Harness();

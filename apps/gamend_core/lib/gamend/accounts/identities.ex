@@ -257,10 +257,11 @@ defmodule Gamend.Accounts.Identities do
   defp handle_provider_id(provider_id, attrs, provider_id_field, changeset_fn) do
     case Accounts.get_user_by_field(provider_id_field, provider_id) do
       %User{} = user ->
-        attrs = scrub_attrs_for_update(user, attrs, provider_id_field)
+        scrubbed = scrub_attrs_for_update(user, attrs, provider_id_field)
 
         case user
-             |> changeset_fn.(attrs)
+             |> changeset_fn.(scrubbed)
+             |> keep_unproven(user, attrs)
              |> Repo.update() do
           {:ok, %User{} = updated} = ok ->
             Accounts.invalidate_user_cache(user)
@@ -427,6 +428,12 @@ defmodule Gamend.Accounts.Identities do
     attrs = Map.new(attrs, fn {k, v} -> {to_string(k), v} end)
     attrs = if attrs["email"] in [nil, ""], do: Map.delete(attrs, "email"), else: attrs
 
+    # An address the provider does not vouch for is not kept: the changeset
+    # confirms the account, so anyone could hold a confirmed account at
+    # someone else's address, and their provider would still open it once the
+    # owner came by a login link. The player adds an address in settings.
+    attrs = if attrs["email_verified"] == true, do: attrs, else: Map.delete(attrs, "email")
+
     # Admin is granted via put_change (server-side), never cast from provider
     # attrs — the OAuth changesets must not accept :is_admin.
     changeset_fun = fn attrs ->
@@ -458,9 +465,10 @@ defmodule Gamend.Accounts.Identities do
   defp scrub_attrs_for_update(user, attrs, _provider_id_field) do
     attrs = Map.new(attrs)
 
-    # Remove email if user already has one
+    # Remove email if user already has one, or if the provider does not vouch
+    # for it (`create_user_from_provider/2` says why)
     attrs =
-      if user.email && user.email != "" do
+      if user.email not in [nil, ""] or Map.get(attrs, :email_verified) != true do
         Map.delete(attrs, :email)
       else
         attrs
@@ -494,11 +502,22 @@ defmodule Gamend.Accounts.Identities do
   via the provider's oauth changeset while being careful not to overwrite
   existing email or avatars.
 
+  `{:error, :email_not_confirmed}` for an account whose address nobody has
+  proved, unless the provider vouches for that very address: the link would
+  outlive the owner claiming the account by its inbox.
+
   Example: link_account(user, %{discord_id: "123", profile_url: "https://..."}, :discord_id, &User.discord_oauth_changeset/2)
   """
   @spec link_account(User.t(), map(), atom(), (User.t(), map() -> Ecto.Changeset.t())) ::
-          {:ok, User.t()} | {:error, Ecto.Changeset.t() | {:conflict, User.t()}}
+          {:ok, User.t()}
+          | {:error, :email_not_confirmed | Ecto.Changeset.t() | {:conflict, User.t()}}
   def link_account(%User{} = user, attrs, provider_id_field, changeset_fn) do
+    if unproven_email?(user) and not vouches_for?(attrs, user),
+      do: {:error, :email_not_confirmed},
+      else: do_link_account(user, attrs, provider_id_field, changeset_fn)
+  end
+
+  defp do_link_account(user, attrs, provider_id_field, changeset_fn) do
     attrs = scrub_attrs_for_update(user, attrs, provider_id_field)
 
     # Same rule as the find-or-create link path: gaining a provider identity
@@ -514,6 +533,24 @@ defmodule Gamend.Accounts.Identities do
       {:error, changeset} ->
         handle_link_error(user, attrs, provider_id_field, changeset)
     end
+  end
+
+  # An address somebody typed and nobody proved, so the account may be about
+  # to be claimed by its owner.
+  defp unproven_email?(%User{email: email, confirmed_at: confirmed_at}),
+    do: email not in [nil, ""] and is_nil(confirmed_at)
+
+  defp vouches_for?(attrs, %User{email: email}) do
+    Map.get(attrs, :email_verified) == true and is_binary(attrs[:email]) and
+      String.downcase(attrs[:email]) == email
+  end
+
+  # Every provider changeset confirms the account, which a sign-in does not
+  # prove for an address the provider says nothing about.
+  defp keep_unproven(changeset, user, attrs) do
+    if unproven_email?(user) and not vouches_for?(attrs, user),
+      do: Ecto.Changeset.delete_change(changeset, :confirmed_at),
+      else: changeset
   end
 
   defp handle_link_error(user, attrs, provider_id_field, changeset) do
@@ -540,10 +577,18 @@ defmodule Gamend.Accounts.Identities do
   authenticate using the device_id in addition to their OAuth providers.
 
   Returns {:ok, user} on success or {:error, changeset} if the device_id
-  is already used by another account.
+  is already used by another account. `{:error, :email_not_confirmed}` for an
+  account whose address nobody has proved, as `link_account/4`.
   """
-  @spec link_device_id(User.t(), String.t()) :: {:ok, User.t()} | {:error, Ecto.Changeset.t()}
+  @spec link_device_id(User.t(), String.t()) ::
+          {:ok, User.t()} | {:error, :email_not_confirmed | Ecto.Changeset.t()}
   def link_device_id(%User{} = user, device_id) when is_binary(device_id) do
+    if unproven_email?(user),
+      do: {:error, :email_not_confirmed},
+      else: do_link_device_id(user, device_id)
+  end
+
+  defp do_link_device_id(user, device_id) do
     changeset = User.attach_device_changeset(user, %{device_id: device_id})
 
     case Repo.update(changeset) do

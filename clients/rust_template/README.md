@@ -160,8 +160,8 @@ nothing about it, so ask again later.
 
 `realtime().connect()` opens the Phoenix socket (`vsn=2.0.0`) as the signed-in
 player and joins `user:<id>`. `join(topic, params)` (and `join_lobby`,
-`join_lobbies`, `join_group`, `join_groups`, `join_party`) joins now or as soon as
-the socket opens; `push(topic, event, payload)` answers the server's reply or
+`join_lobbies`, `join_group`, `join_groups`, `join_party`, `join_tournament`,
+`join_leaderboard`, `join_quests`) joins now or as soon as the socket opens; `push(topic, event, payload)` answers the server's reply or
 `timeout`; `call_hook(plugin, fn, args)` calls a server hook over the user
 channel. `gamend::commands` has a function for each event a channel answers.
 

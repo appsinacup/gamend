@@ -141,7 +141,8 @@ so ask again later.
 
 `Realtime.Connect()` opens the Phoenix socket (`vsn=2.0.0`) as the signed-in
 player and joins `user:<id>`. `Join(topic)` (and `JoinLobby`, `JoinLobbies`,
-`JoinGroup`, `JoinGroups`, `JoinParty`) joins now or as soon as the socket opens;
+`JoinGroup`, `JoinGroups`, `JoinParty`, `JoinTournament`, `JoinLeaderboard`,
+`JoinQuests`) joins now or as soon as the socket opens;
 `Push(topic, eventName, payload)` answers the server's reply or `timeout`;
 `CallHook(plugin, fn, args)` calls a server hook over the user channel.
 `Commands` has a method for each event a channel answers.

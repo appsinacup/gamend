@@ -317,6 +317,18 @@ impl Realtime {
         self.join(&format!("party:{party_id}"), json!({}))
     }
 
+    pub fn join_tournament(&self, tournament_id: &str) -> Ticket<Reply> {
+        self.join(&format!("tournament:{tournament_id}"), json!({}))
+    }
+
+    pub fn join_leaderboard(&self, leaderboard_id: &str) -> Ticket<Reply> {
+        self.join(&format!("leaderboard:{leaderboard_id}"), json!({}))
+    }
+
+    pub fn join_quests(&self) -> Ticket<Reply> {
+        self.join("quests", json!({}))
+    }
+
     /// Send `event` to a joined topic. The ticket gets the server's reply, or
     /// `timeout` after `Config::push_timeout`.
     pub fn push(&self, topic: &str, event: &str, payload: Value) -> Ticket<Reply> {

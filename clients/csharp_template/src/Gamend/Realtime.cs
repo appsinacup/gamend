@@ -656,6 +656,21 @@ namespace Gamend
             return Join("party:" + partyId);
         }
 
+        public Task<Reply> JoinTournament(string tournamentId)
+        {
+            return Join("tournament:" + tournamentId);
+        }
+
+        public Task<Reply> JoinLeaderboard(string leaderboardId)
+        {
+            return Join("leaderboard:" + leaderboardId);
+        }
+
+        public Task<Reply> JoinQuests()
+        {
+            return Join("quests");
+        }
+
         /// <summary>Send `eventName` to a joined topic; the task gets the server's reply, or
         /// `timeout` after `Config.PushTimeout`.</summary>
         public Task<Reply> Push(string topic, string eventName, JToken payload = null)

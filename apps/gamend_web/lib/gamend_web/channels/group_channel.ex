@@ -165,17 +165,34 @@ defmodule GamendWeb.GroupChannel do
     {:noreply, put_own_role(socket, user_id, false)}
   end
 
+  # Who is asking to join is the admins' to know, as in
+  # `GET /groups/:id/join_requests`. A request's answer goes to every member:
+  # an approved one is a new member, and it always has.
   @impl true
-  def handle_info({:join_request_created, group_id, user_id}, socket),
-    do:
-      {:noreply,
-       push_to_admin(socket, RealtimeEvent.join_request_created(), group_id, user_id)}
+  def handle_info({:join_request_created, group_id, user_id}, socket) do
+    if socket.assigns.admin? do
+      push_event(socket, RealtimeEvent.join_request_created(), %{
+        group_id: group_id,
+        user_id: user_id,
+        display_name: Serializers.display_name(user_id)
+      })
+    end
+
+    {:noreply, socket}
+  end
 
   @impl true
-  def handle_info({:join_request_cancelled, group_id, user_id}, socket),
-    do:
-      {:noreply,
-       push_to_admin(socket, RealtimeEvent.join_request_cancelled(), group_id, user_id)}
+  def handle_info({:join_request_cancelled, group_id, user_id}, socket) do
+    if socket.assigns.admin? do
+      push_event(socket, RealtimeEvent.join_request_cancelled(), %{
+        group_id: group_id,
+        user_id: user_id,
+        display_name: Serializers.display_name(user_id)
+      })
+    end
+
+    {:noreply, socket}
+  end
 
   @impl true
   def handle_info({:join_request_approved, group_id, user_id}, socket) do
@@ -259,21 +276,6 @@ defmodule GamendWeb.GroupChannel do
         :ok
     end
   end
-
-  # Who is asking to join is the admins' to know, as in
-  # `GET /groups/:id/join_requests`. A request's answer goes to every member:
-  # an approved one is a new member, and it always has.
-  defp push_to_admin(%{assigns: %{admin?: true}} = socket, event, group_id, user_id) do
-    push_event(socket, event, %{
-      group_id: group_id,
-      user_id: user_id,
-      display_name: Serializers.display_name(user_id)
-    })
-
-    socket
-  end
-
-  defp push_to_admin(socket, _event, _group_id, _user_id), do: socket
 
   defp put_own_role(socket, user_id, admin?) do
     if user_id == socket.assigns.current_scope.user_id,

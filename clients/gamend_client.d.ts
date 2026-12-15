@@ -54,6 +54,15 @@ export class GameRealtime {
   joinGroupChannel(groupId: string, params?: object): PhoenixChannel<GroupChannelEvent>;
   joinGroupsChannel(params?: object): PhoenixChannel<GroupsChannelEvent>;
   joinPartyChannel(partyId: string, params?: object): PhoenixChannel<PartyChannelEvent>;
+  joinTournamentChannel(
+    tournamentId: string,
+    params?: object,
+  ): PhoenixChannel<TournamentChannelEvent>;
+  joinLeaderboardChannel(
+    leaderboardId: string,
+    params?: object,
+  ): PhoenixChannel<LeaderboardChannelEvent>;
+  joinQuestsChannel(params?: object): PhoenixChannel<QuestsChannelEvent>;
   joinSignalingChannel(lobbyId: string, params?: object): PhoenixChannel<SignalingChannelEvent>;
   joinChannel(topic: string, params?: object): PhoenixChannel;
   leaveChannel(topic: string): void;

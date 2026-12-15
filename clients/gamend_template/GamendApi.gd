@@ -71,6 +71,8 @@ signal friend_unblocked(payload: Dictionary)          ## user unblocked
 signal friend_chat_message(message: Dictionary)
 signal friend_chat_message_updated(message: Dictionary)
 signal friend_chat_message_deleted(payload: Dictionary)
+## How far the user has read a chat, marked on any of their devices
+signal chat_read(payload: Dictionary)  ## {chat_type, chat_ref_id, last_read_message_id}
 
 ## Group realtime events
 signal group_updated(group: Dictionary)
@@ -82,9 +84,13 @@ signal group_member_demoted(payload: Dictionary)
 signal group_member_online(payload: Dictionary)
 signal group_member_offline(payload: Dictionary)
 signal group_member_updated(payload: Dictionary)
+signal joined_group_deleted(payload: Dictionary)         ## {id, group_id}: a group whose channel this joined
+signal group_join_request_created(payload: Dictionary)   ## someone asked to join (sent to the group's admins)
+signal group_join_request_cancelled(payload: Dictionary) ## someone took their request back (sent to the group's admins)
 signal group_join_request_approved(payload: Dictionary)  ## A join request was approved (group channel: for admins; user channel: my request)
 signal group_join_request_rejected(payload: Dictionary)  ## A join request was rejected (group channel: for admins; user channel: my request)
 signal group_invite_accepted(payload: Dictionary)        ## {group_id} via user channel
+signal group_invite_declined(payload: Dictionary)        ## {group_id, user_id, reason} via user channel; reason "full" when they could not join
 signal group_invite_cancelled(payload: Dictionary)       ## {group_id, group_name} via user channel
 signal group_chat_message(message: Dictionary)
 signal group_chat_message_updated(message: Dictionary)
@@ -110,6 +116,19 @@ signal tournament_updated(payload: Dictionary)         ## {tournament_id, slug, 
 signal tournament_finished(payload: Dictionary)        ## {tournament_id, slug, state}
 signal tournament_match_ready(payload: Dictionary)     ## the user's match is ready to play
 signal tournament_match_resolved(payload: Dictionary)  ## the user's match was resolved
+
+## A tournament watched with listen_to_tournament(), entered or not
+signal watched_tournament_updated(payload: Dictionary)         ## {tournament_id, slug, state, entry_count}
+signal watched_tournament_match_resolved(payload: Dictionary)  ## {tournament_id, match_id, round, winner_entry_id, …}
+signal watched_tournament_deleted(payload: Dictionary)         ## {tournament_id, slug, state}
+
+## A leaderboard watched with listen_to_leaderboard(): {leaderboard_id, slug}
+signal leaderboard_records_changed(payload: Dictionary)  ## scores were written: read the board again
+signal leaderboard_updated(payload: Dictionary)          ## the board was edited, or ended
+signal leaderboard_deleted(payload: Dictionary)
+
+## The quest catalogue, with listen_to_quests()
+signal quests_changed(payload: Dictionary)  ## a quest was added, edited or removed: read the list again
 
 ## Plays (Gamend.Results): the user's own, and their lobby's
 signal result_started(result: Dictionary)
@@ -683,6 +702,28 @@ func listen_to_lobbies():
 func listen_to_groups():
 	_realtime.add_channel("groups")
 
+## Watch one tournament, entered or not (watched_tournament_*). An id, not a slug.
+func listen_to_tournament(tournament_id: String):
+	_realtime.add_channel("tournament:" + tournament_id)
+
+func stop_listening_to_tournament(tournament_id: String):
+	_realtime.remove_channel("tournament:" + tournament_id)
+
+## Watch one leaderboard (leaderboard_*). An id, not a slug.
+func listen_to_leaderboard(leaderboard_id: String):
+	_realtime.add_channel("leaderboard:" + leaderboard_id)
+
+func stop_listening_to_leaderboard(leaderboard_id: String):
+	_realtime.remove_channel("leaderboard:" + leaderboard_id)
+
+## Hear when the quest catalogue changes (quests_changed). The user's own
+## progress comes without it.
+func listen_to_quests():
+	_realtime.add_channel("quests")
+
+func stop_listening_to_quests():
+	_realtime.remove_channel("quests")
+
 func _on_channel_event(event: String, payload: Dictionary, status, topic: String):
 	if topic.begins_with("user:"):
 		_handle_user_event(event, payload)
@@ -690,6 +731,12 @@ func _on_channel_event(event: String, payload: Dictionary, status, topic: String
 		_handle_lobbies_event(event, payload)
 	elif topic == "groups":
 		_handle_groups_event(event, payload)
+	elif topic == "quests":
+		_handle_quests_event(event, payload)
+	elif topic.begins_with("tournament:"):
+		_handle_tournament_event(event, payload)
+	elif topic.begins_with("leaderboard:"):
+		_handle_leaderboard_event(event, payload)
 	elif topic.begins_with("lobby:"):
 		payload["lobby_id"] = topic.substr(6)
 		_handle_lobby_event(event, payload)
@@ -772,8 +819,12 @@ func _handle_user_event(event: String, payload: Dictionary):
 			friend_chat_message_deleted.emit(payload)
 		"group_invite_accepted":
 			group_invite_accepted.emit(payload)
+		"group_invite_declined":
+			group_invite_declined.emit(payload)
 		"group_invite_cancelled":
 			group_invite_cancelled.emit(payload)
+		"chat_read":
+			chat_read.emit(payload)
 		"group_join_request_approved":
 			group_join_request_approved.emit(payload)
 		"group_join_request_rejected":
@@ -942,6 +993,12 @@ func _handle_group_event(event: String, payload: Dictionary):
 			group_member_offline.emit(payload)
 		"member_updated":
 			group_member_updated.emit(payload)
+		"deleted":
+			joined_group_deleted.emit(payload)
+		"join_request_created":
+			group_join_request_created.emit(payload)
+		"join_request_cancelled":
+			group_join_request_cancelled.emit(payload)
 		"join_request_approved":
 			group_join_request_approved.emit(payload)
 		"join_request_rejected":
@@ -961,7 +1018,30 @@ func _handle_groups_event(event: String, payload: Dictionary):
 			group_list_updated.emit(payload)
 		"group_deleted":
 			group_deleted.emit(payload)
-		
+
+func _handle_tournament_event(event: String, payload: Dictionary):
+	match event:
+		"updated":
+			watched_tournament_updated.emit(payload)
+		"match_resolved":
+			watched_tournament_match_resolved.emit(payload)
+		"deleted":
+			watched_tournament_deleted.emit(payload)
+
+func _handle_leaderboard_event(event: String, payload: Dictionary):
+	match event:
+		"records_changed":
+			leaderboard_records_changed.emit(payload)
+		"updated":
+			leaderboard_updated.emit(payload)
+		"deleted":
+			leaderboard_deleted.emit(payload)
+
+func _handle_quests_event(event: String, payload: Dictionary):
+	match event:
+		"quests_changed":
+			quests_changed.emit(payload)
+
 ## Authorize with access token
 func authorize():
 	_config.headers_base["Authorization"] = "Bearer " + _access_token
@@ -1132,6 +1212,11 @@ func users_search_users(query = "", page = 1, pageSize = 25) -> GamendResult:
 ## Get a user by id
 func users_get_user(id: String) -> GamendResult:
 	return await _call_api(UsersApi.new(_config), "get_user", [id])
+
+## Get a user by username, in any case
+## Operation getUserByUsername → GET /api/v1/users/by_username/{username}
+func users_get_user_by_username(username: String) -> GamendResult:
+	return await _call_api(UsersApi.new(_config), "get_user_by_username", [username])
 
 
 ### AUTHENTICATION
@@ -2793,6 +2878,18 @@ func groups_set_group_icon(id: String, request = null) -> GamendResult:
 	return await _call_api(GroupsApi.new(_config), "set_group_icon", [id, request])
 
 
+## Get a group by its address: the owner's username and the group's slug
+## Operation getGroupBySlug → GET /api/v1/groups/by_slug/{owner}/{slug}
+func groups_get_group_by_slug(owner: String, slug: String) -> GamendResult:
+	return await _call_api(GroupsApi.new(_config), "get_group_by_slug", [owner, slug])
+
+
+## List the caller's own requests to join groups
+## Operation listMyJoinRequests → GET /api/v1/groups/join_requests/me
+func groups_list_my_join_requests(page = 1, pageSize = 25) -> GamendResult:
+	return await _call_api(GroupsApi.new(_config), "list_my_join_requests", [page, pageSize])
+
+
 ## List a group's pending invitations (admin only)
 ## Operation listGroupInvites → GET /api/v1/groups/{id}/invites
 func groups_list_group_invites(id: String, page = null, pageSize = null) -> GamendResult:
@@ -2896,6 +2993,18 @@ func payments_steam_finalize(paymentsSteamFinalizeRequest = null) -> GamendResul
 ## Operation paymentsStripeCheckout → POST /api/v1/payments/checkout/stripe
 func payments_stripe_checkout(paymentsStripeCheckoutRequest = null) -> GamendResult:
 	return await _call_api(PaymentsApi.new(_config), "payments_stripe_checkout", [paymentsStripeCheckoutRequest])
+
+
+## The caller's purchases, newest first
+## Operation paymentsPurchases → GET /api/v1/payments/purchases
+func payments_purchases(page = 1, pageSize = 25) -> GamendResult:
+	return await _call_api(PaymentsApi.new(_config), "payments_purchases", [page, pageSize])
+
+
+## A link to Stripe's page for the caller's subscriptions and invoices
+## Operation paymentsStripePortal → POST /api/v1/payments/stripe/portal
+func payments_stripe_portal() -> GamendResult:
+	return await _call_api(PaymentsApi.new(_config), "payments_stripe_portal", [])
 
 
 ## Validate an Apple, Google, or Steam purchase

@@ -213,8 +213,8 @@ so ask again later.
 
 `realtime().connect()` opens the Phoenix socket (`vsn=2.0.0`) as the
 signed-in player and joins `user:<id>`. `join(topic)` (and `join_lobby`,
-`join_lobbies`, `join_group`, `join_groups`, `join_party`) joins now or as soon
-as the socket opens; `push(topic, event, payload, done)` answers the server's
+`join_lobbies`, `join_group`, `join_groups`, `join_party`, `join_tournament`,
+`join_leaderboard`, `join_quests`) joins now or as soon as the socket opens; `push(topic, event, payload, done)` answers the server's
 reply or `timeout`; `call_hook(plugin, fn, args, done)` calls a server hook
 over the user channel.
 

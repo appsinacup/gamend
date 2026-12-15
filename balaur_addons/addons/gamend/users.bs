@@ -84,6 +84,20 @@ pub async fn get_user(id: str) -> any {
     reply
 }
 
+/// Get a user by username
+/// `GET /api/v1/users/by_username/{username}`
+pub async fn get_user_by_username(username: str) -> any {
+    if username == "" {
+        return core::missing("gamend::users::get_user_by_username", "username");
+    }
+    let reply = await core::rest("GET", "/api/v1/users/by_username/{username}");
+    if core::response_is(reply, 200) {
+        let result = types::decode(public_user_response::PublicUserResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
+    reply
+}
+
 /// The icons and colours an avatar is picked from
 /// `GET /api/v1/avatar_icons`
 pub async fn list_avatar_icons() -> any {

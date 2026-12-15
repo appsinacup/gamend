@@ -178,6 +178,38 @@ export class GameRealtime {
     return this._join(`party:${partyId}`, params)
   }
 
+  /**
+   * Watch one tournament, entered or not: its state, entry count and results.
+   * Topic: `"tournament:<tournamentId>"`
+   * @param {string} tournamentId
+   * @param {Object} params
+   * @returns {Object} Phoenix Channel
+   */
+  joinTournamentChannel(tournamentId, params = {}) {
+    return this._join(`tournament:${tournamentId}`, params)
+  }
+
+  /**
+   * Watch one leaderboard. Its events say to read it again and carry no scores.
+   * Topic: `"leaderboard:<leaderboardId>"`
+   * @param {string} leaderboardId
+   * @param {Object} params
+   * @returns {Object} Phoenix Channel
+   */
+  joinLeaderboardChannel(leaderboardId, params = {}) {
+    return this._join(`leaderboard:${leaderboardId}`, params)
+  }
+
+  /**
+   * Hear when the quest catalogue changes. The user channel has your progress.
+   * Topic: `"quests"`
+   * @param {Object} params
+   * @returns {Object} Phoenix Channel
+   */
+  joinQuestsChannel(params = {}) {
+    return this._join('quests', params)
+  }
+
   // ── Push helpers ─────────────────────────────────────────────────────────
 
   /**

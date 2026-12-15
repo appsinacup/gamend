@@ -141,7 +141,9 @@ defmodule Gamend.ChatTest do
       reader = create_user()
       friend = create_user()
       make_friends(reader, friend)
-      [first, second] = for body <- ["1", "2"], do: insert_message(friend, "friend", reader.id, body)
+
+      [first, second] =
+        for body <- ["1", "2"], do: insert_message(friend, "friend", reader.id, body)
 
       for id <- [reader.id, friend.id], do: Phoenix.PubSub.subscribe(Gamend.PubSub, "user:#{id}")
 

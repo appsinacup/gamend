@@ -488,6 +488,13 @@ void Realtime::join_groups(ReplyCallback done) { join("groups", json::object(), 
 void Realtime::join_party(const std::string& id, ReplyCallback done) {
   join("party:" + id, json::object(), std::move(done));
 }
+void Realtime::join_tournament(const std::string& id, ReplyCallback done) {
+  join("tournament:" + id, json::object(), std::move(done));
+}
+void Realtime::join_leaderboard(const std::string& id, ReplyCallback done) {
+  join("leaderboard:" + id, json::object(), std::move(done));
+}
+void Realtime::join_quests(ReplyCallback done) { join("quests", json::object(), std::move(done)); }
 
 void Realtime::push(std::string topic, std::string event, json payload, ReplyCallback done) {
   core_.loop->exclusive([&] {

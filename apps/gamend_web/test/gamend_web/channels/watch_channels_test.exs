@@ -179,6 +179,8 @@ defmodule GamendWeb.WatchChannelsTest do
 
   test "a banned account joins none of them" do
     {:ok, board} = Leaderboards.create_leaderboard(%{slug: unique("banned"), title: "Board"})
+    # The first account is an admin, who cannot be banned.
+    _admin = AccountsFixtures.user_fixture()
     user = AccountsFixtures.user_fixture()
     {:ok, token, _claims} = Guardian.encode_and_sign(user)
     {:ok, socket} = connect(UserSocket, %{"token" => token})

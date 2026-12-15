@@ -55,7 +55,10 @@ defmodule GamendWeb.SdkEventsDriftTest do
     "lobbies" => "_handle_lobbies_event",
     "party" => "_handle_party_event",
     "group" => "_handle_group_event",
-    "groups" => "_handle_groups_event"
+    "groups" => "_handle_groups_event",
+    "tournament" => "_handle_tournament_event",
+    "leaderboard" => "_handle_leaderboard_event",
+    "quests" => "_handle_quests_event"
   }
 
   # A GDScript function's body: from its `func` line to the next one.

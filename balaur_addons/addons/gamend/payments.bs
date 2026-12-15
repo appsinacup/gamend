@@ -4,10 +4,12 @@
 use addons::gamend::models::entitlement_page;
 use addons::gamend::models::payment_catalog_entry_page;
 use addons::gamend::models::payment_webhook_receipt_response;
+use addons::gamend::models::purchase_page;
 use addons::gamend::models::purchase_response;
 use addons::gamend::models::purchase_validation_response;
 use addons::gamend::models::steam_checkout_response;
 use addons::gamend::models::stripe_checkout_response;
+use addons::gamend::models::stripe_portal_response;
 
 // Payments: one function per operation, `payments::<name>` once a
 // script says `use addons::gamend::payments;`.
@@ -68,6 +70,18 @@ pub async fn google_webhook(params: any) -> any {
     reply
 }
 
+/// List current user's purchases
+/// `GET /api/v1/payments/purchases`
+pub async fn purchases(options: any) -> any {
+    let query = core::query(options, ["page", "page_size"]);
+    let reply = await core::rest("GET", "/api/v1/payments/purchases{query}");
+    if core::response_is(reply, 200) {
+        let result = types::decode(purchase_page::PurchasePage, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
+    reply
+}
+
 /// Create a Steam MicroTxn transaction
 /// `POST /api/v1/payments/checkout/steam`
 pub async fn steam_checkout(params: any) -> any {
@@ -99,6 +113,17 @@ pub async fn stripe_checkout(params: any) -> any {
     let reply = await core::rest("POST", "/api/v1/payments/checkout/stripe", params);
     if core::response_is(reply, 200) {
         let result = types::decode(stripe_checkout_response::StripeCheckoutResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
+    reply
+}
+
+/// Open Stripe's billing portal
+/// `POST /api/v1/payments/stripe/portal`
+pub async fn stripe_portal() -> any {
+    let reply = await core::rest("POST", "/api/v1/payments/stripe/portal");
+    if core::response_is(reply, 200) {
+        let result = types::decode(stripe_portal_response::StripePortalResponse, core::body(reply));
         return core::checked_reply(reply, result.errors);
     }
     reply

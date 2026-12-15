@@ -207,6 +207,23 @@ pub async fn get_group(id: str) -> any {
     reply
 }
 
+/// Get a group by its slug
+/// `GET /api/v1/groups/by_slug/{owner}/{slug}`
+pub async fn get_group_by_slug(owner: str, slug: str) -> any {
+    if owner == "" {
+        return core::missing("gamend::groups::get_group_by_slug", "owner");
+    }
+    if slug == "" {
+        return core::missing("gamend::groups::get_group_by_slug", "slug");
+    }
+    let reply = await core::rest("GET", "/api/v1/groups/by_slug/{owner}/{slug}");
+    if core::response_is(reply, 200) {
+        let result = types::decode(group_response::GroupResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
+    reply
+}
+
 /// Get a group's invite link (admin only)
 /// `GET /api/v1/groups/{id}/invite_link`
 pub async fn get_group_invite_link(id: str) -> any {
@@ -377,6 +394,18 @@ pub async fn list_my_groups(options: any) -> any {
     let reply = await core::rest("GET", "/api/v1/groups/me{query}");
     if core::response_is(reply, 200) {
         let result = types::decode(group_page::GroupPage, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
+    reply
+}
+
+/// List my pending join requests
+/// `GET /api/v1/groups/join_requests/me`
+pub async fn list_my_join_requests(options: any) -> any {
+    let query = core::query(options, ["page", "page_size"]);
+    let reply = await core::rest("GET", "/api/v1/groups/join_requests/me{query}");
+    if core::response_is(reply, 200) {
+        let result = types::decode(group_join_request_page::GroupJoinRequestPage, core::body(reply));
         return core::checked_reply(reply, result.errors);
     }
     reply

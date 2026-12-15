@@ -97,6 +97,12 @@
   },
   {
     "channel": "user",
+    "event": "chat_read",
+    "signal": "chat_read",
+    "message": "ChatRead"
+  },
+  {
+    "channel": "user",
     "event": "chat_muted",
     "signal": "chat_muted",
     "message": "ChatMute"
@@ -141,6 +147,12 @@
     "channel": "user",
     "event": "group_invite_accepted",
     "signal": "group_invite_accepted",
+    "message": "GroupInviteEvent"
+  },
+  {
+    "channel": "user",
+    "event": "group_invite_declined",
+    "signal": "group_invite_declined",
     "message": "GroupInviteEvent"
   },
   {
@@ -517,6 +529,18 @@
   },
   {
     "channel": "group",
+    "event": "join_request_created",
+    "signal": "group_join_request_created",
+    "message": "MemberEvent"
+  },
+  {
+    "channel": "group",
+    "event": "join_request_cancelled",
+    "signal": "group_join_request_cancelled",
+    "message": "MemberEvent"
+  },
+  {
+    "channel": "group",
     "event": "join_request_approved",
     "signal": "group_join_request_approved",
     "message": "MemberEvent"
@@ -526,6 +550,12 @@
     "event": "join_request_rejected",
     "signal": "group_join_request_rejected",
     "message": "MemberEvent"
+  },
+  {
+    "channel": "group",
+    "event": "deleted",
+    "signal": "joined_group_deleted",
+    "message": "EntityId"
   },
   {
     "channel": "group",
@@ -646,6 +676,48 @@
     "event": "chat_message_deleted",
     "signal": "party_chat_message_deleted",
     "message": "EntityId"
+  },
+  {
+    "channel": "tournament",
+    "event": "updated",
+    "signal": "watched_tournament_updated",
+    "message": "TournamentEvent"
+  },
+  {
+    "channel": "tournament",
+    "event": "match_resolved",
+    "signal": "watched_tournament_match_resolved",
+    "message": "TournamentMatchEvent"
+  },
+  {
+    "channel": "tournament",
+    "event": "deleted",
+    "signal": "watched_tournament_deleted",
+    "message": "TournamentEvent"
+  },
+  {
+    "channel": "leaderboard",
+    "event": "records_changed",
+    "signal": "leaderboard_records_changed",
+    "message": "LeaderboardEvent"
+  },
+  {
+    "channel": "leaderboard",
+    "event": "updated",
+    "signal": "leaderboard_updated",
+    "message": "LeaderboardEvent"
+  },
+  {
+    "channel": "leaderboard",
+    "event": "deleted",
+    "signal": "leaderboard_deleted",
+    "message": "LeaderboardEvent"
+  },
+  {
+    "channel": "quests",
+    "event": "quests_changed",
+    "signal": "quests_changed",
+    "message": "Empty"
   },
   {
     "channel": "signaling",

@@ -131,6 +131,9 @@ class GAMEND_EXPORT Realtime {
   void join_group(const std::string& group_id, ReplyCallback done = {});
   void join_groups(ReplyCallback done = {});
   void join_party(const std::string& party_id, ReplyCallback done = {});
+  void join_tournament(const std::string& tournament_id, ReplyCallback done = {});
+  void join_leaderboard(const std::string& leaderboard_id, ReplyCallback done = {});
+  void join_quests(ReplyCallback done = {});
 
   /// Send `event` to a joined topic; `done` gets the server's reply, or
   /// `timeout` after `Config::push_timeout`.

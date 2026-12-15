@@ -18,7 +18,7 @@ let reply = await lobbies::quick_join({ "title": "duel", "max_users": 2 });
 if e["kind"].as_str() == lobby::MEMBER_JOINED { }
 ```
 
-303 operations in 45 modules, and 103 realtime events, 16 socket commands.
+308 operations in 45 modules, and 115 realtime events, 16 socket commands.
 
 Beside the generated modules and `events.bs`, written by hand:
 
@@ -38,7 +38,7 @@ Beside the generated modules and `events.bs`, written by hand:
 
 ## Typed REST data
 
-OpenAPI generates 286 value structs under [models/](models/). Generated calls check successful JSON replies against their OpenAPI record. `core::ok(reply)` is false for an invalid reply, and `reply.errors` holds its field diagnostics.
+OpenAPI generates 289 value structs under [models/](models/). Generated calls check successful JSON replies against their OpenAPI record. `core::ok(reply)` is false for an invalid reply, and `reply.errors` holds its field diagnostics.
 
 Use a Balaur build that supports checked decoding. Assign a successful generated reply's body to its model type to read typed fields.
 
@@ -409,6 +409,7 @@ Groups.
 | `delete_group_invite_link(id)` | `DELETE /api/v1/groups/{id}/invite_link` | Turn a group's invite link off (admin only) |
 | `demote_group_member(id, params)` | `POST /api/v1/groups/{id}/demote` | Demote admin to member |
 | `get_group(id)` | `GET /api/v1/groups/{id}` | Get group details |
+| `get_group_by_slug(owner, slug)` | `GET /api/v1/groups/by_slug/{owner}/{slug}` | Get a group by its slug |
 | `get_group_invite_link(id)` | `GET /api/v1/groups/{id}/invite_link` | Get a group's invite link (admin only) |
 | `invite_to_group(id, params)` | `POST /api/v1/groups/{id}/invite` | Invite a user to a group (admin only) |
 | `join_group(id)` | `POST /api/v1/groups/{id}/join` | Join a group |
@@ -421,6 +422,7 @@ Groups.
 | `list_groups(options)` | `GET /api/v1/groups` | List groups |
 | `list_join_requests(id, options)` | `GET /api/v1/groups/{id}/join_requests` | List pending join requests (admin only) |
 | `list_my_groups(options)` | `GET /api/v1/groups/me` | List groups I belong to |
+| `list_my_join_requests(options)` | `GET /api/v1/groups/join_requests/me` | List my pending join requests |
 | `list_sent_invitations(options)` | `GET /api/v1/groups/sent_invitations` | List group invitations I have sent |
 | `preview_group_invite_link(token)` | `GET /api/v1/groups/invite_links/{token}` | See the group an invite link opens |
 | `promote_group_member(id, params)` | `POST /api/v1/groups/{id}/promote` | Promote member to admin |
@@ -549,9 +551,11 @@ Payments.
 | `catalog(options)` | `GET /api/v1/payments/catalog` | List active payment catalog entries |
 | `entitlements(options)` | `GET /api/v1/payments/entitlements` | List current user's active entitlements |
 | `google_webhook(params)` | `POST /api/v1/payments/webhooks/google` | Receive Google Play RTDN Pub/Sub push events |
+| `purchases(options)` | `GET /api/v1/payments/purchases` | List current user's purchases |
 | `steam_checkout(params)` | `POST /api/v1/payments/checkout/steam` | Create a Steam MicroTxn transaction |
 | `steam_finalize(params)` | `POST /api/v1/payments/steam/finalize` | Finalize an authorized Steam MicroTxn transaction |
 | `stripe_checkout(params)` | `POST /api/v1/payments/checkout/stripe` | Create a Stripe Checkout Session |
+| `stripe_portal()` | `POST /api/v1/payments/stripe/portal` | Open Stripe's billing portal |
 | `stripe_webhook(params)` | `POST /api/v1/payments/webhooks/stripe` | Receive Stripe webhook events |
 | `validate_store_purchase(provider, params)` | `POST /api/v1/payments/validate/{provider}` | Validate an Apple, Google, or Steam purchase |
 
@@ -672,6 +676,7 @@ Users.
 | `get_current_user()` | `GET /api/v1/me` | Return current user info |
 | `get_current_user_avatar_icon()` | `GET /api/v1/me/avatar/icon` | What the avatar picker shows lit |
 | `get_user(id)` | `GET /api/v1/users/{id}` | Get a user by id |
+| `get_user_by_username(username)` | `GET /api/v1/users/by_username/{username}` | Get a user by username |
 | `list_avatar_icons()` | `GET /api/v1/avatar_icons` | The icons and colours an avatar is picked from |
 | `pick_current_user_avatar_icon(params)` | `POST /api/v1/me/avatar/icon` | Make one of the site's icons the avatar |
 | `request_current_user_email_change(params)` | `POST /api/v1/me/email` | Ask to change the account's email |

@@ -173,6 +173,11 @@ defmodule GamendWeb.GroupChannelTest do
 
     {:ok, _} = Gamend.Chat.mark_read(reader.id, "friend", sender.id, next.id)
     assert_push "chat_read", payload
-    assert payload == %{chat_type: "friend", chat_ref_id: sender.id, last_read_message_id: next.id}
+
+    assert payload == %{
+             chat_type: "friend",
+             chat_ref_id: sender.id,
+             last_read_message_id: next.id
+           }
   end
 end

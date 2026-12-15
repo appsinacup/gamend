@@ -2,6 +2,7 @@ defmodule GamendWeb.Api.V1.UserControllerTest do
   use GamendWeb.ConnCase
 
   alias Gamend.Accounts
+  alias GamendWeb.Auth.Guardian
 
   import Gamend.AccountsFixtures
 
@@ -159,7 +160,7 @@ defmodule GamendWeb.Api.V1.UserControllerTest do
       # profile_url is often a photograph of the account holder, copied from the
       # provider they signed in with: an open name search must not return it.
       reader = user_fixture()
-      {:ok, token, _} = GamendWeb.Auth.Guardian.encode_and_sign(reader)
+      {:ok, token, _} = Guardian.encode_and_sign(reader)
       authed = put_req_header(conn, "authorization", "Bearer " <> token)
       avatar = Accounts.User.public_avatar_url(user)
 
@@ -180,7 +181,7 @@ defmodule GamendWeb.Api.V1.UserControllerTest do
 
     test "presence is blank for a signed-in stranger too", %{conn: conn, user: user} do
       {:ok, _} = Accounts.set_user_online(user.id)
-      {:ok, token, _} = GamendWeb.Auth.Guardian.encode_and_sign(user_fixture())
+      {:ok, token, _} = Guardian.encode_and_sign(user_fixture())
 
       resp =
         conn
@@ -205,7 +206,9 @@ defmodule GamendWeb.Api.V1.UserControllerTest do
       end
 
       # The answer is `GET /users/:id`'s, with what it leaves out.
-      by_username = conn |> get("/api/v1/users/by_username/#{user.username}") |> json_response(200)
+      by_username =
+        conn |> get("/api/v1/users/by_username/#{user.username}") |> json_response(200)
+
       assert by_username == conn |> get("/api/v1/users/#{user.id}") |> json_response(200)
       refute Map.has_key?(by_username["data"], "email")
     end

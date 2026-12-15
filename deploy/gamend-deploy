@@ -452,6 +452,33 @@ fi
 
 # ── Deploy ────────────────────────────────────────────────────────────────
 
+# A container that mounts the Caddyfile alone keeps the file it started with:
+# `git pull` puts a new file in its place, and `up -d` leaves a container whose
+# compose settings did not change. So Caddy is restarted when the file it sees
+# is not the checkout's (`caddy reload` would read the old one again), and only
+# then, because a restart drops every connection through it. The new file is
+# validated first, in the container, which has its modules and variables: Caddy
+# does not start on one it refuses.
+refresh_caddyfile() {
+  local id source target out
+  for id in $($COMPOSE ps -q); do
+    while IFS='|' read -r source target; do
+      [ "${source##*/}" = "Caddyfile" ] && [ -f "$source" ] || continue
+      if ! out=$(docker exec "$id" cat "$target" 2>&1 </dev/null); then
+        warn "could not read Caddy's ${target}: $(printf '%s' "$out" | tail -1)"
+      elif [ "$out" = "$(cat "$source")" ]; then
+        ok "Caddy runs this checkout's Caddyfile"
+      elif ! out=$(docker exec -i "$id" sh -c 'cat >/tmp/Caddyfile.new && caddy validate --adapter caddyfile --config /tmp/Caddyfile.new' 2>&1 <"$source"); then
+        warn "Caddy still runs its old Caddyfile, it refuses the new one: $(printf '%s' "$out" | tail -1)"
+      elif out=$(docker restart "$id" 2>&1 </dev/null); then
+        ok "the Caddyfile changed: restarted Caddy"
+      else
+        warn "could not restart Caddy on the new Caddyfile: $(printf '%s' "$out" | tail -1)"
+      fi
+    done < <(docker inspect -f '{{range .Mounts}}{{if eq .Type "bind"}}{{println (printf "%s|%s" .Source .Destination)}}{{end}}{{end}}' "$id")
+  done
+}
+
 # No --no-cache: Dockerfiles keep dependency compilation in layers keyed on
 # mix.exs and mix.lock, so a cached build is the point. A layer that must not
 # be cached takes a fresh build argument from deploy.conf (BUILD_ARGS).
@@ -468,6 +495,8 @@ if $COMPOSE up -d --remove-orphans --wait --wait-timeout "$UP_TIMEOUT"; then
 else
   warn "not healthy after $(( $(date +%s) - started )) s. See: $COMPOSE logs ${APP_SERVICE}"
 fi
+
+refresh_caddyfile
 
 if declare -F app_after_up >/dev/null; then
   app_after_up

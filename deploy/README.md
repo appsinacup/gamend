@@ -88,7 +88,11 @@ The hooks get the script's helpers: `ok`, `warn`, `bad` (a stop), `note`,
 4. **Starts** with `up -d --remove-orphans --wait`, and prints how long the app
    did not answer. Give the app's service a healthcheck, or `--wait` only waits
    for the container to start.
-5. **Prunes** build cache older than `KEEP_HOURS` and dangling images, after
+5. **Restarts Caddy when its Caddyfile changed**: a container that mounts the
+   file alone keeps the one it started with, through `git pull` and `up -d`.
+   The new file is validated first; one Caddy refuses is a warning, and Caddy
+   keeps running on the old one.
+6. **Prunes** build cache older than `KEEP_HOURS` and dangling images, after
    the build so its own layers survive. Never `docker system prune`.
 
 ## Backups

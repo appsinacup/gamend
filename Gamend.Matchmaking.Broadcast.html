@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1633">
+    <meta name="project" content="gamend_core v1.1.1634">
 
 
-    <title>Gamend.Matchmaking.Broadcast — gamend_core v1.1.1633</title>
+    <title>Gamend.Matchmaking.Broadcast — gamend_core v1.1.1634</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-47AF76D0.js"></script>
+    <script defer src="dist/sidebar_items-D297F066.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1633
+          v1.1.1634
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Matchmaking.<wbr />Broadcast</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1633)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1634)</small>
 
     </h1>
 
@@ -153,8 +153,9 @@ tournament events). Core never references the web endpoint directly.</p>
         <div class="summary-synopsis"><p>Tells each ticket's user it left the queue with no match
 (<code class="inline">ticket_cancelled</code>), and why: <code class="inline">&quot;left&quot;</code> (they cancelled, or their socket
 closed), <code class="inline">&quot;declined&quot;</code> or <code class="inline">&quot;timeout&quot;</code> (an accept), <code class="inline">&quot;offline&quot;</code> (the sweep),
-<code class="inline">&quot;admin&quot;</code>, <code class="inline">&quot;unseated&quot;</code> (the lobby could not seat them). <code class="inline">tickets</code> carry
-<code class="inline">id</code> and <code class="inline">user_id</code>.</p></div>
+<code class="inline">&quot;expired&quot;</code> (queued past retention's window), <code class="inline">&quot;replaced&quot;</code> (they joined
+again), <code class="inline">&quot;admin&quot;</code>, <code class="inline">&quot;unseated&quot;</code> (the lobby could not seat them). <code class="inline">tickets</code>
+carry <code class="inline">id</code> and <code class="inline">user_id</code>.</p></div>
 
     </div>
 
@@ -194,7 +195,7 @@ when a failed accept put it back, in its old place. <code class="inline">tickets
       <h1 class="signature" translate="no">match_found(tickets, lobby_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/matchmaking/broadcast.ex#L53" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/matchmaking/broadcast.ex#L54" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -222,7 +223,7 @@ when a failed accept put it back, in its old place. <code class="inline">tickets
       <h1 class="signature" translate="no">ticket_cancelled(tickets, reason)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/matchmaking/broadcast.ex#L42" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/matchmaking/broadcast.ex#L43" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -240,8 +241,9 @@ when a failed accept put it back, in its old place. <code class="inline">tickets
 <p>Tells each ticket's user it left the queue with no match
 (<code class="inline">ticket_cancelled</code>), and why: <code class="inline">&quot;left&quot;</code> (they cancelled, or their socket
 closed), <code class="inline">&quot;declined&quot;</code> or <code class="inline">&quot;timeout&quot;</code> (an accept), <code class="inline">&quot;offline&quot;</code> (the sweep),
-<code class="inline">&quot;admin&quot;</code>, <code class="inline">&quot;unseated&quot;</code> (the lobby could not seat them). <code class="inline">tickets</code> carry
-<code class="inline">id</code> and <code class="inline">user_id</code>.</p>
+<code class="inline">&quot;expired&quot;</code> (queued past retention's window), <code class="inline">&quot;replaced&quot;</code> (they joined
+again), <code class="inline">&quot;admin&quot;</code>, <code class="inline">&quot;unseated&quot;</code> (the lobby could not seat them). <code class="inline">tickets</code>
+carry <code class="inline">id</code> and <code class="inline">user_id</code>.</p>
   </section>
 </section>
 <section class="detail" id="ticket_queued/2">
@@ -283,9 +285,9 @@ when a failed accept put it back, in its old place. <code class="inline">tickets
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1633">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1634">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1633">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1634">Hex Preview</a>
 
             </span>
 

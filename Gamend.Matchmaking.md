@@ -143,6 +143,17 @@ Cancels claimed tickets whose owner could not be seated in the lobby.
 Unlike `requeue/1` these do not go back in the queue — a user who cannot
 join a lobby (banned, already in one) would fail again on every tick.
 
+# `expire_queued`
+
+```elixir
+@spec expire_queued(DateTime.t()) :: non_neg_integer()
+```
+
+Cancels the tickets still queued that were made before `cutoff`, and tells
+their players (`"expired"`): `Gamend.Retention` deletes old tickets, and a
+queued one deleted as it stood left its player shown as searching. Returns
+how many.
+
 # `get_ticket`
 
 ```elixir
@@ -236,7 +247,7 @@ cancelled.
 What the user is queued for now: their queued ticket's `match_params`, or
 nil. Kept per user, and evicted by every write here that puts a ticket in
 the queue or takes one out (a join, a cancel, a claim, a requeue, the
-offline sweep), so a page may show "searching" on every render.
+sweeps), so a page may show "searching" on every render.
 
 For showing only. A write (a cancel, a seat) is decided by
 `current_ticket/1`, which asks the database.

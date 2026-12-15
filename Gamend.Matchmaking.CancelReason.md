@@ -20,6 +20,9 @@ Why a matchmaking ticket was cancelled, as broadcast to the player.
 
 Every value.
 
+# `expired`
+*macro* 
+
 # `left`
 *macro* 
 

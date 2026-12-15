@@ -88,7 +88,8 @@ pub async fn sign_in(provider: str) -> any {
 /// the server to say the link resolved. True once linked; the user channel's
 /// `user_updated` carries the new `linked_providers`.
 pub async fn link(provider: str) -> bool {
-    await link_with_code(provider, "")
+    let linked = await link_with_code(provider, "");
+    linked
 }
 
 /// `link` on a server that requires email verification, which refuses it with

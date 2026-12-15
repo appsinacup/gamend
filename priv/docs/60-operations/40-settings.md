@@ -7,7 +7,7 @@ generated: by `mix gamend.settings.guide` - do not edit by hand; edit the
 # Settings
 
 Every setting the server has, with the environment variable that sets it.
-339 settings across 32 groups.
+340 settings across 32 groups.
 
 A setting is declared in the module that owns it, so this page and
 `.env.example` are generated from the same source the server reads. The
@@ -95,6 +95,7 @@ That declares `GAMEND_UGC_MAX_UPLOADS`, read with
 | `GAMEND_AUTH_LOCKOUT_WINDOW_MINUTES` | integer | `15` | The failures must fall within this many minutes to lock. |
 | `GAMEND_AUTH_MAGIC_LINK_MINUTES` | integer | `15` | How long an emailed login link stays valid, in minutes. Capped at 60: anyone who can read the email can sign in while the link lives. |
 | `GAMEND_AUTH_MIN_PASSWORD_LENGTH` | integer | `8` | Minimum password length enforced at registration and change. |
+| `GAMEND_AUTH_PASSWORD_ASCII_ONLY` | boolean | `false` | Accept only printable ASCII characters (English letters, digits, spaces and symbols) in a new password. Passwords set before keep working. |
 | `GAMEND_AUTH_REFRESH_TOKEN_TTL_DAYS` | integer | `30` | Lifetime of API refresh tokens, in days. A refresh answers a new one, so this is how long a client stays signed in without using the API. |
 | `GAMEND_AUTH_REQUIRE_ACTIVATION` | boolean | `false` | New accounts cannot log in until an admin activates them (beta mode). |
 | `GAMEND_AUTH_SECRET_KEY_BASE` | string | - | Signs and encrypts cookies, tokens and LiveView sessions. **Required in production.** Secret - never log or commit it. |

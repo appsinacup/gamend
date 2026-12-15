@@ -152,6 +152,7 @@ defmodule Gamend.Hooks do
   - `after_user_logged_in/1` - Called after a user logs in
   - `after_user_updated/1` - Called after a user is updated (fire-and-forget)
   - `validate_username/1` - Replaces the username rules for one handle (`:default` keeps core's)
+  - `validate_password/1` - Adds a game's own rules for a new password to core's
   - `before_user_delete/1` - Called just before an account is deleted, while all of it can be read; it cannot stop the delete
   - `after_user_online/1` - Called after a user comes online (fire-and-forget)
   - `after_socket_connected/3` - Called for every socket of a user that opens, with its process and kind (`"socket"` or `"page"`) (fire-and-forget)
@@ -345,6 +346,21 @@ defmodule Gamend.Hooks do
   """
   @callback validate_username(username :: String.t()) ::
               :ok | {:error, String.t() | atom()} | :default
+
+  @doc """
+  A game's own rules for a new password, on top of core's.
+
+  Receives the password in plain text, once it passed core's checks (its
+  length and, with `GAMEND_AUTH_PASSWORD_ASCII_ONLY`, its characters), and
+  answers `:ok` or `{:error, message}` shown to the player. Asked wherever a
+  password is set, never at sign-in; a form asks as the player types, so answer
+  fast and change nothing. Every module is asked and the first refusal wins. A
+  hook that raises or times out refuses nothing.
+
+  Never log, store or send the password.
+  """
+  @callback validate_password(password :: String.t()) ::
+              :ok | {:error, String.t() | atom()}
   @callback after_user_register(user()) :: any()
   @callback after_user_logged_in(user()) :: any()
   @callback after_user_updated(user()) :: any()
@@ -597,6 +613,7 @@ defmodule Gamend.Hooks do
                       after_group_updated: 1,
                       before_user_update: 2,
                       validate_username: 1,
+                      validate_password: 1,
                       after_group_join: 2,
                       after_group_leave: 2,
                       after_group_deleted: 1,

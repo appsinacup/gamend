@@ -123,3 +123,8 @@ msgstr "phải có dạng name@example.com"
 #, elixir-autogen, elixir-format
 msgid "lowercase letters and digits, joined by - or _"
 msgstr "chữ thường và chữ số, nối bằng - hoặc _"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "English letters, digits, spaces and symbols only"
+msgstr "chỉ dùng chữ cái tiếng Anh, chữ số, dấu cách và ký hiệu"

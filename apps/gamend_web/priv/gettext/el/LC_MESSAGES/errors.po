@@ -125,3 +125,8 @@ msgstr "πρέπει να μοιάζει με name@example.com"
 #, elixir-autogen, elixir-format
 msgid "lowercase letters and digits, joined by - or _"
 msgstr "πεζά γράμματα και ψηφία, ενωμένα με - ή _"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "English letters, digits, spaces and symbols only"
+msgstr "μόνο αγγλικά γράμματα, ψηφία, κενά και σύμβολα"

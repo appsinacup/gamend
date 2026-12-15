@@ -243,11 +243,41 @@ defmodule Gamend.Accounts.User do
     changeset
     |> validate_required([:password])
     |> validate_length(:password, min: min_length, max: 72)
+    |> validate_password_characters()
+    |> validate_password_hook()
     # Examples of additional password validation:
     # |> validate_format(:password, ~r/[a-z]/, message: "at least one lower case character")
     # |> validate_format(:password, ~r/[A-Z]/, message: "at least one upper case character")
     # |> validate_format(:password, ~r/[!?@#$%^&*_0-9]/, message: "at least one digit or punctuation character")
     |> maybe_hash_password(opts)
+  end
+
+  # Checked where a password is set, never at sign-in: one chosen before the
+  # setting was turned on keeps working. Printable ASCII only, so a tab or
+  # another control character is refused too.
+  defp validate_password_characters(changeset) do
+    if password_ascii_only?() do
+      validate_format(changeset, :password, ~r/\A[\x20-\x7E]*\z/,
+        message: "English letters, digits, spaces and symbols only"
+      )
+    else
+      changeset
+    end
+  end
+
+  # A game's own rules (`c:Gamend.Hooks.validate_password/1`), asked only about
+  # a password core accepts.
+  defp validate_password_hook(changeset) do
+    password = get_change(changeset, :password)
+
+    if password && not Keyword.has_key?(changeset.errors, :password) do
+      case Gamend.Hooks.internal_call(:validate_password, [password]) do
+        {:ok, {:error, message}} -> add_error(changeset, :password, to_string(message))
+        _ -> changeset
+      end
+    else
+      changeset
+    end
   end
 
   use Gamend.Settings.Provider,
@@ -260,9 +290,20 @@ defmodule Gamend.Accounts.User do
     doc: "Minimum password length enforced at registration and change."
   )
 
+  setting(:password_ascii_only, :boolean,
+    default: false,
+    doc:
+      "Accept only printable ASCII characters (English letters, digits, spaces and symbols) " <>
+        "in a new password. Passwords set before keep working."
+  )
+
   @doc "The minimum password length enforced at registration and change."
   @spec min_password_length() :: pos_integer()
   def min_password_length, do: Gamend.Settings.get(__MODULE__, :min_password_length)
+
+  @doc "Whether a new password may hold only printable ASCII characters."
+  @spec password_ascii_only?() :: boolean()
+  def password_ascii_only?, do: Gamend.Settings.get(__MODULE__, :password_ascii_only)
 
   defp maybe_hash_password(changeset, opts) do
     hash_password? = Keyword.get(opts, :hash_password, true)

@@ -123,3 +123,8 @@ msgstr "name@example.com の形式にしてください"
 #, elixir-autogen, elixir-format
 msgid "lowercase letters and digits, joined by - or _"
 msgstr "小文字と数字を - または _ でつないでください"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "English letters, digits, spaces and symbols only"
+msgstr "半角の英字、数字、スペース、記号のみ使用できます"

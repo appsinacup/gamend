@@ -3,6 +3,7 @@ defmodule GamendWeb.UserSessionController do
 
   alias Gamend.Accounts
   alias Gamend.Accounts.Scope
+  alias GamendWeb.CoreComponents
   alias GamendWeb.Plugs.RateLimiter
   alias GamendWeb.UserAuth
 
@@ -100,9 +101,10 @@ defmodule GamendWeb.UserSessionController do
   def update_password(conn, %{"user" => user_params} = params) do
     user = Scope.user(conn.assigns.current_scope)
 
-    if Accounts.sudo_mode?(user) do
-      {:ok, {_user, expired_tokens}} = Accounts.update_user_password(user, user_params)
-
+    # The settings page has checked the password already; this holds for a POST
+    # that did not come from it.
+    with {:recent, true} <- {:recent, Accounts.sudo_mode?(user)},
+         {:ok, {_user, expired_tokens}} <- Accounts.update_user_password(user, user_params) do
       # disconnect all existing LiveViews with old sessions
       UserAuth.disconnect_sessions(expired_tokens)
 
@@ -110,9 +112,15 @@ defmodule GamendWeb.UserSessionController do
       |> put_session(:user_return_to, ~p"/users/settings")
       |> create(params, gettext("Success."))
     else
-      conn
-      |> put_flash(:error, gettext("Failed"))
-      |> redirect(to: ~p"/users/log_in")
+      {:recent, false} ->
+        conn
+        |> put_flash(:error, gettext("Failed"))
+        |> redirect(to: ~p"/users/log_in")
+
+      {:error, %Ecto.Changeset{errors: [{_field, error} | _]}} ->
+        conn
+        |> put_flash(:error, CoreComponents.translate_error(error))
+        |> redirect(to: ~p"/users/settings")
     end
   end
 

@@ -123,3 +123,8 @@ msgstr "name@example.com 형식이어야 합니다"
 #, elixir-autogen, elixir-format
 msgid "lowercase letters and digits, joined by - or _"
 msgstr "소문자와 숫자를 - 또는 _로 연결"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "English letters, digits, spaces and symbols only"
+msgstr "영문자, 숫자, 공백, 기호만 사용할 수 있습니다"

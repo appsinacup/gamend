@@ -118,6 +118,26 @@ defmodule Gamend.Hooks do
   """
   @callback validate_username(String.t()) :: :ok | {:error, String.t() | atom()} | :default
 
+  @doc """
+  A game's own rules for a new password, on top of core's.
+
+  Receives the password in plain text, once it passed core's checks (its
+  length and, with `GAMEND_AUTH_PASSWORD_ASCII_ONLY`, its characters), and
+  answers `:ok` or `{:error, message}` (shown to the player). Asked wherever a
+  password is set, never at sign-in, so one set before the rule keeps working;
+  a form asks as the player types, so answer fast and change nothing. Every
+  module is asked and the first refusal wins. A hook that raises or times out
+  is logged and refuses nothing, so a plugin bug never stops a player setting a
+  password.
+
+  Never log, store or send the password.
+
+      def validate_password(password) do
+        if password =~ ~r/[0-9]/, do: :ok, else: {:error, "needs a digit"}
+      end
+  """
+  @callback validate_password(String.t()) :: :ok | {:error, String.t() | atom()}
+
   @callback after_user_online(User.t()) :: any()
 
   @doc """
@@ -672,6 +692,7 @@ defmodule Gamend.Hooks do
                       before_user_register: 2,
                       before_user_update: 2,
                       validate_username: 1,
+                      validate_password: 1,
                       on_custom_hook: 2
 
   @doc "Returns the set of internal lifecycle hook names that are not callable\n  through the public RPC interface."
@@ -693,6 +714,7 @@ defmodule Gamend.Hooks do
       :after_inventory_changed,
       :before_user_update,
       :validate_username,
+      :validate_password,
       :before_lobby_create,
       :after_lobby_create,
       :before_group_create,
@@ -1040,6 +1062,9 @@ defmodule Gamend.Hooks do
       _ when name == :validate_username and arity == 1 ->
         run_validate_username(exporting_mods, args, opts, timeout)
 
+      _ when name == :validate_password and arity == 1 ->
+        run_validate_password(exporting_mods, args, opts, timeout)
+
       [first_mod | rest] ->
         first_res = safe_apply_raw(first_mod, name, args, opts, timeout)
 
@@ -1125,6 +1150,29 @@ defmodule Gamend.Hooks do
 
         other ->
           Logger.warning("Hooks.validate_username ignored mod=#{inspect(mod)}: #{inspect(other)}")
+          {:cont, acc}
+      end
+    end)
+  end
+
+  # `validate_password` only adds rules, so every module is asked and the first
+  # refusal wins. A hook that fails is logged and refuses nothing. What it
+  # answered or threw may hold the password, so the log names the module only.
+  defp run_validate_password(mods, args, opts, timeout) do
+    Enum.reduce_while(mods, {:ok, :ok}, fn mod, acc ->
+      case safe_apply_raw(mod, :validate_password, args, opts, timeout) do
+        {:ok, :ok} ->
+          {:cont, acc}
+
+        {:ok, {:error, message}} when is_binary(message) or is_atom(message) ->
+          {:halt, {:ok, {:error, message}}}
+
+        _other ->
+          Logger.warning(
+            "Hooks.validate_password ignored mod=#{inspect(mod)}: it failed, timed out or " <>
+              "answered neither :ok nor {:error, message}"
+          )
+
           {:cont, acc}
       end
     end)
@@ -1244,6 +1292,17 @@ defmodule Gamend.Hooks do
 
   def rescued(exception, stacktrace, call), do: log_raise(exception, stacktrace, call)
 
+  # The argument is a password. An exception's message can quote it and a stack
+  # frame can carry the arguments it was called with, so neither is logged.
+  defp log_raise(%exception{}, stacktrace, {mod, :validate_password, [_password]}) do
+    Logger.error(
+      "hook #{inspect(mod)}.validate_password/1 raised #{inspect(exception)}\n" <>
+        Exception.format_stacktrace(Enum.map(stacktrace, &without_arguments/1))
+    )
+
+    {:error, {:exception, inspect(exception)}}
+  end
+
   defp log_raise(exception, stacktrace, {mod, fun, args}) do
     Logger.error(
       "hook #{inspect(mod)}.#{fun}/#{length(args)} raised\n" <>
@@ -1252,6 +1311,14 @@ defmodule Gamend.Hooks do
 
     {:error, {:exception, Exception.message(exception)}}
   end
+
+  defp without_arguments({mod, fun, args, location}) when is_list(args),
+    do: {mod, fun, length(args), location}
+
+  defp without_arguments({fun, args, location}) when is_list(args),
+    do: {fun, length(args), location}
+
+  defp without_arguments(entry), do: entry
 
   defp defaults_for_missing_callback(name, args) do
     default_mod = Default

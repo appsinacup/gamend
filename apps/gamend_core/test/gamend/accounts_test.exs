@@ -425,6 +425,11 @@ defmodule Gamend.AccountsTest do
       assert "should be at most 72 character(s)" in errors_on(changeset).password
     end
 
+    test "accepts characters outside ASCII by default", %{user: user} do
+      assert {:ok, _} = Accounts.update_user_password(user, %{password: "пароль-密码-é"})
+      assert Accounts.get_user_by_email_and_password(user.email, "пароль-密码-é")
+    end
+
     test "updates the password", %{user: user} do
       {:ok, {user, expired_tokens}} =
         Accounts.update_user_password(user, %{
@@ -454,6 +459,54 @@ defmodule Gamend.AccountsTest do
         })
 
       assert updated.token_version == user.token_version + 1
+    end
+  end
+
+  describe "update_user_password/2 with password_ascii_only" do
+    setup do
+      %{user: user_fixture()}
+    end
+
+    test "refuses anything but printable ASCII", %{user: user} do
+      ascii_passwords_only()
+
+      for password <- [
+            "contraseña",
+            "пароль-пароль",
+            "密码密码密码密码",
+            "emoji 🔒 password",
+            "tab\tpassword",
+            "newline password\n"
+          ] do
+        assert {:error, changeset} = Accounts.update_user_password(user, %{password: password})
+
+        assert errors_on(changeset).password == [
+                 "English letters, digits, spaces and symbols only"
+               ]
+      end
+    end
+
+    test "accepts every printable ASCII character", %{user: user} do
+      ascii_passwords_only()
+
+      for chunk <- Enum.chunk_every(Enum.to_list(0x20..0x7E), 48) do
+        password = List.to_string(chunk)
+        assert {:ok, {user, _}} = Accounts.update_user_password(user, %{password: password})
+        assert Accounts.get_user_by_email_and_password(user.email, password)
+      end
+    end
+
+    test "a password set before it was turned on still signs in", %{user: user} do
+      {:ok, _} = Accounts.update_user_password(user, %{password: "contraseña vieja"})
+      ascii_passwords_only()
+
+      assert Accounts.get_user_by_email_and_password(user.email, "contraseña vieja")
+    end
+
+    defp ascii_passwords_only do
+      previous = Application.get_env(:gamend_core, User, [])
+      Application.put_env(:gamend_core, User, [{:password_ascii_only, true} | previous])
+      on_exit(fn -> Application.put_env(:gamend_core, User, previous) end)
     end
   end
 

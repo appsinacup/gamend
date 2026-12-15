@@ -10,7 +10,7 @@ defmodule Gamend.TestSupport.NoopHooks do
   - `validate_username/1` and `matchmaking_seat_match/1` return `:default`
     (core's rules)
   - other `before_*` pipeline hooks pass their input through as `{:ok, input}`
-  - `after_*` hooks return `:ok`
+  - `after_*` hooks and `validate_password/1` return `:ok`
   """
 
   defmacro __using__(_opts) do

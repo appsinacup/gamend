@@ -123,3 +123,8 @@ msgstr "trebuie să arate ca name@example.com"
 #, elixir-autogen, elixir-format
 msgid "lowercase letters and digits, joined by - or _"
 msgstr "litere mici și cifre, legate cu - sau _"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "English letters, digits, spaces and symbols only"
+msgstr "doar litere englezești, cifre, spații și simboluri"

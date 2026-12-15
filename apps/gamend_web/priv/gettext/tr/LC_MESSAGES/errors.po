@@ -123,3 +123,8 @@ msgstr "name@example.com biçiminde olmalı"
 #, elixir-autogen, elixir-format
 msgid "lowercase letters and digits, joined by - or _"
 msgstr "küçük harfler ve rakamlar, - veya _ ile birleştirilmiş"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "English letters, digits, spaces and symbols only"
+msgstr "yalnızca İngilizce harfler, rakamlar, boşluklar ve semboller"

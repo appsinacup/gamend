@@ -65,6 +65,9 @@ defmodule Gamend.Hooks.Defaults do
       def validate_username(_username), do: :default
 
       @impl true
+      def validate_password(_password), do: :ok
+
+      @impl true
       def before_lobby_create(attrs), do: {:ok, attrs}
 
       @impl true
@@ -329,6 +332,7 @@ defmodule Gamend.Hooks.Defaults do
                      after_inventory_changed: 1,
                      before_user_update: 2,
                      validate_username: 1,
+                     validate_password: 1,
                      on_custom_hook: 2,
                      before_lobby_create: 1,
                      after_lobby_create: 1,

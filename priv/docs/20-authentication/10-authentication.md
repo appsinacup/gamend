@@ -55,7 +55,12 @@ A wrong, spent or expired code and an address with no account waiting both
 answer `401 invalid_code`. Wrong codes count toward the
 address's lockout (below), shared with passwords; the
 one that locks it answers `429 account_locked` and voids the code. A password
-the server refuses is `422`, checked before the code so it costs no attempt.
+the server refuses is `422`, checked before the code so it costs no attempt:
+shorter than `GAMEND_AUTH_MIN_PASSWORD_LENGTH` (8), longer than 72 characters, or,
+with `GAMEND_AUTH_PASSWORD_ASCII_ONLY=true`, holding anything but printable
+ASCII. A plugin adds rules of its own with the `validate_password/1` hook, which
+answers `:ok` or `{:error, message}` (shown to the player). All of them apply
+where a password is set, not at sign-in, so a password set before still works.
 `POST /api/v1/register/resend` (`email`) emails a new code, and only the
 newest works; it answers `{"ok": true}` whatever the address, and sends at
 most one email per account a minute. Codes and links last

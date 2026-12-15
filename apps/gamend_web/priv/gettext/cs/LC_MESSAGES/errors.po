@@ -123,3 +123,8 @@ msgstr "musí vypadat jako name@example.com"
 #, elixir-autogen, elixir-format
 msgid "lowercase letters and digits, joined by - or _"
 msgstr "malá písmena a číslice spojené pomocí - nebo _"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "English letters, digits, spaces and symbols only"
+msgstr "pouze anglická písmena, číslice, mezery a symboly"

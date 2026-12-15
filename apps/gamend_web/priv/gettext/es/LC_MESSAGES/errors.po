@@ -127,3 +127,8 @@ msgstr "debe tener la forma name@example.com"
 #, elixir-autogen, elixir-format
 msgid "lowercase letters and digits, joined by - or _"
 msgstr "letras minúsculas y dígitos, unidos con - o _"
+
+#: lib/gamend_web/i18n/errors_catalog.ex
+#, elixir-autogen, elixir-format
+msgid "English letters, digits, spaces and symbols only"
+msgstr "solo letras inglesas, dígitos, espacios y símbolos"

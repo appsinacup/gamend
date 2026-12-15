@@ -1,6 +1,6 @@
 # December 2026
 
-- [added] Every SDK signs in with emailed codes, password resets, email changes, Google and Apple, and a guest's progress joins the account.
+- [added] Every SDK signs in with emailed codes, password resets, email changes, Google and Apple, and a guest's progress joins the account. A host can limit new passwords to ASCII characters, and a plugin can add its own password rules.
 - [added] One time zone for the whole server: quest resets, schedules and tournaments follow it.
 - [added] Names go through the chat word filter, with a game's own word lists. A host can offer its own avatar pictures.
 - [added] Lobbies, parties, ready checks and tickets can be replaced in one step. Many key-value rows at once, typed Balaur replies and private CAs in the C++ SDK.

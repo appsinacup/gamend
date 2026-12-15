@@ -80,7 +80,7 @@ def before_group_create(user, attrs) do
 end
 ```
 
-Other "before" hooks follow the same pattern: `before_lobby_create/1`, `before_lobby_join/3`, `before_group_join/3`, `before_user_update/2`. Return {:ok, attrs} (or the appropriate tuple) to allow, {:error, reason} to reject. At registration time, before_user_register/2 receives the tentative user and the registration attrs (including the generated username) on every signup path (email, device, and OAuth) and may adjust the attrs or abort. Tournaments have their own hook family (before/after_tournament_register, before_tournament_leave, tournament_match_ready, tournament_match_expired, before_tournament_result, after_tournament_match_resolved, after_tournament_finished); see the Tournaments guide for the match resolution contract. One of them runs at a different point from the rest: before_tournament_register runs after the player's seat is taken, with it held, so a full tournament or a repeated request never reaches it and the entry fee can be charged there; a refusal gives the seat back (the Tournaments guide, *Registration and the entry fee*). Matchmaking has its own family too (before_matchmaking_join, after_matchmaking_join, after_matchmaking_cancel, matchmaking_form_matches, matchmaking_seat_match, after_matchmaking_matched); see the Matchmaking guide. Three hooks replace built-in logic rather than gating it: matchmaking_form_matches/2 hands you a whole queue bucket and lets you group it yourself, matchmaking_seat_match/1 answers where a formed match sits and whether its players are asked first, and validate_username/1 answers `:ok`, `{:error, message}` or `:default` for a normalized handle in place of core's character rules (length, uniqueness and invisible characters stay with core; see the Authentication guide).
+Other "before" hooks follow the same pattern: `before_lobby_create/1`, `before_lobby_join/3`, `before_group_join/3`, `before_user_update/2`. Return {:ok, attrs} (or the appropriate tuple) to allow, {:error, reason} to reject. At registration time, before_user_register/2 receives the tentative user and the registration attrs (including the generated username) on every signup path (email, device, and OAuth) and may adjust the attrs or abort. Tournaments have their own hook family (before/after_tournament_register, before_tournament_leave, tournament_match_ready, tournament_match_expired, before_tournament_result, after_tournament_match_resolved, after_tournament_finished); see the Tournaments guide for the match resolution contract. One of them runs at a different point from the rest: before_tournament_register runs after the player's seat is taken, with it held, so a full tournament or a repeated request never reaches it and the entry fee can be charged there; a refusal gives the seat back (the Tournaments guide, *Registration and the entry fee*). Matchmaking has its own family too (before_matchmaking_join, after_matchmaking_join, after_matchmaking_cancel, matchmaking_form_matches, matchmaking_seat_match, after_matchmaking_matched); see the Matchmaking guide. Three hooks replace built-in logic rather than gating it: matchmaking_form_matches/2 hands you a whole queue bucket and lets you group it yourself, matchmaking_seat_match/1 answers where a formed match sits and whether its players are asked first, and validate_username/1 answers `:ok`, `{:error, message}` or `:default` for a normalized handle in place of core's character rules (length, uniqueness and invisible characters stay with core; see the Authentication guide). One adds to it: validate_password/1 gets a new password in plain text once core accepts its length and characters, and answers `:ok` or `{:error, message}`. Never log or store it.
 
 ### Declaring what your plugin contributes
 
@@ -453,7 +453,7 @@ A complete, runnable example is in
 
 ## Every hook
 
-90 callbacks, all optional; implement only what you need. A `before_*`
+91 callbacks, all optional; implement only what you need. A `before_*`
 hook returns `{:ok, value}` to continue (optionally rewriting the value) or
 `{:error, reason}` to reject the operation. An `after_*` hook runs once the
 change is committed and its return value is ignored.
@@ -480,8 +480,9 @@ change is committed and its return value is ignored.
 | Entitlements | `before_entitlement_notice` | `after_entitlement_changed` |
 | Push | `before_push_send` | `after_push_sent` |
 
-Six more neither gate nor observe: `matchmaking_form_matches`,
+Seven more neither gate nor observe: `matchmaking_form_matches`,
 `matchmaking_seat_match` and `validate_username` replace built-in logic,
+`validate_password` adds to it,
 `tournament_match_ready` and
 `tournament_match_expired` hand a match to the game, and `on_custom_hook`
 answers RPC names registered at runtime.

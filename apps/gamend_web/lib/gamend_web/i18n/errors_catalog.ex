@@ -21,7 +21,8 @@ defmodule GamendWeb.I18n.ErrorsCatalog do
       dgettext("errors", "has already been taken"),
       dgettext("errors", "lowercase letters and digits, joined by - or _"),
       dgettext("errors", "must look like name@example.com"),
-      dgettext("errors", "does not match password")
+      dgettext("errors", "does not match password"),
+      dgettext("errors", "English letters, digits, spaces and symbols only")
     ]
   end
 end

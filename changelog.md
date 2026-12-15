@@ -4,6 +4,7 @@
 - [added] One time zone for the whole server: quest resets, schedules and tournaments follow it.
 - [added] Names go through the chat word filter, with a game's own word lists. A host can offer its own avatar pictures.
 - [added] Lobbies, parties, ready checks and tickets can be replaced in one step. Many key-value rows at once, typed Balaur replies and private CAs in the C++ SDK.
+- [added] Every SDK can ask for replies in the player's language: `locale` in C++, C#, Rust, Unity, Unreal and JavaScript, `set_locale` in Godot.
 - [changed] App store payments: renewals extend the entitlement, Play subscriptions and plan changes are followed and acknowledged, and named test accounts can buy in production.
 - [changed] One backdrop under every overlay, and panels, cards, menus and links hold still in Safari.
 - [fixed] Lobbies hand over to the longest seated member, quick join finds the right lobby, and hidden lobbies stay hidden. **Hosts:** run the migration.

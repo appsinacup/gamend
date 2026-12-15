@@ -101,6 +101,13 @@ constraint.
 Changeset for setting the avatar URL (`profile_url`): an upload's, or one of
 the site's own icons (`Gamend.Icons.path/1`).
 
+# `claim_changeset`
+
+Confirms an account its inbox's owner has just claimed, and drops what
+was put on it before anyone proved the address: the password and the
+device id. Whoever registered the address chose them, may not be its owner,
+and each would go on signing them in.
+
 # `confirm_changeset`
 
 Confirms the account by setting `confirmed_at`.

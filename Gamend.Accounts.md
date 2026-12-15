@@ -243,6 +243,8 @@ then the raw id, which `display_label/1` documents as the thing not to do.
 
 Accounts whose deletion date has passed. For `Gamend.Retention`.
 
+# `email_code_required?`
+
 # `email_taken?`
 
 # `find_or_create_from_apple`
@@ -503,6 +505,8 @@ their LiveViews. `{:error, :not_found}` when another delete took the
 account first.
 
 Admin deletions and the retention sweeps call `delete_user/2` and never wait.
+
+# `request_email_code`
 
 # `request_login_code`
 
@@ -784,6 +788,8 @@ tables that hold only a `user_id`). Nil/duplicate ids are ignored.
 ```
 
 Returns true when `password` matches the user's current password.
+
+# `verify_email_code`
 
 ---
 

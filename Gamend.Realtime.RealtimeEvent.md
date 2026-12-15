@@ -38,7 +38,13 @@ Every value.
 # `chat_muted`
 *macro* 
 
+# `chat_read`
+*macro* 
+
 # `chat_unmuted`
+*macro* 
+
+# `deleted`
 *macro* 
 
 # `disbanded`
@@ -77,6 +83,9 @@ Every value.
 # `group_invite_cancelled`
 *macro* 
 
+# `group_invite_declined`
+*macro* 
+
 # `group_join_request_approved`
 *macro* 
 
@@ -101,6 +110,12 @@ Every value.
 # `join_request_approved`
 *macro* 
 
+# `join_request_cancelled`
+*macro* 
+
+# `join_request_created`
+*macro* 
+
 # `join_request_rejected`
 *macro* 
 
@@ -120,6 +135,9 @@ Every value.
 *macro* 
 
 # `lobby_updated`
+*macro* 
+
+# `match_resolved`
 *macro* 
 
 # `member_demoted`
@@ -179,6 +197,9 @@ Every value.
 # `quest_progress`
 *macro* 
 
+# `quests_changed`
+*macro* 
+
 # `ready_check_failed`
 *macro* 
 
@@ -189,6 +210,9 @@ Every value.
 *macro* 
 
 # `ready_check_updated`
+*macro* 
+
+# `records_changed`
 *macro* 
 
 # `request_cancelled`

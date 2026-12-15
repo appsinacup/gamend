@@ -14,7 +14,14 @@ verdict with `resolve_match/2`. Unresolved matches past their deadline_at fire
 
 Realtime: entry leaders receive `{:tournament_event, event, payload}` on the
 `"tournaments:user:<user_id>"` PubSub topic (forwarded by the user channel
-as `tournament_*` events).
+as `tournament_*` events). Anyone watching a tournament, entered or not,
+gets these on `"tournament:<id>"` (`subscribe_tournament/1`):
+
+- `{:tournament_changed, payload}`: its state, its settings or its number of
+  entries moved. Once for a burst (`Gamend.Coalesce`), with the values as
+  they are when it is sent
+- `{:tournament_match_resolved, payload}`: a match got its result
+- `{:tournament_deleted, payload}`
 
 # `advance_lifecycle`
 
@@ -397,6 +404,14 @@ Aggregate counts for the admin dashboard.
 Four grouped/filtered queries, all index-backed (`tournaments.state`,
 `tournament_entries.state`, and the partial `tournament_matches` index on
 open matches).
+
+# `subscribe_tournament`
+
+```elixir
+@spec subscribe_tournament(Ecto.UUID.t()) :: :ok | {:error, term()}
+```
+
+Subscribe to one tournament's changes, as its watchers get them (see the moduledoc).
 
 # `tick`
 

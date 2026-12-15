@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1628">
+    <meta name="project" content="gamend_core v1.1.1631">
 
 
-    <title>Gamend.Groups.JoinRequests — gamend_core v1.1.1628</title>
+    <title>Gamend.Groups.JoinRequests — gamend_core v1.1.1631</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-5F4E2339.js"></script>
+    <script defer src="dist/sidebar_items-47AF76D0.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1628
+          v1.1.1631
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Groups.<wbr />JoinRequests</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1628)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1631)</small>
 
     </h1>
 
@@ -162,6 +162,16 @@ rejecting, and cancelling.</p><p>Public API is re-exported by <a href="Gamend.Gr
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#count_user_pending_requests/1" data-no-tooltip="" translate="no">count_user_pending_requests(user_id)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Count the pending join requests a user has sent.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#list_join_requests/3" data-no-tooltip="" translate="no">list_join_requests(admin_id, group_id, opts \\ [])</a>
 
       </div>
@@ -172,11 +182,13 @@ rejecting, and cancelling.</p><p>Public API is re-exported by <a href="Gamend.Gr
 
     <div class="summary-row">
       <div class="summary-signature">
-        <a href="#list_user_pending_requests/1" data-no-tooltip="" translate="no">list_user_pending_requests(user_id)</a>
+        <a href="#list_user_pending_requests/2" data-no-tooltip="" translate="no">list_user_pending_requests(user_id, opts \\ [])</a>
 
       </div>
 
-        <div class="summary-synopsis"><p>List pending join requests sent by a user.</p></div>
+        <div class="summary-synopsis"><p>List pending join requests sent by a user, newest first, each with its group
+and the user. One page with <code class="inline">:page</code> (and <code class="inline">:page_size</code>), else all of them up
+to <a href="Gamend.Query.html#unpaginated_limit/0"><code class="inline">Gamend.Query.unpaginated_limit/0</code></a>.</p></div>
 
     </div>
 
@@ -224,7 +236,7 @@ rejecting, and cancelling.</p><p>Public API is re-exported by <a href="Gamend.Gr
       <h1 class="signature" translate="no">approve_join_request(admin_id, request_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/join_requests.ex#L159" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/join_requests.ex#L173" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -254,7 +266,7 @@ rejecting, and cancelling.</p><p>Public API is re-exported by <a href="Gamend.Gr
       <h1 class="signature" translate="no">cancel_join_request(user_id, request_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/join_requests.ex#L315" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/join_requests.ex#L329" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -283,7 +295,7 @@ rejecting, and cancelling.</p><p>Public API is re-exported by <a href="Gamend.Gr
       <h1 class="signature" translate="no">count_join_requests(group_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/join_requests.ex#L146" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/join_requests.ex#L160" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -301,6 +313,34 @@ rejecting, and cancelling.</p><p>Public API is re-exported by <a href="Gamend.Gr
 
   </section>
 </section>
+<section class="detail" id="count_user_pending_requests/1">
+
+  <div class="detail-header">
+    <a href="#count_user_pending_requests/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">count_user_pending_requests(user_id)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/join_requests.ex#L40" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> count_user_pending_requests(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">non_neg_integer</a>()</pre>
+
+      </div>
+
+<p>Count the pending join requests a user has sent.</p>
+  </section>
+</section>
 <section class="detail" id="list_join_requests/3">
 
     <span id="list_join_requests/2"></span>
@@ -313,7 +353,7 @@ rejecting, and cancelling.</p><p>Public API is re-exported by <a href="Gamend.Gr
       <h1 class="signature" translate="no">list_join_requests(admin_id, group_id, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/join_requests.ex#L122" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/join_requests.ex#L136" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -332,17 +372,19 @@ rejecting, and cancelling.</p><p>Public API is re-exported by <a href="Gamend.Gr
 <p>List pending join requests for a group (admin only).</p>
   </section>
 </section>
-<section class="detail" id="list_user_pending_requests/1">
+<section class="detail" id="list_user_pending_requests/2">
+
+    <span id="list_user_pending_requests/1"></span>
 
   <div class="detail-header">
-    <a href="#list_user_pending_requests/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+    <a href="#list_user_pending_requests/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
       <i class="ri-link-m" aria-hidden="true"></i>
     </a>
     <div class="heading-with-actions">
-      <h1 class="signature" translate="no">list_user_pending_requests(user_id)</h1>
+      <h1 class="signature" translate="no">list_user_pending_requests(user_id, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/join_requests.ex#L25" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/join_requests.ex#L29" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -353,13 +395,15 @@ rejecting, and cancelling.</p><p>Public API is re-exported by <a href="Gamend.Gr
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> list_user_pending_requests(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: [
+          <pre translate="no"><span class="attribute">@spec</span> list_user_pending_requests(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">keyword</a>()) :: [
   <a href="Gamend.Groups.GroupJoinRequest.html#t:t/0">Gamend.Groups.GroupJoinRequest.t</a>()
 ]</pre>
 
       </div>
 
-<p>List pending join requests sent by a user.</p>
+<p>List pending join requests sent by a user, newest first, each with its group
+and the user. One page with <code class="inline">:page</code> (and <code class="inline">:page_size</code>), else all of them up
+to <a href="Gamend.Query.html#unpaginated_limit/0"><code class="inline">Gamend.Query.unpaginated_limit/0</code></a>.</p>
   </section>
 </section>
 <section class="detail" id="reject_join_request/2">
@@ -372,7 +416,7 @@ rejecting, and cancelling.</p><p>Public API is re-exported by <a href="Gamend.Gr
       <h1 class="signature" translate="no">reject_join_request(admin_id, request_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/join_requests.ex#L258" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/join_requests.ex#L272" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -401,7 +445,7 @@ rejecting, and cancelling.</p><p>Public API is re-exported by <a href="Gamend.Gr
       <h1 class="signature" translate="no">request_join(user_id, group_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/join_requests.ex#L40" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/join_requests.ex#L54" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -430,9 +474,9 @@ rejecting, and cancelling.</p><p>Public API is re-exported by <a href="Gamend.Gr
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1628">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1631">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1628">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1631">Hex Preview</a>
 
             </span>
 

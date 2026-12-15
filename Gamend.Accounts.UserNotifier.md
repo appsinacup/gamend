@@ -59,6 +59,12 @@ Returns the same shape as `deliver/3`.
 Deliver instructions to update a user email: the link, and with `code` the
 six digits a game takes instead (`Gamend.Accounts.request_user_email_change/4`).
 
+# `deliver_verify_code`
+
+Deliver the six digits that approve a change to how the account signs in
+(`Gamend.Accounts.EmailCode`). It goes to the address the account has now,
+so it also tells the owner that someone signed in is asking.
+
 ---
 
 *Consult [api-reference.md](api-reference.md) for complete listing*

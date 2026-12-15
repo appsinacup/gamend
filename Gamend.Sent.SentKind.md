@@ -52,6 +52,9 @@ Every value.
 # `test`
 *macro* 
 
+# `verify_code`
+*macro* 
+
 ---
 
 *Consult [api-reference.md](api-reference.md) for complete listing*

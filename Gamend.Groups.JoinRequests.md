@@ -31,6 +31,14 @@ Cancel (delete) a pending join request. Only the requesting user can cancel.
 @spec count_join_requests(Ecto.UUID.t()) :: non_neg_integer()
 ```
 
+# `count_user_pending_requests`
+
+```elixir
+@spec count_user_pending_requests(Ecto.UUID.t()) :: non_neg_integer()
+```
+
+Count the pending join requests a user has sent.
+
 # `list_join_requests`
 
 ```elixir
@@ -43,12 +51,14 @@ List pending join requests for a group (admin only).
 # `list_user_pending_requests`
 
 ```elixir
-@spec list_user_pending_requests(Ecto.UUID.t()) :: [
+@spec list_user_pending_requests(Ecto.UUID.t(), keyword()) :: [
   Gamend.Groups.GroupJoinRequest.t()
 ]
 ```
 
-List pending join requests sent by a user.
+List pending join requests sent by a user, newest first, each with its group
+and the user. One page with `:page` (and `:page_size`), else all of them up
+to `Gamend.Query.unpaginated_limit/0`.
 
 # `reject_join_request`
 

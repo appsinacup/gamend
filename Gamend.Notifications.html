@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1628">
+    <meta name="project" content="gamend_core v1.1.1631">
 
 
-    <title>Gamend.Notifications — gamend_core v1.1.1628</title>
+    <title>Gamend.Notifications — gamend_core v1.1.1631</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-5F4E2339.js"></script>
+    <script defer src="dist/sidebar_items-47AF76D0.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1628
+          v1.1.1631
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Notifications</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1628)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1631)</small>
 
     </h1>
 
@@ -429,6 +429,19 @@ devices, an email. A channel they turned off is skipped.</p></div>
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#unread_row/1" data-no-tooltip="" translate="no">unread_row(arg1)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The row <code class="inline">unread_notifications</code> (<a href="Gamend.KV.Computed.html"><code class="inline">Gamend.KV.Computed</code></a>) for the user in
+<code class="inline">scope</code>: <code class="inline">%{&quot;count&quot; =&gt; n}</code>, how many of their notifications are not yet
+read, or nil with no user. A client subscribed to it has the count from
+its subscription's answer and each change after, with no read of its own.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#unsubscribe/1" data-no-tooltip="" translate="no">unsubscribe(user_id)</a>
 
       </div>
@@ -502,7 +515,7 @@ devices, an email. A channel they turned off is skipped.</p></div>
       <h1 class="signature" translate="no">admin_create_notification(sender_id, recipient_id, attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L425" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L440" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -531,7 +544,7 @@ devices, an email. A channel they turned off is skipped.</p></div>
       <h1 class="signature" translate="no">admin_delete_notification(id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L588" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L603" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -561,7 +574,7 @@ devices, an email. A channel they turned off is skipped.</p></div>
       <h1 class="signature" translate="no">announce_to_all(attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L539" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L554" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -596,7 +609,7 @@ answers how many accounts it is going to.</p>
       <h1 class="signature" translate="no">count_all_notifications(filters \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L375" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L390" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -680,7 +693,7 @@ answers how many accounts it is going to.</p>
       <h1 class="signature" translate="no">create_chat_notification(sender_id, recipient_id, attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L909" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L924" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -712,7 +725,7 @@ are updated (so the user sees the latest message preview).</p>
       <h1 class="signature" translate="no">delete_all_notifications(user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L698" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L713" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -740,7 +753,7 @@ are updated (so the user sees the latest message preview).</p>
       <h1 class="signature" translate="no">delete_notification_by(sender_id, recipient_id, title)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L720" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L735" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -770,7 +783,7 @@ Used internally to retract system-generated notifications (e.g. friend request c
       <h1 class="signature" translate="no">delete_notifications(user_id, ids)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L688" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L703" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -827,7 +840,7 @@ Returns <code class="inline">{deleted_count, nil}</code>.</p>
       <h1 class="signature" translate="no">get_notification!(id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L338" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L353" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -855,7 +868,7 @@ Returns <code class="inline">{deleted_count, nil}</code>.</p>
       <h1 class="signature" translate="no">group_of(map)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L435" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L450" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -888,7 +901,7 @@ belongs to: the one <a href="#notify/3"><code class="inline">notify/3</code></a>
       <h1 class="signature" translate="no">list_all_notifications(filters \\ %{}, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L364" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L379" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -985,7 +998,7 @@ as <a href="#list_notifications/2"><code class="inline">list_notifications/2</co
       <h1 class="signature" translate="no">list_recent_notifications(user_id, limit)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L154" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L169" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1048,7 +1061,7 @@ Results are ordered newest-first and cached with the same version-based TTL.</p>
       <h1 class="signature" translate="no">mark_all_notifications_read(user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L277" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L292" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1078,7 +1091,7 @@ Those it marks are told to the user's other connections
       <h1 class="signature" translate="no">mark_notification_read(user_id, notification_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L243" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L258" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1108,7 +1121,7 @@ already read answers it as it is.</p>
       <h1 class="signature" translate="no">mark_notifications_read(user_id, ids)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L292" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L307" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1140,7 +1153,7 @@ already read. <code class="inline">{marked, unread_count}</code>.</p>
       <h1 class="signature" translate="no">notify(user, group, attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L475" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L490" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1182,7 +1195,7 @@ out on.</p>
       <h1 class="signature" translate="no">send_notification(sender_id, attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L631" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L646" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1238,6 +1251,37 @@ themselves, <code class="inline">:too_many_notifications</code> when the recipie
 <p>Subscribe to notification events for a specific user.</p>
   </section>
 </section>
+<section class="detail" id="unread_row/1">
+
+  <div class="detail-header">
+    <a href="#unread_row/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">unread_row(arg1)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/notifications.ex#L94" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> unread_row(%{user_id: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | nil}) :: <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>() | nil</pre>
+
+      </div>
+
+<p>The row <code class="inline">unread_notifications</code> (<a href="Gamend.KV.Computed.html"><code class="inline">Gamend.KV.Computed</code></a>) for the user in
+<code class="inline">scope</code>: <code class="inline">%{&quot;count&quot; =&gt; n}</code>, how many of their notifications are not yet
+read, or nil with no user. A client subscribed to it has the count from
+its subscription's answer and each change after, with no read of its own.</p>
+  </section>
+</section>
 <section class="detail" id="unsubscribe/1">
 
   <div class="detail-header">
@@ -1275,9 +1319,9 @@ themselves, <code class="inline">:too_many_notifications</code> when the recipie
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1628">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1631">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1628">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1631">Hex Preview</a>
 
             </span>
 

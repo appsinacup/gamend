@@ -9,6 +9,7 @@ Gamend.Accounts.ConfirmationMailer.html
 Gamend.Accounts.DeletedBy.html
 Gamend.Accounts.DeletionReason.html
 Gamend.Accounts.EmailAddress.html
+Gamend.Accounts.EmailCode.html
 Gamend.Accounts.GuestMerge.html
 Gamend.Accounts.Identities.html
 Gamend.Accounts.InactivityNotifier.html
@@ -95,6 +96,7 @@ Gamend.ClientLogs.Vitals.html
 Gamend.ClientLogs.html
 Gamend.Clock.html
 Gamend.Cluster.html
+Gamend.Coalesce.html
 Gamend.Codegen.html
 Gamend.Config.html
 Gamend.Containers.html
@@ -393,8 +395,8 @@ dist/lato-latin-700-normal-2XVSBPG4.woff2
 dist/lato-latin-ext-400-normal-N27NCBWW.woff2
 dist/lato-latin-ext-700-normal-Q2L5DVMW.woff2
 dist/remixicon-ZWU5GQ4X.woff2
-dist/search_data-454D9913.js
-dist/sidebar_items-5F4E2339.js
+dist/search_data-FB8AB7DA.js
+dist/sidebar_items-47AF76D0.js
 index.html
 readme.html
 search.html

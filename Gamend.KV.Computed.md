@@ -16,7 +16,9 @@ first. A computed row is that value under a key of its own:
     (`%{user_id: id | nil, lobby_id: id | nil, part: part | nil}`): a map
     is the row's value, anything else no row.
   * `from` lists the stored keys it is worked out from. A write or a delete
-    of one, in the same scope, says the computed row moved.
+    of one, in the same scope, says the computed row moved. It may name a
+    computed row too (`"preferences"`, for a row in the reader's
+    language): `Gamend.KV.refresh/2` of that one moves this one.
   * `access`, where it is given, is the least a reader must be, in the
     words `before_kv_get` answers in (`:owner_only` and the like): the
     hook can close the row further, never open it. A row of what is
@@ -48,9 +50,12 @@ says itself: `Gamend.KV.refresh/2`.
 
 A computed key is never stored: a row written under it is never read.
 
-Core computes one row itself, `preferences`: what a page may set on the
-account (`Gamend.Accounts.Preferences.row/1`), its owner's only. A host's
-row under the same key replaces it.
+Core computes three rows itself, each its owner's only: `preferences`,
+what a page may set on the account (`Gamend.Accounts.Preferences.row/1`);
+`wallet`, every balance by currency (`Gamend.Economy.row/1`); and
+`unread_notifications`, how many notifications are not yet read
+(`Gamend.Notifications.unread_row/1`). A host's row under the same key
+replaces core's.
 
 # `scope`
 
@@ -85,7 +90,8 @@ Whether `key` is a computed row, one of a family's included.
 @spec dependents(String.t()) :: [String.t()]
 ```
 
-The computed rows worked out from the stored key `key`.
+The computed rows worked out from `key` (their `from` names it): a stored
+key, or a computed row said to have moved (`Gamend.KV.refresh/2`).
 
 # `family`
 

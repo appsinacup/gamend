@@ -8,6 +8,7 @@ Gamend.Accounts.ConfirmationMailer.md
 Gamend.Accounts.DeletedBy.md
 Gamend.Accounts.DeletionReason.md
 Gamend.Accounts.EmailAddress.md
+Gamend.Accounts.EmailCode.md
 Gamend.Accounts.GuestMerge.md
 Gamend.Accounts.Identities.md
 Gamend.Accounts.InactivityNotifier.md
@@ -94,6 +95,7 @@ Gamend.ClientLogs.Vitals.md
 Gamend.ClientLogs.md
 Gamend.Clock.md
 Gamend.Cluster.md
+Gamend.Coalesce.md
 Gamend.Codegen.md
 Gamend.Config.md
 Gamend.Containers.md

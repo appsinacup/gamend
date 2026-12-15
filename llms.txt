@@ -1,4 +1,4 @@
-# gamend_core v1.1.1628 - Table of Contents
+# gamend_core v1.1.1631 - Table of Contents
 
 > Core functionality for Gamend, including user management, authentication, friends, matchmaking, and more.
 
@@ -93,6 +93,8 @@ Vitals).
 - [Gamend.Clock](Gamend.Clock.md): The game's calendar: the one time zone the whole server's periods follow.
 - [Gamend.Cluster](Gamend.Cluster.md): Erlang distribution, needed for multi-node deployments and the partitioned
 L2 cache.
+- [Gamend.Coalesce](Gamend.Coalesce.md): Runs a function once for a burst of calls with the same key, for a broadcast
+that says "this changed, read it again".
 - [Gamend.Codegen](Gamend.Codegen.md): Support for the `mix` tasks that write generated files into the repo.
 - [Gamend.Containers](Gamend.Containers.md): Long-lived OCI containers, and the images they run, through the `podman` CLI.
 - [Gamend.Database](Gamend.Database.md): Connection and tuning settings for `Gamend.Repo`.
@@ -217,6 +219,8 @@ the `reason` of `accounts.deletion_requested`. A fixed list, never free
 text, so nothing the player typed outlives the account.
   - [Gamend.Accounts.EmailAddress](Gamend.Accounts.EmailAddress.md): The shape an email address must have, in one place for every changeset that
 takes one (sign-up, an email change, a provider's sign-in, a report).
+  - [Gamend.Accounts.EmailCode](Gamend.Accounts.EmailCode.md): The owner's approval of a change to how their account signs in: six digits
+emailed to the address it has now.
   - [Gamend.Accounts.GuestMerge](Gamend.Accounts.GuestMerge.md): A guest's progress joins the account they log in to.
   - [Gamend.Accounts.Identities](Gamend.Accounts.Identities.md): How a person signs in without a password — Discord, Apple, Google, Facebook,
 GitHub, Steam or a device id — and linking those identities to an existing account or

@@ -227,6 +227,20 @@ A party is matched as a unit, so it is pruned as one: if any member times
 out, the whole party leaves the queue. Returns how many tickets were
 cancelled.
 
+# `queued_params`
+
+```elixir
+@spec queued_params(Ecto.UUID.t()) :: map() | nil
+```
+
+What the user is queued for now: their queued ticket's `match_params`, or
+nil. Kept per user, and evicted by every write here that puts a ticket in
+the queue or takes one out (a join, a cancel, a claim, a requeue, the
+offline sweep), so a page may show "searching" on every render.
+
+For showing only. A write (a cancel, a seat) is decided by
+`current_ticket/1`, which asks the database.
+
 # `replace_ticket`
 
 ```elixir

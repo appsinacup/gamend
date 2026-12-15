@@ -41,6 +41,14 @@ Counts live in the database, so they hold across every instance.
 
 Forget `email`'s failures and lift its lock: a correct password, or an admin.
 
+# `enabled?`
+
+```elixir
+@spec enabled?() :: boolean()
+```
+
+Whether failures lock at all (`auth.lockout_attempts` above 0).
+
 # `expired_query`
 
 ```elixir

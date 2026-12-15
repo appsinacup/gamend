@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1628">
+    <meta name="project" content="gamend_core v1.1.1631">
 
 
-    <title>Gamend.Tournaments — gamend_core v1.1.1628</title>
+    <title>Gamend.Tournaments — gamend_core v1.1.1631</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-5F4E2339.js"></script>
+    <script defer src="dist/sidebar_items-47AF76D0.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1628
+          v1.1.1631
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Tournaments</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1628)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1631)</small>
 
     </h1>
 
@@ -123,7 +123,10 @@ verdict with <a href="#resolve_match/2"><code class="inline">resolve_match/2</co
 <code class="inline">tournament_match_expired</code> for the game to adjudicate; the tournament's
 <code class="inline">deadline_policy</code> applies only if it doesn't.</p><p>Realtime: entry leaders receive <code class="inline">{:tournament_event, event, payload}</code> on the
 <code class="inline">&quot;tournaments:user:&lt;user_id&gt;&quot;</code> PubSub topic (forwarded by the user channel
-as <code class="inline">tournament_*</code> events).</p>
+as <code class="inline">tournament_*</code> events). Anyone watching a tournament, entered or not,
+gets these on <code class="inline">&quot;tournament:&lt;id&gt;&quot;</code> (<a href="#subscribe_tournament/1"><code class="inline">subscribe_tournament/1</code></a>):</p><ul><li><code class="inline">{:tournament_changed, payload}</code>: its state, its settings or its number of
+entries moved. Once for a burst (<a href="Gamend.Coalesce.html"><code class="inline">Gamend.Coalesce</code></a>), with the values as
+they are when it is sent</li><li><code class="inline">{:tournament_match_resolved, payload}</code>: a match got its result</li><li><code class="inline">{:tournament_deleted, payload}</code></li></ul>
     </section>
 
 </div>
@@ -523,6 +526,16 @@ slot <code class="inline">i</code> holds this seed rank (1-based); top seeds are
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#subscribe_tournament/1" data-no-tooltip="" translate="no">subscribe_tournament(tournament_id)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Subscribe to one tournament's changes, as its watchers get them (see the moduledoc).</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#tick/1" data-no-tooltip="" translate="no">tick(now \\ DateTime.utc_now())</a>
 
       </div>
@@ -577,7 +590,7 @@ due. Serialized cluster-wide so hooks fire once.</p></div>
       <h1 class="signature" translate="no">advance_lifecycle(tournament, now \\ DateTime.utc_now())</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L675" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L696" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -607,7 +620,7 @@ row. Called lazily from API paths and periodically from <a href="#tick/0"><code 
       <h1 class="signature" translate="no">bracket_rounds(size)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1567" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1588" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -635,7 +648,7 @@ row. Called lazily from API paths and periodically from <a href="#tick/0"><code 
       <h1 class="signature" translate="no">bracket_size_for(n, max)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1581" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1602" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -663,7 +676,7 @@ row. Called lazily from API paths and periodically from <a href="#tick/0"><code 
       <h1 class="signature" translate="no">cancel_tournament(tournament)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L90" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L111" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -694,7 +707,7 @@ row. Called lazily from API paths and periodically from <a href="#tick/0"><code 
       <h1 class="signature" translate="no">change_tournament(tournament, attrs \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L121" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L142" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -723,7 +736,7 @@ row. Called lazily from API paths and periodically from <a href="#tick/0"><code 
       <h1 class="signature" translate="no">count_brackets(tournament_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1499" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1520" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -753,7 +766,7 @@ row. Called lazily from API paths and periodically from <a href="#tick/0"><code 
       <h1 class="signature" translate="no">count_entries(tournament_id, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L662" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L683" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -781,7 +794,7 @@ row. Called lazily from API paths and periodically from <a href="#tick/0"><code 
       <h1 class="signature" translate="no">count_tournament_groups()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L233" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L254" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -811,7 +824,7 @@ row. Called lazily from API paths and periodically from <a href="#tick/0"><code 
       <h1 class="signature" translate="no">count_tournaments(opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L238" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L259" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -839,7 +852,7 @@ row. Called lazily from API paths and periodically from <a href="#tick/0"><code 
       <h1 class="signature" translate="no">create_tournament(attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L60" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L67" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -868,7 +881,7 @@ row. Called lazily from API paths and periodically from <a href="#tick/0"><code 
       <h1 class="signature" translate="no">delete_tournament(tournament)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L77" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L88" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -897,7 +910,7 @@ row. Called lazily from API paths and periodically from <a href="#tick/0"><code 
       <h1 class="signature" translate="no">entries_by_id(tournament_id, entry_ids)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1533" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1554" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -927,7 +940,7 @@ row. Called lazily from API paths and periodically from <a href="#tick/0"><code 
       <h1 class="signature" translate="no">get_bracket(tournament_id, index)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1504" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1525" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -955,7 +968,7 @@ row. Called lazily from API paths and periodically from <a href="#tick/0"><code 
       <h1 class="signature" translate="no">get_entry(tournament_id, leader_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L591" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L612" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -983,7 +996,7 @@ row. Called lazily from API paths and periodically from <a href="#tick/0"><code 
       <h1 class="signature" translate="no">get_match(match_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1488" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1509" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1039,7 +1052,7 @@ row. Called lazily from API paths and periodically from <a href="#tick/0"><code 
       <h1 class="signature" translate="no">get_tournament!(id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L132" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L153" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1067,7 +1080,7 @@ row. Called lazily from API paths and periodically from <a href="#tick/0"><code 
       <h1 class="signature" translate="no">get_tournament_by_slug(slug)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L144" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L165" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1096,7 +1109,7 @@ cancelled, falling back to the most recent row.</p>
       <h1 class="signature" translate="no">join_tournament(user, tournament)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L282" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L303" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1145,7 +1158,7 @@ with <code class="inline">:account_required</code> where the host requires an ac
       <h1 class="signature" translate="no">leave_tournament(user, tournament)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L478" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L499" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1179,7 +1192,7 @@ veto, answered as <code class="inline">{:hook_rejected, reason}</code>.</p>
       <h1 class="signature" translate="no">list_brackets(tournament_id, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1492" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1513" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1209,7 +1222,7 @@ veto, answered as <code class="inline">{:hook_rejected, reason}</code>.</p>
       <h1 class="signature" translate="no">list_entries(tournament_id, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L606" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L627" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1239,7 +1252,7 @@ veto, answered as <code class="inline">{:hook_rejected, reason}</code>.</p>
       <h1 class="signature" translate="no">list_matches(tournament_id, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1514" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1535" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1267,7 +1280,7 @@ veto, answered as <code class="inline">{:hook_rejected, reason}</code>.</p>
       <h1 class="signature" translate="no">list_occurrences(slug)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L223" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L244" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1297,7 +1310,7 @@ veto, answered as <code class="inline">{:hook_rejected, reason}</code>.</p>
       <h1 class="signature" translate="no">list_tournament_groups(opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L176" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L197" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1330,7 +1343,7 @@ editions exist.</p>
       <h1 class="signature" translate="no">list_tournaments(opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L160" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L181" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1358,7 +1371,7 @@ editions exist.</p>
       <h1 class="signature" translate="no">match_index(slot, round)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1576" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1597" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1386,7 +1399,7 @@ editions exist.</p>
       <h1 class="signature" translate="no">match_payload(tournament, match)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1605" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1626" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1415,7 +1428,7 @@ editions exist.</p>
       <h1 class="signature" translate="no">merge_user_entries(from_user_id, to_user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L545" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L566" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1452,7 +1465,7 @@ tournament is over. Answers how many entries reached the account.</p>
       <h1 class="signature" translate="no">my_match(tournament, user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1546" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1567" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1481,7 +1494,7 @@ tournament is over. Answers how many entries reached the account.</p>
       <h1 class="signature" translate="no">play_ends_at(tournament)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L930" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L951" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1511,7 +1524,7 @@ nil with no start or no bracket size.</p>
       <h1 class="signature" translate="no">reopen_tournament(tournament)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L106" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L127" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1542,7 +1555,7 @@ throw away the draw. Any due transition is applied immediately afterwards.</p>
       <h1 class="signature" translate="no">resolve_match(match_id, winner)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L995" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1016" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1576,7 +1589,7 @@ reason comes back as <code class="inline">{:hook_rejected, reason}</code>.</p>
       <h1 class="signature" translate="no">round_deadline(tournament, round)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L920" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L941" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1604,7 +1617,7 @@ reason comes back as <code class="inline">{:hook_rejected, reason}</code>.</p>
       <h1 class="signature" translate="no">round_matches(size, round)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1572" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1593" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1632,7 +1645,7 @@ reason comes back as <code class="inline">{:hook_rejected, reason}</code>.</p>
       <h1 class="signature" translate="no">round_opens_at(tournament, round)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L940" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L961" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1660,7 +1673,7 @@ reason comes back as <code class="inline">{:hook_rejected, reason}</code>.</p>
       <h1 class="signature" translate="no">standard_seed_order(size)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1593" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1614" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1689,7 +1702,7 @@ slot <code class="inline">i</code> holds this seed rank (1-based); top seeds are
       <h1 class="signature" translate="no">standings(tournament)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1325" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1346" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1717,7 +1730,7 @@ slot <code class="inline">i</code> holds this seed rank (1-based); top seeds are
       <h1 class="signature" translate="no">stats()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1458" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1479" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1745,6 +1758,34 @@ slot <code class="inline">i</code> holds this seed rank (1-based); top seeds are
 open matches).</p>
   </section>
 </section>
+<section class="detail" id="subscribe_tournament/1">
+
+  <div class="detail-header">
+    <a href="#subscribe_tournament/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">subscribe_tournament(tournament_id)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1647" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> subscribe_tournament(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: :ok | {:error, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}</pre>
+
+      </div>
+
+<p>Subscribe to one tournament's changes, as its watchers get them (see the moduledoc).</p>
+  </section>
+</section>
 <section class="detail" id="tick/1">
 
     <span id="tick/0"></span>
@@ -1757,7 +1798,7 @@ open matches).</p>
       <h1 class="signature" translate="no">tick(now \\ DateTime.utc_now())</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L763" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L784" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1787,7 +1828,7 @@ due. Serialized cluster-wide so hooks fire once.</p>
       <h1 class="signature" translate="no">update_match_metadata(match_id, map)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1191" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L1212" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1818,7 +1859,7 @@ each other.</p>
       <h1 class="signature" translate="no">update_tournament(tournament, attrs)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L69" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/tournaments.ex#L76" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1846,9 +1887,9 @@ each other.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1628">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1631">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1628">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1631">Hex Preview</a>
 
             </span>
 

@@ -611,6 +611,19 @@ the operator applies per key.
     iex> submit_score(123, user_id, 23, %{"game" => "match"}, key: "match|60")
     {:ok, %Record{key: "match|60", score: 23}}
 
+# `subscribe_leaderboard`
+
+```elixir
+@spec subscribe_leaderboard(Ecto.UUID.t()) :: :ok | {:error, term()}
+```
+
+Subscribe to one board, on `"leaderboard:<id>"`:
+
+- `{:leaderboard_records_changed, leaderboard_id}`: scores were written. Once
+  for a burst (`Gamend.Coalesce`), whatever the number of players
+- `{:leaderboard_updated, leaderboard}`: the board was edited or ended
+- `{:leaderboard_deleted, leaderboard}`
+
 # `update_leaderboard`
 
 ```elixir

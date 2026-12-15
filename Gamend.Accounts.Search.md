@@ -39,6 +39,27 @@ of `"online"`, `"unactivated"`, `"banned"` (an active account ban), `"unverified
 and provider names). `opts`: `:page`,
 `:page_size`, `:sort_field`, `:sort_dir`.
 
+# `match_text`
+
+```elixir
+@spec match_text(Ecto.Queryable.t(), String.t()) :: Ecto.Query.t()
+```
+
+The rows of `query` (over users) whose username or display name starts with
+`q`. The username is compared in the spelling it is stored in
+(`Username.normalize/1`): a fullwidth or decomposed handle typed as it looks
+finds its player.
+
+# `order_by_match`
+
+```elixir
+@spec order_by_match(Ecto.Queryable.t(), String.t()) :: Ecto.Query.t()
+```
+
+Orders `match_text/2`'s rows: the exact username, the exact display name,
+then by username. The id settles a tie, so pages neither repeat nor skip a
+player.
+
 # `search_users`
 
 ```elixir
@@ -47,9 +68,13 @@ and provider names). `opts`: `:page`,
 ]
 ```
 
-Search users by display name (case-insensitive prefix match) or exact numeric id.
+Search users by the start of their username or display name (any case), or
+by exact id.
 
-Returns a list of User structs.
+Best match first: the player with exactly that id, then that username, then
+that display name, then the other matches by username. A page is therefore
+stable, and the player someone typed in full is never past the first one,
+however many names start the same way.
 
 ## Options
 

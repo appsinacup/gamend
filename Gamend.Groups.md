@@ -50,10 +50,13 @@ of them at random, and forms start a new group from a random title and icon
 
 ## PubSub Events
 
-- `"groups"` topic:
-  - `{:group_created, group}`
-  - `{:group_updated, group}`
-  - `{:group_deleted, group_id}`
+- `"groups"` topic, every group whatever its type, so each event says whether
+  the group is hidden and a public list can leave it out:
+  - `{:group_created, group}` (`group.type`)
+  - `{:group_updated, group, was_hidden?}`: `group` is the row after the
+    write and `was_hidden?` its visibility before it, so a group going hidden
+    or visible is told apart from an ordinary update
+  - `{:group_deleted, group_id, hidden?}`
 
 - `"group:<group_id>"` topic:
   - `{:member_joined, group_id, user_id}`
@@ -62,7 +65,9 @@ of them at random, and forms start a new group from a random title and icon
   - `{:member_promoted, group_id, user_id}`
   - `{:member_demoted, group_id, user_id}`
   - `{:group_updated, group}`
+  - `{:group_deleted, group_id}`
   - `{:join_request_created, group_id, user_id}`
+  - `{:join_request_cancelled, group_id, user_id}`
   - `{:join_request_approved, group_id, user_id}`
   - `{:join_request_rejected, group_id, user_id}`
   - `{:group_notification, group_id, sender_id}`
@@ -268,6 +273,14 @@ Count how many groups a user is a member of (any role).
 ```
 
 Count groups the user belongs to.
+
+# `count_user_pending_requests`
+
+```elixir
+@spec count_user_pending_requests(Ecto.UUID.t()) :: non_neg_integer()
+```
+
+Count the pending join requests a user has sent.
 
 # `create_group`
 
@@ -628,7 +641,7 @@ List groups the user belongs to, together with the membership role, creators loa
 # `list_user_pending_requests`
 
 ```elixir
-@spec list_user_pending_requests(Ecto.UUID.t()) :: [
+@spec list_user_pending_requests(Ecto.UUID.t(), keyword()) :: [
   Gamend.Groups.GroupJoinRequest.t()
 ]
 ```
@@ -734,8 +747,8 @@ Request to join a private group. Creates a pending join request.
 ```
 
 The players a group's invite search offers: `Gamend.Accounts.search_users/2`'s
-match (a display name or username prefix, or an exact id) with the group's
-members left out by the query. Filtered after the page, a page of members
+match and order (a display name or username prefix, or an exact id) with the
+group's members left out by the query. Filtered after the page, a page of members
 came back empty, and the filter read every member with their user first.
 
 See `t:Gamend.Types.pagination_opts/0` for the options.

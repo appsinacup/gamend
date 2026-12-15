@@ -29,6 +29,9 @@ Every value.
 # `session`
 *macro* 
 
+# `verify_code`
+*macro* 
+
 ---
 
 *Consult [api-reference.md](api-reference.md) for complete listing*

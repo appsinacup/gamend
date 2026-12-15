@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1628">
+    <meta name="project" content="gamend_core v1.1.1631">
 
 
-    <title>Gamend.Accounts.Search — gamend_core v1.1.1628</title>
+    <title>Gamend.Accounts.Search — gamend_core v1.1.1631</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-5F4E2339.js"></script>
+    <script defer src="dist/sidebar_items-47AF76D0.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1628
+          v1.1.1631
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Accounts.<wbr />Search</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1628)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1631)</small>
 
     </h1>
 
@@ -165,11 +165,37 @@ facet filters, sorting and pagination — the query behind the admin Users page.
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#match_text/2" data-no-tooltip="" translate="no">match_text(query, q)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The rows of <code class="inline">query</code> (over users) whose username or display name starts with
+<code class="inline">q</code>. The username is compared in the spelling it is stored in
+(<code class="inline">Username.normalize/1</code>): a fullwidth or decomposed handle typed as it looks
+finds its player.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#order_by_match/2" data-no-tooltip="" translate="no">order_by_match(query, q)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Orders <a href="#match_text/2"><code class="inline">match_text/2</code></a>'s rows: the exact username, the exact display name,
+then by username. The id settles a tie, so pages neither repeat nor skip a
+player.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#search_users/2" data-no-tooltip="" translate="no">search_users(query, opts \\ [])</a>
 
       </div>
 
-        <div class="summary-synopsis"><p>Search users by display name (case-insensitive prefix match) or exact numeric id.</p></div>
+        <div class="summary-synopsis"><p>Search users by the start of their username or display name (any case), or
+by exact id.</p></div>
 
     </div>
 
@@ -199,7 +225,7 @@ facet filters, sorting and pagination — the query behind the admin Users page.
       <h1 class="signature" translate="no">count_list_all_users(filters \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/search.ex#L149" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/search.ex#L171" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -227,7 +253,7 @@ facet filters, sorting and pagination — the query behind the admin Users page.
       <h1 class="signature" translate="no">count_search_users(query)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/search.ex#L89" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/search.ex#L123" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -259,7 +285,7 @@ facet filters, sorting and pagination — the query behind the admin Users page.
       <h1 class="signature" translate="no">list_all_users(filters \\ %{}, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/search.ex#L139" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/search.ex#L161" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -282,6 +308,67 @@ and provider names). <code class="inline">opts</code>: <code class="inline">:pag
 <code class="inline">:page_size</code>, <code class="inline">:sort_field</code>, <code class="inline">:sort_dir</code>.</p>
   </section>
 </section>
+<section class="detail" id="match_text/2">
+
+  <div class="detail-header">
+    <a href="#match_text/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">match_text(query, q)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/search.ex#L85" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> match_text(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Queryable.html#t:t/0">Ecto.Queryable.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) :: <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Query.html#t:t/0">Ecto.Query.t</a>()</pre>
+
+      </div>
+
+<p>The rows of <code class="inline">query</code> (over users) whose username or display name starts with
+<code class="inline">q</code>. The username is compared in the spelling it is stored in
+(<code class="inline">Username.normalize/1</code>): a fullwidth or decomposed handle typed as it looks
+finds its player.</p>
+  </section>
+</section>
+<section class="detail" id="order_by_match/2">
+
+  <div class="detail-header">
+    <a href="#order_by_match/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">order_by_match(query, q)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/search.ex#L101" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> order_by_match(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Queryable.html#t:t/0">Ecto.Queryable.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) :: <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Query.html#t:t/0">Ecto.Query.t</a>()</pre>
+
+      </div>
+
+<p>Orders <a href="#match_text/2"><code class="inline">match_text/2</code></a>'s rows: the exact username, the exact display name,
+then by username. The id settles a tie, so pages neither repeat nor skip a
+player.</p>
+  </section>
+</section>
 <section class="detail" id="search_users/2">
 
     <span id="search_users/1"></span>
@@ -294,7 +381,7 @@ and provider names). <code class="inline">opts</code>: <code class="inline">:pag
       <h1 class="signature" translate="no">search_users(query, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/search.ex#L37" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/search.ex#L42" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -311,7 +398,11 @@ and provider names). <code class="inline">opts</code>: <code class="inline">:pag
 
       </div>
 
-<p>Search users by display name (case-insensitive prefix match) or exact numeric id.</p><p>Returns a list of User structs.</p><h2 id="search_users/2-options" class="section-heading"><a href="#search_users/2-options" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Options</span></h2><p>See <a href="Gamend.Types.html#t:pagination_opts/0"><code class="inline">Gamend.Types.pagination_opts/0</code></a> for available options.</p>
+<p>Search users by the start of their username or display name (any case), or
+by exact id.</p><p>Best match first: the player with exactly that id, then that username, then
+that display name, then the other matches by username. A page is therefore
+stable, and the player someone typed in full is never past the first one,
+however many names start the same way.</p><h2 id="search_users/2-options" class="section-heading"><a href="#search_users/2-options" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Options</span></h2><p>See <a href="Gamend.Types.html#t:pagination_opts/0"><code class="inline">Gamend.Types.pagination_opts/0</code></a> for available options.</p>
   </section>
 </section>
 
@@ -323,9 +414,9 @@ and provider names). <code class="inline">opts</code>: <code class="inline">:pag
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1628">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1631">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1628">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1631">Hex Preview</a>
 
             </span>
 

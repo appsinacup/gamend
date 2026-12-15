@@ -122,12 +122,19 @@ Finds a user by Steam ID or creates a new user from Steam OpenID data.
                                                        map() -&gt;
                                                          Ecto.Changeset.t())) ::
   {:ok, Gamend.Accounts.User.t()}
-  | {:error, Ecto.Changeset.t() | {:conflict, Gamend.Accounts.User.t()}}
+  | {:error,
+     :email_not_confirmed
+     | Ecto.Changeset.t()
+     | {:conflict, Gamend.Accounts.User.t()}}
 ```
 
 Link an OAuth provider to an existing user account. Updates the user
 via the provider's oauth changeset while being careful not to overwrite
 existing email or avatars.
+
+`{:error, :email_not_confirmed}` for an account whose address nobody has
+proved, unless the provider vouches for that very address: the link would
+outlive the owner claiming the account by its inbox.
 
 Example: link_account(user, %{discord_id: "123", profile_url: "https://..."}, :discord_id, &User.discord_oauth_changeset/2)
 
@@ -135,14 +142,16 @@ Example: link_account(user, %{discord_id: "123", profile_url: "https://..."}, :d
 
 ```elixir
 @spec link_device_id(Gamend.Accounts.User.t(), String.t()) ::
-  {:ok, Gamend.Accounts.User.t()} | {:error, Ecto.Changeset.t()}
+  {:ok, Gamend.Accounts.User.t()}
+  | {:error, :email_not_confirmed | Ecto.Changeset.t()}
 ```
 
 Link a device_id to an existing user account. This allows the user to
 authenticate using the device_id in addition to their OAuth providers.
 
 Returns {:ok, user} on success or {:error, changeset} if the device_id
-is already used by another account.
+is already used by another account. `{:error, :email_not_confirmed}` for an
+account whose address nobody has proved, as `link_account/4`.
 
 # `unlink_device_id`
 

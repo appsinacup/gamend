@@ -72,6 +72,17 @@ Add `amount` of `currency` to a user's wallet.
 Options: `:reason` (ledger label), `:idempotency_key`, `:metadata`.
 Returns `{:ok, new_balance}`.
 
+# `row`
+
+```elixir
+@spec row(%{user_id: String.t() | nil}) :: map() | nil
+```
+
+The row `wallet` (`Gamend.KV.Computed`) for the user in `scope`: every
+balance by currency, as `balances/1` answers, or nil with no user. A
+client subscribed to it has the balances from its subscription's answer
+and each change after, with no read of its own.
+
 # `spend`
 
 ```elixir

@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1628">
+    <meta name="project" content="gamend_core v1.1.1631">
 
 
-    <title>Gamend.KV.Computed — gamend_core v1.1.1628</title>
+    <title>Gamend.KV.Computed — gamend_core v1.1.1631</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-5F4E2339.js"></script>
+    <script defer src="dist/sidebar_items-47AF76D0.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1628
+          v1.1.1631
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />KV.<wbr />Computed</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1628)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1631)</small>
 
     </h1>
 
@@ -122,7 +122,9 @@ first. A computed row is that value under a key of its own:</p><pre><code class=
 </span><span class="p" data-group-id="group-1">}</span></code></pre><ul><li><code class="inline">value</code> is <code class="inline">{module, function}</code>, called with the scope asked for
 (<code class="inline">%{user_id: id | nil, lobby_id: id | nil, part: part | nil}</code>): a map
 is the row's value, anything else no row.</li><li><code class="inline">from</code> lists the stored keys it is worked out from. A write or a delete
-of one, in the same scope, says the computed row moved.</li><li><code class="inline">access</code>, where it is given, is the least a reader must be, in the
+of one, in the same scope, says the computed row moved. It may name a
+computed row too (<code class="inline">&quot;preferences&quot;</code>, for a row in the reader's
+language): <a href="Gamend.KV.html#refresh/2"><code class="inline">Gamend.KV.refresh/2</code></a> of that one moves this one.</li><li><code class="inline">access</code>, where it is given, is the least a reader must be, in the
 words <code class="inline">before_kv_get</code> answers in (<code class="inline">:owner_only</code> and the like): the
 hook can close the row further, never open it. A row of what is
 only its owner's is that owner's on a host that says nothing.</li></ul><p>A key ending in <code class="inline">*</code> is a family of rows, one a part: a row per language
@@ -139,9 +141,12 @@ on its topic (<a href="Gamend.KV.html#subscribe/2"><code class="inline">Gamend.K
 channel then reads it once and pushes <code class="inline">kv_updated</code> (or <code class="inline">kv_deleted</code> where
 it is gone), so a client sees an ordinary row. Nobody subscribed, nothing
 computed.</p><p>What it depends on outside the store (an inventory, a wallet) the host
-says itself: <a href="Gamend.KV.html#refresh/2"><code class="inline">Gamend.KV.refresh/2</code></a>.</p><p>A computed key is never stored: a row written under it is never read.</p><p>Core computes one row itself, <code class="inline">preferences</code>: what a page may set on the
-account (<a href="Gamend.Accounts.Preferences.html#row/1"><code class="inline">Gamend.Accounts.Preferences.row/1</code></a>), its owner's only. A host's
-row under the same key replaces it.</p>
+says itself: <a href="Gamend.KV.html#refresh/2"><code class="inline">Gamend.KV.refresh/2</code></a>.</p><p>A computed key is never stored: a row written under it is never read.</p><p>Core computes three rows itself, each its owner's only: <code class="inline">preferences</code>,
+what a page may set on the account (<a href="Gamend.Accounts.Preferences.html#row/1"><code class="inline">Gamend.Accounts.Preferences.row/1</code></a>);
+<code class="inline">wallet</code>, every balance by currency (<a href="Gamend.Economy.html#row/1"><code class="inline">Gamend.Economy.row/1</code></a>); and
+<code class="inline">unread_notifications</code>, how many notifications are not yet read
+(<a href="Gamend.Notifications.html#unread_row/1"><code class="inline">Gamend.Notifications.unread_row/1</code></a>). A host's row under the same key
+replaces core's.</p>
     </section>
 
 </div>
@@ -199,7 +204,8 @@ row that names none and for a stored key.</p></div>
 
       </div>
 
-        <div class="summary-synopsis"><p>The computed rows worked out from the stored key <code class="inline">key</code>.</p></div>
+        <div class="summary-synopsis"><p>The computed rows worked out from <code class="inline">key</code> (their <code class="inline">from</code> names it): a stored
+key, or a computed row said to have moved (<a href="Gamend.KV.html#refresh/2"><code class="inline">Gamend.KV.refresh/2</code></a>).</p></div>
 
     </div>
 
@@ -259,7 +265,7 @@ answers no row, <code class="inline">:not_computed</code> for a key that is stor
       <h1 class="signature" translate="no">scope()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv/computed.ex#L55" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv/computed.ex#L60" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -304,7 +310,7 @@ answers no row, <code class="inline">:not_computed</code> for a key that is stor
       <h1 class="signature" translate="no">access(key)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv/computed.ex#L112" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv/computed.ex#L122" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -333,7 +339,7 @@ row that names none and for a stored key.</p>
       <h1 class="signature" translate="no">computed?(key)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv/computed.ex#L86" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv/computed.ex#L96" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -361,7 +367,7 @@ row that names none and for a stored key.</p>
       <h1 class="signature" translate="no">dependents(key)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv/computed.ex#L121" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv/computed.ex#L134" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -376,7 +382,8 @@ row that names none and for a stored key.</p>
 
       </div>
 
-<p>The computed rows worked out from the stored key <code class="inline">key</code>.</p>
+<p>The computed rows worked out from <code class="inline">key</code> (their <code class="inline">from</code> names it): a stored
+key, or a computed row said to have moved (<a href="Gamend.KV.html#refresh/2"><code class="inline">Gamend.KV.refresh/2</code></a>).</p>
   </section>
 </section>
 <section class="detail" id="family/1">
@@ -389,7 +396,7 @@ row that names none and for a stored key.</p>
       <h1 class="signature" translate="no">family(key)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv/computed.ex#L72" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv/computed.ex#L82" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -418,7 +425,7 @@ for a key of its own or a stored one.</p>
       <h1 class="signature" translate="no">family?(key)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv/computed.ex#L81" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv/computed.ex#L91" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -446,7 +453,7 @@ for a key of its own or a stored one.</p>
       <h1 class="signature" translate="no">fetch(key, user_id, lobby_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv/computed.ex#L94" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/kv/computed.ex#L104" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -475,9 +482,9 @@ answers no row, <code class="inline">:not_computed</code> for a key that is stor
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1628">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1631">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1628">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1631">Hex Preview</a>
 
             </span>
 

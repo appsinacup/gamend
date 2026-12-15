@@ -83,6 +83,17 @@ You could then use this information to display all valid sessions
 and devices in the UI and allow users to explicitly expire any
 session they deem invalid.
 
+# `build_verify_code_token`
+
+```elixir
+@spec build_verify_code_token(Gamend.Accounts.User.t()) :: {String.t(), t()}
+```
+
+The code that approves a change to how the account signs in
+(`Gamend.Accounts.EmailCode`): six digits sent to the address the account
+has now. Returns `{code, user_token}`; only a hash is stored, as a
+confirmation code's.
+
 # `change_code_context`
 
 ```elixir
@@ -145,6 +156,16 @@ How long a magic link stays valid, in minutes (`auth.magic_link_minutes`, at mos
 
 The email-change code `user` waits on: the newest for the address it has
 now, younger than `change_email_validity_in_days/0`.
+
+# `pending_verify_code_query`
+
+```elixir
+@spec pending_verify_code_query(Gamend.Accounts.User.t()) :: Ecto.Query.t()
+```
+
+The approval code `user` waits on: the newest sent to the address it has
+now, younger than `magic_link_validity_in_minutes/0`. It proves the inbox
+as a login link does, so it lives as short.
 
 # `session_validity_in_days`
 

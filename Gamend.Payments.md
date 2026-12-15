@@ -44,6 +44,14 @@ Counts `list_catalog/2`'s entries.
 
 Counts `list_user_entitlements/2`'s entitlements; takes `:include_inactive`.
 
+# `count_user_purchases`
+
+```elixir
+@spec count_user_purchases(Ecto.UUID.t()) :: non_neg_integer()
+```
+
+Counts a user's purchases, whatever their status.
+
 # `create_product`
 
 ```elixir
@@ -293,6 +301,9 @@ The user's entitlements, by key: active ones only unless
 ```elixir
 @spec list_user_purchases(Ecto.UUID.t(), keyword()) :: [Gamend.Payments.Purchase.t()]
 ```
+
+A user's purchases, newest first, whatever their status. One page with
+`:page` (and `:page_size`), else the newest `:limit` (100, at most 250).
 
 # `mark_event_processed`
 

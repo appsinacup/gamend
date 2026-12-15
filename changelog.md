@@ -5,12 +5,19 @@
 - [added] Names go through the chat word filter, with a game's own word lists. A host can offer its own avatar pictures.
 - [added] Lobbies, parties, ready checks and tickets can be replaced in one step. Many key-value rows at once, typed Balaur replies and private CAs in the C++ SDK.
 - [added] Every SDK can ask for replies in the player's language: `locale` in C++, C#, Rust, Unity, Unreal and JavaScript, `set_locale` in Godot.
+- [added] A game with several saved accounts can check one before switching to it: `refresh_session` in the C++ and Rust SDKs, `RefreshSession` in C# and Unity.
+- [added] A client has the wallet, the unread notifications, its quests and the server's clock from its socket: rows to subscribe to and the join's reply, with no calls at launch. The Balaur SDK keeps a row's pushed value and subscribes again to a lobby member's row after a reconnect.
 - [added] One connection per account: a new socket can replace the account's oldest instead of being refused (`GAMEND_REALTIME_SOCKET_LIMIT_POLICY=replace`). **Hosts:** ship the updated SDK before turning it on.
 - [changed] App store payments: renewals extend the entitlement, Play subscriptions and plan changes are followed and acknowledged, and named test accounts can buy in production.
 - [changed] One backdrop under every overlay, and panels, cards, menus and links hold still in Safari.
+- [changed] The navbar's quest count and a player's place in the matchmaking queue come from the cache: no query per page. `Matchmaking.queued_params/1` is the read to show a search with.
 - [fixed] Lobbies hand over to the longest seated member, quick join finds the right lobby, and hidden lobbies stay hidden. **Hosts:** run the migration.
 - [fixed] Prices in currencies without cents, clearer error codes, emails that can really be sent, and Redis caches with TLS.
+- [fixed] Only a refused refresh token (401) signs the player out in the C++, C#, Rust, Unity, Unreal and Godot SDKs. A rate limit (429) or a banned address (403) keeps the session, and in Godot so does a timeout or a server error.
 - [fixed] Every SDK decodes protobuf events from a table generated from the server's, with no code per event: C++, C# and Rust now decode notifications read, purchases and entitlements, zero fields arrive as in JSON mode, and JavaScript reads ready-check and member metadata.
+- [security] A change of email or password, a linked provider or device and a new API token can take a code from the account's current email (`GAMEND_AUTH_REQUIRE_EMAIL_VERIFICATION`, off by default), in every SDK. **Hosts:** ship the updated SDK before turning it on. The generated `link_provider_request` call takes a body in C++, C#, Rust and Balaur.
+- [security] Changing the email on the website takes a recent sign-in. A provider's unverified email is not stored (Facebook's never is), an account with an unconfirmed email links nothing, and confirming one removes its device sign-in.
+- [security] Who is online shows only to friends and to people in the same lobby, party or group, on the website and in the API. User search sends avatars to signed-in players.
 - [security] Dependencies with advisories updated, and CI fails on an advisory.
 
 # November 2026

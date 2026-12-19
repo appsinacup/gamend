@@ -684,9 +684,10 @@ details.dropdown[open] > summary::before {
    summary, and a pressed `.btn` moves half a pixel (daisyUI's `translate`):
    the backdrop shrank to the button while the mouse was held, and the
    release landed on the page, not on the summary (2026-12-09). An open
-   dropdown's summary stays where it is. */
+   dropdown's summary stays where it is. No `transform` beside these two: the
+   minifier makes one of them (`MinifiedTransformTest`), and a deployed site
+   kept the press's move (2026-12-19). */
 details.dropdown[open] > summary {
   translate: none;
   scale: none;
-  transform: none;
 }

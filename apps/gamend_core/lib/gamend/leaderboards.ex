@@ -427,12 +427,13 @@ defmodule Gamend.Leaderboards do
   defp list_leaderboard_groups_cached(page, page_size, include_hidden) do
     offset = max((page - 1) * page_size, 0)
 
-    # Get unique slugs ordered by most recent end date (nulls first = still active)
+    # Get unique slugs ordered by most recent end date (nulls first = still active),
+    # boards that end together by their slug, so every client lists them alike.
     slugs_query =
       from lb in maybe_filter_hidden(Leaderboard, include_hidden),
         select: lb.slug,
         group_by: lb.slug,
-        order_by: [desc_nulls_first: max(lb.ends_at)],
+        order_by: [desc_nulls_first: max(lb.ends_at), asc: lb.slug],
         offset: ^offset,
         limit: ^page_size
 

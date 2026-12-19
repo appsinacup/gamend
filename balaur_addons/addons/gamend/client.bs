@@ -16,6 +16,8 @@ const ERROR: str = "error";
 const REASON: str = "reason";
 const MESSAGE: str = "message";
 const OPEN: str = "open";
+/// The method a socket's node hears it with.
+const HANDLER: str = "on_gamend_event";
 const RECONNECTING: str = "reconnecting";
 const REOPENED: str = "reopened";
 /// The most rows one `kv:subscribe_many` carries, as the server takes them.
@@ -362,14 +364,16 @@ pub fn clock_skew(socket: int) -> any {
 /// with the decoded event; the socket's own to `on_socket_<kind>` (`open`,
 /// `reconnecting`, `reopened`, `closed`, `error`). Call it from
 /// `on_gamend_event`; answers whether a handler took the event. What it
-/// routes is kept in the activity log.
+/// routes is kept in the activity log. A socket that reopened is asked for
+/// its rows again, and each that moved while it was down reaches the node as
+/// the `kv_updated` or `kv_deleted` it missed.
 pub fn route(node: Node, e: any) -> bool {
     let kind = e[KIND].text();
     let socket = e.has(SOCKET);
     if socket {
         keep_socket_event(kind, e);
         if kind == REOPENED {
-            subscribe_again(e[SOCKET].as_int());
+            subscribe_again(node, e[SOCKET].as_int());
         }
     }
     let event = e;
@@ -383,7 +387,7 @@ pub fn route(node: Node, e: any) -> bool {
         event = message;
         method = "on_" + message.kind;
     }
-    if !node.has_method(method) {
+    if !node.is_valid() || !node.has_method(method) {
         return false;
     }
     node.call(method, event);
@@ -646,10 +650,21 @@ pub async fn watch_rows(socket: int, asked: [RowAsk]) -> [str] {
     subscribed
 }
 
-/// One `kv:subscribe_many` of `watch_rows`, each row the server subscribed
-/// kept as it answered: their row ids. Each answer names its row.
+/// One `kv:subscribe_many` of `watch_rows`: the ids of the rows the server
+/// subscribed, each kept as it answered.
 async fn subscribe_kept(socket: int, batch: [any]) -> [str] {
     let kept: [str] = [];
+    let answered = await subscribe_rows(socket, batch);
+    for row in answered {
+        kept.push(row_id(row[KEY].text(), RowScope { user_id: given_text(row, USER_ID), lobby_id: given_text(row, LOBBY_ID) }));
+    }
+    kept
+}
+
+/// One `kv:subscribe_many`, each row the server subscribed kept as it
+/// answered: those answers. Each names its row.
+async fn subscribe_rows(socket: int, batch: [any]) -> [any] {
+    let kept: [any] = [];
     let reply = await task::wait(core::push(socket, user_topic(), "kv:subscribe_many", { ROWS: batch }));
     let answers = if reply == nil || reply[RESPONSE] == nil { nil } else { reply[RESPONSE][ROWS] };
     if answers == nil || answers.kind() != types::KIND_LIST {
@@ -662,7 +677,7 @@ async fn subscribe_kept(socket: int, batch: [any]) -> [str] {
             let scope = RowScope { user_id: given_text(answer, USER_ID), lobby_id: given_text(answer, LOBBY_ID) };
             let none: any = {};
             keep_row_in(key, scope, if answer[MISSING].as_bool() || answer[DATA] == nil { none } else { answer[DATA] });
-            kept.push(row_id(key, scope));
+            kept.push(answer);
         }
     }
     kept
@@ -870,20 +885,57 @@ fn user_topic() -> str {
 /// subscriptions, so every row is asked for again, with whose it is, in as
 /// few messages as the server takes: one for up to `SUBSCRIBE_BATCH` rows.
 /// What it kept of each goes, as a row may have moved while the connection
-/// was down: the next read asks the server.
-fn subscribe_again(socket: int) {
+/// was down: a read before the answer asks the server. Each row the answer
+/// moved is said to `node` (`missed`), as no push will say it.
+fn subscribe_again(node: Node, socket: int) {
+    let client = service::get();
+    let before: any = {};
     let batch: [any] = [];
     for id in registered() {
-        clear_row_in(row_key(id), row_scope(id));
-        batch.push(subscription(row_key(id), row_scope(id)));
+        let key = row_key(id);
+        let scope = row_scope(id);
+        if has_row_in(key, scope) {
+            before[id] = row_in(key, scope);
+        }
+        clear_row_in(key, scope);
+        batch.push(subscription(key, scope));
         if batch.len() == SUBSCRIBE_BATCH {
-            core::push(socket, user_topic(), "kv:subscribe_many", { ROWS: batch });
+            client.reask(node, socket, batch, before);
             batch = [];
         }
     }
     if batch.len() > 0 {
-        core::push(socket, user_topic(), "kv:subscribe_many", { ROWS: batch });
+        client.reask(node, socket, batch, before);
     }
+}
+
+/// One batch of `subscribe_again`: its rows kept as the server answered,
+/// and those that differ from `before`, what was kept of each when the
+/// connection dropped, said to `node`. Run on the client's node
+/// (`Service.keep_again`), since the event that starts it waits for nothing.
+internal async fn keep_again(node: Node, socket: int, batch: [any], before: any) {
+    let answered = await subscribe_rows(socket, batch);
+    for row in answered {
+        if !node.is_valid() {
+            return;
+        }
+        let scope = RowScope { user_id: given_text(row, USER_ID), lobby_id: given_text(row, LOBBY_ID) };
+        let id = row_id(row[KEY].text(), scope);
+        if !before.has(id) || before[id] != row_in(row[KEY].text(), scope) {
+            node.call(HANDLER, missed(socket, row));
+        }
+    }
+}
+
+/// The server's push of `row`, a `kv:subscribe_many` answer's, as the socket
+/// would have said it.
+fn missed(socket: int, row: any) -> any {
+    let gone = row[MISSING].as_bool() || row[DATA] == nil;
+    let payload = subscription(row[KEY].text(), RowScope { user_id: given_text(row, USER_ID), lobby_id: given_text(row, LOBBY_ID) });
+    if !gone {
+        payload[DATA] = row[DATA];
+    }
+    { SOCKET: socket, KIND: MESSAGE, TOPIC: user_topic(), EVENT: if gone { user::KV_DELETED } else { user::KV_UPDATED }, PAYLOAD: payload }
 }
 
 /// What `kv:subscribe` and `kv:unsubscribe` send for a row: its key, and

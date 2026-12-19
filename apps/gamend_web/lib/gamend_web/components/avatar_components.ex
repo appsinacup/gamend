@@ -367,7 +367,12 @@ defmodule GamendWeb.AvatarComponents do
       )
 
     ~H"""
-    <div class={["flex min-w-0 items-center gap-2", @class]} {@rest}>
+    <%!-- With You, the badge goes under the name where the row has no room
+          for both: on a phone's board it cut "Ana" to "A". --%>
+    <div
+      class={["flex min-w-0 items-center gap-2", @you && "flex-wrap gap-y-1", @class]}
+      {@rest}
+    >
       <%!-- A row with no account may bring its own mark (`avatar`), in the
             avatar's box: its font size is the box's, so a 1em mark fills it. --%>
       <span

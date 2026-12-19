@@ -33,7 +33,13 @@ defmodule Gamend.KVComputedTest do
       "word_count:*" => %{value: {Host, :words}, from: ["words:*", "word_settings"]}
     })
 
-    on_exit(fn -> Application.delete_env(:gamend_core, :computed_rows) end)
+    Gamend.KV.Computed.reload()
+
+    on_exit(fn ->
+      Application.delete_env(:gamend_core, :computed_rows)
+      Gamend.KV.Computed.reload()
+    end)
+
     %{user: AccountsFixtures.user_fixture()}
   end
 
@@ -80,6 +86,8 @@ defmodule Gamend.KVComputedTest do
       "level" => %{value: {Host, :level}, from: ["points"]},
       "title" => %{value: {Host, :level}, from: ["level", "preferences"]}
     })
+
+    Gamend.KV.Computed.reload()
 
     :ok = KV.subscribe("title", user_id: user.id)
     user_id = user.id
@@ -226,6 +234,8 @@ defmodule Gamend.KVComputedTest do
       Application.put_env(:gamend_core, :computed_rows, %{
         "preferences" => %{value: {Host, :level}, from: ["points"]}
       })
+
+      Gamend.KV.Computed.reload()
 
       assert Computed.access("preferences") == :public
       assert Computed.dependents("points") == ["preferences"]

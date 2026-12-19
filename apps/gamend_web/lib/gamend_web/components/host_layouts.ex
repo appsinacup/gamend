@@ -333,6 +333,21 @@ defmodule GamendWeb.HostLayouts do
   def online_view, do: Application.get_env(:gamend_web, :online_view)
 
   @doc """
+  Whether the root layout draws the online view (`online_view/0`): for a
+  signed-in reader on every page, and for a visitor on a LiveView's page,
+  which can make them an account (`UserAuth.ensure_user/1`). The socket
+  reconnects once the account's session is written (`anonymous_session.js`),
+  and the view mounts again as the account's: drawn only for a reader, a
+  page that made one had none until a reload. A visitor's page with no
+  LiveView opens no socket for it.
+  """
+  @spec online_view?(Plug.Conn.t() | nil, term()) :: boolean()
+  def online_view?(%Plug.Conn{} = conn, scope),
+    do: online_view() != nil and (signed_in?(scope) or conn.private[:phoenix_live_view] != nil)
+
+  def online_view?(_conn, _scope), do: false
+
+  @doc """
   `conn` for the online view's render: without the page's `live_session`.
   A page served by a LiveView route carries it (`:phoenix_live_view`), and
   a view rendered with it takes that session's `on_mount` hooks, which

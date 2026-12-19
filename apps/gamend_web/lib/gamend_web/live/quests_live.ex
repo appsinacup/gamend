@@ -968,7 +968,7 @@ defmodule GamendWeb.QuestsLive do
           {@lock_label}
         </span>
         <span :if={@quest.category} class="badge badge-ghost badge-sm text-nowrap">
-          {@quest.category}
+          {category_label(@quest.category)}
         </span>
         <span
           :if={show_reset_badge?(@quest)}

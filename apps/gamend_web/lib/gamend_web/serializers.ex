@@ -225,7 +225,8 @@ defmodule GamendWeb.Serializers do
   end
 
   @doc """
-  The signed-in user as `GET /me` sends it (`GamendWeb.Schemas.CurrentUser`).
+  The signed-in user as `GET /me` sends it (`GamendWeb.Schemas.CurrentUser`),
+  with their player card (`player_card/1`).
   Every change to the caller's own account answers the same, so a client
   never merges a partial echo into its copy.
   """
@@ -244,7 +245,10 @@ defmodule GamendWeb.Serializers do
       last_seen_at: User.last_seen_at_or_fallback(user),
       linked_providers: Accounts.get_linked_providers(user),
       has_password: Accounts.has_password?(user),
-      ban: user.id |> Bans.account_ban() |> serialize_account_ban()
+      ban: user.id |> Bans.account_ban() |> serialize_account_ban(),
+      # What the site's player card draws beside the name (`player_card/1`):
+      # a client's own bar draws the reader as the site's does.
+      card: player_card(user)
     }
   end
 

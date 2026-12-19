@@ -49,6 +49,11 @@ defmodule Gamend.KV.Computed do
 
   A computed key is never stored: a row written under it is never read.
 
+  The configured rows are read once, at the first key asked about (every
+  `Gamend.KV.get/2` asks whether its key is computed). A host sets them in
+  its config; code that sets them while the node runs (a test) calls
+  `reload/0` after.
+
   Core computes three rows itself, each its owner's only: `preferences`,
   what a page may set on the account (`Gamend.Accounts.Preferences.row/1`);
   `wallet`, every balance by currency (`Gamend.Economy.row/1`); and
@@ -64,6 +69,8 @@ defmodule Gamend.KV.Computed do
         }
 
   @family "*"
+
+  @index_key {__MODULE__, :index}
 
   @core %{
     "preferences" => %{value: {Gamend.Accounts.Preferences, :row}, access: :owner_only},
@@ -153,26 +160,21 @@ defmodule Gamend.KV.Computed do
   # `find/1` with the computed key that names it: the key itself, or the
   # family's (`"word_pools:*"`).
   defp find_named(key) do
-    rows = rows()
+    %{rows: rows, families: families} = index()
 
     case rows do
       %{^key => row} ->
         {key, row, nil}
 
       _none ->
-        # The longest prefix wins, as `kv_schemas` patterns do.
-        rows
-        |> Enum.flat_map(fn {computed, row} ->
-          with prefix when is_binary(prefix) <- family_prefix(computed),
-               true <- String.starts_with?(key, prefix),
-               part when part != "" <- String.replace_prefix(key, prefix, "") do
-            [{byte_size(prefix), {computed, row, part}}]
-          else
-            _not -> []
-          end
+        # The longest prefix wins, as `kv_schemas` patterns do: `families`
+        # has the longest first.
+        Enum.find_value(families, fn {prefix, computed, row} ->
+          if byte_size(key) > byte_size(prefix) and String.starts_with?(key, prefix),
+            do:
+              {computed, row,
+               binary_part(key, byte_size(prefix), byte_size(key) - byte_size(prefix))}
         end)
-        |> Enum.max_by(&elem(&1, 0), fn -> {0, nil} end)
-        |> elem(1)
     end
   end
 
@@ -201,10 +203,41 @@ defmodule Gamend.KV.Computed do
     if String.ends_with?(key, @family), do: String.replace_suffix(key, @family, "")
   end
 
-  defp rows do
-    case Application.get_env(:gamend_core, :computed_rows) do
-      %{} = rows -> Map.merge(@core, rows)
-      _none -> @core
+  defp rows, do: index().rows
+
+  # The configured rows with core's (`rows`) and each family's `{prefix,
+  # key, row}`, the longest prefix first (`families`), built at the first
+  # ask and kept. Every `Gamend.KV.get/2` asks whether its key is computed,
+  # and reading the configured map there (a copy of it out of the
+  # application's table), merging it with core's and trying every row as a
+  # family was a third of a read the cache answered.
+  defp index do
+    case :persistent_term.get(@index_key, nil) do
+      nil -> reload()
+      index -> index
     end
+  end
+
+  @doc """
+  Reads `config :gamend_core, :computed_rows` again. The rows are read once,
+  at the first key asked about, and kept: a host sets them in its config and
+  needs no call. For code that sets them while the node runs (a test).
+  """
+  @spec reload() :: map()
+  def reload do
+    index = build_index(Application.get_env(:gamend_core, :computed_rows))
+    :persistent_term.put(@index_key, index)
+    index
+  end
+
+  defp build_index(configured) do
+    rows = if is_map(configured), do: Map.merge(@core, configured), else: @core
+
+    families =
+      for {computed, row} <- rows, prefix = family_prefix(computed), is_binary(prefix) do
+        {prefix, computed, row}
+      end
+
+    %{rows: rows, families: Enum.sort_by(families, &(-byte_size(elem(&1, 0))))}
   end
 end

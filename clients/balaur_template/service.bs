@@ -1,8 +1,11 @@
 // The node the client keeps its state on, one per app, made beside the scene
 // on first use. Tagged `local`: no snapshot or multiplayer join writes it.
 
+use client;
+
 const NAME: str = "GamendClient";
 const SCRIPT: str = "addons/gamend/service.bs";
+const KEEP_AGAIN: str = "keep_again";
 const LOCAL: str = "local";
 const SERVICE_TAG: str = "gamend_service";
 
@@ -84,6 +87,16 @@ pub class Service {
 impl Service {
     pub fn init() {
         events::listen(self.node, NETWORK_CHANGED);
+    }
+
+    /// One batch of a reopened socket's rows asked for again
+    /// (`client::keep_again`), not waited for.
+    internal fn reask(node: Node, socket: int, batch: [any], before: any) {
+        self.node.call(KEEP_AGAIN, node, socket, batch, before);
+    }
+
+    pub async fn keep_again(node: Node, socket: int, batch: [any], before: any) {
+        await client::keep_again(node, socket, batch, before);
     }
 
     /// The device's word. Offline wins over anything a call said; back

@@ -2581,6 +2581,25 @@ defmodule Gamend.Quests do
     |> Map.new()
   end
 
+  @doc """
+  `funnel/1` for several quests in one query: `%{quest_key => funnel}`,
+  `%{}` for a quest with no progress. The admin's quest list asked each of
+  its 25 rows on its own.
+  """
+  @spec funnels([String.t()]) :: %{String.t() => %{String.t() => non_neg_integer()}}
+  def funnels(quest_keys) when is_list(quest_keys) do
+    counted =
+      from(p in QuestProgress,
+        where: p.quest_key in ^quest_keys,
+        group_by: [p.quest_key, p.status],
+        select: {p.quest_key, p.status, count(p.id)}
+      )
+      |> Repo.all()
+      |> Enum.group_by(&elem(&1, 0), fn {_key, status, count} -> {status, count} end)
+
+    Map.new(quest_keys, &{&1, Map.new(Map.get(counted, &1, []))})
+  end
+
   # ---------------------------------------------------------------------------
   # Period keys
   # ---------------------------------------------------------------------------

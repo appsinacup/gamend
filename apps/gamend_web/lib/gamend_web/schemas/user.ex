@@ -75,7 +75,8 @@ defmodule GamendWeb.Schemas.CurrentUser do
         allOf: [GamendWeb.Schemas.AccountBan],
         nullable: true,
         description: "The account's ban while it is banned, else null"
-      }
+      },
+      card: GamendWeb.Schemas.PlayerCard
     },
     required: [
       :id,
@@ -90,7 +91,8 @@ defmodule GamendWeb.Schemas.CurrentUser do
       :last_seen_at,
       :linked_providers,
       :has_password,
-      :ban
+      :ban,
+      :card
     ]
   })
 end

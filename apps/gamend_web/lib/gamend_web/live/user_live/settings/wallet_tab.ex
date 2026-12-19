@@ -41,7 +41,7 @@ defmodule GamendWeb.UserLive.Settings.WalletTab do
               class="rounded-lg bg-base-100 px-4 py-3 min-w-32"
             >
               <div class="text-xs uppercase tracking-wide text-muted">{currency}</div>
-              <div class="text-xl font-bold tabular-nums">{balance}</div>
+              <div class="text-xl font-bold tabular-nums">{GamendWeb.Numbers.format(balance)}</div>
             </div>
           </div>
         </div>
@@ -82,7 +82,9 @@ defmodule GamendWeb.UserLive.Settings.WalletTab do
                 ]}>
                   {format_delta(e.delta)}
                 </td>
-                <td class="text-end font-mono tabular-nums text-sm">{e.balance_after}</td>
+                <td class="text-end font-mono tabular-nums text-sm">
+                  {GamendWeb.Numbers.format(e.balance_after)}
+                </td>
                 <td class="text-sm break-all">{e.reason}</td>
               </tr>
             </tbody>
@@ -168,6 +170,8 @@ defmodule GamendWeb.UserLive.Settings.WalletTab do
     assign(socket, :ledger_page, page)
   end
 
-  defp format_delta(delta) when is_integer(delta) and delta >= 0, do: "+#{delta}"
-  defp format_delta(delta), do: to_string(delta)
+  defp format_delta(delta) when is_integer(delta) and delta >= 0,
+    do: "+" <> GamendWeb.Numbers.format(delta)
+
+  defp format_delta(delta), do: to_string(GamendWeb.Numbers.format(delta))
 end

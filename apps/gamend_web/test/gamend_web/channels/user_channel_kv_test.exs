@@ -342,7 +342,13 @@ defmodule GamendWeb.UserChannelKvTest do
         "shelf:*" => %{value: {Host, :shelf}, from: ["points"]}
       })
 
-      on_exit(fn -> Application.delete_env(:gamend_core, :computed_rows) end)
+      Gamend.KV.Computed.reload()
+
+      on_exit(fn ->
+        Application.delete_env(:gamend_core, :computed_rows)
+        Gamend.KV.Computed.reload()
+      end)
+
       install_kv_access(:owner_only)
       :ok
     end
@@ -424,7 +430,13 @@ defmodule GamendWeb.UserChannelKvTest do
         "quests" => %{value: {GamendWeb.QuestsRow, :row}, access: :owner_only}
       })
 
-      on_exit(fn -> Application.delete_env(:gamend_core, :computed_rows) end)
+      Gamend.KV.Computed.reload()
+
+      on_exit(fn ->
+        Application.delete_env(:gamend_core, :computed_rows)
+        Gamend.KV.Computed.reload()
+      end)
+
       :ok
     end
 

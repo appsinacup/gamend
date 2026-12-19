@@ -772,7 +772,7 @@ defmodule GamendWeb.AdminLive.Quests do
     quests = Quests.list_quests(page: page, page_size: page_size, category: category)
     count = Quests.count_quests(category: category)
     total_pages = LiveHelpers.total_pages(count, page_size)
-    funnels = Map.new(quests, fn q -> {q.key, Quests.funnel(q.key)} end)
+    funnels = quests |> Enum.map(& &1.key) |> Quests.funnels()
 
     socket
     |> assign(:resets, @resets)

@@ -1615,6 +1615,25 @@ defmodule Gamend.Hooks do
     :ok
   end
 
+  @doc """
+  Runs `fun` with `caller` as the hook caller (`caller/0`), as a client's
+  call would, and puts the caller from before back afterwards, raised or not.
+  For a host that calls a hooks function itself on a user's behalf.
+  """
+  @spec with_caller(term(), (-> result)) :: result when result: var
+  def with_caller(caller, fun) when is_function(fun, 0) do
+    before = Process.get(:gamend_hook_caller)
+    Process.put(:gamend_hook_caller, caller)
+
+    try do
+      fun.()
+    after
+      if is_nil(before),
+        do: Process.delete(:gamend_hook_caller),
+        else: Process.put(:gamend_hook_caller, before)
+    end
+  end
+
   @spec caller_id() :: String.t() | nil
   def caller_id do
     case caller() do

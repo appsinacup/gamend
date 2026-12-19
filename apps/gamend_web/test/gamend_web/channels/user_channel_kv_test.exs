@@ -7,6 +7,7 @@ defmodule GamendWeb.UserChannelKvTest do
   alias Gamend.AccountsFixtures
   alias Gamend.Hooks.PluginManager
   alias Gamend.KV
+  alias Gamend.KV.Computed
   alias Gamend.Lobbies
   alias GamendWeb.Auth.Guardian
 
@@ -342,11 +343,11 @@ defmodule GamendWeb.UserChannelKvTest do
         "shelf:*" => %{value: {Host, :shelf}, from: ["points"]}
       })
 
-      Gamend.KV.Computed.reload()
+      Computed.reload()
 
       on_exit(fn ->
         Application.delete_env(:gamend_core, :computed_rows)
-        Gamend.KV.Computed.reload()
+        Computed.reload()
       end)
 
       install_kv_access(:owner_only)
@@ -430,11 +431,11 @@ defmodule GamendWeb.UserChannelKvTest do
         "quests" => %{value: {GamendWeb.QuestsRow, :row}, access: :owner_only}
       })
 
-      Gamend.KV.Computed.reload()
+      Computed.reload()
 
       on_exit(fn ->
         Application.delete_env(:gamend_core, :computed_rows)
-        Gamend.KV.Computed.reload()
+        Computed.reload()
       end)
 
       :ok

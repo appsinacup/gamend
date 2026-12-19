@@ -47,6 +47,8 @@ have it. The password signs nobody in until the inbox's owner has confirmed
 it. It is answered only after the password matched, so it tells nothing to
 someone who does not know it.
 
+# `avatar_key`
+
 # `broadcast_friend_update`
 
 # `broadcast_member_update`
@@ -570,6 +572,8 @@ Returns `{:ok, {user, expired_tokens}}`.
 # `search_users`
 
 # `serialize_user_payload`
+
+# `set_uploaded_avatar`
 
 # `set_user_age`
 

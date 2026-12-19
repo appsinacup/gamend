@@ -52,7 +52,11 @@ concurrent merges cannot lose each other.
 ```elixir
 @spec pick_avatar_icon(Gamend.Accounts.User.t(), String.t(), String.t() | nil) ::
   {:ok, Gamend.Accounts.User.t()}
-  | {:error, :unknown_icon | :unknown_color | Ecto.Changeset.t()}
+  | {:error,
+     :unknown_icon
+     | :unknown_color
+     | Ecto.Changeset.t()
+     | {:hook_rejected, term()}}
 ```
 
 One of the icons people pick (`Gamend.Icons.picks/0`) as the user's avatar,
@@ -62,21 +66,23 @@ pictures it replaces gone from storage. The icon stored already is kept as
 it is, nothing written; an icon the user only shows (their id's, while
 `profile_url` holds a provider's picture) is written, so the provider's
 picture never comes back over it. Refused: `:unknown_icon` for a name not
-in the picks, `:unknown_color` for a colour not in `Gamend.Icons.colors/0`.
+in the picks, `:unknown_color` for a colour not in `Gamend.Icons.colors/0`,
+and whatever the `before_user_update` hook refuses (`update_user_avatar/2`).
 
 # `pick_avatar_picture`
 
 ```elixir
 @spec pick_avatar_picture(Gamend.Accounts.User.t(), String.t()) ::
   {:ok, Gamend.Accounts.User.t()}
-  | {:error, :unknown_picture | Ecto.Changeset.t()}
+  | {:error, :unknown_picture | Ecto.Changeset.t() | {:hook_rejected, term()}}
 ```
 
 One of the host's pictures as the user's avatar, or its default icon
 (`Gamend.Avatars.pickable?/1`), as the host's picker page sets it once it
 has checked the picture is theirs to wear: stored in `profile_url` like
 an icon, the uploaded pictures it replaces gone from storage. Refused:
-`:unknown_picture` for any other URL.
+`:unknown_picture` for any other URL, and whatever the `before_user_update`
+hook refuses (`update_user_avatar/2`).
 
 # `prune_user_avatars`
 
@@ -104,6 +110,21 @@ An account graduates on the first of its birth month, and nothing writes to it
 on that day — the derivation is a function of the calendar, not of an event.
 Call this to bring the denormalised column back in step, from a scheduled
 sweep or on login.
+
+# `set_uploaded_avatar`
+
+```elixir
+@spec set_uploaded_avatar(Gamend.Accounts.User.t(), String.t()) ::
+  {:ok, Gamend.Accounts.User.t()}
+  | {:error, Ecto.Changeset.t() | {:hook_rejected, term()}}
+```
+
+The stored object `key` (`avatars/<user_id>/…`) as the user's avatar, as an
+upload or a copy of a provider's picture sets it.
+
+The pictures it replaces are deleted from storage. When it is refused, by
+the `before_user_update` hook or the changeset, the object itself is deleted
+instead, unless it is the avatar already.
 
 # `set_user_age`
 
@@ -133,11 +154,17 @@ applies, which is the safe reading but not always the right one.
 
 ```elixir
 @spec update_user_avatar(Gamend.Accounts.User.t(), String.t()) ::
-  {:ok, Gamend.Accounts.User.t()} | {:error, Ecto.Changeset.t()}
+  {:ok, Gamend.Accounts.User.t()}
+  | {:error, Ecto.Changeset.t() | {:hook_rejected, term()}}
 ```
 
-Set the user's avatar URL (`profile_url`), typically after an upload confirmed
-by `Gamend.Storage`. Same cache/broadcast/hook path as other profile edits.
+Set the user's avatar URL (`profile_url`). Same cache/broadcast/hook path as
+other profile edits: the `before_user_update` hook is asked first, with
+`%{"profile_url" => url}`, and its refusal comes back as
+`{:error, {:hook_rejected, reason}}`.
+
+For a picture just put in storage use `set_uploaded_avatar/2`, which also
+deletes the picture replaced, or the new one when it is refused.
 
 # `update_user_display_name`
 

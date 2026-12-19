@@ -101,6 +101,16 @@ constraint.
 Changeset for setting the avatar URL (`profile_url`): an upload's, or one of
 the site's own icons (`Gamend.Icons.path/1`).
 
+# `avatar_key`
+
+```elixir
+@spec avatar_key(Ecto.UUID.t(), String.t() | nil) :: String.t() | nil
+```
+
+The storage key of the picture an avatar URL points at
+(`avatars/<id>/<file>`), nil when it is not one we store for user `id`: an
+icon, a provider's address, nothing.
+
 # `claim_changeset`
 
 Confirms an account its inbox's owner has just claimed, and drops what

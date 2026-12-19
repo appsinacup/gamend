@@ -138,6 +138,39 @@ to the player:
 @callback before_user_update(Gamend.Accounts.User.t(), map()) :: hook_result(map())
 ```
 
+Called before a change to a user is written: the player's own (username,
+display name, avatar) or an admin's. Return `{:ok, attrs}`, changed or not,
+or `{:error, reason}` to refuse; the player is shown a string reason as is.
+
+`attrs` has string keys and only what is changing:
+
+  * `"username"` or `"display_name"`: the new name;
+  * `"profile_url"`: the new avatar, the URL of an uploaded picture, of the
+    copy of a sign-in provider's one, or of a picked icon
+    (`/icons/<name>.svg`). A picture is in storage already, under the key
+    `Gamend.Accounts.avatar_key(user.id, url)`, so the hook can read its
+    bytes with `Gamend.Storage.get/1`. One refused is deleted once the hook
+    returns: to keep it for a review, copy it first, under a prefix that is
+    not public;
+  * `"metadata"` and the fields an admin edits.
+
+Not called for what a sign-up or a linked provider brings: see
+`c:before_user_register/2`. A hook that raises or times out refuses the
+change.
+
+    def before_user_update(_user, %{"profile_url" => "/icons/" <> _} = attrs),
+      do: {:ok, attrs}
+
+    def before_user_update(user, %{"profile_url" => url} = attrs) do
+      with {:ok, bytes} <- Gamend.Storage.get(Gamend.Accounts.avatar_key(user.id, url)) do
+        if MyGame.ImageCheck.allowed?(bytes),
+          do: {:ok, attrs},
+          else: {:error, "That picture is not allowed."}
+      end
+    end
+
+    def before_user_update(_user, attrs), do: {:ok, attrs}
+
 # `merge_user_data`
 *optional* 
 

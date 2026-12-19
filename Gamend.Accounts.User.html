@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1639">
+    <meta name="project" content="gamend_core v1.1.1640">
 
 
-    <title>Gamend.Accounts.User — gamend_core v1.1.1639</title>
+    <title>Gamend.Accounts.User — gamend_core v1.1.1640</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-FA05BAAD.js"></script>
+    <script defer src="dist/sidebar_items-EF2CB482.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1639
+          v1.1.1640
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Accounts.<wbr />User</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1639)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1640)</small>
 
     </h1>
 
@@ -209,6 +209,18 @@ constraint.</p></div>
 
         <div class="summary-synopsis"><p>Changeset for setting the avatar URL (<code class="inline">profile_url</code>): an upload's, or one of
 the site's own icons (<a href="Gamend.Icons.html#path/1"><code class="inline">Gamend.Icons.path/1</code></a>).</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#avatar_key/2" data-no-tooltip="" translate="no">avatar_key(id, url)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The storage key of the picture an avatar URL points at
+(<code class="inline">avatars/&lt;id&gt;/&lt;file&gt;</code>), nil when it is not one we store for user <code class="inline">id</code>: an
+icon, a provider's address, nothing.</p></div>
 
     </div>
 
@@ -674,6 +686,36 @@ constraint.</p>
 the site's own icons (<a href="Gamend.Icons.html#path/1"><code class="inline">Gamend.Icons.path/1</code></a>).</p>
   </section>
 </section>
+<section class="detail" id="avatar_key/2">
+
+  <div class="detail-header">
+    <a href="#avatar_key/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">avatar_key(id, url)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user.ex#L712" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> avatar_key(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | nil) :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>() | nil</pre>
+
+      </div>
+
+<p>The storage key of the picture an avatar URL points at
+(<code class="inline">avatars/&lt;id&gt;/&lt;file&gt;</code>), nil when it is not one we store for user <code class="inline">id</code>: an
+icon, a provider's address, nothing.</p>
+  </section>
+</section>
 <section class="detail" id="claim_changeset/1">
 
   <div class="detail-header">
@@ -1099,7 +1141,7 @@ picked before it had pictures too.</p>
       <h1 class="signature" translate="no">serialize_brief(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user.ex#L711" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user.ex#L725" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1128,7 +1170,7 @@ lobbies, and friends. Includes metadata for rendering player appearance.</p>
       <h1 class="signature" translate="no">shared_metadata(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user.ex#L730" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/user.ex#L744" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1230,9 +1272,9 @@ time a real verification would to avoid timing attacks.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1639">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1640">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1639">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1640">Hex Preview</a>
 
             </span>
 

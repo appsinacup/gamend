@@ -24,6 +24,9 @@ job already queued is cancelled, and the player has the default icon. Cancelled
 rather than done, since a completed job would keep the same URL from being
 mirrored once the gate opens again.
 
+The copy passes the `before_user_update` hook as an upload does. One it
+refuses is deleted and the job cancelled, so the next sign-in asks again.
+
 # `enabled?`
 
 ```elixir

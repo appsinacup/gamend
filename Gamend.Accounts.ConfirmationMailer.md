@@ -12,8 +12,9 @@ stalled every other query in the server for the length of the SMTP session.
 The job mints the link token and the code itself: either in the job's args
 would sit in the jobs table in the clear. A failed send is retried with
 backoff, minting new ones each attempt (unused links expire; a new code
-replaces the last). A job that outlives `timeout/1`
-is killed, so a hung relay costs one `mailers` slot, never the database.
+replaces the last), unless the mail service refused the address for good
+(`UserNotifier.job_result/1`). A job that outlives `timeout/1` is killed, so
+a hung relay costs one `mailers` slot, never the database.
 
 # `new_for`
 

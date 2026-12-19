@@ -65,6 +65,18 @@ Deliver the six digits that approve a change to how the account signs in
 (`Gamend.Accounts.EmailCode`). It goes to the address the account has now,
 so it also tells the owner that someone signed in is asking.
 
+# `job_result`
+
+```elixir
+@spec job_result({:ok, term()} | {:error, term()}) ::
+  :ok | {:cancel, term()} | {:error, term()}
+```
+
+What an Oban job returns for a send's result: `:ok`, `{:cancel, reason}`
+when the mail service refused the message for good (a 5xx reply, such as an
+address that does not exist), which a retry only repeats, else
+`{:error, reason}`, which Oban retries.
+
 ---
 
 *Consult [api-reference.md](api-reference.md) for complete listing*

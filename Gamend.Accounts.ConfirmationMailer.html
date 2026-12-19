@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1640">
+    <meta name="project" content="gamend_core v1.1.1641">
 
 
-    <title>Gamend.Accounts.ConfirmationMailer — gamend_core v1.1.1640</title>
+    <title>Gamend.Accounts.ConfirmationMailer — gamend_core v1.1.1641</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-EF2CB482.js"></script>
+    <script defer src="dist/sidebar_items-74A683C8.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1640
+          v1.1.1641
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Accounts.<wbr />ConfirmationMailer</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1640)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1641)</small>
 
     </h1>
 
@@ -121,8 +121,9 @@ repo has a single connection, and a registration that sent its mail inline
 stalled every other query in the server for the length of the SMTP session.</p><p>The job mints the link token and the code itself: either in the job's args
 would sit in the jobs table in the clear. A failed send is retried with
 backoff, minting new ones each attempt (unused links expire; a new code
-replaces the last). A job that outlives <code class="inline">timeout/1</code>
-is killed, so a hung relay costs one <code class="inline">mailers</code> slot, never the database.</p>
+replaces the last), unless the mail service refused the address for good
+(<code class="inline">UserNotifier.job_result/1</code>). A job that outlives <code class="inline">timeout/1</code> is killed, so
+a hung relay costs one <code class="inline">mailers</code> slot, never the database.</p>
     </section>
 
 </div>
@@ -182,7 +183,7 @@ in (<code class="inline">Registration.request_login_code/3</code>).</p></div>
       <h1 class="signature" translate="no">new_for(user, confirmation_url_fun, notifier \\ UserNotifier, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/confirmation_mailer.ex#L42" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/confirmation_mailer.ex#L43" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -220,9 +221,9 @@ in (<code class="inline">Registration.request_login_code/3</code>).</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1640">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1641">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1640">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1641">Hex Preview</a>
 
             </span>
 

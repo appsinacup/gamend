@@ -316,6 +316,18 @@ Deletes a quest definition and all related progress.
 
 Per-status progress counts for one quest (admin completion funnel).
 
+# `funnels`
+
+```elixir
+@spec funnels([String.t()]) :: %{
+  required(String.t()) =&gt; %{required(String.t()) =&gt; non_neg_integer()}
+}
+```
+
+`funnel/1` for several quests in one query: `%{quest_key => funnel}`,
+`%{}` for a quest with no progress. The admin's quest list asked each of
+its 25 rows on its own.
+
 # `generate_codes`
 
 ```elixir

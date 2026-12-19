@@ -50,6 +50,11 @@ says itself: `Gamend.KV.refresh/2`.
 
 A computed key is never stored: a row written under it is never read.
 
+The configured rows are read once, at the first key asked about (every
+`Gamend.KV.get/2` asks whether its key is computed). A host sets them in
+its config; code that sets them while the node runs (a test) calls
+`reload/0` after.
+
 Core computes three rows itself, each its owner's only: `preferences`,
 what a page may set on the account (`Gamend.Accounts.Preferences.row/1`);
 `wallet`, every balance by currency (`Gamend.Economy.row/1`); and
@@ -119,6 +124,16 @@ Whether `key` is a family's own key (`"word_pools:*"`), one the host computes.
 
 The computed row `key` in a scope: `{:ok, payload}`, `:error` where the host
 answers no row, `:not_computed` for a key that is stored.
+
+# `reload`
+
+```elixir
+@spec reload() :: map()
+```
+
+Reads `config :gamend_core, :computed_rows` again. The rows are read once,
+at the first key asked about, and kept: a host sets them in its config and
+needs no call. For code that sets them while the node runs (a test).
 
 ---
 

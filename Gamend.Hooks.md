@@ -1019,6 +1019,16 @@ effects happen even after the first blocked the operation.
 
 Undoes `register_pipeline_hook/1`.
 
+# `with_caller`
+
+```elixir
+@spec with_caller(term(), (-&gt; result)) :: result when result: var
+```
+
+Runs `fun` with `caller` as the hook caller (`caller/0`), as a client's
+call would, and puts the caller from before back afterwards, raised or not.
+For a host that calls a hooks function itself on a user's behalf.
+
 ---
 
 *Consult [api-reference.md](api-reference.md) for complete listing*

@@ -26,13 +26,13 @@ defmodule Gamend.Accounts.InactivityNotifier do
   end
 
   defp warn(user, days) do
-    case UserNotifier.deliver_inactivity_warning(user, days) do
-      {:ok, _email} ->
+    case user |> UserNotifier.deliver_inactivity_warning(days) |> UserNotifier.job_result() do
+      :ok ->
         stamp_warned(user)
 
-      {:error, reason} ->
+      {_cancel_or_error, reason} = failed ->
         Logger.warning("inactivity warning failed user=#{user.id}: #{inspect(reason)}")
-        {:error, reason}
+        failed
     end
   end
 

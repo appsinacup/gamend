@@ -43,17 +43,15 @@ defmodule GamendWeb.Workers.NotificationEmail do
 
       subject = args["subject"] || ""
 
-      case UserNotifier.deliver_notification(
-             user,
-             subject,
-             body,
-             NotificationEmail.unsubscribe_url(user.id, group),
-             group: group,
-             batch: args["batch"]
-           ) do
-        {:ok, _email} -> :ok
-        {:error, reason} -> {:error, reason}
-      end
+      user
+      |> UserNotifier.deliver_notification(
+        subject,
+        body,
+        NotificationEmail.unsubscribe_url(user.id, group),
+        group: group,
+        batch: args["batch"]
+      )
+      |> UserNotifier.job_result()
     else
       _gone_or_off -> :ok
     end

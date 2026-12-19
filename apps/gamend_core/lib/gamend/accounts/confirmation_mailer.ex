@@ -11,8 +11,9 @@ defmodule Gamend.Accounts.ConfirmationMailer do
   The job mints the link token and the code itself: either in the job's args
   would sit in the jobs table in the clear. A failed send is retried with
   backoff, minting new ones each attempt (unused links expire; a new code
-  replaces the last). A job that outlives `timeout/1`
-  is killed, so a hung relay costs one `mailers` slot, never the database.
+  replaces the last), unless the mail service refused the address for good
+  (`UserNotifier.job_result/1`). A job that outlives `timeout/1` is killed, so
+  a hung relay costs one `mailers` slot, never the database.
   """
 
   use Oban.Worker, queue: :mailers, max_attempts: 5
@@ -68,10 +69,7 @@ defmodule Gamend.Accounts.ConfirmationMailer do
             @login -> notifier.deliver_login_code(user, code)
           end
 
-        case sent do
-          {:ok, _} -> :ok
-          {:error, reason} -> {:error, reason}
-        end
+        UserNotifier.job_result(sent)
 
       _gone ->
         :ok
@@ -94,9 +92,8 @@ defmodule Gamend.Accounts.ConfirmationMailer do
     {encoded, code} = Registration.insert_confirmation_tokens(user)
     url = String.replace(url, @token, encoded)
 
-    case notifier.deliver_confirmation_instructions(user, url, code) do
-      {:ok, _} -> :ok
-      {:error, reason} -> {:error, reason}
-    end
+    user
+    |> notifier.deliver_confirmation_instructions(url, code)
+    |> UserNotifier.job_result()
   end
 end

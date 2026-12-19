@@ -18,6 +18,28 @@ defmodule Gamend.Accounts.UserNotifier do
   require Gamend.Sent.SentKind, as: SentKind
   require Gamend.Sent.SentStatus, as: SentStatus
 
+  @doc """
+  What an Oban job returns for a send's result: `:ok`, `{:cancel, reason}`
+  when the mail service refused the message for good (a 5xx reply, such as an
+  address that does not exist), which a retry only repeats, else
+  `{:error, reason}`, which Oban retries.
+  """
+  @spec job_result({:ok, term()} | {:error, term()}) ::
+          :ok | {:cancel, term()} | {:error, term()}
+  def job_result({:ok, _sent}), do: :ok
+
+  def job_result({:error, reason}),
+    do: if(refused?(reason), do: {:cancel, reason}, else: {:error, reason})
+
+  # The relay took the connection and answered this message with a 5xx. A wrong
+  # password or no TLS is a `:permanent_failure` too, but an atom and not from
+  # `:send`: that is the server's setup, which fails every mail until it is
+  # fixed, so it stays an error and is retried.
+  defp refused?({:error, {:send, {:permanent_failure, _host, reply}}}) when is_binary(reply),
+    do: true
+
+  defp refused?(_reason), do: false
+
   # `recipient` is a user or a bare address (the admin's test email).
   # `secrets`: what the stored copy hides (a link that signs in).
   defp deliver(kind, recipient, subject, %Message{} = message, secrets \\ []) do
@@ -98,7 +120,8 @@ defmodule Gamend.Accounts.UserNotifier do
   end
 
   defp failed(subject, reason) do
-    Logger.error("mail delivery failed subject=#{inspect(subject)}: #{inspect(reason)}")
+    level = if refused?(reason), do: :warning, else: :error
+    Logger.log(level, "mail delivery failed subject=#{inspect(subject)}: #{inspect(reason)}")
     {:error, reason}
   end
 

@@ -20,7 +20,7 @@
 - [fixed] On several nodes, a page told of a change no longer reads the value from before it. A matchmaking ticket too old to keep is cancelled (`expired`) before it is deleted, so its player stops seeing a search.
 - [fixed] Lobbies hand over to the longest seated member, quick join finds the right lobby, and hidden lobbies stay hidden. **Hosts:** run the migration.
 - [fixed] A host's online view follows a guest account made on the page: it is drawn for a visitor on a LiveView's page too, and mounts again as the account's. **Hosts:** an online view mounts for visitors there; it should hold nothing for them.
-- [fixed] Prices in currencies without cents, clearer error codes, emails that can really be sent, and Redis caches with TLS.
+- [fixed] Prices in currencies without cents, clearer error codes, emails that can really be sent (one the mail service refuses for good is not tried again), and Redis caches with TLS.
 - [fixed] Only a refused refresh token (401) signs the player out in the C++, C#, Rust, Unity, Unreal and Godot SDKs. A rate limit (429) or a banned address (403) keeps the session, and in Godot so does a timeout or a server error.
 - [fixed] Every SDK decodes protobuf events from a table generated from the server's, with no code per event: C++, C# and Rust now decode notifications read, purchases and entitlements, zero fields arrive as in JSON mode, and JavaScript reads ready-check and member metadata.
 - [fixed] A deploy restarts Caddy when its Caddyfile changed. Until now it kept the one it started with.

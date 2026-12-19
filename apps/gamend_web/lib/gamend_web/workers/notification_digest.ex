@@ -51,20 +51,18 @@ defmodule GamendWeb.Workers.NotificationDigest do
          NotificationEmail.digest_body(user.id, group, items)}
       end)
 
-    case UserNotifier.deliver_notification(
-           user,
-           subject,
-           body,
-           NotificationEmail.unsubscribe_url(user.id, group),
-           kind: SentKind.digest(),
-           group: group
-         ) do
-      {:ok, _email} ->
-        Digest.delete(items)
-        :ok
+    result =
+      user
+      |> UserNotifier.deliver_notification(
+        subject,
+        body,
+        NotificationEmail.unsubscribe_url(user.id, group),
+        kind: SentKind.digest(),
+        group: group
+      )
+      |> UserNotifier.job_result()
 
-      {:error, reason} ->
-        {:error, reason}
-    end
+    if result == :ok, do: Digest.delete(items)
+    result
   end
 end

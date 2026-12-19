@@ -440,8 +440,9 @@ defmodule GamendWeb.Api.V1.MeController do
         ok: {"Avatar updated", "application/json", CurrentUserResponse},
         forbidden:
           Schemas.error(
-            "The key is not under the user's avatars (key_not_owned), or a guest may not " <>
-              "upload one (anonymous_avatar_disabled)"
+            "The key is not under the user's avatars (key_not_owned), a guest may not " <>
+              "upload one (anonymous_avatar_disabled), or a game hook refused the " <>
+              "picture, which is deleted (rejected)"
           ),
         unauthorized: Schemas.error("Not authenticated")
       ] ++ Uploads.confirm_errors()
@@ -458,15 +459,12 @@ defmodule GamendWeb.Api.V1.MeController do
   defp do_set_avatar(conn, user, params) do
     key = params["key"]
 
-    Uploads.confirm(conn, StoragePrefix.avatars(), user.id, key, fn url ->
-      case Gamend.Accounts.update_user_avatar(user, url) do
-        # The pictures it replaces go, as the settings page's Save drops them.
-        {:ok, updated} ->
-          _ = Gamend.Accounts.prune_user_avatars(user.id, key)
-          reply_data(conn, current_user(updated))
-
-        {:error, changeset} ->
-          unprocessable(conn, changeset)
+    Uploads.confirm(conn, StoragePrefix.avatars(), user.id, key, fn _url ->
+      case Accounts.set_uploaded_avatar(user, key) do
+        {:ok, updated} -> reply_data(conn, current_user(updated))
+        {:error, %Ecto.Changeset{} = changeset} -> unprocessable(conn, changeset)
+        # A `before_user_update` hook's veto: 403 `rejected`.
+        {:error, reason} -> reply_reason(conn, reason)
       end
     end)
   end
@@ -540,6 +538,7 @@ defmodule GamendWeb.Api.V1.MeController do
     security: [%{"authorization" => []}],
     responses: [
       ok: {"Avatar updated", "application/json", CurrentUserResponse},
+      forbidden: Schemas.error("A game hook refused the change (rejected)"),
       unauthorized: Schemas.error("Not authenticated"),
       unprocessable_entity:
         Schemas.error(

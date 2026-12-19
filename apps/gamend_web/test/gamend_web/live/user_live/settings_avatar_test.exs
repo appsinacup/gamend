@@ -125,6 +125,37 @@ defmodule GamendWeb.UserLive.SettingsAvatarTest do
     assert Accounts.get_user(user.id).profile_url == picked
   end
 
+  defmodule RefusingAvatarHook do
+    def before_user_update(_user, %{"profile_url" => _}), do: {:error, "Not that one."}
+    def before_user_update(_user, attrs), do: {:ok, attrs}
+  end
+
+  test "a picture or an icon the plugin refuses says why and changes nothing", %{conn: conn} do
+    original = Application.get_env(:gamend_core, :hooks_module)
+    Application.put_env(:gamend_core, :hooks_module, RefusingAvatarHook)
+
+    on_exit(fn ->
+      if original,
+        do: Application.put_env(:gamend_core, :hooks_module, original),
+        else: Application.delete_env(:gamend_core, :hooks_module)
+    end)
+
+    user = user_fixture()
+    {:ok, lv, _html} = conn |> log_in_user(user) |> live(~p"/users/settings")
+
+    pick_file(lv, "me.png")
+    assert save(lv) =~ "Not that one."
+    assert Gamend.Storage.list_objects(prefix: "avatars/#{user.id}/") == []
+
+    html =
+      render_submit(lv, "save_avatar", %{
+        "avatar_icon" => %{"profile_url" => "/icons/rocket-launch.svg"}
+      })
+
+    assert html =~ "Not that one."
+    assert Accounts.get_user(user.id).profile_url in [nil, ""]
+  end
+
   test "an icon clicked with a file picked drops the file", %{conn: conn} do
     user = user_fixture()
     {:ok, lv, _html} = conn |> log_in_user(user) |> live(~p"/users/settings")

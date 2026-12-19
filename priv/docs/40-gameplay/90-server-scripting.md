@@ -82,6 +82,39 @@ end
 
 Other "before" hooks follow the same pattern: `before_lobby_create/1`, `before_lobby_join/3`, `before_group_join/3`, `before_user_update/2`. Return {:ok, attrs} (or the appropriate tuple) to allow, {:error, reason} to reject. At registration time, before_user_register/2 receives the tentative user and the registration attrs (including the generated username) on every signup path (email, device, and OAuth) and may adjust the attrs or abort. Tournaments have their own hook family (before/after_tournament_register, before_tournament_leave, tournament_match_ready, tournament_match_expired, before_tournament_result, after_tournament_match_resolved, after_tournament_finished); see the Tournaments guide for the match resolution contract. One of them runs at a different point from the rest: before_tournament_register runs after the player's seat is taken, with it held, so a full tournament or a repeated request never reaches it and the entry fee can be charged there; a refusal gives the seat back (the Tournaments guide, *Registration and the entry fee*). Matchmaking has its own family too (before_matchmaking_join, after_matchmaking_join, after_matchmaking_cancel, matchmaking_form_matches, matchmaking_seat_match, after_matchmaking_matched); see the Matchmaking guide. Three hooks replace built-in logic rather than gating it: matchmaking_form_matches/2 hands you a whole queue bucket and lets you group it yourself, matchmaking_seat_match/1 answers where a formed match sits and whether its players are asked first, and validate_username/1 answers `:ok`, `{:error, message}` or `:default` for a normalized handle in place of core's character rules (length, uniqueness and invisible characters stay with core; see the Authentication guide). One adds to it: validate_password/1 gets a new password in plain text once core accepts its length and characters, and answers `:ok` or `{:error, message}`. Never log or store it.
 
+### Checking names and avatars
+
+`before_user_update/2` is asked before a username, a display name or an avatar changes. Its attrs hold only what is changing, under `"username"`, `"display_name"` or `"profile_url"`:
+
+```elixir
+@impl true
+def before_user_update(_user, %{"display_name" => name} = attrs) do
+  if MyGame.Words.clean?(name), do: {:ok, attrs}, else: {:error, "Pick another name."}
+end
+
+# An icon picked on the settings page: nothing to look at.
+def before_user_update(_user, %{"profile_url" => "/icons/" <> _} = attrs), do: {:ok, attrs}
+
+def before_user_update(user, %{"profile_url" => url} = attrs) do
+  with key when is_binary(key) <- Gamend.Accounts.avatar_key(user.id, url),
+       {:ok, bytes} <- Gamend.Storage.get(key) do
+    if MyGame.Images.allowed?(bytes), do: {:ok, attrs}, else: {:error, "Pick another picture."}
+  else
+    _ -> {:error, "Pick another picture."}
+  end
+end
+
+def before_user_update(_user, attrs), do: {:ok, attrs}
+```
+
+An avatar is asked about when a player uploads one or picks an icon, and when a sign-in provider's picture is copied. The player keeps the avatar they had, and a refused picture is deleted from storage. Over the API a refused avatar is `403 rejected` with the reason as its `message`. The hook has `GAMEND_HOOKS_CALL_TIMEOUT_MS` to answer, and one that raises or runs out of time refuses the change. The [chat word filter](/docs/chat#names) already checks names, with no plugin. Names at sign-up go through `before_user_register/2`.
+
+To hold a change until a person has looked at it, refuse it and keep what was asked for:
+
+1. In the hook, store the request (`Gamend.KV.put/4`, made `:server_only` by `before_kv_get`) and answer `{:error, "Waiting for review."}`. Copy a picture first (`Gamend.Storage.put/3`), under a prefix that is not in `GAMEND_STORAGE_PUBLIC_PREFIXES`.
+2. List the requests on an admin page of your own, linked from `/admin` with `GamendWeb.AdminCard`.
+3. To approve, mark the request approved, then call `Gamend.Accounts.update_username/2`, `update_user_display_name/2`, or `set_uploaded_avatar/2` with the picture copied back under a `Gamend.Storage.build_key("avatars", user.id, "avatar.png")` key. The hook is asked again, so let an approved request through.
+
 ### Declaring what your plugin contributes
 
 Four optional callbacks tell the server what your game adds, so it shows up in the admin Runtime and Settings pages next to the built-in surface instead of being invisible. Notification codes are enforced: the server never reads a notification's type, so an undeclared code would be delivered and silently ignored by every client. It is rejected at write time instead. Realtime events are enforced at the push site for the same reason. Env vars are declaration only, since a plugin can always read one directly.

@@ -704,6 +704,20 @@ defmodule Gamend.Accounts.User do
   def hosted_avatar_url?(_id, _url), do: false
 
   @doc """
+  The storage key of the picture an avatar URL points at
+  (`avatars/<id>/<file>`), nil when it is not one we store for user `id`: an
+  icon, a provider's address, nothing.
+  """
+  @spec avatar_key(Ecto.UUID.t(), String.t() | nil) :: String.t() | nil
+  def avatar_key(id, url) do
+    if hosted_avatar_url?(id, url) do
+      [_before, rest] = String.split(url, "avatars/#{id}/", parts: 2)
+      [file | _query] = String.split(rest, "?", parts: 2)
+      "avatars/#{id}/#{file}"
+    end
+  end
+
+  @doc """
   Serialize a user into a compact public map suitable for member lists in parties,
   lobbies, and friends. Includes metadata for rendering player appearance.
   """

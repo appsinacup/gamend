@@ -268,5 +268,41 @@ defmodule GamendWeb.Api.V1.AvatarUploadTest do
       conn = post(conn, "/api/v1/me/avatar", %{key: "avatars/#{user.id}/missing.png"})
       assert json_response(conn, 400)["error"] == "object_not_found"
     end
+
+    test "a picture a before_user_update hook refuses is 403 rejected, and deleted", %{
+      conn: conn,
+      user: user
+    } do
+      refuse_avatars()
+      key = "avatars/#{user.id}/me.png"
+      {:ok, ^key} = Gamend.Storage.put(key, @png, content_type: "image/png")
+
+      conn = post(conn, "/api/v1/me/avatar", %{key: key})
+
+      assert json_response(conn, 403) == %{"error" => "rejected", "message" => "Not that one."}
+      refute Gamend.Storage.exists?(key)
+    end
+
+    test "an icon a before_user_update hook refuses is 403 rejected", %{conn: conn} do
+      refuse_avatars()
+      conn = post(conn, "/api/v1/me/avatar/icon", %{icon: "rocket-launch"})
+      assert json_response(conn, 403) == %{"error" => "rejected", "message" => "Not that one."}
+    end
+  end
+
+  defmodule RefusingAvatarHook do
+    def before_user_update(_user, %{"profile_url" => _}), do: {:error, "Not that one."}
+    def before_user_update(_user, attrs), do: {:ok, attrs}
+  end
+
+  defp refuse_avatars do
+    original = Application.get_env(:gamend_core, :hooks_module)
+    Application.put_env(:gamend_core, :hooks_module, RefusingAvatarHook)
+
+    on_exit(fn ->
+      if original,
+        do: Application.put_env(:gamend_core, :hooks_module, original),
+        else: Application.delete_env(:gamend_core, :hooks_module)
+    end)
   end
 end

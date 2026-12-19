@@ -331,6 +331,17 @@ defmodule Gamend.Hooks do
   """
   @callback before_user_register(user(), attrs :: map()) :: hook_result(map())
 
+  @doc """
+  Called before a user's username, display name, avatar or metadata is
+  written. Return `{:ok, attrs}`, changed or not, or `{:error, reason}` to
+  refuse; the player is shown a string reason as is.
+
+  `attrs` has string keys and only what is changing: `"username"`,
+  `"display_name"`, `"profile_url"` (the new avatar's URL), `"metadata"`. A
+  picture's bytes are `Gamend.Storage.get/1` of
+  `Gamend.Accounts.avatar_key(user.id, url)`, which is nil for an icon; one
+  refused is deleted.
+  """
   @callback before_user_update(user(), attrs :: map()) :: hook_result(map())
 
   @doc """

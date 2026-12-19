@@ -65,6 +65,7 @@ Each refusal has its own `error`, so a client says what the site's settings page
 | upload | `storage_unavailable` (503) | the backend failed | Could not update avatar. |
 | confirm | `missing_key` (400) | no `key` | Could not update avatar. |
 | confirm | `key_not_owned` (403) | the key is not under the target's prefix | Could not update avatar. |
+| confirm | `rejected` (403) | a plugin's `before_user_update` hook refused the avatar (deleted); `message` says why | The hook's own words. |
 | confirm | `object_not_found` (400) | nothing was uploaded there | Could not update avatar. |
 | confirm | `too_large` (413) | the stored object is over the cap (deleted) | File is too large or not a supported image. |
 | confirm | `not_an_image` (415) | the stored bytes are no image (deleted) | That file is not a valid image. |
@@ -103,6 +104,8 @@ Gamend.Storage.list_objects(prefix: "icons/", offset: 0, limit: 50)
 ```
 
 `Gamend.Storage.sniff_content_type/1` and `validate_upload/3` are the same checks the upload path uses, for code that stores objects of its own.
+
+A plugin can look at an avatar before it is set, and refuse it: see [Checking names and avatars](/docs/server-scripting#checking-names-and-avatars).
 
 ## Operations
 

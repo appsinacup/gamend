@@ -92,6 +92,23 @@ defmodule Gamend.Accounts do
   end
 
   @doc ~S"""
+    The storage key of the picture an avatar URL points at
+    (`avatars/<id>/<file>`), nil when it is not one we store for user `id`: an
+    icon, a provider's address, nothing.
+    
+  """
+  @spec avatar_key(Ecto.UUID.t(), String.t() | nil) :: String.t() | nil
+  def avatar_key(_id, _url) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        nil
+
+      _ ->
+        raise "Gamend.Accounts.avatar_key/2 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Broadcast a `friend_updated` event to all accepted friends.
     
     Used when public user data changes: map presence, display name, avatar,
@@ -2028,12 +2045,14 @@ defmodule Gamend.Accounts do
     it is, nothing written; an icon the user only shows (their id's, while
     `profile_url` holds a provider's picture) is written, so the provider's
     picture never comes back over it. Refused: `:unknown_icon` for a name not
-    in the picks, `:unknown_color` for a colour not in `Gamend.Icons.colors/0`.
+    in the picks, `:unknown_color` for a colour not in `Gamend.Icons.colors/0`,
+    and whatever the `before_user_update` hook refuses (`update_user_avatar/2`).
     
   """
   @spec pick_avatar_icon(Gamend.Accounts.User.t(), String.t(), String.t() | nil) ::
           {:ok, Gamend.Accounts.User.t()}
-          | {:error, :unknown_icon | :unknown_color | Ecto.Changeset.t()}
+          | {:error,
+             :unknown_icon | :unknown_color | Ecto.Changeset.t() | {:hook_rejected, term()}}
   def pick_avatar_icon(_user, _name, _color) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
@@ -2061,11 +2080,13 @@ defmodule Gamend.Accounts do
     (`Gamend.Avatars.pickable?/1`), as the host's picker page sets it once it
     has checked the picture is theirs to wear: stored in `profile_url` like
     an icon, the uploaded pictures it replaces gone from storage. Refused:
-    `:unknown_picture` for any other URL.
+    `:unknown_picture` for any other URL, and whatever the `before_user_update`
+    hook refuses (`update_user_avatar/2`).
     
   """
   @spec pick_avatar_picture(Gamend.Accounts.User.t(), String.t()) ::
-          {:ok, Gamend.Accounts.User.t()} | {:error, :unknown_picture | Ecto.Changeset.t()}
+          {:ok, Gamend.Accounts.User.t()}
+          | {:error, :unknown_picture | Ecto.Changeset.t() | {:hook_rejected, term()}}
   def pick_avatar_picture(_user, _url) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
@@ -2626,6 +2647,40 @@ defmodule Gamend.Accounts do
   end
 
   @doc ~S"""
+    The stored object `key` (`avatars/<user_id>/…`) as the user's avatar, as an
+    upload or a copy of a provider's picture sets it.
+    
+    The pictures it replaces are deleted from storage. When it is refused, by
+    the `before_user_update` hook or the changeset, the object itself is deleted
+    instead, unless it is the avatar already.
+    
+  """
+  @spec set_uploaded_avatar(Gamend.Accounts.User.t(), String.t()) ::
+          {:ok, Gamend.Accounts.User.t()}
+          | {:error, Ecto.Changeset.t() | {:hook_rejected, term()}}
+  def set_uploaded_avatar(_user, _key) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error),
+          do: {:error, reason},
+          else:
+            {:ok,
+             %Gamend.Accounts.User{
+               id: 0,
+               email: "",
+               display_name: nil,
+               metadata: %{},
+               is_admin: false,
+               inserted_at: ~U[1970-01-01 00:00:00Z],
+               updated_at: ~U[1970-01-01 00:00:00Z]
+             }}
+
+      _ ->
+        raise "Gamend.Accounts.set_uploaded_avatar/2 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Record a user's age answer and re-derive what it permits.
     
     Three things happen together, and they have to: the answer is stored, the
@@ -2940,12 +2995,18 @@ defmodule Gamend.Accounts do
   end
 
   @doc ~S"""
-    Set the user's avatar URL (`profile_url`), typically after an upload confirmed
-    by `Gamend.Storage`. Same cache/broadcast/hook path as other profile edits.
+    Set the user's avatar URL (`profile_url`). Same cache/broadcast/hook path as
+    other profile edits: the `before_user_update` hook is asked first, with
+    `%{"profile_url" => url}`, and its refusal comes back as
+    `{:error, {:hook_rejected, reason}}`.
+    
+    For a picture just put in storage use `set_uploaded_avatar/2`, which also
+    deletes the picture replaced, or the new one when it is refused.
     
   """
   @spec update_user_avatar(Gamend.Accounts.User.t(), String.t()) ::
-          {:ok, Gamend.Accounts.User.t()} | {:error, Ecto.Changeset.t()}
+          {:ok, Gamend.Accounts.User.t()}
+          | {:error, Ecto.Changeset.t() | {:hook_rejected, term()}}
   def update_user_avatar(_user, _url) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->

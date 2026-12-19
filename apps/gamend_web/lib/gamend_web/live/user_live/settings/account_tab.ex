@@ -710,8 +710,9 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
         {:ok, updated} ->
           {:noreply, avatar_saved(socket, updated)}
 
-        _failed ->
-          {:noreply, put_flash(socket, :error, gettext("Failed"))}
+        {:error, reason} ->
+          {:noreply,
+           put_flash(socket, :error, LiveHelpers.failure_message(gettext("Failed"), reason))}
       end
     else
       {:noreply, socket}
@@ -761,7 +762,7 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
               )
 
             {:ok, _} = Storage.put(key, data, content_type: content_type)
-            {:ok, {key, Storage.url(key)}}
+            {:ok, {:stored, key}}
         end
       end)
 
@@ -769,15 +770,19 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
       :not_an_image ->
         {:noreply, put_flash(socket, :error, gettext("That file is not a valid image."))}
 
-      {key, url} ->
-        case Accounts.update_user_avatar(user, url) do
+      {:stored, key} ->
+        case Accounts.set_uploaded_avatar(user, key) do
           {:ok, updated} ->
-            # Drop the previous avatar object(s) now that the new one is live.
-            _ = Accounts.prune_user_avatars(user.id, key)
             {:noreply, avatar_saved(socket, updated)}
 
-          {:error, _} ->
-            {:noreply, put_flash(socket, :error, gettext("Could not update avatar."))}
+          # The `before_user_update` hook refusing says why in its own words.
+          {:error, reason} ->
+            {:noreply,
+             put_flash(
+               socket,
+               :error,
+               LiveHelpers.failure_message(gettext("Could not update avatar."), reason)
+             )}
         end
     end
   end

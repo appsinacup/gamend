@@ -283,6 +283,12 @@ defmodule Gamend.Accounts do
   @doc delegate_to: {Profile, :update_user_avatar, 2}
   defdelegate update_user_avatar(user, url), to: Profile
 
+  @doc delegate_to: {Profile, :set_uploaded_avatar, 2}
+  defdelegate set_uploaded_avatar(user, key), to: Profile
+
+  @doc delegate_to: {User, :avatar_key, 2}
+  defdelegate avatar_key(user_id, url), to: User
+
   @doc delegate_to: {Profile, :delete_user_storage, 1}
   defdelegate delete_user_storage(user_id), to: Profile
 

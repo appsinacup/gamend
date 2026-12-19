@@ -5,6 +5,7 @@ defmodule Gamend.GDScript.API do
     "Accounts" => %{
       "attach_device_to_user" => [2],
       "authenticate_by_password" => [2],
+      "avatar_key" => [2],
       "broadcast_friend_update" => [1],
       "broadcast_member_update" => [1],
       "broadcast_user_update" => [1],
@@ -100,6 +101,7 @@ defmodule Gamend.GDScript.API do
       "revoke_all_user_sessions" => [1],
       "search_users" => [1, 2],
       "serialize_user_payload" => [1],
+      "set_uploaded_avatar" => [2],
       "set_user_age" => [2],
       "set_user_offline" => [1],
       "set_user_online" => [1],
@@ -431,7 +433,8 @@ defmodule Gamend.GDScript.API do
       "pipeline_hook?" => [2],
       "pipeline_hooks" => [0],
       "register_pipeline_hook" => [1],
-      "unregister_pipeline_hook" => [1]
+      "unregister_pipeline_hook" => [1],
+      "with_caller" => [2]
     },
     "Inventory" => %{
       "consume_item" => [3, 4],
@@ -775,6 +778,7 @@ defmodule Gamend.GDScript.API do
       "dashboard_stats" => [0],
       "delete_quest" => [1],
       "funnel" => [1],
+      "funnels" => [1],
       "generate_codes" => [2, 3],
       "get_code" => [1],
       "get_progress" => [2],
@@ -888,6 +892,27 @@ defmodule Gamend.GDScript.API do
       "topic" => [1]
     },
     "Signals" => %{"await" => [2, 3], "emit" => [2, 3], "subscribe" => [2], "topic" => [2]},
+    "Storage" => %{
+      "adapter" => [0],
+      "build_key" => [3],
+      "cache_control" => [1],
+      "delete" => [1],
+      "delete_prefix" => [1],
+      "exists?" => [1],
+      "extension_for" => [1],
+      "get" => [1],
+      "list_objects" => [0, 1],
+      "presigned_upload" => [1, 2],
+      "public_prefixes" => [0],
+      "put" => [2, 3],
+      "signed_url_seconds" => [0],
+      "sniff_content_type" => [1],
+      "stat" => [1],
+      "upload_ttl_seconds" => [0],
+      "url" => [1, 2],
+      "usage" => [0, 1],
+      "validate_upload" => [2, 3]
+    },
     "Tournaments" => %{
       "advance_lifecycle" => [1, 2],
       "bracket_rounds" => [1],

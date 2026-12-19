@@ -22,6 +22,9 @@ defmodule Gamend.Accounts.AvatarMirror do
   job already queued is cancelled, and the player has the default icon. Cancelled
   rather than done, since a completed job would keep the same URL from being
   mirrored once the gate opens again.
+
+  The copy passes the `before_user_update` hook as an upload does. One it
+  refuses is deleted and the job cancelled, so the next sign-in asks again.
   """
   use Oban.Worker, queue: :storage, max_attempts: 5
 
@@ -98,17 +101,16 @@ defmodule Gamend.Accounts.AvatarMirror do
   # `Accounts.delete_user/1` has already dropped this user's storage prefix by
   # then — so an object written afterwards would outlive the account. Delete what
   # we just wrote instead of leaving it for the retention sweep to notice hours
-  # later; a deleted row raises `Ecto.StaleEntryError` rather than returning an
-  # error changeset, which is why both are handled.
+  # later; `set_uploaded_avatar/2` does for a refusal (the plugin's
+  # `before_user_update` hook, a changeset), and a deleted row raises
+  # `Ecto.StaleEntryError` instead, rescued here.
   defp attach(user, key) do
-    case Accounts.update_user_avatar(user, Storage.url(key)) do
+    case Accounts.set_uploaded_avatar(user, key) do
       {:ok, _updated} ->
-        _ = Accounts.prune_user_avatars(user.id, key)
         :ok
 
-      {:error, changeset} ->
-        _ = Storage.delete(key)
-        Logger.info("avatar mirror discarded user=#{user.id}: #{inspect(changeset.errors)}")
+      {:error, reason} ->
+        Logger.info("avatar mirror discarded user=#{user.id}: #{inspect(reason)}")
         {:cancel, :avatar_not_saved}
     end
   rescue

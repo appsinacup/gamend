@@ -65,7 +65,10 @@ defmodule Mix.Tasks.Gen.Sdk do
     {Gamend.Bans, "bans.ex"},
     # What a play leaves: a plugin starts a result, records events as things
     # happen and finishes it (`Gamend.Results`).
-    {Gamend.Results, "results.ex"}
+    {Gamend.Results, "results.ex"},
+    # So `before_user_update` can read the picture an avatar change names, and
+    # keep a copy for a review.
+    {Gamend.Storage, "storage.ex"}
   ]
 
   # Modules a plugin may call whose SDK stub is hand-written rather than

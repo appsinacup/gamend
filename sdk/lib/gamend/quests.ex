@@ -582,6 +582,25 @@ defmodule Gamend.Quests do
   end
 
   @doc ~S"""
+    `funnel/1` for several quests in one query: `%{quest_key => funnel}`,
+    `%{}` for a quest with no progress. The admin's quest list asked each of
+    its 25 rows on its own.
+    
+  """
+  @spec funnels([String.t()]) :: %{
+          required(String.t()) => %{required(String.t()) => non_neg_integer()}
+        }
+  def funnels(_quest_keys) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        %{}
+
+      _ ->
+        raise "Gamend.Quests.funnels/1 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Makes `count` random codes, shown as `XXXX-XXXX-XXXX-XXXX`, and answers how
     many it made. Capped at `max_codes_per_generate`, so a run finishes inside
     one request; to have more, run it again.

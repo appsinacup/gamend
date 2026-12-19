@@ -34,20 +34,61 @@ defmodule Gamend.Accounts.Profile do
   end
 
   @doc """
-  Set the user's avatar URL (`profile_url`), typically after an upload confirmed
-  by `Gamend.Storage`. Same cache/broadcast/hook path as other profile edits.
+  Set the user's avatar URL (`profile_url`). Same cache/broadcast/hook path as
+  other profile edits: the `before_user_update` hook is asked first, with
+  `%{"profile_url" => url}`, and its refusal comes back as
+  `{:error, {:hook_rejected, reason}}`.
+
+  For a picture just put in storage use `set_uploaded_avatar/2`, which also
+  deletes the picture replaced, or the new one when it is refused.
   """
   @spec update_user_avatar(User.t(), String.t()) ::
-          {:ok, User.t()} | {:error, Ecto.Changeset.t()}
+          {:ok, User.t()} | {:error, Ecto.Changeset.t() | {:hook_rejected, term()}}
   def update_user_avatar(%User{} = user, url) when is_binary(url) do
-    case User.avatar_changeset(user, %{"profile_url" => url}) |> Repo.update() do
-      {:ok, updated} = ok ->
-        Accounts.user_updated(user, updated)
+    case Accounts.run_before_user_update(user, %{"profile_url" => url}) do
+      {:ok, attrs} -> write_avatar(user, attrs)
+      {:error, reason} -> {:error, {:hook_rejected, reason}}
+    end
+  end
 
-        ok
+  defp write_avatar(user, attrs) do
+    with {:ok, updated} <- user |> User.avatar_changeset(attrs) |> Repo.update() do
+      Accounts.user_updated(user, updated)
+      {:ok, updated}
+    end
+  end
 
-      err ->
-        err
+  @doc """
+  The stored object `key` (`avatars/<user_id>/…`) as the user's avatar, as an
+  upload or a copy of a provider's picture sets it.
+
+  The pictures it replaces are deleted from storage. When it is refused, by
+  the `before_user_update` hook or the changeset, the object itself is deleted
+  instead, unless it is the avatar already.
+  """
+  @spec set_uploaded_avatar(User.t(), String.t()) ::
+          {:ok, User.t()} | {:error, Ecto.Changeset.t() | {:hook_rejected, term()}}
+  def set_uploaded_avatar(%User{} = user, key) when is_binary(key) do
+    case update_user_avatar(user, Gamend.Storage.url(key)) do
+      {:ok, updated} ->
+        _ = prune_replaced_avatars(user.id)
+        {:ok, updated}
+
+      {:error, _reason} = error ->
+        if stored_avatar_key(user.id) != key, do: Gamend.Storage.delete(key)
+        error
+    end
+  end
+
+  # Keeps what the row names, not what the caller asked for: the hook may have
+  # answered another picture, the one worn before among them.
+  defp prune_replaced_avatars(user_id),
+    do: prune_user_avatars(user_id, stored_avatar_key(user_id) || "")
+
+  defp stored_avatar_key(user_id) do
+    case Repo.get(User, user_id) do
+      %User{} = user -> User.avatar_key(user_id, user.profile_url)
+      nil -> nil
     end
   end
 
@@ -59,10 +100,13 @@ defmodule Gamend.Accounts.Profile do
   it is, nothing written; an icon the user only shows (their id's, while
   `profile_url` holds a provider's picture) is written, so the provider's
   picture never comes back over it. Refused: `:unknown_icon` for a name not
-  in the picks, `:unknown_color` for a colour not in `Gamend.Icons.colors/0`.
+  in the picks, `:unknown_color` for a colour not in `Gamend.Icons.colors/0`,
+  and whatever the `before_user_update` hook refuses (`update_user_avatar/2`).
   """
   @spec pick_avatar_icon(User.t(), String.t(), String.t() | nil) ::
-          {:ok, User.t()} | {:error, :unknown_icon | :unknown_color | Ecto.Changeset.t()}
+          {:ok, User.t()}
+          | {:error,
+             :unknown_icon | :unknown_color | Ecto.Changeset.t() | {:hook_rejected, term()}}
   def pick_avatar_icon(%User{} = user, name, color) do
     color = if color == "", do: nil, else: color
 
@@ -84,10 +128,12 @@ defmodule Gamend.Accounts.Profile do
   (`Gamend.Avatars.pickable?/1`), as the host's picker page sets it once it
   has checked the picture is theirs to wear: stored in `profile_url` like
   an icon, the uploaded pictures it replaces gone from storage. Refused:
-  `:unknown_picture` for any other URL.
+  `:unknown_picture` for any other URL, and whatever the `before_user_update`
+  hook refuses (`update_user_avatar/2`).
   """
   @spec pick_avatar_picture(User.t(), String.t()) ::
-          {:ok, User.t()} | {:error, :unknown_picture | Ecto.Changeset.t()}
+          {:ok, User.t()}
+          | {:error, :unknown_picture | Ecto.Changeset.t() | {:hook_rejected, term()}}
   def pick_avatar_picture(%User{} = user, url) do
     if Gamend.Avatars.pickable?(url),
       do: set_avatar_icon(user, url),
@@ -98,7 +144,7 @@ defmodule Gamend.Accounts.Profile do
     written = if url == user.profile_url, do: {:ok, user}, else: update_user_avatar(user, url)
 
     with {:ok, updated} <- written do
-      _ = prune_user_avatars(user.id, "")
+      _ = prune_replaced_avatars(user.id)
       {:ok, updated}
     end
   end

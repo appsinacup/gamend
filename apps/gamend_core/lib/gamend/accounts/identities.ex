@@ -398,26 +398,13 @@ defmodule Gamend.Accounts.Identities do
   # would overwrite a stored avatar just because the backend blipped.
   defp dangling_stored_avatar?(%User{} = user) do
     with true <- our_stored_avatar?(user),
-         key when is_binary(key) <- stored_avatar_key(user) do
+         key when is_binary(key) <- User.avatar_key(user.id, user.profile_url) do
       not Gamend.Storage.exists?(key)
     else
       _ -> false
     end
   rescue
     _ -> false
-  end
-
-  defp stored_avatar_key(%User{id: id, profile_url: url}) do
-    case :binary.match(url, "avatars/#{id}") do
-      {pos, _len} ->
-        url
-        |> binary_part(pos, byte_size(url) - pos)
-        |> String.split("?", parts: 2)
-        |> hd()
-
-      :nomatch ->
-        nil
-    end
   end
 
   defp create_user_from_provider(attrs, changeset_fn) do

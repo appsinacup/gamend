@@ -86,8 +86,7 @@ defmodule GamendWeb.AdminLive.Logs do
             Collection asks for <span class="font-mono">{@policy.level}</span>
             but this server's Logger level is <span class="font-mono">{@logger_level}</span>, which drops everything below it. Lower the Logger level, or raise the client
             capture level, or expect to see only entries at
-            <span class="font-mono">{@logger_level}</span>
-            and above.
+            <span class="font-mono">{@logger_level}</span> and above.
           </div>
         </div>
 

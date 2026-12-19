@@ -129,8 +129,7 @@ defmodule GamendWeb.AdminLive.Friends do
 
           <p class="text-sm text-muted">
             Every friend request and friendship, in any status. Blocks live on the
-            <.link navigate={~p"/admin/blacklist"} class="link">Blacklist</.link>
-            page.
+            <.link navigate={~p"/admin/blacklist"} class="link">Blacklist</.link> page.
           </p>
 
           <form

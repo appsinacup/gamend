@@ -10,8 +10,9 @@ defmodule Gamend.Accounts.ChangeApproval do
     where the server asks for one. It stands in for a recent sign-in, since
     signing in by an emailed link proves the same inbox;
   - a recent sign-in (`Gamend.Accounts.sudo_mode?/1`);
-  - nothing from a guest (`User.anonymous?/1`), who has neither an address nor
-    a way to sign in again.
+  - nothing from an account with no way to sign in again: a guest, also one
+    who typed an address nobody has confirmed. A typo there would otherwise
+    lock them out of correcting it, and of deleting the account.
 
   The API asks for the code alone (`EmailCode.verify/2`): a token says nothing
   about when its owner signed in.
@@ -46,8 +47,15 @@ defmodule Gamend.Accounts.ChangeApproval do
 
     cond do
       EmailCode.required?(user) -> by_code.(user, code)
-      User.anonymous?(user) or Accounts.sudo_mode?(given) -> :ok
+      Accounts.sudo_mode?(given) or not signs_in_again?(user) -> :ok
       true -> {:error, :recent_sign_in_required}
     end
+  end
+
+  # By an emailed link or a password, which both take a confirmed address, or
+  # by a provider.
+  defp signs_in_again?(user) do
+    EmailCode.confirmed_email?(user) or
+      Enum.any?(User.identity_fields() -- [:email], &Map.fetch!(user, &1))
   end
 end

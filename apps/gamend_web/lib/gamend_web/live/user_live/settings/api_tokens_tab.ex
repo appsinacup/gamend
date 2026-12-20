@@ -11,7 +11,6 @@ defmodule GamendWeb.UserLive.Settings.ApiTokensTab do
   use GamendWeb.LiveEvents
   import Phoenix.LiveView, only: [put_flash: 3]
 
-  alias Gamend.Accounts
   alias Gamend.Accounts.ApiToken
   alias Gamend.Accounts.ApiTokens
   alias GamendWeb.LiveHelpers
@@ -174,16 +173,19 @@ defmodule GamendWeb.UserLive.Settings.ApiTokensTab do
     # What was typed stays in the form under the popup.
     socket = assign(socket, :api_token_form, to_form(params, as: :api_token))
 
-    case ApiToken.changeset(%ApiToken{user_id: user.id}, attrs) do
-      %{valid?: true} ->
-        {:noreply,
-         EmailCodeDialog.approve(socket, fn socket, code ->
-           with :ok <- Accounts.approve_account_change(user, code),
-                do: {:ok, create_token(socket, attrs)}
-         end)}
+    changeset = ApiToken.changeset(%ApiToken{user_id: user.id}, attrs)
 
-      changeset ->
+    # What would be refused is said before a code is asked for;
+    # `ApiTokens.create/2` is what holds the limit.
+    cond do
+      not changeset.valid? ->
         {:noreply, refuse_token(socket, changeset)}
+
+      ApiTokens.limit_reached?(user.id) ->
+        {:noreply, limit_reached(socket)}
+
+      true ->
+        {:noreply, EmailCodeDialog.approved(socket, user, &create_token(&1, attrs))}
     end
   end
 
@@ -229,12 +231,15 @@ defmodule GamendWeb.UserLive.Settings.ApiTokensTab do
         |> reload_api_tokens()
 
       {:error, :limit_reached} ->
-        put_flash(socket, :error, gettext("You have reached the token limit. Revoke one first."))
+        limit_reached(socket)
 
       {:error, %Ecto.Changeset{} = changeset} ->
         refuse_token(socket, changeset)
     end
   end
+
+  defp limit_reached(socket),
+    do: put_flash(socket, :error, gettext("You have reached the token limit. Revoke one first."))
 
   defp refuse_token(socket, changeset) do
     changeset = Map.put(changeset, :action, :insert)

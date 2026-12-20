@@ -81,7 +81,7 @@ defmodule Gamend.Accounts.ApiTokens do
     # several creates at once (a double submit, a script) all saw room for
     # one more and all inserted, past `max_api_tokens_per_user`.
     Gamend.Lock.serialize(@api_tokens, user.id, fn ->
-      if count(user.id) >= Gamend.Limits.get(:max_api_tokens_per_user) do
+      if limit_reached?(user.id) do
         Repo.rollback(:limit_reached)
       else
         case Repo.insert(changeset) do
@@ -200,6 +200,11 @@ defmodule Gamend.Accounts.ApiTokens do
   def count(user_id) when is_binary(user_id) do
     Repo.one(from(t in ApiToken, where: t.user_id == ^user_id, select: count(t.id))) || 0
   end
+
+  @doc "Whether the user holds as many tokens as `max_api_tokens_per_user` allows."
+  @spec limit_reached?(String.t()) :: boolean()
+  def limit_reached?(user_id) when is_binary(user_id),
+    do: count(user_id) >= Gamend.Limits.get(:max_api_tokens_per_user)
 
   @doc "Revoke one of the user's tokens. It stops working on the next request."
   @spec revoke(String.t(), String.t()) :: {:ok, ApiToken.t()} | {:error, :not_found}

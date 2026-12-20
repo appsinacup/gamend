@@ -720,7 +720,11 @@ defmodule GamendWeb.Router.Shared do
         patch "/me/password", MeController, :update_password
         post "/me/email_code", MeController, :request_email_code
         post "/me/email", MeController, :request_email_change
-        post "/me/email/confirm", MeController, :confirm_email_change
+        # Answers the account's new tokens, which no table keeps. The change
+        # revokes the caller's old ones, so a retry is a 401 whatever its key.
+        post "/me/email/confirm", MeController, :confirm_email_change,
+          private: %{gamend_idempotency: :secret}
+
         patch "/me/display_name", MeController, :update_display_name
         patch "/me/username", MeController, :update_username
         put "/me/preferences", PreferenceController, :update

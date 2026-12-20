@@ -236,8 +236,17 @@ defmodule Gamend.Accounts do
   defdelegate check_account_change(user, code), to: ChangeApproval, as: :check
 
   # Session and magic-link tokens — `Gamend.Accounts.Sessions`.
-  @doc delegate_to: {Sessions, :generate_user_session_token, 1}
-  defdelegate generate_user_session_token(user), to: Sessions
+  @doc delegate_to: {Sessions, :generate_user_session_token, 2}
+  defdelegate generate_user_session_token(user, replaces \\ nil), to: Sessions
+
+  @doc delegate_to: {Sessions, :sign_in_id, 2}
+  defdelegate sign_in_id(user_id, token), to: Sessions
+
+  @doc delegate_to: {Sessions, :signed_in?, 2}
+  defdelegate signed_in?(user_id, sign_in_id), to: Sessions
+
+  @doc delegate_to: {Sessions, :end_sign_in, 1}
+  defdelegate end_sign_in(token), to: Sessions
 
   @doc delegate_to: {Sessions, :get_user_by_session_token, 1}
   defdelegate get_user_by_session_token(token), to: Sessions
@@ -259,9 +268,6 @@ defmodule Gamend.Accounts do
 
   @doc delegate_to: {Sessions, :deliver_login_instructions, 2}
   defdelegate deliver_login_instructions(user, magic_link_url_fun), to: Sessions
-
-  @doc delegate_to: {Sessions, :delete_user_session_token, 1}
-  defdelegate delete_user_session_token(token), to: Sessions
 
   @doc false
   defdelegate get_user_token(id), to: Sessions

@@ -133,6 +133,8 @@ Access tokens are short-lived: 15 minutes by default, set with `GAMEND_AUTH_ACCE
 
 Refresh returns a new access token and a new refresh token, whose lifetime starts again: a client that renews keeps its player signed in for as long as it is used, as the website's remembered session does, and one left unused for the refresh token's lifetime signs in again. Keep the refresh token each refresh answers. The one it replaces works until its own expiry; logging out, a password or email change and `revoke_all_tokens/1` end both.
 
+The website's `/play` page signs the game in to the reader's account: it makes an access and a refresh token and puts them in `localStorage` as `gamend_access_token` and `gamend_refresh_token`, where the Godot SDK finds them. They belong to that browser's sign-in. Logging out of the website removes both and ends the refresh token, also one the game renewed since; other devices stay signed in. The access token runs out within its 15 minutes. While signed in, whoever is at the browser can read them, as they could use the page.
+
 Token responses wrap their fields in a `data` object (`{"data": {"access_token": "..."}}`); the diagrams leave that wrapper out.
 
 ### Unconfirmed email
@@ -203,8 +205,8 @@ because the setting is off or the account has no such address, the website asks
 for a recent sign-in for the same changes: one older than
 `GAMEND_AUTH_SUDO_MODE_MINUTES` (below) goes to the sign-in page and back. A code
 needs no recent sign-in beside it, since an emailed login link would prove the
-same inbox. A guest is asked for neither, having no address and no way to sign
-in again. The API asks for the code alone, so there a stolen token of an account
+same inbox. A guest is asked for neither, having no way to sign in again, and is
+still one after typing an address they have not confirmed. The API asks for the code alone, so there a stolen token of an account
 with no confirmed address is still enough. A server's own code is never asked: a plugin that calls
 `Accounts.update_user_password/2` changes the password.
 

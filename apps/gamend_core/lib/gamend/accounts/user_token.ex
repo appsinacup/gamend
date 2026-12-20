@@ -30,6 +30,10 @@ defmodule Gamend.Accounts.UserToken do
     field :context, :string
     field :sent_to, :string
     field :authenticated_at, :utc_datetime
+    # Sessions only: the sign-in this row continues. A session in use is
+    # replaced by a new row, and the old one stays good until it expires, so
+    # logging out ends every row of the sign-in.
+    field :sign_in_id, Ecto.UUID
     belongs_to :user, Gamend.Accounts.User
 
     timestamps(type: :utc_datetime, updated_at: false)
@@ -41,6 +45,7 @@ defmodule Gamend.Accounts.UserToken do
           context: String.t() | nil,
           sent_to: String.t() | nil,
           authenticated_at: DateTime.t() | nil,
+          sign_in_id: Ecto.UUID.t() | nil,
           user_id: Ecto.UUID.t() | nil,
           user: Gamend.Accounts.User.t() | Ecto.Association.NotLoaded.t() | nil,
           inserted_at: DateTime.t() | nil
@@ -111,7 +116,7 @@ defmodule Gamend.Accounts.UserToken do
   and devices in the UI and allow users to explicitly expire any
   session they deem invalid.
   """
-  def build_session_token(user) do
+  def build_session_token(user, sign_in_id \\ nil) do
     token = :crypto.strong_rand_bytes(@rand_size)
     dt = user.authenticated_at || DateTime.utc_now(:second)
 
@@ -120,7 +125,8 @@ defmodule Gamend.Accounts.UserToken do
        token: token,
        context: TokenContext.session(),
        user_id: user.id,
-       authenticated_at: dt
+       authenticated_at: dt,
+       sign_in_id: sign_in_id || Gamend.UUIDv7.generate()
      }}
   end
 

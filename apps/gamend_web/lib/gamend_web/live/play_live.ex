@@ -11,6 +11,8 @@ defmodule GamendWeb.PlayLive do
   They are handed over through **localStorage only**: the `GameAuth` hook writes
   `gamend_access_token` / `gamend_refresh_token`, and the game reads them with
   `JavaScriptBridge.eval("localStorage.getItem('gamend_refresh_token')")`.
+  Logging out of the website removes them (`game_auth.js`) and ends them on the
+  server (`GamendWeb.Auth.Tokens.for_website/2`).
 
   The iframe `src` is a CONSTANT and must stay one. `mount/2` runs at least
   twice per page (dead render, then connected mount, then again on every socket
@@ -23,14 +25,15 @@ defmodule GamendWeb.PlayLive do
   """
   use GamendWeb, :live_view
 
+  alias Gamend.Accounts
   alias Gamend.Accounts.Scope
-  alias GamendWeb.Auth.Guardian
-
-  require GamendWeb.Auth.TokenType, as: TokenType
+  alias GamendWeb.Auth.Tokens
+  alias GamendWeb.UserAuth
 
   @impl true
-  def mount(_params, _session, socket) do
-    {:ok, assign(socket, token_data: build_token_data(Scope.user(socket.assigns.current_scope)))}
+  def mount(_params, session, socket) do
+    user = Scope.user(socket.assigns.current_scope)
+    {:ok, assign(socket, token_data: build_token_data(user, socket, session))}
   end
 
   @impl true
@@ -73,20 +76,14 @@ defmodule GamendWeb.PlayLive do
     """
   end
 
-  # ---------------------------------------------------------------------------
-  # Helpers
-  # ---------------------------------------------------------------------------
+  # The tokens end with this browser's sign-in, so a session that has none
+  # (logged out since the page was asked for) hands none over.
+  defp build_token_data(nil, _socket, _session), do: %{}
 
-  defp build_token_data(nil), do: %{}
-
-  defp build_token_data(user) do
-    with {:ok, access_token, _claims} <-
-           Guardian.encode_and_sign(user, %{}, token_type: TokenType.access()),
-         {:ok, refresh_token, _claims} <-
-           Guardian.encode_and_sign(user, %{}, token_type: TokenType.refresh()) do
-      %{access_token: access_token, refresh_token: refresh_token}
-    else
-      _error -> %{}
+  defp build_token_data(user, socket, session) do
+    case Accounts.sign_in_id(user.id, UserAuth.session_token(socket, session)) do
+      nil -> %{}
+      sign_in_id -> Tokens.for_website(user, sign_in_id)
     end
   end
 end

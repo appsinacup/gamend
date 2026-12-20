@@ -835,21 +835,6 @@ defmodule Gamend.Accounts do
   end
 
   @doc ~S"""
-    Deletes the signed token with the given context.
-    
-  """
-  @spec delete_user_session_token(binary()) :: :ok
-  def delete_user_session_token(_token) do
-    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
-      :placeholder ->
-        :ok
-
-      _ ->
-        raise "Gamend.Accounts.delete_user_session_token/1 is a stub - only available at runtime on Gamend"
-    end
-  end
-
-  @doc ~S"""
     Removes every stored object belonging to `user_id`.
     
     Best-effort, like `prune_user_avatars/2`: a storage backend that is down must
@@ -1081,6 +1066,23 @@ defmodule Gamend.Accounts do
 
       _ ->
         raise "Gamend.Accounts.email_taken?/1 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    Ends the sign-in a session token belongs to: every session of it, and with
+    them the API tokens handed to that browser's game (`signed_in?/2`). Answers
+    the sessions it deleted, whose sockets are the caller's to disconnect.
+    
+  """
+  @spec end_sign_in(binary()) :: [%{token: binary()}]
+  def end_sign_in(_token) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        []
+
+      _ ->
+        raise "Gamend.Accounts.end_sign_in/1 is a stub - only available at runtime on Gamend"
     end
   end
 
@@ -1353,15 +1355,19 @@ defmodule Gamend.Accounts do
   @doc ~S"""
     Generates a session token.
     
+    `replaces` is the session token the browser holds now, if any. When it is
+    this user's, the new one continues the same sign-in, so `end_sign_in/1` ends
+    both.
+    
   """
-  @spec generate_user_session_token(Gamend.Accounts.User.t()) :: binary()
-  def generate_user_session_token(_user) do
+  @spec generate_user_session_token(Gamend.Accounts.User.t(), binary() | nil) :: binary()
+  def generate_user_session_token(_user, _replaces \\ nil) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
         nil
 
       _ ->
-        raise "Gamend.Accounts.generate_user_session_token/1 is a stub - only available at runtime on Gamend"
+        raise "Gamend.Accounts.generate_user_session_token/2 is a stub - only available at runtime on Gamend"
     end
   end
 
@@ -2827,6 +2833,37 @@ defmodule Gamend.Accounts do
 
       _ ->
         raise "Gamend.Accounts.set_user_online/1 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    The sign-in `user_id`'s session token belongs to, or nil when it is not a
+    session of theirs. It stays the same while the browser stays signed in,
+    through every token that replaces this one.
+    
+  """
+  @spec sign_in_id(Ecto.UUID.t(), binary() | nil) :: Ecto.UUID.t() | nil
+  def sign_in_id(_user_id, _token) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        nil
+
+      _ ->
+        raise "Gamend.Accounts.sign_in_id/2 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    Whether `user_id` is still signed in through the sign-in `sign_in_id`.
+  """
+  @spec signed_in?(Ecto.UUID.t(), Ecto.UUID.t()) :: boolean()
+  def signed_in?(_user_id, _sign_in_id) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        :erlang.phash2(make_ref(), 2) == 0
+
+      _ ->
+        raise "Gamend.Accounts.signed_in?/2 is a stub - only available at runtime on Gamend"
     end
   end
 

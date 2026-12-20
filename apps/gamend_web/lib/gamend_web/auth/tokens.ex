@@ -37,10 +37,7 @@ defmodule GamendWeb.Auth.Tokens do
       Gamend.Quests.report_event(user.id, ReportedEvent.login())
     end)
 
-    {:ok, access_token, _} = Guardian.encode_and_sign(user, %{}, token_type: TokenType.access())
-    {:ok, refresh_token, _} = Guardian.encode_and_sign(user, %{}, token_type: TokenType.refresh())
-
-    session(user, access_token, refresh_token)
+    issue(user, %{})
   end
 
   @doc """
@@ -75,11 +72,29 @@ defmodule GamendWeb.Auth.Tokens do
   a session in use slides as a website's remembered one does, and one unused
   for `auth.refresh_token_ttl_days` ends. The token it replaces stays good
   until its own expiry: revocation is the account's `token_version`.
+
+  `from` is the claims of the token being renewed. One made for a browser's
+  game (`for_website/2`) stays that browser's.
   """
-  @spec renew(User.t()) :: map()
-  def renew(%User{} = user) do
-    {:ok, access_token, _} = Guardian.encode_and_sign(user, %{}, token_type: TokenType.access())
-    {:ok, refresh_token, _} = Guardian.encode_and_sign(user, %{}, token_type: TokenType.refresh())
+  @spec renew(User.t(), map() | nil) :: map()
+  def renew(%User{} = user, from), do: issue(user, Map.take(from || %{}, ["sid"]))
+
+  @doc """
+  The tokens a page of the website hands to a game running in it, with no
+  login side effects. They belong to the browser's sign-in
+  (`Accounts.sign_in_id/2`, the `"sid"` claim): once it logs out, the refresh
+  token is refused and the access token is not renewed.
+  """
+  @spec for_website(User.t(), Ecto.UUID.t()) :: map()
+  def for_website(%User{} = user, sign_in_id) when is_binary(sign_in_id),
+    do: issue(user, %{"sid" => sign_in_id})
+
+  defp issue(user, claims) do
+    {:ok, access_token, _} =
+      Guardian.encode_and_sign(user, claims, token_type: TokenType.access())
+
+    {:ok, refresh_token, _} =
+      Guardian.encode_and_sign(user, claims, token_type: TokenType.refresh())
 
     session(user, access_token, refresh_token)
   end

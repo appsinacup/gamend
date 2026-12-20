@@ -1684,6 +1684,7 @@ defmodule Gamend.DemoSeed do
           context: @session,
           user_id: user_id,
           authenticated_at: at,
+          sign_in_id: UUIDv7.generate(),
           inserted_at: at
         }
       end)

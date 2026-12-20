@@ -6,6 +6,7 @@ defmodule GamendWeb.Auth.EmailCode do
   """
 
   use GamendWeb, :verified_routes
+  use Gettext, backend: GamendWeb.Gettext
 
   import GamendWeb.Reply
   import Phoenix.Controller, only: [put_flash: 3, redirect: 2]
@@ -15,7 +16,6 @@ defmodule GamendWeb.Auth.EmailCode do
   alias Gamend.Accounts.ChangeApproval
   alias Gamend.Accounts.User
   alias GamendWeb.Schemas
-  alias GamendWeb.UserLive.Settings.EmailCodeDialog
   alias OpenApiSpex.Schema
 
   @param "email_code"
@@ -85,13 +85,29 @@ defmodule GamendWeb.Auth.EmailCode do
   def refuse_change(conn, reason) do
     to =
       if reason == :recent_sign_in_required,
-        do: EmailCodeDialog.sign_in_again_path(~p"/users/settings"),
+        do: sign_in_again_path(~p"/users/settings"),
         else: ~p"/users/settings"
 
     conn
-    |> put_flash(:error, EmailCodeDialog.error_text(reason))
+    |> put_flash(:error, error_text(reason))
     |> redirect(to: to)
   end
+
+  @doc "The sign-in page, which comes back to `path`."
+  @spec sign_in_again_path(String.t()) :: String.t()
+  def sign_in_again_path(path), do: ~p"/users/log_in?#{[return_to: path]}"
+
+  @doc "What a refused code says on a page."
+  @spec error_text(atom() | {:locked, pos_integer()}) :: String.t()
+  def error_text({:locked, _seconds}), do: gettext("Too many attempts. Please try again later.")
+
+  def error_text(:email_not_confirmed) do
+    gettext("Confirm your email first with the link we sent you, or log in with an emailed link.")
+  end
+
+  def error_text(:recent_sign_in_required), do: gettext("Log in again to make this change.")
+  def error_text(:email_code_required), do: gettext("Enter the code we email you first.")
+  def error_text(:wrong_code), do: gettext("That code is not valid.")
 
   @doc "Notes in the browser's session that `user` approved linking `provider`."
   @spec approve_link(Plug.Conn.t(), User.t(), String.t()) :: Plug.Conn.t()

@@ -641,12 +641,18 @@ defmodule Gamend.AccountsTest do
     end
   end
 
-  describe "delete_user_session_token/1" do
-    test "deletes the token" do
+  describe "end_sign_in/1" do
+    test "deletes every session of the sign-in and no other" do
       user = user_fixture()
       token = Accounts.generate_user_session_token(user)
-      assert Accounts.delete_user_session_token(token) == :ok
+      replaced_by = Accounts.generate_user_session_token(user, token)
+      elsewhere = Accounts.generate_user_session_token(user)
+
+      ended = Accounts.end_sign_in(replaced_by)
+      assert Enum.sort(Enum.map(ended, & &1.token)) == Enum.sort([token, replaced_by])
       refute Accounts.get_user_by_session_token(token)
+      refute Accounts.get_user_by_session_token(replaced_by)
+      assert Accounts.get_user_by_session_token(elsewhere)
     end
   end
 

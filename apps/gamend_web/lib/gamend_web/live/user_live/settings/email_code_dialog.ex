@@ -10,6 +10,7 @@ defmodule GamendWeb.UserLive.Settings.EmailCodeDialog do
   use GamendWeb, :html
   use GamendWeb.LiveEvents
   import Phoenix.LiveView, only: [put_flash: 3, redirect: 2]
+  import GamendWeb.Auth.EmailCode, only: [error_text: 1, sign_in_again_path: 1]
 
   alias Gamend.Accounts
   alias Gamend.Accounts.ChangeApproval
@@ -44,6 +45,15 @@ defmodule GamendWeb.UserLive.Settings.EmailCodeDialog do
     end
   end
 
+  @doc "`approve/2` for a change made here, to `user`: `change` runs once approved."
+  @spec approved(socket, Accounts.User.t(), (socket -> socket)) :: socket
+        when socket: Phoenix.LiveView.Socket.t()
+  def approved(socket, user, change) when is_function(change, 1) do
+    approve(socket, fn socket, code ->
+      with :ok <- Accounts.approve_account_change(user, code), do: {:ok, change.(socket)}
+    end)
+  end
+
   defp refuse(socket, :recent_sign_in_required = reason) do
     tab = socket.assigns.settings_tab
 
@@ -53,10 +63,6 @@ defmodule GamendWeb.UserLive.Settings.EmailCodeDialog do
   end
 
   defp refuse(socket, reason), do: put_flash(socket, :error, error_text(reason))
-
-  @doc "The sign-in page, which comes back to `path`."
-  @spec sign_in_again_path(String.t()) :: String.t()
-  def sign_in_again_path(path), do: ~p"/users/log_in?#{[return_to: path]}"
 
   # A code still good is not replaced: a phone that went to its mail app comes
   # back to a page reloaded without the popup, and Save must not make the code
@@ -164,18 +170,6 @@ defmodule GamendWeb.UserLive.Settings.EmailCodeDialog do
 
   event("email_code_close")
   def handle_event("email_code_close", _params, socket), do: {:noreply, close(socket)}
-
-  @doc "What a refused code says on a page."
-  @spec error_text(atom() | {:locked, pos_integer()}) :: String.t()
-  def error_text({:locked, _seconds}), do: gettext("Too many attempts. Please try again later.")
-
-  def error_text(:email_not_confirmed) do
-    gettext("Confirm your email first with the link we sent you, or log in with an emailed link.")
-  end
-
-  def error_text(:recent_sign_in_required), do: gettext("Log in again to make this change.")
-  def error_text(:email_code_required), do: gettext("Enter the code we email you first.")
-  def error_text(:wrong_code), do: gettext("That code is not valid.")
 
   defp send_code(user), do: Accounts.request_email_code(user, notifier())
 

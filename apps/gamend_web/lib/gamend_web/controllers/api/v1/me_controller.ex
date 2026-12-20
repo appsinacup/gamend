@@ -254,7 +254,7 @@ defmodule GamendWeb.Api.V1.MeController do
   def confirm_email_change(conn, %{"code" => code}) when is_binary(code) do
     case Accounts.update_user_email_by_code(Scope.user(conn.assigns.current_scope), code) do
       {:ok, user} ->
-        reply_data(conn, Tokens.renew(user))
+        reply_data(conn, Tokens.renew(user, Guardian.Plug.current_claims(conn)))
 
       {:error, %Ecto.Changeset{} = changeset} ->
         unprocessable(conn, changeset)

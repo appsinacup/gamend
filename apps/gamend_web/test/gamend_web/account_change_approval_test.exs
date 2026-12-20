@@ -158,6 +158,16 @@ defmodule GamendWeb.AccountChangeApprovalTest do
     assert Gamend.Repo.get(Accounts.User, guest.id) == nil
   end
 
+  test "a guest who sets a password stays signed in to their account", %{conn: conn} do
+    {:ok, guest} = Accounts.find_or_create_from_device("device-#{System.unique_integer()}")
+    params = %{"email" => "", "password" => @password, "password_confirmation" => @password}
+
+    conn = conn |> old(guest) |> post(~p"/users/update_password", %{"user" => params})
+    assert redirected_to(conn) == "/users/settings"
+    assert conn |> recycle() |> get(~p"/users/settings") |> html_response(200)
+    assert Accounts.get_user!(guest.id).hashed_password
+  end
+
   describe "posted by hand with an old sign-in" do
     setup %{conn: conn, user: user} do
       codes(false)
@@ -207,6 +217,23 @@ defmodule GamendWeb.AccountChangeApprovalTest do
 
     change(:unlink, back |> recycle() |> open())
     made(:unlink, nil, user)
+  end
+
+  test "signing in again over a session another account has since opened starts afresh", ctx do
+    conn = old(ctx.conn, ctx.user)
+    started = get(conn, "/auth/discord")
+    %URI{query: query} = started |> redirected_to() |> URI.parse()
+    state = URI.decode_query(query)["state"]
+
+    back =
+      build_conn()
+      |> log_in_user(AccountsFixtures.user_fixture())
+      |> put_session(:oauth_link_conflict, %{"provider" => "google", "user_id" => "x", "at" => 0})
+      |> get("/auth/discord/callback", %{code: "d-100", state: state})
+
+    {signed_in, _} = back |> get_session(:user_token) |> Accounts.get_user_by_session_token()
+    assert signed_in.id == ctx.user.id
+    assert get_session(back, :oauth_link_conflict) == nil
   end
 
   defp discord(conn, code) do

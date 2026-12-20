@@ -232,20 +232,19 @@ defmodule GamendWeb.Api.V1.HookController do
       :invalid ->
         reply_reason(conn, :idempotency_key_invalid)
 
-      :none ->
-        result = HookSchemas.call(plugin, fn_name, {:list, args}, :map, caller: user)
-        reply_to_hook_call(conn, result, hook)
-
-      {:ok, key} ->
+      key ->
         result =
           HookSchemas.call(plugin, fn_name, {:list, args}, :map,
             caller: user,
-            idempotency_key: key
+            idempotency_key: key_or_nil(key)
           )
 
         reply_to_hook_call(conn, result, hook)
     end
   end
+
+  defp key_or_nil({:ok, key}), do: key
+  defp key_or_nil(:none), do: nil
 
   defp reply_to_hook_call(conn, result, hook) do
     case result do

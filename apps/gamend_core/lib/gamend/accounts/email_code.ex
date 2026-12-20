@@ -183,6 +183,8 @@ defmodule Gamend.Accounts.EmailCode do
     )
   end
 
-  defp confirmed_email?(%User{email: email, confirmed_at: confirmed_at}),
+  @doc "Whether `user` has an address somebody proved to read."
+  @spec confirmed_email?(User.t()) :: boolean()
+  def confirmed_email?(%User{email: email, confirmed_at: confirmed_at}),
     do: is_binary(email) and email != "" and confirmed_at != nil
 end

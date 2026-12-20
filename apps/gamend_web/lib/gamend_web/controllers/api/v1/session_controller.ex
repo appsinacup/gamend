@@ -674,8 +674,8 @@ defmodule GamendWeb.Api.V1.SessionController do
 
   def refresh(conn, %{"refresh_token" => refresh_token}) do
     case refresh_user(refresh_token) do
-      {:ok, user} ->
-        reply_data(conn, Tokens.renew(user))
+      {:ok, user, claims} ->
+        reply_data(conn, Tokens.renew(user, claims))
 
       {:error, :invalid_refresh_token} ->
         reply_error(
@@ -695,13 +695,13 @@ defmodule GamendWeb.Api.V1.SessionController do
   # same thing to the client, which has to sign in again: a JWT that does not
   # verify or has expired, an access token sent as a refresh token (the
   # `typ` claim), and the reasons `Guardian.resource_from_claims/1` gives
-  # (`token_revoked`, `account_deactivated`, `user_not_found`, `invalid_id`,
-  # `no_subject`). Which one is not the client's to know.
+  # (`token_revoked`, `account_deactivated`, `signed_out`, `user_not_found`,
+  # `invalid_id`, `no_subject`). Which one is not the client's to know.
   defp refresh_user(refresh_token) do
     with {:ok, claims} <-
            Guardian.decode_and_verify(refresh_token, %{"typ" => TokenType.refresh()}),
          {:ok, user} <- Guardian.resource_from_claims(claims) do
-      {:ok, user}
+      {:ok, user, claims}
     else
       {:error, _not_a_session} -> {:error, :invalid_refresh_token}
     end

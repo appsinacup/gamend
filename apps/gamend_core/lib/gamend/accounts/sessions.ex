@@ -17,14 +17,19 @@ defmodule Gamend.Accounts.Sessions do
   alias Gamend.Repo
 
   require Gamend.Quests.ReportedEvent, as: ReportedEvent
+  require Gamend.Accounts.IntervalUnit, as: IntervalUnit
   require Gamend.Accounts.TokenContext, as: TokenContext
 
   @doc """
   Generates a session token.
+
+  `replaces` is the session token the browser holds now, if any. When it is
+  this user's, the new one continues the same sign-in, so `end_sign_in/1` ends
+  both.
   """
-  @spec generate_user_session_token(User.t()) :: binary()
-  def generate_user_session_token(user) do
-    {token, user_token} = UserToken.build_session_token(user)
+  @spec generate_user_session_token(User.t(), binary() | nil) :: binary()
+  def generate_user_session_token(user, replaces \\ nil) do
+    {token, user_token} = UserToken.build_session_token(user, sign_in_id(user.id, replaces))
     Repo.insert!(user_token)
     Accounts.touch_last_seen(user)
     token
@@ -192,21 +197,70 @@ defmodule Gamend.Accounts.Sessions do
   end
 
   @doc """
-  Deletes the signed token with the given context.
+  The sign-in `user_id`'s session token belongs to, or nil when it is not a
+  session of theirs. It stays the same while the browser stays signed in,
+  through every token that replaces this one.
   """
-  @spec delete_user_session_token(binary()) :: :ok
-  def delete_user_session_token(token) do
-    ids =
-      Repo.all(
-        from(t in UserToken,
-          where: t.token == ^token and t.context == ^TokenContext.session(),
-          select: t.id
-        )
+  @spec sign_in_id(Ecto.UUID.t(), binary() | nil) :: Ecto.UUID.t() | nil
+  def sign_in_id(_user_id, nil), do: nil
+
+  def sign_in_id(user_id, token) when is_binary(token) do
+    Repo.one(
+      from(t in UserToken,
+        where:
+          t.token == ^token and t.context == ^TokenContext.session() and t.user_id == ^user_id,
+        select: t.sign_in_id
+      )
+    )
+  end
+
+  @doc "Whether `user_id` is still signed in through the sign-in `sign_in_id`."
+  @spec signed_in?(Ecto.UUID.t(), Ecto.UUID.t()) :: boolean()
+  def signed_in?(user_id, sign_in_id) do
+    days = UserToken.session_validity_in_days()
+
+    user_id
+    |> sign_in_sessions(sign_in_id)
+    |> where([t], t.inserted_at > ago(^days, ^IntervalUnit.day()))
+    |> Repo.exists?()
+  end
+
+  @doc """
+  Ends the sign-in a session token belongs to: every session of it, and with
+  them the API tokens handed to that browser's game (`signed_in?/2`). Answers
+  the sessions it deleted, whose sockets are the caller's to disconnect.
+  """
+  @spec end_sign_in(binary()) :: [%{token: binary()}]
+  def end_sign_in(token) do
+    session =
+      from(t in UserToken,
+        where: t.token == ^token and t.context == ^TokenContext.session(),
+        select: {t.user_id, t.sign_in_id}
       )
 
-    Repo.delete_all(from(t in UserToken, where: t.id in ^ids))
-    Enum.each(ids, &Gamend.Cache.invalidate({:accounts, :user_token, &1}))
-    :ok
+    case Repo.one(session) do
+      nil ->
+        []
+
+      {user_id, sign_in_id} ->
+        rows =
+          Repo.all(
+            from(t in sign_in_sessions(user_id, sign_in_id), select: map(t, [:id, :token]))
+          )
+
+        ids = Enum.map(rows, & &1.id)
+        Repo.delete_all(from(t in UserToken, where: t.id in ^ids))
+        Enum.each(ids, &Gamend.Cache.invalidate({:accounts, :user_token, &1}))
+        rows
+    end
+  end
+
+  defp sign_in_sessions(user_id, sign_in_id) do
+    from(t in UserToken,
+      where:
+        t.user_id == ^user_id and t.context == ^TokenContext.session() and
+          t.sign_in_id == ^sign_in_id
+    )
   end
 
   @doc false

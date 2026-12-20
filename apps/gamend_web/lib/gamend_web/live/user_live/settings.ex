@@ -190,6 +190,7 @@ defmodule GamendWeb.UserLive.Settings do
       |> assign(:user, user)
       |> assign(:conflict_user, conflict_user)
       |> assign(:conflict_provider, conflict_provider)
+      |> assign(:link_conflict, Map.take(session, ["oauth_link_conflict"]))
       # Empty defaults only: a tab's data is read when it is opened
       # (`load_tab/2`, from `handle_params/3`). Reading all ten on every
       # mount was ~30 queries a render for the one tab on screen.

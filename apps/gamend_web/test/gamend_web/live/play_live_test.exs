@@ -10,6 +10,7 @@ defmodule GamendWeb.PlayLiveTest do
   """
   use GamendWeb.ConnCase, async: true
 
+  import Ecto.Query
   import Phoenix.LiveViewTest
 
   @tag_re ~r/<iframe[^>]*\bid="game-frame"[^>]*>/
@@ -26,6 +27,15 @@ defmodule GamendWeb.PlayLiveTest do
     [_, src] = Regex.run(@src_re, html)
     src
   end
+
+  defp refresh_token(conn) do
+    [_, token] =
+      Regex.run(~r/data-refresh-token="([^"]+)"/, conn |> get(~p"/play") |> html_response(200))
+
+    token
+  end
+
+  defp refresh(token), do: post(build_conn(), ~p"/api/v1/refresh", %{refresh_token: token})
 
   describe "logged out" do
     test "the iframe src carries no token", %{conn: conn} do
@@ -62,6 +72,30 @@ defmodule GamendWeb.PlayLiveTest do
       assert html =~ ~s(phx-hook="GameAuth")
       assert html =~ "data-access-token=\"ey"
       assert html =~ "data-refresh-token=\"ey"
+    end
+
+    test "logging out ends this browser's refresh token and no other's", %{conn: conn, user: user} do
+      elsewhere = refresh_token(log_in_user(build_conn(), user))
+      first = refresh_token(conn)
+
+      # A session in use is replaced by a new one, and the old row stays.
+      old = DateTime.add(DateTime.utc_now(:second), -8, :day)
+      first_session = get_session(conn, :user_token)
+
+      from(t in Gamend.Accounts.UserToken, where: t.token == ^first_session)
+      |> Gamend.Repo.update_all(set: [inserted_at: old])
+
+      conn = get(conn, ~p"/play")
+      assert get_session(conn, :user_token) != first_session
+
+      # A renewed token is still this browser's.
+      assert %{"data" => %{"refresh_token" => renewed}} = first |> refresh() |> json_response(200)
+
+      conn |> recycle() |> delete(~p"/users/log_out")
+
+      for token <- [first, renewed], do: assert(refresh(token).status == 401)
+      assert refresh(elsewhere).status == 200
+      assert Gamend.Accounts.get_user_by_session_token(first_session) == nil
     end
   end
 end

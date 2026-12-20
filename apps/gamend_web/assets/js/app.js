@@ -27,6 +27,7 @@ import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/gamend_web"
 import "./lobbies"
 import {Captcha} from "./captcha"
+import {GameAuth, startGameSignOut} from "./game_auth"
 import {LocalDatetimeInput, startLocalTime} from "./local_time"
 import {startAvatarFallback} from "./avatar_fallback"
 import {startIconBackdrop} from "./icon_backdrop"
@@ -162,17 +163,7 @@ const Hooks = {
       })
     },
   },
-  GameAuth: {
-    mounted() {
-      const access = this.el.dataset.accessToken
-      const refresh = this.el.dataset.refreshToken
-      if (access) localStorage.setItem("gamend_access_token", access)
-      if (refresh) localStorage.setItem("gamend_refresh_token", refresh)
-      // Clear tokens when not authenticated
-      if (!access) localStorage.removeItem("gamend_access_token")
-      if (!refresh) localStorage.removeItem("gamend_refresh_token")
-    }
-  },
+  GameAuth,
   GameViewport: {
     mounted() {
       // Prevent mobile browsers from zooming when the virtual keyboard opens.
@@ -509,6 +500,7 @@ function createLiveSocket(extraHooks) {
 // Show progress bar on live navigation and form submits
 topbar.config({barColors: {0: "#29d"}, shadowColor: "rgba(0, 0, 0, .3)"})
 startAvatarFallback()
+startGameSignOut()
 startIconBackdrop()
 // Before the poster can be shown: the overlay button is in the server-rendered
 // markup, so the listener must exist by the time the first click can land.

@@ -47,10 +47,16 @@ defmodule Gamend.Accounts.ChangeApprovalTest do
     assert Accounts.approve_account_change(old, code) == {:error, :wrong_code}
   end
 
-  test "an address nobody confirmed is not asked for a code, so the sign-in counts" do
-    codes(true)
+  test "an address nobody confirmed signs nobody in, so it is asked for nothing" do
     user = AccountsFixtures.unconfirmed_user_fixture()
-    assert Accounts.approve_account_change(signed_in(user, 1), nil) == :ok
+
+    for on? <- [false, true] do
+      codes(on?)
+      assert Accounts.approve_account_change(signed_in(user, 60), nil) == :ok
+    end
+
+    # A provider does sign them in again.
+    user |> Ecto.Changeset.change(discord_id: "d1") |> Gamend.Repo.update!()
 
     assert Accounts.approve_account_change(signed_in(user, 60), nil) ==
              {:error, :recent_sign_in_required}

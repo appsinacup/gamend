@@ -107,13 +107,17 @@ defmodule GamendWeb.UserSessionController do
     # that did not come from it. Refused first, so it costs no emailed code.
     with %{valid?: true} <- Accounts.change_user_password(user, user_params, hash_password: false),
          :ok <- Accounts.approve_account_change(user, EmailCode.code(params)),
-         {:ok, {_user, expired_tokens}} <- Accounts.update_user_password(user, user_params) do
+         {:ok, {user, expired_tokens}} <- Accounts.update_user_password(user, user_params) do
       # disconnect all existing LiveViews with old sessions
       UserAuth.disconnect_sessions(expired_tokens)
 
       conn
+      |> RateLimiter.refund_login()
       |> put_session(:user_return_to, ~p"/users/settings")
-      |> create(params, gettext("Success."))
+      |> put_flash(:info, gettext("Success."))
+      # This account, not the posted email: the change ended every session, and
+      # a guest has no email to sign in with. A new sign-in, not the old one's.
+      |> UserAuth.log_in_user(%{user | authenticated_at: nil}, user_params)
     else
       %Ecto.Changeset{} = changeset ->
         password_refused(conn, changeset)

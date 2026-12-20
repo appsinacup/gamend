@@ -192,7 +192,10 @@ defmodule GamendWeb.AuthController do
         case Accounts.get_user(user_id) do
           %User{} = user ->
             user = %{user | authenticated_at: signed_in_at(data)}
-            Plug.Conn.assign(conn, :current_scope, Scope.for_user(user))
+
+            conn
+            |> assign(:browser_scope, conn.assigns[:current_scope])
+            |> assign(:current_scope, Scope.for_user(user))
 
           _ ->
             conn
@@ -390,7 +393,7 @@ defmodule GamendWeb.AuthController do
     # A provider the account signs in with already is no new way in: it is
     # signing in again, as the sign-in page asks of an old session.
     if is_nil(current_user) or linked?(current_user, user_params, config) do
-      sign_in_with_provider(conn, user_params, config)
+      conn |> browser_scope() |> sign_in_with_provider(user_params, config)
     else
       guest? = User.anonymous?(current_user)
 
@@ -446,6 +449,14 @@ defmodule GamendWeb.AuthController do
       end
     end
   end
+
+  # The scope of the session this browser holds now, which another account may
+  # have signed in to since the flow started: `log_in_user/3` replaces that
+  # one's session, and merges it when it is a guest's.
+  defp browser_scope(%{assigns: %{browser_scope: scope}} = conn),
+    do: assign(conn, :current_scope, scope)
+
+  defp browser_scope(conn), do: conn
 
   defp sign_in_with_provider(conn, user_params, config) do
     case config.finder.(user_params) do

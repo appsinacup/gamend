@@ -26,6 +26,10 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
   require Gamend.Accounts.DeletedBy, as: DeletedBy
   require Gamend.Accounts.DeletionReason, as: DeletionReason
 
+  # How long a provider callback proves that the caller holds an identity
+  # another account claims (`resolve_link_conflict/2`).
+  @link_conflict_seconds 600
+
   def assign_defaults(socket, user) do
     email_changeset = Accounts.change_user_email(user, %{}, validate_unique: false)
     password_changeset = Accounts.change_user_password(user, %{}, hash_password: false)
@@ -607,24 +611,21 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
   def handle_event("delete_conflicting_account", _params, socket) do
     # The target is the conflict resolved at mount, never an id from the event.
     # A LiveView event payload is client-controlled, so trusting the id in it
-    # let any signed-in user delete any account without a password.
-    case socket.assigns[:conflict_user] do
-      %Accounts.User{} = other_user ->
-        handle_delete_conflicting_account(socket, Shared.current_user(socket), other_user)
+    # let any signed-in user delete any account without a password. Resolved
+    # again, since the page may have been open for longer than the proof holds.
+    user = Shared.current_user(socket)
+
+    case resolve_link_conflict(socket.assigns.link_conflict, user) do
+      {%Accounts.User{} = other_user, _provider} ->
+        handle_delete_conflicting_account(socket, user, other_user)
 
       _ ->
         {:noreply, put_flash(socket, :error, gettext("Not found"))}
     end
   end
 
-  # Makes a change to how the account signs in, once its owner has proved to
-  # be here (`Gamend.Accounts.ChangeApproval`).
-  defp approved(socket, user, change) do
-    {:noreply,
-     EmailCodeDialog.approve(socket, fn socket, code ->
-       with :ok <- Accounts.approve_account_change(user, code), do: {:ok, change.(socket)}
-     end)}
-  end
+  defp approved(socket, user, change),
+    do: {:noreply, EmailCodeDialog.approved(socket, user, change)}
 
   # Only checked here: the request the form makes spends the code.
   defp post_checked(user, post, socket, code) do
@@ -789,20 +790,23 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
   another account. It is recorded in the session there, so the id can never be
   supplied by the reader.
 
-  Re-validated on every mount, because the session outlives the situation: the
-  other account may since have unlinked the provider, been deleted, or turned out
-  to be the caller's own. Anything that no longer holds resolves to no conflict.
+  Re-validated on every mount and before the deletion, because the session
+  outlives the situation: the other account may since have unlinked the
+  provider, been deleted, or turned out to be the caller's own, and a proof
+  older than 10 minutes may be somebody else's at the same browser. Anything
+  that no longer holds resolves to no conflict.
   """
   @spec resolve_link_conflict(map(), Accounts.User.t() | nil) ::
           {Accounts.User.t() | nil, String.t() | nil}
   def resolve_link_conflict(session, current_user)
 
   def resolve_link_conflict(
-        %{"oauth_link_conflict" => %{"provider" => provider, "user_id" => user_id}},
+        %{"oauth_link_conflict" => %{"provider" => provider, "user_id" => user_id, "at" => at}},
         %Accounts.User{} = current_user
       )
-      when is_binary(provider) and is_binary(user_id) do
-    with true <- provider in Enum.map(Providers.all(), &to_string/1),
+      when is_binary(provider) and is_binary(user_id) and is_integer(at) do
+    with true <- System.system_time(:second) - at < @link_conflict_seconds,
+         true <- provider in Enum.map(Providers.all(), &to_string/1),
          %Accounts.User{} = other <- Accounts.get_user(user_id),
          true <- other.id != current_user.id,
          # Still claiming the identity we were blocked on.

@@ -22,11 +22,13 @@ defmodule GamendWeb.Plugs.Idempotency do
   | not 1 to 255 printable characters, or sent twice | 422 `idempotency_key_invalid` |
 
   Every reply below 500 is the call's answer and is kept, a refusal included:
-  a 422 sent again with its key is the same 422.
+  a 422 sent again with its key is the same 422. A 429 is the exception: it
+  ran nothing and says to come back later, so it frees the key.
 
-  A route that keeps the key its own way opts out with
-  `private: %{gamend_idempotency: :own}`: `POST /hooks/call` does, so a hook
-  call's key is the same one over HTTP, the socket and WebRTC.
+  A route opts out with `private: %{gamend_idempotency: reason}`. `:own` keeps
+  the key its own way: `POST /hooks/call` does, so a hook call's key is the
+  same one over HTTP, the socket and WebRTC. `:secret` ignores it, because its
+  reply holds tokens, which are never stored.
 
   The request is told apart by its query string and its raw body. A multipart
   body is not read whole, so it is not part of the comparison.
@@ -89,7 +91,14 @@ defmodule GamendWeb.Plugs.Idempotency do
 
   defp request(conn), do: {conn.query_string, conn.private[:raw_body]}
 
-  # Runs as the reply leaves. A 5xx is no answer to give back, and neither is
+  # Runs as the reply leaves. A 429 refused before anything ran, and kept it
+  # would refuse every retry until the key is forgotten.
+  defp settle(%Plug.Conn{status: 429} = conn, claim) do
+    Idempotency.release(claim)
+    conn
+  end
+
+  # A 5xx is no answer to give back, and neither is
   # a reply sent in chunks or from a file, which has no body here.
   defp settle(%Plug.Conn{status: status, resp_body: body} = conn, claim)
        when is_integer(status) and status < 500 and not is_nil(body) do

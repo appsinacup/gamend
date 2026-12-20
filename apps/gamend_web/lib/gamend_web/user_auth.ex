@@ -279,11 +279,14 @@ defmodule GamendWeb.UserAuth do
   @doc """
   Logs the user out.
 
-  It clears all session data for safety. See renew_session.
+  It clears all session data for safety. See renew_session. The sign-in ends as
+  a whole (`Accounts.end_sign_in/1`), with the tokens `/play` gave the game.
   """
   def log_out_user(conn) do
     user_token = get_session(conn, :user_token)
-    user_token && Accounts.delete_user_session_token(user_token)
+    ended = if user_token, do: Accounts.end_sign_in(user_token), else: []
+    # The sessions this one replaced, which tabs opened before that still use.
+    ended |> Enum.reject(&(&1.token == user_token)) |> disconnect_sessions()
 
     if live_socket_id = get_session(conn, :live_socket_id) do
       GamendWeb.endpoint().broadcast(live_socket_id, "disconnect", %{})
@@ -355,7 +358,7 @@ defmodule GamendWeb.UserAuth do
   # function will clear the session to avoid fixation attacks. See the
   # renew_session function to customize this behaviour.
   defp create_or_extend_session(conn, user, params) do
-    token = Accounts.generate_user_session_token(user)
+    token = Accounts.generate_user_session_token(user, get_session(conn, :user_token))
     remember_me = get_session(conn, :user_remember_me)
 
     conn
@@ -553,8 +556,14 @@ defmodule GamendWeb.UserAuth do
 
   # A banned account (`Gamend.Bans`) opens its settings, where it can delete
   # itself, and `/suspended`, which says why and until when; every other page
-  # sends it there. Signed in, so the account is still the one it banned.
-  @banned_views [GamendWeb.UserLive.Settings, GamendWeb.SuspendedLive]
+  # sends it there. Signed in, so the account is still the one it banned. The
+  # sign-in pages too: deleting itself may take signing in again.
+  @banned_views [
+    GamendWeb.UserLive.Settings,
+    GamendWeb.SuspendedLive,
+    GamendWeb.UserLive.Login,
+    GamendWeb.UserLive.Confirmation
+  ]
 
   defp refuse_banned(socket) do
     with user_id when is_binary(user_id) <- Scope.user_id(socket.assigns.current_scope),
@@ -569,7 +578,7 @@ defmodule GamendWeb.UserAuth do
   defp mount_current_scope(socket, session) do
     socket =
       Phoenix.Component.assign_new(socket, :current_scope, fn ->
-        user_token = session["user_token"] || connect_session_token(socket)
+        user_token = session_token(socket, session)
         {user, _} = (user_token && Accounts.get_user_by_session_token(user_token)) || {nil, nil}
 
         Scope.for_user(user)
@@ -606,6 +615,14 @@ defmodule GamendWeb.UserAuth do
       end)
     end
   end
+
+  @doc """
+  The session token a LiveView was mounted with, or nil for a signed-out
+  visitor. Read at mount, as `session` is.
+  """
+  @spec session_token(Phoenix.LiveView.Socket.t(), map()) :: binary() | nil
+  def session_token(socket, session),
+    do: session["user_token"] || connect_session_token(socket)
 
   # A page mounts with the session it was rendered with, which predates a guest
   # account made on it (`ensure_user/1`). That account is in the cookie the

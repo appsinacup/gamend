@@ -33,6 +33,10 @@ defmodule GamendWeb.BannedAccountRoutesTest do
     assert conn |> get("/users/settings") |> html_response(200)
   end
 
+  test "it can sign in again, which deleting itself may take", %{conn: conn} do
+    assert conn |> get("/users/log_in?return_to=/users/settings") |> html_response(200)
+  end
+
   test "a route for registered accounts refuses it too", %{conn: conn, user: user} do
     conn =
       conn |> assign(:current_scope, Scope.for_user(user)) |> UserAuth.require_registered_user([])

@@ -8,7 +8,6 @@ defmodule GamendWeb.UserSessionController do
   alias GamendWeb.LiveHelpers
   alias GamendWeb.Plugs.RateLimiter
   alias GamendWeb.UserAuth
-  alias GamendWeb.UserLive.Settings.EmailCodeDialog
 
   def create(conn, %{"_action" => "confirmed"} = params) do
     create(conn, params, gettext("Success."))
@@ -106,9 +105,8 @@ defmodule GamendWeb.UserSessionController do
 
     # The settings page has checked the password already; this holds for a POST
     # that did not come from it. Refused first, so it costs no emailed code.
-    with {:recent, true} <- {:recent, Accounts.sudo_mode?(user)},
-         %{valid?: true} <- Accounts.change_user_password(user, user_params, hash_password: false),
-         :ok <- Accounts.verify_email_code(user, EmailCode.code(params)),
+    with %{valid?: true} <- Accounts.change_user_password(user, user_params, hash_password: false),
+         :ok <- Accounts.approve_account_change(user, EmailCode.code(params)),
          {:ok, {_user, expired_tokens}} <- Accounts.update_user_password(user, user_params) do
       # disconnect all existing LiveViews with old sessions
       UserAuth.disconnect_sessions(expired_tokens)
@@ -117,11 +115,6 @@ defmodule GamendWeb.UserSessionController do
       |> put_session(:user_return_to, ~p"/users/settings")
       |> create(params, gettext("Success."))
     else
-      {:recent, false} ->
-        conn
-        |> put_flash(:error, gettext("Failed"))
-        |> redirect(to: ~p"/users/log_in")
-
       %Ecto.Changeset{} = changeset ->
         password_refused(conn, changeset)
 
@@ -129,7 +122,7 @@ defmodule GamendWeb.UserSessionController do
         password_refused(conn, changeset)
 
       {:error, reason} ->
-        code_refused(conn, reason)
+        EmailCode.refuse_change(conn, reason)
     end
   end
 
@@ -140,28 +133,22 @@ defmodule GamendWeb.UserSessionController do
   end
 
   @doc """
-  The settings page's Link button where linking takes an emailed code: spends
-  it, notes the approval in the session and goes on to the provider, whose
+  The settings page's Link button: spends the emailed code where linking takes
+  one, notes the approval in the session and goes on to the provider, whose
   callback (`GamendWeb.AuthController`) links only what was approved.
   """
   def link_provider(conn, %{"provider" => provider} = params) do
     user = Scope.user(conn.assigns.current_scope)
 
     with true <- provider in AuthProvider.all(),
-         :ok <- Accounts.verify_email_code(user, EmailCode.code(params)) do
+         :ok <- Accounts.approve_account_change(user, EmailCode.code(params)) do
       conn
       |> EmailCode.approve_link(user, provider)
       |> redirect(to: "/auth/#{provider}")
     else
       false -> raise GamendWeb.NotFoundError
-      {:error, reason} -> code_refused(conn, reason)
+      {:error, reason} -> EmailCode.refuse_change(conn, reason)
     end
-  end
-
-  defp code_refused(conn, reason) do
-    conn
-    |> put_flash(:error, EmailCodeDialog.error_text(reason))
-    |> redirect(to: ~p"/users/settings")
   end
 
   def delete(conn, _params) do

@@ -3,6 +3,7 @@ defmodule Gamend.GDScript.API do
 
   @table %{
     "Accounts" => %{
+      "approve_account_change" => [2],
       "attach_device_to_user" => [2],
       "authenticate_by_password" => [2],
       "avatar_key" => [2],
@@ -18,6 +19,7 @@ defmodule Gamend.GDScript.API do
       "change_user_registration" => [1, 2],
       "change_user_registration_for_validation" => [2],
       "change_username" => [1, 2],
+      "check_account_change" => [2],
       "confirm_user" => [1],
       "confirm_user_by_code" => [3],
       "confirm_user_by_token" => [1],
@@ -426,9 +428,9 @@ defmodule Gamend.GDScript.API do
       "caller_pid" => [0],
       "caller_user" => [0],
       "exported_functions" => [0, 1],
+      "idempotency_key" => [0],
       "internal_call" => [1, 2, 3],
       "internal_hooks" => [0],
-      "idempotency_key" => [0],
       "invoke" => [1, 2],
       "module" => [0],
       "pipeline_hook?" => [2],

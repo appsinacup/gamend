@@ -21,7 +21,6 @@ defmodule GamendWeb.AuthController do
   alias GamendWeb.Auth.Tokens
   alias GamendWeb.Schemas
   alias GamendWeb.UserAuth
-  alias GamendWeb.UserLive.Settings.EmailCodeDialog
 
   require GamendWeb.Auth.AuthError, as: AuthError
   require Gamend.OAuth.AuthProvider, as: AuthProvider
@@ -111,8 +110,11 @@ defmodule GamendWeb.AuthController do
     {conn, state}
   end
 
-  defp browser_oauth_state_data(%{assigns: %{current_scope: %Scope{user_id: user_id}}}) do
-    %{browser: true, link_user_id: user_id}
+  # When the caller signed in goes along: linking may ask how long ago that was
+  # (`Accounts.check_account_change/2`), and the scope is rebuilt from this row.
+  defp browser_oauth_state_data(%{assigns: %{current_scope: %Scope{} = scope}}) do
+    at = scope.authenticated_at && DateTime.to_unix(scope.authenticated_at)
+    %{browser: true, link_user_id: scope.user_id, link_signed_in_at: at}
   end
 
   defp browser_oauth_state_data(_conn), do: %{browser: true}
@@ -188,12 +190,23 @@ defmodule GamendWeb.AuthController do
     case Map.get(data, "link_user_id") || Map.get(data, :link_user_id) do
       user_id when is_binary(user_id) ->
         case Accounts.get_user(user_id) do
-          %User{} = user -> Plug.Conn.assign(conn, :current_scope, Scope.for_user(user))
-          _ -> conn
+          %User{} = user ->
+            user = %{user | authenticated_at: signed_in_at(data)}
+            Plug.Conn.assign(conn, :current_scope, Scope.for_user(user))
+
+          _ ->
+            conn
         end
 
       _ ->
         conn
+    end
+  end
+
+  defp signed_in_at(data) do
+    case Map.get(data, "link_signed_in_at") || Map.get(data, :link_signed_in_at) do
+      at when is_integer(at) -> DateTime.from_unix!(at)
+      _ -> nil
     end
   end
 
@@ -372,98 +385,110 @@ defmodule GamendWeb.AuthController do
   defp handle_browser_oauth_callback(conn, provider, user_params) do
     config = OAuthExchange.provider!(provider)
 
-    case Scope.user(conn.assigns[:current_scope]) do
-      %User{} = current_user ->
-        guest? = User.anonymous?(current_user)
+    current_user = Scope.user(conn.assigns[:current_scope])
 
-        case link_if_approved(conn, current_user, user_params, config) do
-          {:ok, _user} ->
-            conn
-            |> put_flash(:info, gettext("Success."))
-            |> redirect(to: ~p"/users/settings")
+    # A provider the account signs in with already is no new way in: it is
+    # signing in again, as the sign-in page asks of an old session.
+    if is_nil(current_user) or linked?(current_user, user_params, config) do
+      sign_in_with_provider(conn, user_params, config)
+    else
+      guest? = User.anonymous?(current_user)
 
-          # A guest (anonymous account) whose provider identity already has an
-          # account is signing in to it, not linking: that account stays as it
-          # is and `log_in_user/3` deletes the guest one.
-          {:error, {:conflict, other_user}} when guest? ->
-            sign_in_guest_to_existing(conn, other_user, config)
+      case link_if_approved(conn, current_user, user_params, config) do
+        {:ok, _user} ->
+          conn
+          |> put_flash(:info, gettext("Success."))
+          |> redirect(to: ~p"/users/settings")
 
-          {:error, {:conflict, other_user}} ->
-            require Logger
-            Logger.warning("#{config.label} already linked to another user id=#{other_user.id}")
+        # A guest (anonymous account) whose provider identity already has an
+        # account is signing in to it, not linking: that account stays as it
+        # is and `log_in_user/3` deletes the guest one.
+        {:error, {:conflict, other_user}} when guest? ->
+          sign_in_guest_to_existing(conn, other_user, config)
 
-            # The conflict is recorded in the session, not in the URL.
-            #
-            # As a `?conflict_user_id=` parameter the settings page would render
-            # a delete button straight from it, so any signed-in user could
-            # name any account and delete it, provided it had no password
-            # (which is every device and OAuth-only account).
-            # Only this branch has actually proven the caller controls the
-            # provider identity the other account claims, so only this branch
-            # may authorise anything.
-            conn
-            |> put_flash(:error, gettext("Failed"))
-            |> put_session(:oauth_link_conflict, %{
-              "provider" => provider,
-              "user_id" => other_user.id,
-              "at" => System.system_time(:second)
-            })
-            |> redirect(to: ~p"/users/settings")
+        {:error, {:conflict, other_user}} ->
+          require Logger
+          Logger.warning("#{config.label} already linked to another user id=#{other_user.id}")
 
-          {:error, reason} when reason in [:email_code_required, :email_not_confirmed] ->
-            conn
-            |> put_flash(:error, EmailCodeDialog.error_text(reason))
-            |> redirect(to: ~p"/users/settings")
+          # The conflict is recorded in the session, not in the URL.
+          #
+          # As a `?conflict_user_id=` parameter the settings page would render
+          # a delete button straight from it, so any signed-in user could
+          # name any account and delete it, provided it had no password
+          # (which is every device and OAuth-only account).
+          # Only this branch has actually proven the caller controls the
+          # provider identity the other account claims, so only this branch
+          # may authorise anything.
+          conn
+          |> put_flash(:error, gettext("Failed"))
+          |> put_session(:oauth_link_conflict, %{
+            "provider" => provider,
+            "user_id" => other_user.id,
+            "at" => System.system_time(:second)
+          })
+          |> redirect(to: ~p"/users/settings")
 
-          {:error, changeset} ->
-            require Logger
-            Logger.error("Failed to link #{config.label}: #{inspect(changeset.errors)}")
+        {:error, reason}
+        when reason in [
+               :email_code_required,
+               :email_not_confirmed,
+               :recent_sign_in_required
+             ] ->
+          EmailCode.refuse_change(conn, reason)
 
-            conn
-            |> put_flash(:error, gettext("Failed"))
-            |> redirect(to: ~p"/users/settings")
+        {:error, changeset} ->
+          require Logger
+          Logger.error("Failed to link #{config.label}: #{inspect(changeset.errors)}")
+
+          conn
+          |> put_flash(:error, gettext("Failed"))
+          |> redirect(to: ~p"/users/settings")
+      end
+    end
+  end
+
+  defp sign_in_with_provider(conn, user_params, config) do
+    case config.finder.(user_params) do
+      {:ok, user} ->
+        if Accounts.user_activated?(user) do
+          conn
+          |> put_flash(:info, gettext("Success."))
+          |> UserAuth.log_in_user(user)
+        else
+          conn
+          |> put_flash(
+            :error,
+            gettext("Your account is pending activation.")
+          )
+          |> redirect(to: ~p"/users/log_in")
         end
 
-      _ ->
-        case config.finder.(user_params) do
-          {:ok, user} ->
-            if Accounts.user_activated?(user) do
-              conn
-              |> put_flash(:info, gettext("Success."))
-              |> UserAuth.log_in_user(user)
-            else
-              conn
-              |> put_flash(
-                :error,
-                gettext("Your account is pending activation.")
-              )
-              |> redirect(to: ~p"/users/log_in")
-            end
+      {:error, changeset} ->
+        require Logger
 
-          {:error, changeset} ->
-            require Logger
+        Logger.error("Failed to create user from #{config.label}: #{inspect(changeset.errors)}")
 
-            Logger.error(
-              "Failed to create user from #{config.label}: #{inspect(changeset.errors)}"
-            )
-
-            conn
-            |> put_flash(:error, gettext("Failed"))
-            |> redirect(to: ~p"/users/log_in")
-        end
+        conn
+        |> put_flash(:error, gettext("Failed"))
+        |> redirect(to: ~p"/users/log_in")
     end
   end
 
   # Asked at the link and not where the flow starts: a flow started signed out
-  # comes back to whatever account the browser holds by then. A provider the
-  # account already has is no new way in, so signing in with it again is free.
+  # comes back to whatever account the browser holds by then.
   defp link_if_approved(conn, user, user_params, config) do
-    linked? = Map.get(user, config.id_field) == Map.get(user_params, config.id_field)
+    approved =
+      if conn.assigns[:link_approved_for] == user.id,
+        do: :ok,
+        else: Accounts.check_account_change(user, nil)
 
-    if linked? or conn.assigns[:link_approved_for] == user.id or
-         not Accounts.email_code_required?(user),
-       do: Accounts.link_account(user, user_params, config.id_field, config.changeset),
-       else: {:error, :email_code_required}
+    with :ok <- approved,
+         do: Accounts.link_account(user, user_params, config.id_field, config.changeset)
+  end
+
+  defp linked?(user, user_params, config) do
+    id = Map.get(user, config.id_field)
+    is_binary(id) and id == Map.get(user_params, config.id_field)
   end
 
   defp dev_env? do

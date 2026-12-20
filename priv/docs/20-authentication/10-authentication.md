@@ -176,6 +176,8 @@ takes six digits emailed to the address the account has now:
 | A provider linked | `POST /api/v1/me/providers/…`, all four routes | The **Link** buttons, checked when the provider sends the player back |
 | A device linked | `POST /api/v1/me/device` | |
 | A personal API token | | The **API tokens** tab |
+| A provider removed | | The **Remove** buttons |
+| The account deleted | | **Delete account** |
 
 `POST /api/v1/me/email_code` emails the code (at most one a minute, answering
 `{"ok": true}` either way), and the change carries it as `email_code`:
@@ -192,13 +194,18 @@ is no sign-in code, and a sign-in code does not approve a change. A change
 refused for another reason first (a password too short, a bad address) spends
 none.
 
-On the website, **Save** (or **Link**, or **Create token**) emails the code and
-opens a popup that asks for it. The change is made once the right code is
-entered there. Closing the popup changes nothing.
+On the website, the change's button (**Save**, **Link**, **Delete account** and
+so on) emails the code and opens a popup that asks for it. The change is made
+once the right code is entered there. Closing the popup changes nothing.
 
-Only an account with a confirmed address is asked. A guest, or an account with
-a provider and no email, has no inbox to ask, so for those a stolen session is
-still enough. A server's own code is never asked: a plugin that calls
+Only an account with a confirmed address is asked. Where no code is asked for,
+because the setting is off or the account has no such address, the website asks
+for a recent sign-in for the same changes: one older than
+`GAMEND_AUTH_SUDO_MODE_MINUTES` (below) goes to the sign-in page and back. A code
+needs no recent sign-in beside it, since an emailed login link would prove the
+same inbox. A guest is asked for neither, having no address and no way to sign
+in again. The API asks for the code alone, so there a stolen token of an account
+with no confirmed address is still enough. A server's own code is never asked: a plugin that calls
 `Accounts.update_user_password/2` changes the password.
 
 The server must be able to send email, and a game must know the answers above
@@ -217,7 +224,7 @@ The website signs in with a session cookie rather than JWTs. The windows are set
 | `GAMEND_AUTH_MAGIC_LINK_MINUTES` | `15` | An emailed login link, and the code that approves an account change (above). Capped at 60: whoever can read the email can sign in while it lives. |
 | `GAMEND_AUTH_CONFIRM_EMAIL_DAYS` | `7` | The link and the code that confirm a new account's email. |
 | `GAMEND_AUTH_CHANGE_EMAIL_DAYS` | `7` | The link and the code that confirm a changed email address. |
-| `GAMEND_AUTH_SUDO_MODE_MINUTES` | `10` | How recently a user must have signed in to change their password or email on the website. Submitting the form is allowed ten minutes more. A guest, who has no sign-in to repeat, may add a first email at any time. |
+| `GAMEND_AUTH_SUDO_MODE_MINUTES` | `10` | How recently a user must have signed in to make one of the changes above on the website when it takes no emailed code, with ten minutes more to fill the form in. Also how recently an admin must have signed in to download the settings. |
 | `GAMEND_AUTH_REQUIRE_EMAIL_VERIFICATION` | `false` | Whether a change to how an account signs in takes a code from its current address (above). |
 
 ### A guest who signs in

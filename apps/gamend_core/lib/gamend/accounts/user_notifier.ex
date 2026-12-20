@@ -292,7 +292,7 @@ defmodule Gamend.Accounts.UserNotifier do
       title: "Approve a change to your account",
       paragraphs: [
         "Someone signed in to your account asked to change its email, its password or " <>
-          "another way to sign in. If it was you, enter this code:"
+          "another way to sign in, or to delete it. If it was you, enter this code:"
       ],
       code: code,
       footer: [

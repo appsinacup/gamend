@@ -24,6 +24,28 @@ defmodule Gamend.Accounts do
   @type password_error() :: :invalid_credentials | :email_not_confirmed | {:locked, pos_integer()}
 
   @doc ~S"""
+    Whether `user`, as `Gamend.Accounts.Scope.user/1` resolves them (it carries
+    when they signed in), may make the change. Spends the code it takes one of.
+    
+  """
+  @spec approve_account_change(Gamend.Accounts.User.t(), String.t() | nil) ::
+          :ok
+          | {:error,
+             :recent_sign_in_required
+             | :email_code_required
+             | :wrong_code
+             | {:locked, pos_integer()}}
+  def approve_account_change(_user, _code) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error), do: {:error, reason}, else: 0
+
+      _ ->
+        raise "Gamend.Accounts.approve_account_change/2 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Attach a device_id to an existing user record. Returns {:ok, user} or
     {:error, changeset} if the device_id is already used.
     
@@ -466,6 +488,26 @@ defmodule Gamend.Accounts do
 
       _ ->
         raise "Gamend.Accounts.change_username/2 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    `approve/2` without spending the code, for a page that posts it on.
+  """
+  @spec check_account_change(Gamend.Accounts.User.t(), String.t() | nil) ::
+          :ok
+          | {:error,
+             :recent_sign_in_required
+             | :email_code_required
+             | :wrong_code
+             | {:locked, pos_integer()}}
+  def check_account_change(_user, _code) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error), do: {:error, reason}, else: 0
+
+      _ ->
+        raise "Gamend.Accounts.check_account_change/2 is a stub - only available at runtime on Gamend"
     end
   end
 

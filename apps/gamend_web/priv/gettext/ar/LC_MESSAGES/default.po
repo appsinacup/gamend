@@ -4496,5 +4496,5 @@ msgstr "أدخل أولًا الرمز الذي نرسله إليك بالبري
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
-msgid "Log in again to change your email."
-msgstr "سجّل الدخول مجددًا لتغيير بريدك الإلكتروني."
+msgid "Log in again to make this change."
+msgstr "سجّل الدخول مجددًا لإجراء هذا التغيير."

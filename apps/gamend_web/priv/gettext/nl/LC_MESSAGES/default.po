@@ -4296,5 +4296,5 @@ msgstr "Voer eerst de code in die we je e-mailen."
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
-msgid "Log in again to change your email."
-msgstr "Log opnieuw in om je e-mailadres te wijzigen."
+msgid "Log in again to make this change."
+msgstr "Log opnieuw in om deze wijziging door te voeren."

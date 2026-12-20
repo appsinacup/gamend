@@ -25,6 +25,7 @@ defmodule Gamend.Accounts do
 
   alias Gamend.Accounts.{
     Broadcasts,
+    ChangeApproval,
     DeletionReason,
     EmailCode,
     Identities,
@@ -226,6 +227,13 @@ defmodule Gamend.Accounts do
 
   @doc delegate_to: {EmailCode, :verify, 2}
   defdelegate verify_email_code(user, code), to: EmailCode, as: :verify
+
+  # What the website asks before such a change — `Gamend.Accounts.ChangeApproval`.
+  @doc delegate_to: {ChangeApproval, :approve, 2}
+  defdelegate approve_account_change(user, code), to: ChangeApproval, as: :approve
+
+  @doc delegate_to: {ChangeApproval, :check, 2}
+  defdelegate check_account_change(user, code), to: ChangeApproval, as: :check
 
   # Session and magic-link tokens — `Gamend.Accounts.Sessions`.
   @doc delegate_to: {Sessions, :generate_user_session_token, 1}
@@ -924,7 +932,8 @@ defmodule Gamend.Accounts do
     default: false,
     doc:
       "Changing an account's email or password, linking a provider or a device, and making " <>
-        "an API token also take a six-digit code emailed to the account's current address, " <>
+        "an API token also take a six-digit code emailed to the account's current address " <>
+        "(on the website, so do removing a provider and deleting the account), " <>
         "so a stolen password or session is not enough to take the account. Needs working " <>
         "email. Accounts with no confirmed address are not asked."
   )
@@ -932,8 +941,10 @@ defmodule Gamend.Accounts do
   setting(:sudo_mode_minutes, :integer,
     default: 10,
     doc:
-      "How recently a user must have signed in to change their password or email on the " <>
-        "website, or to open the admin settings. Submitting a form is allowed 10 minutes more."
+      "How recently a user must have signed in to change how their account signs in on the " <>
+        "website (email, password, providers, API tokens) or to delete it, with 10 minutes " <>
+        "more to fill the form in. A change that takes an emailed code needs no recent " <>
+        "sign-in. Also how recently an admin must have signed in to download the settings."
   )
 
   setting(:api_token_max_days, :integer,

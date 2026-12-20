@@ -4298,5 +4298,5 @@ msgstr ""
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
-msgid "Log in again to change your email."
+msgid "Log in again to make this change."
 msgstr ""

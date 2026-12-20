@@ -30,7 +30,8 @@
 - [fixed] A chat's unread count clears again after the last message read was deleted.
 - [security] An address that keeps sending through its 429s is banned by itself: 1000 in an hour, for a day. Search engine crawlers are never banned. **Hosts:** many people behind one address who stay over the limit are banned together; raise the number or exempt the address.
 - [security] A change of email or password, a linked provider or device and a new API token can take a code from the account's current email (`GAMEND_AUTH_REQUIRE_EMAIL_VERIFICATION`, off by default), in every SDK. **Hosts:** ship the updated SDK before turning it on. The generated `link_provider_request` call takes a body in C++, C#, Rust and Balaur.
-- [security] Changing the email on the website takes a recent sign-in. A provider's unverified email is not stored (Facebook's never is), an account with an unconfirmed email links nothing, and confirming one removes its device sign-in.
+- [security] On the website, changing the email or password, linking or removing a provider, making an API token and deleting the account take the emailed code, or a recent sign-in where no code is asked for. With a code, signing in again is no longer needed too. **Hosts:** with codes off, players with an older session are asked to sign in again for these.
+- [security] A provider's unverified email is not stored (Facebook's never is), an account with an unconfirmed email links nothing, and confirming one removes its device sign-in.
 - [security] Who is online shows only to friends and to people in the same lobby, party or group, on the website and in the API. User search sends avatars to signed-in players.
 - [security] The public group list no longer announces the deletion of hidden groups.
 - [security] Dependencies with known vulnerabilities updated: LiveView, Postgrex, Oban Web and Apple sign-in.

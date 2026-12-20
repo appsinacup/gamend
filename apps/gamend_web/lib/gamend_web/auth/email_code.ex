@@ -5,12 +5,17 @@ defmodule GamendWeb.Auth.EmailCode do
   provider, which has to survive the trip to the provider's page.
   """
 
+  use GamendWeb, :verified_routes
+
   import GamendWeb.Reply
+  import Phoenix.Controller, only: [put_flash: 3, redirect: 2]
   import Plug.Conn
 
   alias Gamend.Accounts
+  alias Gamend.Accounts.ChangeApproval
   alias Gamend.Accounts.User
   alias GamendWeb.Schemas
+  alias GamendWeb.UserLive.Settings.EmailCodeDialog
   alias OpenApiSpex.Schema
 
   @param "email_code"
@@ -70,6 +75,23 @@ defmodule GamendWeb.Auth.EmailCode do
   end
 
   def reply_refused(conn, reason), do: reply_reason(conn, reason)
+
+  @doc """
+  Sends a browser back to its settings with why the account change was refused,
+  or to sign in again when that is what it takes.
+  """
+  @spec refuse_change(Plug.Conn.t(), ChangeApproval.refusal() | :email_not_confirmed) ::
+          Plug.Conn.t()
+  def refuse_change(conn, reason) do
+    to =
+      if reason == :recent_sign_in_required,
+        do: EmailCodeDialog.sign_in_again_path(~p"/users/settings"),
+        else: ~p"/users/settings"
+
+    conn
+    |> put_flash(:error, EmailCodeDialog.error_text(reason))
+    |> redirect(to: to)
+  end
 
   @doc "Notes in the browser's session that `user` approved linking `provider`."
   @spec approve_link(Plug.Conn.t(), User.t(), String.t()) :: Plug.Conn.t()

@@ -4246,5 +4246,5 @@ msgstr "กรอกรหัสที่เราส่งให้คุณท
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
-msgid "Log in again to change your email."
-msgstr "เข้าสู่ระบบอีกครั้งเพื่อเปลี่ยนอีเมลของคุณ"
+msgid "Log in again to make this change."
+msgstr "เข้าสู่ระบบอีกครั้งเพื่อทำการเปลี่ยนแปลงนี้"

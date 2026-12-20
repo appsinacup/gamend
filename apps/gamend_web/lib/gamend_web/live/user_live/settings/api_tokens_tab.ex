@@ -16,6 +16,7 @@ defmodule GamendWeb.UserLive.Settings.ApiTokensTab do
   alias Gamend.Accounts.ApiTokens
   alias GamendWeb.LiveHelpers
   alias GamendWeb.UserLive.Settings.EmailCodeDialog
+  alias GamendWeb.UserLive.Settings.Shared
 
   require GamendWeb.UserLive.Settings.SettingsTab, as: SettingsTab
 
@@ -169,7 +170,7 @@ defmodule GamendWeb.UserLive.Settings.ApiTokensTab do
 
     # A token outlives the session that makes it, so it takes the owner's
     # approval as a new way to sign in does.
-    user = socket.assigns.user
+    user = Shared.current_user(socket)
     # What was typed stays in the form under the popup.
     socket = assign(socket, :api_token_form, to_form(params, as: :api_token))
 
@@ -177,7 +178,7 @@ defmodule GamendWeb.UserLive.Settings.ApiTokensTab do
       %{valid?: true} ->
         {:noreply,
          EmailCodeDialog.approve(socket, fn socket, code ->
-           with :ok <- Accounts.verify_email_code(user, code),
+           with :ok <- Accounts.approve_account_change(user, code),
                 do: {:ok, create_token(socket, attrs)}
          end)}
 

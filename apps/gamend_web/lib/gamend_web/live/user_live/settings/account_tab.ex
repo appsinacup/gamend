@@ -11,7 +11,6 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
   import Phoenix.LiveView
 
   alias Gamend.Accounts
-  alias Gamend.Accounts.EmailCode
   alias Gamend.Accounts.User
   alias Gamend.OAuth.AuthProvider
   alias Gamend.OAuth.Providers
@@ -38,7 +37,6 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
     |> assign(:username_form, to_form(Accounts.change_username(user)))
     |> assign(:password_form, to_form(password_changeset))
     |> assign(:trigger_submit, false)
-    |> assign(:email_code_required, Accounts.email_code_required?(user))
     # The code a form posts on, checked and not yet spent.
     |> assign(:email_code, "")
     |> assign(:link_provider, nil)
@@ -265,10 +263,9 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
 
       <div class="card bg-base-200 p-4 rounded-lg mt-6">
         <div class="font-semibold">{gettext("Account")}</div>
-        <%!-- Posted once the code is entered, in a body: a URL is logged and
-              copied. --%>
+        <%!-- Posted once the change is approved, its code in a body: a URL is
+              logged and copied. --%>
         <.form
-          :if={@email_code_required}
           for={%{}}
           id="link-provider-form"
           action={~p"/users/link_provider"}
@@ -308,6 +305,8 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
               <%= cond do %>
                 <% linked_id && provider_count > 1 -> %>
                   <button
+                    id={"unlink-provider-#{provider}"}
+                    type="button"
                     phx-click="unlink_provider"
                     phx-value-provider={provider}
                     class="btn btn-surface btn-sm"
@@ -320,7 +319,7 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
                     <.icon name="hero-trash-solid" class="size-4" />
                     {gettext("Remove")}
                   </button>
-                <% @email_code_required -> %>
+                <% true -> %>
                   <button
                     id={"link-provider-#{provider}"}
                     type="button"
@@ -331,11 +330,6 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
                     <.icon name="hero-link-solid" class="size-4" />
                     {gettext("Link")}
                   </button>
-                <% true -> %>
-                  <.link href={"/auth/#{provider}"} class="btn btn-primary btn-sm">
-                    <.icon name="hero-link-solid" class="size-4" />
-                    {gettext("Link")}
-                  </.link>
               <% end %>
             </div>
           </div>
@@ -411,24 +405,13 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
     # refusing would tell any account which addresses have one.
     taken? = Accounts.email_taken?(changeset) and Accounts.drop_email_taken(changeset).valid?
 
-    with {:valid, true} <- {:valid, changeset.valid? or taken?},
-         {:recent, true} <- {:recent, signed_in_lately?(user)} do
-      {:noreply,
-       EmailCodeDialog.approve(socket, fn socket, code ->
-         with :ok <- Accounts.verify_email_code(user, code) do
-           if not taken?, do: send_email_change(user, changeset)
-           {:ok, email_sent(socket, user, sent)}
-         end
-       end)}
+    if changeset.valid? or taken? do
+      approved(socket, user, fn socket ->
+        if not taken?, do: send_email_change(user, changeset)
+        email_sent(socket, user, sent)
+      end)
     else
-      {:valid, false} ->
-        {:noreply, assign(socket, :email_form, to_form(changeset, action: :insert))}
-
-      {:recent, false} ->
-        {:noreply,
-         socket
-         |> put_flash(:error, gettext("Log in again to change your email."))
-         |> redirect(to: ~p"/users/log_in?return_to=/users/settings")}
+      {:noreply, assign(socket, :email_form, to_form(changeset, action: :insert))}
     end
   end
 
@@ -580,10 +563,7 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
           )
         end
 
-        # An old sign-in is refused by the POST, so it is not asked for a code.
-        if Accounts.sudo_mode?(user),
-          do: {:noreply, EmailCodeDialog.approve(socket, &post_checked(user, post, &1, &2))},
-          else: {:noreply, post.(socket, nil)}
+        {:noreply, EmailCodeDialog.approve(socket, &post_checked(user, post, &1, &2))}
 
       changeset ->
         {:noreply, assign(socket, password_form: to_form(changeset, action: :insert))}
@@ -607,51 +587,19 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
     user = Shared.current_user(socket)
     provider_atom = String.to_existing_atom(provider)
 
-    case Accounts.unlink_provider(user, provider_atom) do
-      {:ok, user} ->
-        {:noreply,
-         socket
-         |> put_flash(:info, gettext("Success."))
-         |> assign(:user, user)}
-
-      {:error, :last_provider} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed"))}
-
-      {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed"))}
-    end
+    approved(socket, user, fn socket ->
+      case Accounts.unlink_provider(user, provider_atom) do
+        {:ok, user} -> socket |> put_flash(:info, gettext("Success.")) |> assign(:user, user)
+        {:error, _} -> put_flash(socket, :error, gettext("Failed"))
+      end
+    end)
   end
 
   event("delete_user", reason: {:optional, {:or_blank, {:in, DeletionReason.all()}}})
 
   def handle_event("delete_user", params, socket) do
     user = Shared.current_user(socket)
-
-    case Accounts.request_deletion(user, params["reason"]) do
-      {:ok, :deleted} ->
-        {:noreply,
-         socket
-         |> put_flash(:info, gettext("Success."))
-         |> redirect(external: ~p"/")}
-
-      {:ok, {:scheduled, _user, expired_tokens}} ->
-        GamendWeb.UserAuth.disconnect_sessions(expired_tokens)
-
-        {:noreply,
-         socket
-         |> put_flash(
-           :info,
-           ngettext(
-             "Your account will be deleted in %{count} day. Sign in before then to keep it.",
-             "Your account will be deleted in %{count} days. Sign in before then to keep it.",
-             Accounts.deletion_grace_days()
-           )
-         )
-         |> redirect(external: ~p"/")}
-
-      {:error, _changeset} ->
-        {:noreply, put_flash(socket, :error, gettext("Failed"))}
-    end
+    approved(socket, user, &delete_account(&1, user, params["reason"]))
   end
 
   event("delete_conflicting_account")
@@ -669,14 +617,44 @@ defmodule GamendWeb.UserLive.Settings.AccountTab do
     end
   end
 
-  # As `GamendWeb.UserSessionController.update_password/2` asks of a password:
-  # a remembered session is weeks old, and the email is how the password is
-  # reset. A guest has no way to sign in again and no email to lose.
-  defp signed_in_lately?(user), do: User.anonymous?(user) or Accounts.sudo_mode?(user)
+  # Makes a change to how the account signs in, once its owner has proved to
+  # be here (`Gamend.Accounts.ChangeApproval`).
+  defp approved(socket, user, change) do
+    {:noreply,
+     EmailCodeDialog.approve(socket, fn socket, code ->
+       with :ok <- Accounts.approve_account_change(user, code), do: {:ok, change.(socket)}
+     end)}
+  end
 
   # Only checked here: the request the form makes spends the code.
   defp post_checked(user, post, socket, code) do
-    with :ok <- EmailCode.check(user, code), do: {:ok, post.(socket, code)}
+    with :ok <- Accounts.check_account_change(user, code), do: {:ok, post.(socket, code)}
+  end
+
+  defp delete_account(socket, user, reason) do
+    case Accounts.request_deletion(user, reason) do
+      {:ok, :deleted} ->
+        socket
+        |> put_flash(:info, gettext("Success."))
+        |> redirect(external: ~p"/")
+
+      {:ok, {:scheduled, _user, expired_tokens}} ->
+        GamendWeb.UserAuth.disconnect_sessions(expired_tokens)
+
+        socket
+        |> put_flash(
+          :info,
+          ngettext(
+            "Your account will be deleted in %{count} day. Sign in before then to keep it.",
+            "Your account will be deleted in %{count} days. Sign in before then to keep it.",
+            Accounts.deletion_grace_days()
+          )
+        )
+        |> redirect(external: ~p"/")
+
+      {:error, _changeset} ->
+        put_flash(socket, :error, gettext("Failed"))
+    end
   end
 
   defp send_email_change(user, changeset) do

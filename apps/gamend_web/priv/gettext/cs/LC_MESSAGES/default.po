@@ -4346,5 +4346,5 @@ msgstr "Nejdřív zadej kód, který ti pošleme e-mailem."
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
-msgid "Log in again to change your email."
-msgstr "E-mail změníš po novém přihlášení."
+msgid "Log in again to make this change."
+msgstr "Tuto změnu provedeš po novém přihlášení."

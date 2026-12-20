@@ -4246,5 +4246,5 @@ msgstr "Trước tiên hãy nhập mã chúng tôi gửi qua email cho bạn."
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
-msgid "Log in again to change your email."
-msgstr "Đăng nhập lại để thay đổi email của bạn."
+msgid "Log in again to make this change."
+msgstr "Đăng nhập lại để thực hiện thay đổi này."

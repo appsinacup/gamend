@@ -4246,5 +4246,5 @@ msgstr "请先输入我们通过邮件发送给你的验证码。"
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
-msgid "Log in again to change your email."
-msgstr "请重新登录以更改邮箱。"
+msgid "Log in again to make this change."
+msgstr "请重新登录以进行此更改。"

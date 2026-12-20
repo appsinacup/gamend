@@ -8,16 +8,17 @@ defmodule GamendWeb.MinifiedTransformTest do
   # none` becomes `transform:translate(0)`, which is a transform (a box its
   # `fixed` children are placed in). The dim of an open menu shrank to its
   # button while the mouse was held, on deployed sites alone (2026-12-19).
-  @css Path.wildcard(Path.expand("../../assets/css/**/*.css", __DIR__))
+  @css Path.expand("../../assets/css/**/*.css", __DIR__)
 
   @transform ~r/(?<![\w-])transform\s*:/
   @single ~r/(?<![\w-])(?:translate|scale|rotate)\s*:/
 
   test "no rule sets transform beside translate, scale or rotate" do
-    assert @css != []
+    css = Path.wildcard(@css)
+    refute Enum.empty?(css)
 
     offenders =
-      for path <- @css,
+      for path <- css,
           rule <- rules(File.read!(path)),
           Regex.match?(@transform, rule) and Regex.match?(@single, rule),
           do: "#{Path.relative_to_cwd(path)}: #{rule |> String.split() |> Enum.join(" ")}"

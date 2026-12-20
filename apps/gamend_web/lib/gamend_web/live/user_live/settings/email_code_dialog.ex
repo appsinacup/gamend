@@ -1,16 +1,18 @@
 defmodule GamendWeb.UserLive.Settings.EmailCodeDialog do
   @moduledoc """
   The popup that asks for the emailed code a change to how the account signs
-  in takes (`Gamend.Accounts.EmailCode`). Save opens it (`approve/2`), which
-  emails the code, and the change is made when the right one is entered. An
-  account that is not asked for one never sees it.
+  in takes (`Gamend.Accounts.ChangeApproval`). Save opens it (`approve/2`),
+  which emails the code, and the change is made when the right one is entered.
+  An account that is not asked for one never sees it: it makes the change at
+  once, or goes to sign in again when its sign-in is an old one.
   """
 
   use GamendWeb, :html
   use GamendWeb.LiveEvents
-  import Phoenix.LiveView, only: [put_flash: 3]
+  import Phoenix.LiveView, only: [put_flash: 3, redirect: 2]
 
   alias Gamend.Accounts
+  alias Gamend.Accounts.ChangeApproval
   alias Gamend.Accounts.EmailCode
   alias GamendWeb.UserLive.Settings.Shared
 
@@ -19,14 +21,14 @@ defmodule GamendWeb.UserLive.Settings.EmailCodeDialog do
 
   @typedoc """
   Makes the change with the code entered, nil before one was asked for. It
-  checks the code itself, with `Accounts.verify_email_code/2` where it writes
-  or `Gamend.Accounts.EmailCode.check/2` where a form it posts does, and
+  checks the code itself, with `Accounts.approve_account_change/2` where it
+  writes or `Accounts.check_account_change/2` where a form it posts does, and
   answers why a code was refused.
   """
   @type change ::
           (Phoenix.LiveView.Socket.t(), String.t() | nil ->
              {:ok, Phoenix.LiveView.Socket.t()}
-             | {:error, :email_code_required | :wrong_code | {:locked, pos_integer()}})
+             | {:error, ChangeApproval.refusal()})
 
   def assign_defaults(socket), do: close(socket)
 
@@ -38,9 +40,23 @@ defmodule GamendWeb.UserLive.Settings.EmailCodeDialog do
     case change.(socket, nil) do
       {:ok, socket} -> socket
       {:error, :email_code_required} -> open(socket, change)
-      {:error, reason} -> put_flash(socket, :error, error_text(reason))
+      {:error, reason} -> refuse(socket, reason)
     end
   end
+
+  defp refuse(socket, :recent_sign_in_required = reason) do
+    tab = socket.assigns.settings_tab
+
+    socket
+    |> put_flash(:error, error_text(reason))
+    |> redirect(to: sign_in_again_path(~p"/users/settings?tab=#{tab}"))
+  end
+
+  defp refuse(socket, reason), do: put_flash(socket, :error, error_text(reason))
+
+  @doc "The sign-in page, which comes back to `path`."
+  @spec sign_in_again_path(String.t()) :: String.t()
+  def sign_in_again_path(path), do: ~p"/users/log_in?#{[return_to: path]}"
 
   # A code still good is not replaced: a phone that went to its mail app comes
   # back to a page reloaded without the popup, and Save must not make the code
@@ -122,6 +138,8 @@ defmodule GamendWeb.UserLive.Settings.EmailCodeDialog do
       when is_function(change, 2) do
     case change.(socket, params["email_code"] || "") do
       {:ok, socket} -> {:noreply, close(socket)}
+      # No code is asked for any more (the setting was turned off meanwhile).
+      {:error, :recent_sign_in_required = reason} -> {:noreply, refuse(socket, reason)}
       {:error, reason} -> {:noreply, assign(socket, :email_code_error, error_text(reason))}
     end
   end
@@ -155,6 +173,7 @@ defmodule GamendWeb.UserLive.Settings.EmailCodeDialog do
     gettext("Confirm your email first with the link we sent you, or log in with an emailed link.")
   end
 
+  def error_text(:recent_sign_in_required), do: gettext("Log in again to make this change.")
   def error_text(:email_code_required), do: gettext("Enter the code we email you first.")
   def error_text(:wrong_code), do: gettext("That code is not valid.")
 

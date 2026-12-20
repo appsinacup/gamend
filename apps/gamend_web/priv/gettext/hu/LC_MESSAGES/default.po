@@ -4296,5 +4296,5 @@ msgstr "Először add meg az e-mailben küldött kódot."
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
-msgid "Log in again to change your email."
-msgstr "Az e-mail-címed módosításához jelentkezz be újra."
+msgid "Log in again to make this change."
+msgstr "A módosításhoz jelentkezz be újra."

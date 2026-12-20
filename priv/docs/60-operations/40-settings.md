@@ -98,10 +98,10 @@ That declares `GAMEND_UGC_MAX_UPLOADS`, read with
 | `GAMEND_AUTH_PASSWORD_ASCII_ONLY` | boolean | `false` | Accept only printable ASCII characters (English letters, digits, spaces and symbols) in a new password. Passwords set before keep working. |
 | `GAMEND_AUTH_REFRESH_TOKEN_TTL_DAYS` | integer | `30` | Lifetime of API refresh tokens, in days. A refresh answers a new one, so this is how long a client stays signed in without using the API. |
 | `GAMEND_AUTH_REQUIRE_ACTIVATION` | boolean | `false` | New accounts cannot log in until an admin activates them (beta mode). |
-| `GAMEND_AUTH_REQUIRE_EMAIL_VERIFICATION` | boolean | `false` | Changing an account's email or password, linking a provider or a device, and making an API token also take a six-digit code emailed to the account's current address, so a stolen password or session is not enough to take the account. Needs working email. Accounts with no confirmed address are not asked. |
+| `GAMEND_AUTH_REQUIRE_EMAIL_VERIFICATION` | boolean | `false` | Changing an account's email or password, linking a provider or a device, and making an API token also take a six-digit code emailed to the account's current address (on the website, so do removing a provider and deleting the account), so a stolen password or session is not enough to take the account. Needs working email. Accounts with no confirmed address are not asked. |
 | `GAMEND_AUTH_SECRET_KEY_BASE` | string | - | Signs and encrypts cookies, tokens and LiveView sessions. **Required in production.** Secret - never log or commit it. |
 | `GAMEND_AUTH_SESSION_DAYS` | integer | `14` | Lifetime of a browser session and its remember-me cookie, in days. An active session is renewed once it is half this old. |
-| `GAMEND_AUTH_SUDO_MODE_MINUTES` | integer | `10` | How recently a user must have signed in to change their password or email on the website, or to open the admin settings. Submitting a form is allowed 10 minutes more. |
+| `GAMEND_AUTH_SUDO_MODE_MINUTES` | integer | `10` | How recently a user must have signed in to change how their account signs in on the website (email, password, providers, API tokens) or to delete it, with 10 minutes more to fill the form in. A change that takes an emailed code needs no recent sign-in. Also how recently an admin must have signed in to download the settings. |
 
 
 ## Background jobs

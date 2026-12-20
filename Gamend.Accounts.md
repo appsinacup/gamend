@@ -25,6 +25,8 @@ The Accounts context.
 
 Why `authenticate_by_password/2` signed nobody in.
 
+# `approve_account_change`
+
 # `attach_device_to_user`
 
 # `authenticate_by_password`
@@ -123,6 +125,8 @@ See `Gamend.Accounts.User.password_changeset/3` for a list of supported options.
 # `change_user_registration_for_validation`
 
 # `change_username`
+
+# `check_account_change`
 
 # `confirm_user`
 

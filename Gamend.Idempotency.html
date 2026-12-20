@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="generator" content="ExDoc v0.40.5">
+    <meta name="project" content="gamend_core v1.1.1647">
+
+
+    <title>Gamend.Idempotency — gamend_core v1.1.1647</title>
+
+    <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
+
+    <script defer src="dist/sidebar_items-3A6D8588.js"></script>
+    <script defer src="docs_config.js"></script>
+    <script defer src="dist/html-LBCGAQQV.js"></script>
+
+  </head>
+  <body>
+    <script>(()=>{var t="ex_doc:settings",e="dark";var o="dark",s="light";var E="sidebar_state",n="closed";var r="sidebar_width";var a="sidebar-open";var i=new URLSearchParams(window.location.search),S=i.get("theme")||JSON.parse(localStorage.getItem(t)||"{}").theme;(S===o||S!==s&&window.matchMedia("(prefers-color-scheme: dark)").matches)&&document.body.classList.add(e);var d=sessionStorage.getItem(E),A=d!==n&&!window.matchMedia(`screen and (max-width: ${768}px)`).matches;document.body.classList.toggle(a,A);var c=sessionStorage.getItem(r);c&&document.body.style.setProperty("--sidebarWidth",`${c}px`);var p=/(Macintosh|iPhone|iPad|iPod)/.test(window.navigator.userAgent);document.documentElement.classList.toggle("apple-os",p);})();
+</script>
+
+<div class="body-wrapper">
+
+<button id="sidebar-menu" class="sidebar-button sidebar-toggle" aria-label="toggle sidebar" aria-controls="sidebar">
+  <i class="ri-menu-line ri-lg" title="Collapse/expand sidebar"></i>
+</button>
+
+<nav id="sidebar" class="sidebar">
+
+  <div class="sidebar-header">
+    <div class="sidebar-projectInfo">
+
+      <div>
+        <a href="readme.html" class="sidebar-projectName" translate="no">
+gamend_core
+        </a>
+        <div class="sidebar-projectVersion" translate="no">
+          v1.1.1647
+        </div>
+      </div>
+    </div>
+    <ul id="sidebar-list-nav" class="sidebar-list-nav" role="tablist" data-extras="Pages"></ul>
+  </div>
+</nav>
+
+<output role="status" id="toast"></output>
+
+<main class="content page-module" id="main" data-type="modules">
+  <div id="content" class="content-inner">
+    <div class="top-search">
+      <div class="search-settings">
+        <form class="search-bar" action="search.html">
+          <label class="search-label">
+            <span class="sr-only">Search documentation of gamend_core</span>
+            <div class="search-input-wrapper">
+              <input name="q" type="text" class="search-input" placeholder="Press / to search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" tabindex="-1" class="search-close-button" aria-hidden="true">
+                <i class="ri-close-line ri-lg" title="Cancel search"></i>
+              </button>
+            </div>
+          </label>
+        </form>
+        <div class="autocomplete">
+        </div>
+        <div class="engine-selector" data-multiple="false">
+          <button type="button" class="engine-button" aria-label="Select search engine" aria-haspopup="true" aria-expanded="false">
+            <i class="ri-search-2-line" aria-hidden="true"></i>
+            <span class="engine-name">Default</span>
+            <i class="ri-arrow-down-s-line" aria-hidden="true"></i>
+          </button>
+          <div class="engine-dropdown" hidden role="menu">
+
+              <button type="button"
+                      class="engine-option"
+                      data-engine-url="search.html?q="
+                      role="menuitemradio"
+                      aria-checked="true">
+                <span class="name">Default</span>
+                <span class="help">In-browser search</span>
+              </button>
+
+          </div>
+        </div>
+        <button class="icon-settings display-settings">
+          <i class="ri-settings-3-line"></i>
+          <span class="sr-only">Settings</span>
+        </button>
+      </div>
+    </div>
+
+<div id="top-content">
+  <div class="heading-with-actions top-heading">
+    <h1>
+      <span translate="no">Gamend.<wbr />Idempotency</span> 
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1647)</small>
+
+    </h1>
+
+<a href="Gamend.Idempotency.md" title="Copy Markdown (hold Ctrl/Cmd and click it to open as Markdown)" class="copy-markdown icon-action" rel="help">
+  <i class="ri-markdown-line" aria-hidden="true"></i>
+  <span class="sr-only">Copy Markdown</span>
+</a>
+
+
+
+      <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/idempotency.ex#L1" title="View Source" class="icon-action" rel="help nofollow">
+        <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        <span class="sr-only">View Source</span>
+      </a>
+
+  </div>
+
+
+    <section id="moduledoc">
+<p>A call a client may send again without it running twice.</p><p>A client that lost the reply to a call cannot tell whether the call took
+effect. It sends the call again with the same <em>idempotency key</em>, a string of
+its own making, and gets the first call's reply back: the action runs once.</p><p>A key belongs to its caller and to what was called (the <code class="inline">scope</code>), so two
+players, or two endpoints, never meet on one key. What a key answers:</p><table><thead><tr><th style="text-align: left;">The key is</th><th style="text-align: left;">Answer</th></tr></thead><tbody><tr><td style="text-align: left;">new</td><td style="text-align: left;">the action runs, and its reply is kept</td></tr><tr><td style="text-align: left;">finished</td><td style="text-align: left;">the kept reply; nothing runs</td></tr><tr><td style="text-align: left;">still running</td><td style="text-align: left;"><code class="inline">{:error, :idempotency_in_progress}</code></td></tr><tr><td style="text-align: left;">sent before with another request</td><td style="text-align: left;"><code class="inline">{:error, :idempotency_key_reused}</code></td></tr><tr><td style="text-align: left;">ended with no reply kept</td><td style="text-align: left;"><code class="inline">{:error, :idempotency_outcome_unknown}</code></td></tr><tr><td style="text-align: left;">not 1 to 255 printable characters</td><td style="text-align: left;"><code class="inline">{:error, :idempotency_key_invalid}</code></td></tr></tbody></table><p>A key never runs its action a second time. A call that ended in a server
+error or a timeout, whose server stopped while it ran, or whose reply was
+larger than <code class="inline">max_idempotent_reply_size</code>, has no reply to give back, and
+running it again could apply it twice: its key answers
+<code class="inline">idempotency_outcome_unknown</code> from then on, and the client reads the state
+it meant to change. A key is forgotten after
+<code class="inline">GAMEND_RETENTION_IDEMPOTENCY_KEYS_HOURS</code> (<a href="Gamend.Retention.html"><code class="inline">Gamend.Retention</code></a>).</p><h2 id="module-where-it-runs" class="section-heading"><a href="#module-where-it-runs" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Where it runs</span></h2><p>Core calls this for every transport: the <code class="inline">Idempotency-Key</code> header of a
+signed-in API request (<code class="inline">GamendWeb.Plugs.Idempotency</code>), and the
+<code class="inline">idempotency_key</code> of a <code class="inline">call_hook</code> over HTTP, the socket or WebRTC
+(<a href="Gamend.Hooks.HookSchemas.html"><code class="inline">Gamend.Hooks.HookSchemas</code></a>). A host calls <a href="#run/5"><code class="inline">run/5</code></a> for a path of its own
+that neither covers, such as a LiveView event:</p><pre><code class="makeup elixir" translate="no"><span class="nc">Gamend.Idempotency</span><span class="o">.</span><span class="n">run</span><span class="p" data-group-id="group-1">(</span><span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;shop:buy&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="n">params</span><span class="p">,</span><span class="w"> </span><span class="k" data-group-id="group-2">fn</span><span class="w"> </span><span class="c">_claim</span><span class="w"> </span><span class="o">-&gt;</span><span class="w">
+  </span><span class="nc">Shop</span><span class="o">.</span><span class="n">buy</span><span class="p" data-group-id="group-3">(</span><span class="n">user</span><span class="p">,</span><span class="w"> </span><span class="n">params</span><span class="p" data-group-id="group-3">)</span><span class="w">
+</span><span class="k" data-group-id="group-2">end</span><span class="p" data-group-id="group-1">)</span></code></pre><p>Call it outside a transaction: the claim has to be committed before the
+action runs, for a second request to see it.</p><h2 id="module-the-rule-is-the-write" class="section-heading"><a href="#module-the-rule-is-the-write" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">The rule is the write</span></h2><p>The claim is an insert under a unique index on the caller and the key, so
+of two requests that arrive together one inserts and runs, and the other
+reads the row and answers <code class="inline">idempotency_in_progress</code>.</p>
+    </section>
+
+</div>
+
+  <section id="summary" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#summary">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Summary</span>
+    </h2>
+<div class="summary-types summary">
+  <h3>
+    <a href="#types">Types</a>
+  </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:claim/0" data-no-tooltip="" translate="no">claim()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>A claimed key, for <a href="#finish/2"><code class="inline">finish/2</code></a>, <a href="#release/1"><code class="inline">release/1</code></a> and <a href="#lose/1"><code class="inline">lose/1</code></a>. <code class="inline">token</code> is unique
+to the caller, the scope and the key together: a string safe to build
+another key from, such as a ledger's (<a href="Gamend.Hooks.html#idempotency_key/0"><code class="inline">Gamend.Hooks.idempotency_key/0</code></a>).</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:outcome/0" data-no-tooltip="" translate="no">outcome()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>What becomes of a claimed key once its action answered.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:refusal/0" data-no-tooltip="" translate="no">refusal()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Why a key did not run its action.</p></div>
+
+    </div>
+
+</div>
+<div class="summary-functions summary">
+  <h3>
+    <a href="#functions">Functions</a>
+  </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#claim/4" data-no-tooltip="" translate="no">claim(user_id, scope, key, request)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Claims <code class="inline">key</code> for one run of what <code class="inline">scope</code> names.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#finish/2" data-no-tooltip="" translate="no">finish(claim, reply)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Keeps <code class="inline">reply</code> as the claimed key's answer. A reply larger than
+<code class="inline">max_idempotent_reply_size</code> is not kept: the key is lost, and says so in
+the log.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#lose/1" data-no-tooltip="" translate="no">lose(map)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Marks the claimed key as ended with no reply to give back.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#older_than_query/1" data-no-tooltip="" translate="no">older_than_query(hours)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Keys claimed more than <code class="inline">hours</code> ago. For <a href="Gamend.Retention.html"><code class="inline">Gamend.Retention</code></a>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#release/1" data-no-tooltip="" translate="no">release(map)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Forgets the claimed key: nothing ran, so the same key may run again.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#run/6" data-no-tooltip="" translate="no">run(user_id, scope, key, request, fun, settle \\ fn _result -&gt; :keep end)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Runs <code class="inline">fun</code> once for <code class="inline">key</code>, and answers what it answered, now or on any
+later call with the same key and <code class="inline">request</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#valid_key?/1" data-no-tooltip="" translate="no">valid_key?(key)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Whether <code class="inline">key</code> can be an idempotency key: 1 to 255 bytes of printable text.</p></div>
+
+    </div>
+
+</div>
+
+  </section>
+
+
+  <section id="types" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#types">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Types</span>
+    </h2>
+
+    <div class="types-list">
+<section class="detail" id="t:claim/0">
+
+  <div class="detail-header">
+    <a href="#t:claim/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">claim()</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/idempotency.ex#L72" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@type</span> claim() :: %{id: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), token: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()}</pre>
+
+      </div>
+
+<p>A claimed key, for <a href="#finish/2"><code class="inline">finish/2</code></a>, <a href="#release/1"><code class="inline">release/1</code></a> and <a href="#lose/1"><code class="inline">lose/1</code></a>. <code class="inline">token</code> is unique
+to the caller, the scope and the key together: a string safe to build
+another key from, such as a ledger's (<a href="Gamend.Hooks.html#idempotency_key/0"><code class="inline">Gamend.Hooks.idempotency_key/0</code></a>).</p>
+  </section>
+</section>
+<section class="detail" id="t:outcome/0">
+
+  <div class="detail-header">
+    <a href="#t:outcome/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">outcome()</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/idempotency.ex#L83" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@type</span> outcome() :: :keep | :release | :lose</pre>
+
+      </div>
+
+<p>What becomes of a claimed key once its action answered.</p>
+  </section>
+</section>
+<section class="detail" id="t:refusal/0">
+
+  <div class="detail-header">
+    <a href="#t:refusal/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">refusal()</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/idempotency.ex#L75" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@type</span> refusal() ::
+  :idempotency_key_invalid
+  | :idempotency_key_reused
+  | :idempotency_in_progress
+  | :idempotency_outcome_unknown
+  | :user_not_found</pre>
+
+      </div>
+
+<p>Why a key did not run its action.</p>
+  </section>
+</section>
+
+    </div>
+  </section>
+
+  <section id="functions" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#functions">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Functions</span>
+    </h2>
+
+    <div class="functions-list">
+<section class="detail" id="claim/4">
+
+  <div class="detail-header">
+    <a href="#claim/4" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">claim(user_id, scope, key, request)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/idempotency.ex#L145" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> claim(<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()) ::
+  {:ok, <a href="#t:claim/0">claim</a>()} | {:replay, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()} | {:error, <a href="#t:refusal/0">refusal</a>()}</pre>
+
+      </div>
+
+<p>Claims <code class="inline">key</code> for one run of what <code class="inline">scope</code> names.</p><p><code class="inline">{:ok, claim}</code> means the caller runs the action and then says how it ended:
+<a href="#finish/2"><code class="inline">finish/2</code></a>, <a href="#release/1"><code class="inline">release/1</code></a> or <a href="#lose/1"><code class="inline">lose/1</code></a>. <code class="inline">{:replay, reply}</code> is the reply an
+earlier call finished with. <a href="#run/6"><code class="inline">run/6</code></a> does all of it around a function; a
+caller that cannot wrap its action, as a plug cannot wrap a controller,
+calls these.</p>
+  </section>
+</section>
+<section class="detail" id="finish/2">
+
+  <div class="detail-header">
+    <a href="#finish/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">finish(claim, reply)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/idempotency.ex#L168" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> finish(<a href="#t:claim/0">claim</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()) :: :ok</pre>
+
+      </div>
+
+<p>Keeps <code class="inline">reply</code> as the claimed key's answer. A reply larger than
+<code class="inline">max_idempotent_reply_size</code> is not kept: the key is lost, and says so in
+the log.</p>
+  </section>
+</section>
+<section class="detail" id="lose/1">
+
+  <div class="detail-header">
+    <a href="#lose/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">lose(map)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/idempotency.ex#L194" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> lose(<a href="#t:claim/0">claim</a>()) :: :ok</pre>
+
+      </div>
+
+<p>Marks the claimed key as ended with no reply to give back.</p>
+  </section>
+</section>
+<section class="detail" id="older_than_query/1">
+
+  <div class="detail-header">
+    <a href="#older_than_query/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">older_than_query(hours)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/idempotency.ex#L198" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> older_than_query(<a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">pos_integer</a>()) :: <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Query.html#t:t/0">Ecto.Query.t</a>()</pre>
+
+      </div>
+
+<p>Keys claimed more than <code class="inline">hours</code> ago. For <a href="Gamend.Retention.html"><code class="inline">Gamend.Retention</code></a>.</p>
+  </section>
+</section>
+<section class="detail" id="release/1">
+
+  <div class="detail-header">
+    <a href="#release/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">release(map)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/idempotency.ex#L187" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> release(<a href="#t:claim/0">claim</a>()) :: :ok</pre>
+
+      </div>
+
+<p>Forgets the claimed key: nothing ran, so the same key may run again.</p>
+  </section>
+</section>
+<section class="detail" id="run/6">
+
+    <span id="run/5"></span>
+
+  <div class="detail-header">
+    <a href="#run/6" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">run(user_id, scope, key, request, fun, settle \\ fn _result -&gt; :keep end)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/idempotency.ex#L104" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> run(<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>(), (<a href="#t:claim/0">claim</a>() -&gt; result), (result -&gt;
+                                                                    <a href="#t:outcome/0">outcome</a>())) ::
+  result | {:error, <a href="#t:refusal/0">refusal</a>()}
+when result: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()</pre>
+
+      </div>
+
+<p>Runs <code class="inline">fun</code> once for <code class="inline">key</code>, and answers what it answered, now or on any
+later call with the same key and <code class="inline">request</code>.</p><p><code class="inline">request</code> is any term that says what was asked (the arguments, the body): a
+key sent again with another one is refused. <code class="inline">fun</code> takes the claim. <code class="inline">settle</code>
+reads <code class="inline">fun</code>'s answer and says what becomes of the key: <code class="inline">:keep</code> the answer
+for a retry (the default, whatever the answer), <code class="inline">:release</code> the key because
+nothing ran, so a retry runs again, or <code class="inline">:lose</code> it because what ran is
+unknown.</p><p>If <code class="inline">fun</code> raises, the key is lost and the exception goes on.</p>
+  </section>
+</section>
+<section class="detail" id="valid_key?/1">
+
+  <div class="detail-header">
+    <a href="#valid_key?/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">valid_key?(key)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/idempotency.ex#L156" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> valid_key?(<a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()) :: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>()</pre>
+
+      </div>
+
+<p>Whether <code class="inline">key</code> can be an idempotency key: 1 to 255 bytes of printable text.</p>
+  </section>
+</section>
+
+    </div>
+  </section>
+
+    <footer class="footer">
+
+        <p>
+
+            <span class="line">
+              <a href="https://hex.pm/packages/gamend_core/1.1.1647">Hex Package</a>
+
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1647">Hex Preview</a>
+
+            </span>
+
+          <span class="line">
+            <button class="a-main footer-button display-quick-switch" title="Go to package docs">
+              Go to package docs
+            </button>
+
+              <a href="llms.txt" target="_blank">
+                View llms.txt
+              </a>
+
+
+              <a href="gamend_core.epub">
+                Download ePub version
+              </a>
+
+          </span>
+        </p>
+
+        <p class="built-using">
+          Built using
+          <a href="https://github.com/elixir-lang/ex_doc" title="ExDoc" target="_blank" rel="help noopener" translate="no">ExDoc</a> (v0.40.5) for the
+
+            <a href="https://elixir-lang.org" title="Elixir" target="_blank" translate="no">Elixir programming language</a>
+
+        </p>
+
+
+    </footer>
+  </div>
+</main>
+</div>
+
+  </body>
+</html>

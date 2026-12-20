@@ -980,6 +980,28 @@ Return a list of exported functions on the currently registered hooks module.
 The result is a list of maps like: [%{name: "start_game", arities: [2,3]}, ...]
 This is useful for tooling and admin UI to display what RPCs are available.
 
+# `idempotency_key`
+
+```elixir
+@spec idempotency_key() :: String.t() | nil
+```
+
+The idempotency key of the client's call, when it sent one with its
+`call_hook`: a string unique to the caller, the function and the client's
+key together. nil when the client sent none.
+
+The function itself needs nothing from it: a call with a key runs once, and
+a retry gets the first reply (`Gamend.Idempotency`). It is here for a write
+that must hold even if the server stops mid-call, which the ledgers key by
+their own `:idempotency_key`:
+
+    Gamend.Economy.grant(user.id, "coins", 50,
+      idempotency_key: "level_reward:#{Gamend.Hooks.idempotency_key()}"
+    )
+
+It is not the client's own string: two players who send the same key get
+different values here, so one can never take another's.
+
 # `internal_call`
 
 Call an internal lifecycle callback. When a callback is missing this

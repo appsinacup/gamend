@@ -50,6 +50,8 @@ env vars `GAMEND_RETENTION_*`); `0` or unset keeps data forever:
   on its own window, `GAMEND_RETENTION_ABANDONED_PARTY_MINUTES` (15).
 - `GAMEND_RETENTION_BANS_DAYS` (365) — IP and account bans that ended (lifted
   or expired) more than N days ago. An active ban is never deleted.
+- `GAMEND_RETENTION_IDEMPOTENCY_KEYS_HOURS` (24) — idempotency keys and the
+  replies kept for them (`Gamend.Idempotency`), N hours after their call.
 
 OAuth sessions older than a day, user tokens past their own
 context's validity, personal API tokens that can no longer authenticate

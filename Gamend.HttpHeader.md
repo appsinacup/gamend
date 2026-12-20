@@ -29,6 +29,12 @@ Every value.
 # `content_type`
 *macro* 
 
+# `idempotency_key`
+*macro* 
+
+# `idempotency_replayed`
+*macro* 
+
 # `user_agent`
 *macro* 
 

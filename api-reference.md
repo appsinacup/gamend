@@ -1,4 +1,4 @@
-# gamend_core v1.1.1645 - API Reference
+# gamend_core v1.1.1647 - API Reference
 
 ## Modules
 
@@ -112,6 +112,9 @@ Steam), OAuth code exchanges, Google ID-token checks and avatar mirroring.
 - [Gamend.Icons](Gamend.Icons.md): The site's own icons, by name (`rocket-launch`): heroicons.com's 24px solid
 set, read from the host's `heroicons` dependency when this compiles, the same
 set the website draws (`GamendWeb.Icons`).
+- [Gamend.Idempotency](Gamend.Idempotency.md): A call a client may send again without it running twice.
+- [Gamend.Idempotency.Record](Gamend.Idempotency.Record.md): One call a client sent with an idempotency key.
+- [Gamend.Idempotency.Status](Gamend.Idempotency.Status.md): Where a keyed call stands (`Gamend.Idempotency.Record`)
 - [Gamend.Ledger](Gamend.Ledger.md): The mechanics both ledgered balances share: `Gamend.Economy` (currency in a
 wallet) and `Gamend.Inventory` (quantity of an item).
 - [Gamend.Ledger.LedgerReason](Gamend.Ledger.LedgerReason.md): The ledger reason recorded when a caller gave none.
@@ -203,6 +206,9 @@ own object storage, so avatars render from our storage/CDN instead of
 hotlinking the provider.
   - [Gamend.Accounts.Broadcasts](Gamend.Accounts.Broadcasts.md): Telling connected clients a user changed: the `user:<id>` topic, and the
 member and friend topics that show that user to others.
+  - [Gamend.Accounts.ChangeApproval](Gamend.Accounts.ChangeApproval.md): What the website asks before an account's ways to sign in change, or the
+account is deleted: a session may be one left open on someone else's desk,
+and a remembered one is weeks old.
   - [Gamend.Accounts.ConfirmationMailer](Gamend.Accounts.ConfirmationMailer.md): Sends a new account's confirmation email, off the request.
   - [Gamend.Accounts.DeletedBy](Gamend.Accounts.DeletedBy.md): Who or what deleted an account, the `by` of the `accounts.deleted` event
 `Gamend.Accounts.delete_user/2` counts

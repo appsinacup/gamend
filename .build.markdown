@@ -4,6 +4,7 @@ Gamend.Accounts.ApiToken.md
 Gamend.Accounts.ApiTokens.md
 Gamend.Accounts.AvatarMirror.md
 Gamend.Accounts.Broadcasts.md
+Gamend.Accounts.ChangeApproval.md
 Gamend.Accounts.ConfirmationMailer.md
 Gamend.Accounts.DeletedBy.md
 Gamend.Accounts.DeletionReason.md
@@ -150,6 +151,9 @@ Gamend.Hooks.PluginManager.md
 Gamend.Hooks.md
 Gamend.HttpHeader.md
 Gamend.Icons.md
+Gamend.Idempotency.Record.md
+Gamend.Idempotency.Status.md
+Gamend.Idempotency.md
 Gamend.Inventory.Item.md
 Gamend.Inventory.LedgerEntry.md
 Gamend.Inventory.md

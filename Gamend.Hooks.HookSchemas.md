@@ -58,6 +58,11 @@ or no argument — that decodes into the request message).
 `wire` selects the result encoding: `:binary` returns `{:ok, {:raw, bytes}}`
 (protobuf-encoded reply), `:map` returns `{:ok, json_encodable}`.
 
+With `idempotency_key:` in `opts` (the client's own string) and a `:caller`,
+the function runs once for that key, on whichever transport the call
+arrives: a later call with the same key and arguments answers what the
+first one answered (`Gamend.Idempotency`). A nil key is no key.
+
 # `lookup`
 
 ```elixir

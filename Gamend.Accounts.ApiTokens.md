@@ -82,6 +82,14 @@ When the token stops working on its own: its `expires_at`, or
 `auth.api_token_max_days` after it was made when that comes first. nil when
 it never expires. The cap reaches tokens made before it was set.
 
+# `limit_reached?`
+
+```elixir
+@spec limit_reached?(String.t()) :: boolean()
+```
+
+Whether the user holds as many tokens as `max_api_tokens_per_user` allows.
+
 # `list`
 
 ```elixir

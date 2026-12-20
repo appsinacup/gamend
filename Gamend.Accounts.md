@@ -172,8 +172,6 @@ id, so it is a count and never a row: nothing kept names the account.
 Returns `{:ok, user}` on success, `{:error, :not_found}` when the user was
 deleted first, or `{:error, changeset}` on failure.
 
-# `delete_user_session_token`
-
 # `delete_user_storage`
 
 # `deletion_grace_days`
@@ -252,6 +250,8 @@ Accounts whose deletion date has passed. For `Gamend.Retention`.
 # `email_code_required?`
 
 # `email_taken?`
+
+# `end_sign_in`
 
 # `find_or_create_from_apple`
 
@@ -584,6 +584,10 @@ Returns `{:ok, {user, expired_tokens}}`.
 # `set_user_offline`
 
 # `set_user_online`
+
+# `sign_in_id`
+
+# `signed_in?`
 
 # `sudo_mode?`
 

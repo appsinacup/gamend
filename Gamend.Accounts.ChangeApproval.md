@@ -11,8 +11,9 @@ One proof, the first the account can give:
   where the server asks for one. It stands in for a recent sign-in, since
   signing in by an emailed link proves the same inbox;
 - a recent sign-in (`Gamend.Accounts.sudo_mode?/1`);
-- nothing from a guest (`User.anonymous?/1`), who has neither an address nor
-  a way to sign in again.
+- nothing from an account with no way to sign in again: a guest, also one
+  who typed an address nobody has confirmed. A typo there would otherwise
+  lock them out of correcting it, and of deleting the account.
 
 The API asks for the code alone (`EmailCode.verify/2`): a token says nothing
 about when its owner signed in.

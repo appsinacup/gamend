@@ -28,6 +28,14 @@ code would go to a stranger; an account with no address has no inbox to ask.
 `verify/2` without spending the code, for a page that hands it on to the
 request that does. A wrong one counts all the same.
 
+# `confirmed_email?`
+
+```elixir
+@spec confirmed_email?(Gamend.Accounts.User.t()) :: boolean()
+```
+
+Whether `user` has an address somebody proved to read.
+
 # `pending?`
 
 ```elixir

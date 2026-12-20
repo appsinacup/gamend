@@ -18,6 +18,7 @@ queries for verification and convenient builders used throughout the app.
   id: Ecto.UUID.t() | nil,
   inserted_at: DateTime.t() | nil,
   sent_to: String.t() | nil,
+  sign_in_id: Ecto.UUID.t() | nil,
   token: binary() | nil,
   user: Gamend.Accounts.User.t() | Ecto.Association.NotLoaded.t() | nil,
   user_id: Ecto.UUID.t() | nil

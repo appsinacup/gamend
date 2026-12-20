@@ -30,14 +30,6 @@ Dropping them is what makes confirming safe (case 3 of
 
 Counts tokens for a given user.
 
-# `delete_user_session_token`
-
-```elixir
-@spec delete_user_session_token(binary()) :: :ok
-```
-
-Deletes the signed token with the given context.
-
 # `deliver_login_instructions`
 
 ```elixir
@@ -65,13 +57,28 @@ Delivers the update email instructions to the given user.
     iex> deliver_user_update_email_instructions(user, current_email, &url(~p"/users/settings/confirm_email/#{&1}"))
     {:ok, %{to: ..., body: ...}}
 
+# `end_sign_in`
+
+```elixir
+@spec end_sign_in(binary()) :: [%{token: binary()}]
+```
+
+Ends the sign-in a session token belongs to: every session of it, and with
+them the API tokens handed to that browser's game (`signed_in?/2`). Answers
+the sessions it deleted, whose sockets are the caller's to disconnect.
+
 # `generate_user_session_token`
 
 ```elixir
-@spec generate_user_session_token(Gamend.Accounts.User.t()) :: binary()
+@spec generate_user_session_token(Gamend.Accounts.User.t(), binary() | nil) ::
+  binary()
 ```
 
 Generates a session token.
+
+`replaces` is the session token the browser holds now, if any. When it is
+this user's, the new one continues the same sign-in, so `end_sign_in/1` ends
+both.
 
 # `get_user_by_magic_link_token`
 
@@ -153,6 +160,24 @@ Revokes all session tokens for a user (mass logout).
 
 A user's browser session tokens, as `[%{token: binary}]`: what
 `GamendWeb.UserAuth.disconnect_sessions/1` takes to close their open pages.
+
+# `sign_in_id`
+
+```elixir
+@spec sign_in_id(Ecto.UUID.t(), binary() | nil) :: Ecto.UUID.t() | nil
+```
+
+The sign-in `user_id`'s session token belongs to, or nil when it is not a
+session of theirs. It stays the same while the browser stays signed in,
+through every token that replaces this one.
+
+# `signed_in?`
+
+```elixir
+@spec signed_in?(Ecto.UUID.t(), Ecto.UUID.t()) :: boolean()
+```
+
+Whether `user_id` is still signed in through the sign-in `sign_in_id`.
 
 ---
 

@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1648">
+    <meta name="project" content="gamend_core v1.1.1649">
 
 
-    <title>Gamend.Accounts.EmailCode — gamend_core v1.1.1648</title>
+    <title>Gamend.Accounts.EmailCode — gamend_core v1.1.1649</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-3A6D8588.js"></script>
+    <script defer src="dist/sidebar_items-24E5AFE1.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1648
+          v1.1.1649
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Accounts.<wbr />EmailCode</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1648)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1649)</small>
 
     </h1>
 
@@ -148,6 +148,16 @@ code would go to a stranger; an account with no address has no inbox to ask.</p>
 
         <div class="summary-synopsis"><p><a href="#verify/2"><code class="inline">verify/2</code></a> without spending the code, for a page that hands it on to the
 request that does. A wrong one counts all the same.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#confirmed_email?/1" data-no-tooltip="" translate="no">confirmed_email?(user)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Whether <code class="inline">user</code> has an address somebody proved to read.</p></div>
 
     </div>
 
@@ -234,6 +244,34 @@ request that does. A wrong one counts all the same.</p></div>
 
 <p><a href="#verify/2"><code class="inline">verify/2</code></a> without spending the code, for a page that hands it on to the
 request that does. A wrong one counts all the same.</p>
+  </section>
+</section>
+<section class="detail" id="confirmed_email?/1">
+
+  <div class="detail-header">
+    <a href="#confirmed_email?/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">confirmed_email?(user)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/email_code.ex#L188" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> confirmed_email?(<a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()) :: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>()</pre>
+
+      </div>
+
+<p>Whether <code class="inline">user</code> has an address somebody proved to read.</p>
   </section>
 </section>
 <section class="detail" id="pending?/1">
@@ -366,9 +404,9 @@ so a guess always costs an email, which go out one a minute.</li></ul>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1648">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1649">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1648">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1649">Hex Preview</a>
 
             </span>
 

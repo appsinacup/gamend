@@ -13,7 +13,7 @@
 - [added] One connection per account: a new socket can replace the account's oldest instead of being refused (`GAMEND_REALTIME_SOCKET_LIMIT_POLICY=replace`). **Hosts:** ship the updated SDK before turning it on.
 - [added] A plugin can check an avatar before it is set, and refuse it, as it can a name. **Hosts:** `before_user_update` now also runs for avatars, with `"profile_url"`; a hook that refuses what it does not know refuses those too.
 - [added] A host can call a hooks function as a given player: `Gamend.Hooks.with_caller/2`.
-- [added] A client can send a write again safely: with an `Idempotency-Key` header, or `idempotency_key` on a hook call over the socket or WebRTC, the server runs it once and answers a repeat with the first reply. Every SDK can send one. **Hosts:** run the migration.
+- [added] A client can send a write again safely: with an `Idempotency-Key` header, or `idempotency_key` on a hook call over the socket or WebRTC, the server runs it once and answers a repeat with the first reply, except a 429, which may be sent again with the same key. Every SDK can send one. **Hosts:** run the migration.
 - [changed] App store payments: renewals extend the entitlement, Play subscriptions and plan changes are followed and acknowledged, and named test accounts can buy in production.
 - [changed] The theme switch offers System, Light and Dark, so a reader can go back to following their device. It is in the footer for a visitor, no longer in the navbar. **Hosts:** translate "Theme", "System theme", "Light theme" and "Dark theme"; a custom switch sends `phx:set-theme` with `{theme}` in place of `phx:toggle-theme`.
 - [changed] One backdrop under every overlay, and panels, cards, menus and links hold still in Safari.
@@ -29,9 +29,12 @@
 - [fixed] Every SDK decodes protobuf events from a table generated from the server's, with no code per event: C++, C# and Rust now decode notifications read, purchases and entitlements, zero fields arrive as in JSON mode, and JavaScript reads ready-check and member metadata.
 - [fixed] A deploy restarts Caddy when its Caddyfile changed. Until now it kept the one it started with.
 - [fixed] A chat's unread count clears again after the last message read was deleted.
+- [fixed] A guest who sets a password on the website stays signed in, and one who registered with a mistyped email can correct it or delete the account. Until now they lost it. A banned account can sign in again to delete itself.
 - [security] An address that keeps sending through its 429s is banned by itself: 1000 in an hour, for a day. Search engine crawlers are never banned. **Hosts:** many people behind one address who stay over the limit are banned together; raise the number or exempt the address.
 - [security] A change of email or password, a linked provider or device and a new API token can take a code from the account's current email (`GAMEND_AUTH_REQUIRE_EMAIL_VERIFICATION`, off by default), in every SDK. **Hosts:** ship the updated SDK before turning it on. The generated `link_provider_request` call takes a body in C++, C#, Rust and Balaur.
 - [security] On the website, changing the email or password, linking or removing a provider, making an API token and deleting the account take the emailed code, or a recent sign-in where no code is asked for. With a code, signing in again is no longer needed too. **Hosts:** with codes off, players with an older session are asked to sign in again for these.
+- [security] The offer to delete another account that holds the provider being linked lasts 10 minutes. Until now it stayed in the browser's session.
+- [security] Logging out of the website signs out the game at `/play` too. Until now its refresh token stayed in the browser and worked for up to 30 days. **Hosts:** run the migration; `Accounts.delete_user_session_token/1` is now `Accounts.end_sign_in/1`.
 - [security] A provider's unverified email is not stored (Facebook's never is), an account with an unconfirmed email links nothing, and confirming one removes its device sign-in.
 - [security] Who is online shows only to friends and to people in the same lobby, party or group, on the website and in the API. User search sends avatars to signed-in players.
 - [security] The public group list no longer announces the deletion of hidden groups.

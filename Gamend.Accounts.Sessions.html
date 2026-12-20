@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1648">
+    <meta name="project" content="gamend_core v1.1.1649">
 
 
-    <title>Gamend.Accounts.Sessions — gamend_core v1.1.1648</title>
+    <title>Gamend.Accounts.Sessions — gamend_core v1.1.1649</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-3A6D8588.js"></script>
+    <script defer src="dist/sidebar_items-24E5AFE1.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1648
+          v1.1.1649
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Accounts.<wbr />Sessions</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1648)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1649)</small>
 
     </h1>
 
@@ -160,16 +160,6 @@ Dropping them is what makes confirming safe (case 3 of
 
     <div class="summary-row">
       <div class="summary-signature">
-        <a href="#delete_user_session_token/1" data-no-tooltip="" translate="no">delete_user_session_token(token)</a>
-
-      </div>
-
-        <div class="summary-synopsis"><p>Deletes the signed token with the given context.</p></div>
-
-    </div>
-
-    <div class="summary-row">
-      <div class="summary-signature">
         <a href="#deliver_login_instructions/2" data-no-tooltip="" translate="no">deliver_login_instructions(user, magic_link_url_fun)</a>
 
       </div>
@@ -190,7 +180,19 @@ Dropping them is what makes confirming safe (case 3 of
 
     <div class="summary-row">
       <div class="summary-signature">
-        <a href="#generate_user_session_token/1" data-no-tooltip="" translate="no">generate_user_session_token(user)</a>
+        <a href="#end_sign_in/1" data-no-tooltip="" translate="no">end_sign_in(token)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Ends the sign-in a session token belongs to: every session of it, and with
+them the API tokens handed to that browser's game (<a href="#signed_in?/2"><code class="inline">signed_in?/2</code></a>). Answers
+the sessions it deleted, whose sockets are the caller's to disconnect.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#generate_user_session_token/2" data-no-tooltip="" translate="no">generate_user_session_token(user, replaces \\ nil)</a>
 
       </div>
 
@@ -269,6 +271,28 @@ Dropping them is what makes confirming safe (case 3 of
 
     </div>
 
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#sign_in_id/2" data-no-tooltip="" translate="no">sign_in_id(user_id, token)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The sign-in <code class="inline">user_id</code>'s session token belongs to, or nil when it is not a
+session of theirs. It stays the same while the browser stays signed in,
+through every token that replaces this one.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#signed_in?/2" data-no-tooltip="" translate="no">signed_in?(user_id, sign_in_id)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Whether <code class="inline">user_id</code> is still signed in through the sign-in <code class="inline">sign_in_id</code>.</p></div>
+
+    </div>
+
 </div>
 
   </section>
@@ -293,7 +317,7 @@ Dropping them is what makes confirming safe (case 3 of
       <h1 class="signature" translate="no">confirm_and_log_in(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L107" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L112" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -327,7 +351,7 @@ Dropping them is what makes confirming safe (case 3 of
       <h1 class="signature" translate="no">count_user_tokens(user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L266" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L320" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -345,34 +369,6 @@ Dropping them is what makes confirming safe (case 3 of
 <p>Counts tokens for a given user.</p>
   </section>
 </section>
-<section class="detail" id="delete_user_session_token/1">
-
-  <div class="detail-header">
-    <a href="#delete_user_session_token/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
-      <i class="ri-link-m" aria-hidden="true"></i>
-    </a>
-    <div class="heading-with-actions">
-      <h1 class="signature" translate="no">delete_user_session_token(token)</h1>
-
-
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L198" class="icon-action" rel="help nofollow" aria-label="View Source">
-          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
-        </a>
-
-    </div>
-  </div>
-
-  <section class="docstring">
-
-      <div class="specs">
-
-          <pre translate="no"><span class="attribute">@spec</span> delete_user_session_token(<a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">binary</a>()) :: :ok</pre>
-
-      </div>
-
-<p>Deletes the signed token with the given context.</p>
-  </section>
-</section>
 <section class="detail" id="deliver_login_instructions/2">
 
   <div class="detail-header">
@@ -383,7 +379,7 @@ Dropping them is what makes confirming safe (case 3 of
       <h1 class="signature" translate="no">deliver_login_instructions(user, magic_link_url_fun)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L187" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L192" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -414,7 +410,7 @@ Dropping them is what makes confirming safe (case 3 of
       <h1 class="signature" translate="no">deliver_user_update_email_instructions(user, current_email, update_email_url_fun, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L143" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L148" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -438,17 +434,17 @@ Dropping them is what makes confirming safe (case 3 of
 </span><span class="p" data-group-id="group-4">{</span><span class="ss">:ok</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="group-5">%{</span><span class="ss">to</span><span class="p">:</span><span class="w"> </span><span class="n">...</span><span class="p">,</span><span class="w"> </span><span class="ss">body</span><span class="p">:</span><span class="w"> </span><span class="n">...</span><span class="p" data-group-id="group-5">}</span><span class="p" data-group-id="group-4">}</span></code></pre>
   </section>
 </section>
-<section class="detail" id="generate_user_session_token/1">
+<section class="detail" id="end_sign_in/1">
 
   <div class="detail-header">
-    <a href="#generate_user_session_token/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+    <a href="#end_sign_in/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
       <i class="ri-link-m" aria-hidden="true"></i>
     </a>
     <div class="heading-with-actions">
-      <h1 class="signature" translate="no">generate_user_session_token(user)</h1>
+      <h1 class="signature" translate="no">end_sign_in(token)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L26" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L234" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -459,11 +455,46 @@ Dropping them is what makes confirming safe (case 3 of
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> generate_user_session_token(<a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()) :: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">binary</a>()</pre>
+          <pre translate="no"><span class="attribute">@spec</span> end_sign_in(<a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">binary</a>()) :: [%{token: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">binary</a>()}]</pre>
 
       </div>
 
-<p>Generates a session token.</p>
+<p>Ends the sign-in a session token belongs to: every session of it, and with
+them the API tokens handed to that browser's game (<a href="#signed_in?/2"><code class="inline">signed_in?/2</code></a>). Answers
+the sessions it deleted, whose sockets are the caller's to disconnect.</p>
+  </section>
+</section>
+<section class="detail" id="generate_user_session_token/2">
+
+    <span id="generate_user_session_token/1"></span>
+
+  <div class="detail-header">
+    <a href="#generate_user_session_token/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">generate_user_session_token(user, replaces \\ nil)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L31" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> generate_user_session_token(<a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">binary</a>() | nil) ::
+  <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">binary</a>()</pre>
+
+      </div>
+
+<p>Generates a session token.</p><p><code class="inline">replaces</code> is the session token the browser holds now, if any. When it is
+this user's, the new one continues the same sign-in, so <a href="#end_sign_in/1"><code class="inline">end_sign_in/1</code></a> ends
+both.</p>
   </section>
 </section>
 <section class="detail" id="get_user_by_magic_link_token/1">
@@ -476,7 +507,7 @@ Dropping them is what makes confirming safe (case 3 of
       <h1 class="signature" translate="no">get_user_by_magic_link_token(token)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L48" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L53" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -504,7 +535,7 @@ Dropping them is what makes confirming safe (case 3 of
       <h1 class="signature" translate="no">get_user_by_session_token(token)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L39" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L44" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -535,7 +566,7 @@ Dropping them is what makes confirming safe (case 3 of
       <h1 class="signature" translate="no">list_user_tokens(user_id, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L252" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L306" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -563,7 +594,7 @@ Dropping them is what makes confirming safe (case 3 of
       <h1 class="signature" translate="no">logged_in(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L119" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L124" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -591,7 +622,7 @@ Dropping them is what makes confirming safe (case 3 of
       <h1 class="signature" translate="no">login_user_by_magic_link(token)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L81" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L86" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -632,7 +663,7 @@ confirmation email's link removes it the same way
       <h1 class="signature" translate="no">revoke_all_user_sessions(user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L288" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L342" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -660,7 +691,7 @@ confirmation email's link removes it the same way
       <h1 class="signature" translate="no">session_tokens(user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L276" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L330" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -679,6 +710,64 @@ confirmation email's link removes it the same way
 <code class="inline">GamendWeb.UserAuth.disconnect_sessions/1</code> takes to close their open pages.</p>
   </section>
 </section>
+<section class="detail" id="sign_in_id/2">
+
+  <div class="detail-header">
+    <a href="#sign_in_id/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">sign_in_id(user_id, token)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L205" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> sign_in_id(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">binary</a>() | nil) :: <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>() | nil</pre>
+
+      </div>
+
+<p>The sign-in <code class="inline">user_id</code>'s session token belongs to, or nil when it is not a
+session of theirs. It stays the same while the browser stays signed in,
+through every token that replaces this one.</p>
+  </section>
+</section>
+<section class="detail" id="signed_in?/2">
+
+  <div class="detail-header">
+    <a href="#signed_in?/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">signed_in?(user_id, sign_in_id)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/sessions.ex#L219" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> signed_in?(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>()</pre>
+
+      </div>
+
+<p>Whether <code class="inline">user_id</code> is still signed in through the sign-in <code class="inline">sign_in_id</code>.</p>
+  </section>
+</section>
 
     </div>
   </section>
@@ -688,9 +777,9 @@ confirmation email's link removes it the same way
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1648">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1649">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1648">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1649">Hex Preview</a>
 
             </span>
 

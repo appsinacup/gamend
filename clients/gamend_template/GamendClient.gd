@@ -446,12 +446,14 @@ var _pending_writes: Dictionary = {}
 ## Hook call over HTTP, awaited. Returns
 ## {"ok": bool, "data": Variant, "error": String, "latency_ms": int} — the
 ## caller decides logging/toasts; errors also fire rpc_failed.
-func rpc_call(fn: String, args: Array = []) -> Dictionary:
+func rpc_call(fn: String, args: Array = [], idempotency_key: String = "") -> Dictionary:
 	var start_ms := Time.get_ticks_msec()
 	var request := GamendCallHookRequest.new()
 	request.plugin = plugin
 	request.fn = fn
 	request.args = args
+	if idempotency_key != "":
+		_api.keyed(idempotency_key)
 	var result = await _api.hooks_call_hook(request)
 	var latency := Time.get_ticks_msec() - start_ms
 	if result.error:
@@ -488,8 +490,8 @@ static func strip_json_nulls(value: Variant) -> Variant:
 
 
 ## Fire-and-forget hook call over the WebSocket (no reply awaited).
-func rpc_send(fn: String, args: Array = []) -> bool:
-	return _api.hooks_call_hook_ws(plugin, fn, args)
+func rpc_send(fn: String, args: Array = [], idempotency_key: String = "") -> bool:
+	return _api.hooks_call_hook_ws(plugin, fn, args, "", idempotency_key)
 
 
 ## Collapse duplicate concurrent writes: when an identical (key, value) write

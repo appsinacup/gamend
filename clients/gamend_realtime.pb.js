@@ -16682,6 +16682,7 @@ export const gamend = $root.gamend = (() => {
                  * @property {string|null} [fn] RpcCall fn
                  * @property {Uint8Array|null} [args_json] RpcCall args_json
                  * @property {Uint8Array|null} [args_raw] RpcCall args_raw
+                 * @property {string|null} [idempotency_key] RpcCall idempotency_key
                  * @property {"args_json"|"args_raw"} [args] RpcCall args
                  * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
                  */
@@ -16702,6 +16703,7 @@ export const gamend = $root.gamend = (() => {
                  *   fn?: string|null;
                  *   args_json?: Uint8Array|null;
                  *   args_raw?: Uint8Array|null;
+                 *   idempotency_key?: string|null;
                  *   $unknowns?: Array.<Uint8Array>;
                  * } & (
                  *   ({ args?: undefined; args_json?: null; args_raw?: null }|{ args?: "args_json"; args_json: Uint8Array; args_raw?: null }|{ args?: "args_raw"; args_json?: null; args_raw: Uint8Array })
@@ -16763,6 +16765,14 @@ export const gamend = $root.gamend = (() => {
                  */
                 RpcCall.prototype.args_raw = null;
 
+                /**
+                 * RpcCall idempotency_key.
+                 * @member {string} idempotency_key
+                 * @memberof gamend.realtime.v1.RpcCall
+                 * @instance
+                 */
+                RpcCall.prototype.idempotency_key = "";
+
                 // OneOf field names bound to virtual getters and setters
                 let $oneOfFields;
 
@@ -16803,6 +16813,8 @@ export const gamend = $root.gamend = (() => {
                         writer.uint32(/* id 4, wireType 2 =*/34).bytes(message.args_json);
                     if (message.args_raw != null && $Object.hasOwnProperty.call(message, "args_raw"))
                         writer.uint32(/* id 5, wireType 2 =*/42).bytes(message.args_raw);
+                    if (message.idempotency_key != null && $Object.hasOwnProperty.call(message, "idempotency_key") && message.idempotency_key !== "")
+                        writer.uint32(/* id 6, wireType 2 =*/50).string(message.idempotency_key);
                     if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                         for (let i = 0; i < message.$unknowns.length; ++i)
                             writer.raw(message.$unknowns[i]);
@@ -16888,6 +16900,15 @@ export const gamend = $root.gamend = (() => {
                                 message.args = "args_raw";
                                 continue;
                             }
+                        case 6: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.idempotency_key = value;
+                                else
+                                    delete message.idempotency_key;
+                                continue;
+                            }
                         }
                         reader.skipType(wireType, _depth, tag);
                         if (!reader.discardUnknown) {
@@ -16942,6 +16963,9 @@ export const gamend = $root.gamend = (() => {
                             $util.base64.decode(object.args_raw, message.args_raw = $util.newBuffer($util.base64.length(object.args_raw)), 0);
                         else if (object.args_raw.length >= 0)
                             message.args_raw = object.args_raw;
+                    if (object.idempotency_key != null)
+                        if (typeof object.idempotency_key !== "string" || object.idempotency_key.length)
+                            message.idempotency_key = $String(object.idempotency_key);
                     return message;
                 };
 
@@ -16966,6 +16990,7 @@ export const gamend = $root.gamend = (() => {
                         object.id = 0;
                         object.plugin = "";
                         object.fn = "";
+                        object.idempotency_key = "";
                     }
                     if (message.id != null && $Object.hasOwnProperty.call(message, "id"))
                         object.id = message.id;
@@ -16983,6 +17008,8 @@ export const gamend = $root.gamend = (() => {
                         if (options.oneofs)
                             object.args = "args_raw";
                     }
+                    if (message.idempotency_key != null && $Object.hasOwnProperty.call(message, "idempotency_key"))
+                        object.idempotency_key = message.idempotency_key;
                     return object;
                 };
 

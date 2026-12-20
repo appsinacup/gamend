@@ -228,6 +228,7 @@ invariants code must keep.
 | `Gamend.Payments` | [payments](priv/docs/50-monetization/10-payments.md) | |
 | `Gamend.KV` | [key-value](priv/docs/45-storage/10-key-value.md) | Client reads pass the `before_kv_get` hook |
 | `Gamend.Storage` | [object storage](priv/docs/45-storage/20-object-storage.md) | Local disk or S3. Uploads are two steps per entity (`…/upload_url`, then confirm); there is no generic upload endpoint |
+| `Gamend.Idempotency` | [API conventions](priv/docs/30-clients/05-api-conventions.md#safe-retries) | A client's optional key makes a write run once. Every write route in `:api_auth` has it from `GamendWeb.Plugs.Idempotency`, with no code in the controller; hook calls keep the key in `HookSchemas.call/5` so one key works over HTTP, the socket and WebRTC. A route that keeps the key its own way sets `private: %{gamend_idempotency: :own}` |
 | `Gamend.Retention` | [data retention](priv/docs/45-storage/30-data-retention.md) | A table that grows without bound needs a retention class, or a stated reason it is bounded |
 | `Gamend.Jobs`, `Gamend.Schedule` | [background jobs](priv/docs/60-operations/45-background-jobs.md) | Oban; the engine follows the Repo adapter (Lite on SQLite) |
 | `Gamend.Analytics`, `Gamend.ClientLogs` | [analytics](priv/docs/60-operations/50-player-analytics.md), [client logs](priv/docs/30-clients/60-client-logs.md) | |

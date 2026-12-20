@@ -54,7 +54,14 @@ class GAMEND_EXPORT Rest {
 
   /// `method` on `path` (`/api/v1/...`, query included) with the session's
   /// bearer token when there is one.
-  void send(std::string_view method, std::string path, Body body, Callback done);
+  ///
+  /// A write (`POST`, `PUT`, `PATCH`, `DELETE`) given an `idempotency_key`
+  /// carries it as its `Idempotency-Key`. The server runs a signed-in write
+  /// once for a key: sent again with the same key and body, as after a reply
+  /// that never came, it answers what the first call answered. Make a key
+  /// per action (a UUID) and keep it until the reply is in hand.
+  void send(std::string_view method, std::string path, Body body, Callback done,
+            std::string_view idempotency_key = {});
   /// The same without the bearer token and without the refresh on 401:
   /// sign-in and refresh themselves go this way.
   void send_anonymous(std::string_view method, std::string path, Body body, Callback done);

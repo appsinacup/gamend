@@ -126,6 +126,10 @@ def emit_function(model: Model, op: dict, file: str, name: str,
         args += ["bytes: bytes", "content_type: str"]
     if op["query"]:
         args.append("options: any")
+    # The server keeps a key for a write alone.
+    keyed = op["method"] in ("POST", "PUT", "PATCH", "DELETE")
+    if keyed:
+        args.append("idempotency_key: any")
     called = json.dumps(f"gamend::{file}::{name}")
     out = wrap(op["summary"], 76, "///")
     out.append(f"/// `{op['method']} {op['path']}`")
@@ -149,10 +153,13 @@ def emit_function(model: Model, op: dict, file: str, name: str,
         out.append(f"    let query = core::query(options, [{allowed}]);")
     path = path_expression(op, bool(op["query"]))
     if kind == "bytes":
-        out.append(f'    let reply = await core::rest_bytes("{op["method"]}", {path}, bytes, content_type);')
+        key = ", idempotency_key" if keyed else ""
+        out.append(f'    let reply = await core::rest_bytes("{op["method"]}", {path}, bytes, content_type{key});')
     else:
         # A left-out body is nil, so a call with none writes none.
         body = ", params" if kind == "json" else ""
+        if keyed:
+            body = (body or ", nil") + ", idempotency_key"
         out.append(f'    let reply = await core::rest("{op["method"]}", {path}{body});')
     for status, record in responses:
         ty = f"{module_name(record)}::{record}"
@@ -199,6 +206,9 @@ def write_tags(model: Model, models: dict[str, str]) -> dict[str, str]:
             "// `options` for the query where the operation has them; either may be\n"
             "// left out when the call has nothing to put in it. It is async, and\n"
             "// answers what `core::rest` answers: `await lobbies::get_lobby(id)`.\n"
+            "// A call that writes takes an `idempotency_key` last, left out too: the\n"
+            "// server runs a write once for a key, and answers a retry with the\n"
+            "// first reply (`core::rest`).\n"
             "// With a path parameter empty or a required field left out it sends\n"
             "// nothing and logs which, and answers an `error` naming it.\n"
             "\nuse core;",

@@ -244,18 +244,21 @@ bool WebRtc::reply(const std::string& data, bool binary) {
   return true;
 }
 
-void WebRtc::call_hook(std::string plugin, std::string fn, json args, HookCallback done) {
+void WebRtc::call_hook(std::string plugin, std::string fn, json args, HookCallback done,
+                       std::string_view idempotency_key) {
   if (!args.is_array()) args = args.is_null() ? json::array() : json::array({std::move(args)});
-  start_call(std::move(plugin), std::move(fn), std::move(args), {}, false, std::move(done));
+  start_call(std::move(plugin), std::move(fn), std::move(args), {}, false, std::move(done),
+             std::string(idempotency_key));
 }
 
 void WebRtc::call_hook_raw(std::string plugin, std::string fn, std::string request,
-                           HookCallback done) {
-  start_call(std::move(plugin), std::move(fn), json(), std::move(request), true, std::move(done));
+                           HookCallback done, std::string_view idempotency_key) {
+  start_call(std::move(plugin), std::move(fn), json(), std::move(request), true, std::move(done),
+             std::string(idempotency_key));
 }
 
 void WebRtc::start_call(std::string plugin, std::string fn, json args, std::string raw,
-                        bool is_raw, HookCallback done) {
+                        bool is_raw, HookCallback done, std::string idempotency_key) {
   core_.loop->exclusive([&] {
     auto call = std::make_shared<Call>();
     call->plugin = plugin;
@@ -274,12 +277,14 @@ void WebRtc::start_call(std::string plugin, std::string fn, json args, std::stri
         } else {
           body["args_json"] = dump(args);
         }
+        if (!idempotency_key.empty()) body["idempotency_key"] = idempotency_key;
         sent = peer->send(
             "events",
             detail::proto::encode(*detail::proto::find("RtcEnvelope"), {{"call_hook", body}}),
             true);
       } else {
         json message = {{"type", "call_hook"}, {"plugin", plugin}, {"fn", fn}, {"args", args}};
+        if (!idempotency_key.empty()) message["idempotency_key"] = idempotency_key;
         sent = peer->send("events", dump(message), false);
       }
     }

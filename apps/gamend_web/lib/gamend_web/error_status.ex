@@ -121,6 +121,8 @@ defmodule GamendWeb.ErrorStatus do
 
     # 409: the state the request depends on is not the one it found.
     contended: :conflict,
+    idempotency_in_progress: :conflict,
+    idempotency_outcome_unknown: :conflict,
     member_in_lobby: :conflict,
     not_revocable: :conflict,
     state_changed: :conflict,
@@ -131,6 +133,8 @@ defmodule GamendWeb.ErrorStatus do
     content_type_mismatch: :unsupported_media_type,
     unsupported_content_type: :unsupported_media_type,
     blocked_content: :unprocessable_entity,
+    idempotency_key_invalid: :unprocessable_entity,
+    idempotency_key_reused: :unprocessable_entity,
     invalid_state: :unprocessable_entity,
     invalid_time_zone: :unprocessable_entity,
     max_members_too_low: :unprocessable_entity,

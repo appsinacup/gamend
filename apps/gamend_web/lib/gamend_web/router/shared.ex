@@ -202,9 +202,12 @@ defmodule GamendWeb.Router.Shared do
       end
 
       # A banned account (`Gamend.Bans`) is refused on both: 403 `account_banned`.
+      # A write sent with an `Idempotency-Key` runs once
+      # (`GamendWeb.Plugs.Idempotency`), on a host's routes through here too.
       pipeline :api_auth do
         plug GamendWeb.Auth.Pipeline
         plug GamendWeb.Plugs.AccountBan
+        plug GamendWeb.Plugs.Idempotency
       end
 
       pipeline :api_optional_auth do
@@ -215,6 +218,7 @@ defmodule GamendWeb.Router.Shared do
       # Signed in, banned or not: what a banned account may still do.
       pipeline :api_auth_while_banned do
         plug GamendWeb.Auth.Pipeline
+        plug GamendWeb.Plugs.Idempotency
       end
 
       pipeline :api_admin do
@@ -833,7 +837,9 @@ defmodule GamendWeb.Router.Shared do
         pipe_through [:api, :api_auth]
 
         get "/hooks", HookController, :index
-        post "/hooks/call", HookController, :invoke
+        # The hook call keeps its `Idempotency-Key` itself, as the socket and
+        # WebRTC calls do, so one key is one call on every transport.
+        post "/hooks/call", HookController, :invoke, private: %{gamend_idempotency: :own}
         get "/leaderboards/:id/records/me", LeaderboardController, :me
         get "/parties/me", PartyController, :show
         post "/parties", PartyController, :create

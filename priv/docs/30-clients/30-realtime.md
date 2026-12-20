@@ -163,6 +163,8 @@ reject also create a `notification_created`.
 
 What a client may push, and what each key holds, is `GamendWeb.RealtimeCommands` (`clients/commands.json`, which every SDK is held to). On `user:{user_id}`: `call_hook` (a plugin function, answered in the reply), `kv:subscribe`, `kv:subscribe_many` and `kv:unsubscribe` ([Key-Value Store](/docs/key-value#realtime-subscriptions)), `results:list`, `results:get` and `results:events` ([Results](/docs/results)), and `webrtc:offer`, `webrtc:ice` and `webrtc:close` ([WebRTC](/docs/webrtc)). On `lobby:{lobby_id}`: `get_server_time`, the server's clock in unix milliseconds. The `signaling:{lobby_id}` commands are on the WebRTC page.
 
+`call_hook` is the one command that changes anything, and it takes an optional `idempotency_key` beside `plugin`, `fn` and `args`: the server runs the function once for the key, and a push sent again with the same key and arguments, after a reconnect or a timeout, gets the first reply. The same key works over HTTP and the DataChannel, with the same error codes ([Safe retries](/docs/api-conventions#safe-retries)).
+
 A payload is checked against its row before the channel acts on it: a missing key or a value of the wrong type is answered `{"error": "validation_failed", "errors": {"<key>": ["..."]}}`, the shape a 422 has over HTTP, and the channel stays joined.
 
 ### LobbyChannel `lobby:{lobby_id}`

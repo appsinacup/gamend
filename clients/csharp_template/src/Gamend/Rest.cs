@@ -50,20 +50,37 @@ namespace Gamend
             public Action<Response> Done;
             public bool Authenticated;
             public bool Retried;
+            // Sent as `Idempotency-Key`, and again unchanged when the call is sent a second time
+            // after a 401.
+            public string IdempotencyKey;
         }
 
         private readonly Core _core;
+        private readonly string _idempotencyKey;
 
-        internal Rest(Core core)
+        internal Rest(Core core, string idempotencyKey = null)
         {
             _core = core;
+            _idempotencyKey = idempotencyKey;
+        }
+
+        /// <summary>The same caller, whose writes (`POST`, `PUT`, `PATCH`, `DELETE`) carry `key`
+        /// as their `Idempotency-Key`. The server runs a signed-in write once for a key: sent
+        /// again with the same key and body, as after a reply that never came, it answers what
+        /// the first call answered. Make a key per action (a GUID), keep it until the reply is in
+        /// hand, and send one call with it:
+        /// `client.Rest.Keyed(key).Send("POST", "/api/v1/lobbies", body)`.</summary>
+        public Rest Keyed(string key)
+        {
+            return new Rest(_core, key);
         }
 
         /// <summary>`method` on `path` (`/api/v1/...`, query included) with the session's bearer
         /// token when there is one.</summary>
         public Task<Response> Send(string method, string path, Body body = null)
         {
-            return _core.Start<Response>(done => Send(true, method, path, body, done));
+            var key = Writes(method) ? _idempotencyKey : null;
+            return _core.Start<Response>(done => Send(true, method, path, body, done, true, key));
         }
 
         /// <summary>The same without the bearer token and without the refresh on 401: sign-in and
@@ -75,7 +92,7 @@ namespace Gamend
 
         /// <summary>`renewOn401` false: no refresh and second try on a 401, for a sign-in that
         /// carries a guest's session along, whose 401 is its own answer.</summary>
-        internal void Send(bool authenticated, string method, string path, Body body, Action<Response> done, bool renewOn401 = true)
+        internal void Send(bool authenticated, string method, string path, Body body, Action<Response> done, bool renewOn401 = true, string idempotencyKey = null)
         {
             lock (_core.Gate)
             {
@@ -87,6 +104,7 @@ namespace Gamend
                     Done = done,
                     Authenticated = authenticated,
                     Retried = !renewOn401,
+                    IdempotencyKey = idempotencyKey,
                 });
             }
         }
@@ -107,6 +125,12 @@ namespace Gamend
             return method == "POST" || method == "PUT" || method == "PATCH";
         }
 
+        // The methods the server keeps an `Idempotency-Key` for.
+        private static bool Writes(string method)
+        {
+            return CarriesBody(method) || method == "DELETE";
+        }
+
         private void Start(Call call)
         {
             var request = new HttpRequest
@@ -125,6 +149,7 @@ namespace Gamend
                 var bearer = _core.Auth.Bearer();
                 if (bearer.Length > 0) AddHeader(request, "authorization", bearer);
             }
+            if (!string.IsNullOrEmpty(call.IdempotencyKey)) AddHeader(request, "idempotency-key", call.IdempotencyKey);
             if (call.Body.ContentType.Length > 0)
             {
                 request.Body = call.Body.Bytes;

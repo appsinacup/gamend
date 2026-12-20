@@ -139,8 +139,13 @@ class GAMEND_EXPORT Realtime {
   /// `timeout` after `Config::push_timeout`.
   void push(std::string topic, std::string event, json payload = json::object(),
             ReplyCallback done = {});
-  /// Call a server hook over the user channel.
-  void call_hook(std::string plugin, std::string fn, json args, HookCallback done);
+  /// Call a server hook over the user channel. With an `idempotency_key` the
+  /// call is safe to send again: the server runs the function once for the
+  /// key, and a call with the same key and `args`, over the socket, WebRTC
+  /// or HTTP, answers what the first one answered. Make a key per action (a
+  /// UUID) and keep it until the reply is in hand.
+  void call_hook(std::string plugin, std::string fn, json args, HookCallback done,
+                 std::string_view idempotency_key = {});
 
   /// Every server event, on every topic. Answers an id for `off`.
   std::uint64_t on_event(EventCallback listener);

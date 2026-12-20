@@ -107,6 +107,14 @@ trailing underscore (`type_`). `Model::write` turns a model back into JSON.
 **Reading JSON.** `gamend::json::text(&value, "key")`, `number` and `field` cannot
 fail where `value["key"].as_str().unwrap()` can.
 
+**Safe retries.** `client.api().keyed(key).lobbies_create_lobby(body)` sends the
+write with `key` as its `Idempotency-Key`: the server runs it once, and the same
+call sent again with the same key answers the first reply. Make a key per action
+(a UUID) and keep it until the reply is in hand. `rest().keyed(key)` does the
+same for a path, and `call_hook_keyed` for a hook over the socket or WebRTC. The
+SDK makes no key and resends nothing on its own, the one resend after a 401
+aside, which keeps the key.
+
 ## Sessions
 
 `auth()` signs in and keeps the session: `login_device`, `login_email`,

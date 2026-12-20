@@ -86,6 +86,10 @@ const JSON: str = "json";
 const PARSE_JSON: str = "parse_json";
 const BODY_BYTES: str = "body_bytes";
 const PUT: str = "PUT";
+const PATCH: str = "PATCH";
+const DELETE: str = "DELETE";
+/// The header a write names its idempotency key in.
+const KEY_HEADER: str = "idempotency-key";
 const UPLOAD: str = "upload";
 
 /// The save slot a kept session is in, and the key its refresh token is
@@ -142,16 +146,32 @@ internal fn answer_later(answer: any) -> int {
 /// token refused all the same heals; a refused renewal answers the 401.
 /// Answers `{ kind: "rest", status, body, ms }`, the body decoded from
 /// JSON, or `{ kind: "error", error }` when no answer came.
-pub async fn rest(method: str, path: str, body: any) -> any {
-    let reply = await exchange(method, path, body, nil, "");
+///
+/// A write (`POST`, `PUT`, `PATCH`, `DELETE`) given an `idempotency_key`
+/// sends it as its `Idempotency-Key`. The server runs a signed-in write
+/// once for a key: sent again with the same key and body, as after a reply
+/// that never came, it answers what the first call answered. Make a key per
+/// action and keep it until the reply is in hand; left out, none is sent.
+pub async fn rest(method: str, path: str, body: any, idempotency_key: any) -> any {
+    let reply = await exchange(method, path, body, nil, "", key_of(method, idempotency_key));
     reply
 }
 
 /// `rest` with `bytes` for the body, sent as `content_type`: a file's
 /// bytes, as `storage::upload` sends them. Answered as `rest` is.
-pub async fn rest_bytes(method: str, path: str, bytes: bytes, content_type: str) -> any {
-    let reply = await exchange(method, path, nil, bytes, content_type);
+pub async fn rest_bytes(method: str, path: str, bytes: bytes, content_type: str, idempotency_key: any) -> any {
+    let reply = await exchange(method, path, nil, bytes, content_type, key_of(method, idempotency_key));
     reply
+}
+
+/// The key a call sends: the caller's on a call that writes, none on a
+/// read or where the caller left it out.
+fn key_of(method: str, key: any) -> str {
+    let writes = method == POST || method == PUT || method == PATCH || method == DELETE;
+    if key == nil || !writes {
+        return "";
+    }
+    key.text()
 }
 
 /// Put `bytes` where an upload ticket says (`url`, `method`, `headers`, as
@@ -190,16 +210,17 @@ pub async fn upload(ticket: any, bytes: bytes) -> any {
 /// One call, kept in the activity log, its token renewed ahead where it is
 /// due and once more after a 401: `body` as JSON, or `bytes` as
 /// `content_type` where they are given.
-async fn exchange(method: str, path: str, body: any, bytes: any, content_type: str) -> any {
+async fn exchange(method: str, path: str, body: any, bytes: any, content_type: str, key: str) -> any {
     let row = activity::started(REST, method + " " + path, if bytes == nil { body } else { "{bytes.len()} bytes" });
     if due() {
         await renew_session();
     }
-    let reply = await send(outgoing(method, path, body, bytes, content_type));
+    let reply = await send(outgoing(method, path, body, bytes, content_type, key));
     if reply[STATUS].as_int() == 401 && refresh_token() != "" {
         let why = await renew_session();
         if why == "" {
-            reply = await send(outgoing(method, path, body, bytes, content_type));
+            // The same key again: the server answers it once.
+            reply = await send(outgoing(method, path, body, bytes, content_type, key));
         }
     }
     activity::finished(row, reply);
@@ -207,11 +228,11 @@ async fn exchange(method: str, path: str, body: any, bytes: any, content_type: s
 }
 
 /// A call's `url` and `options`, its body JSON or bytes.
-fn outgoing(method: str, path: str, body: any, bytes: any, content_type: str) -> any {
+fn outgoing(method: str, path: str, body: any, bytes: any, content_type: str, key: str) -> any {
     if bytes == nil {
-        return request(method, path, body, true);
+        return request(method, path, body, true, key);
     }
-    let headers = sent_headers(true);
+    let headers = sent_headers(true, key);
     headers.push(http::Header { name: CONTENT_TYPE, value: content_type });
     let opts: any = { METHOD: method, HEADERS: headers, BODY_BYTES: bytes };
     { URL: url() + path, OPTIONS: opts }
@@ -282,12 +303,12 @@ fn retry_after(reply: any) -> float {
 
 /// One HTTP call's `url` and `options`: the run's id, the session's token
 /// when `authenticated` (renewing goes without; a sign-in sends a guest's),
-/// and the body as JSON.
-internal fn request(method: str, path: str, body: any, authenticated: bool) -> any {
-    let headers = sent_headers(authenticated);
+/// the write's idempotency `key` where it has one, and the body as JSON.
+internal fn request(method: str, path: str, body: any, authenticated: bool, key: str) -> any {
+    let headers = sent_headers(authenticated, key);
     // A body goes only on a call that writes, or one given a body: deleting
     // an account that has a password sends its `current_password`.
-    let writes = method == POST || method == PUT || method == "PATCH" || body != nil;
+    let writes = method == POST || method == PUT || method == PATCH || body != nil;
     let opts: any = { METHOD: method, HEADERS: headers, PARSE_JSON: true };
     if writes {
         let none: any = {};
@@ -298,8 +319,9 @@ internal fn request(method: str, path: str, body: any, authenticated: bool) -> a
 
 /// The headers every call sends: JSON accepted, the run's id, the
 /// player's language where `client::set_language` named one, and the
-/// session's token when `authenticated`.
-fn sent_headers(authenticated: bool) -> [http::Header] {
+/// session's token when `authenticated`, and the idempotency `key` where
+/// the call has one.
+fn sent_headers(authenticated: bool, key: str) -> [http::Header] {
     let headers = [
         http::Header { name: "accept", value: JSON_TYPE },
         http::Header { name: RUN_HEADER, value: run_id() },
@@ -311,6 +333,9 @@ fn sent_headers(authenticated: bool) -> [http::Header] {
     let token = access_token();
     if authenticated && token != "" {
         headers.push(http::Header { name: AUTHORIZATION, value: "Bearer " + token });
+    }
+    if key != "" {
+        headers.push(http::Header { name: KEY_HEADER, value: key });
     }
     headers
 }
@@ -372,7 +397,7 @@ pub async fn renew_session() -> str {
     let name = RENEWAL_EVENT + "{state.renewals}";
     let under_way: any = { RENEWAL_FIELD: name, BEGAN: time::unix_time() };
     state.renewing = under_way;
-    let reply = await send(request(POST, REFRESH_PATH, body, false));
+    let reply = await send(request(POST, REFRESH_PATH, body, false, ""));
     let why = renewed(reply);
     state.renewing = nil;
     events::emit(name, why);
@@ -782,13 +807,22 @@ pub fn push(socket: int, topic: str, event: str, payload: any) -> int {
     held.call(PUSH, topic, event, payload, row).as_int()
 }
 
-internal fn call_hook(socket: int, plugin: str, name: str, args: any) -> int {
+internal fn call_hook(socket: int, plugin: str, name: str, args: any, key: any) -> int {
     let row = activity::started(HOOK, plugin + "." + name, args);
     let held = socket_node(socket);
     if !held.is_valid() {
         return gone(row);
     }
-    held.call("call_hook", plugin, name, args, row).as_int()
+    let given: any = args;
+    if args == nil {
+        given = [];
+    }
+    let payload: any = { "plugin": plugin, "fn": name, "args": given };
+    if key != nil {
+        payload["idempotency_key"] = key.text();
+    }
+    // No topic: the socket sends it on the user's own channel.
+    held.call(PUSH, "", "call_hook", payload, row).as_int()
 }
 
 /// A socket call with no socket to go on.

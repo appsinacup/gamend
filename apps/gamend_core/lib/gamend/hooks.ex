@@ -1639,13 +1639,39 @@ defmodule Gamend.Hooks do
     Process.get(:gamend_hook_caller_pid)
   end
 
+  @doc """
+  The idempotency key of the client's call, when it sent one with its
+  `call_hook`: a string unique to the caller, the function and the client's
+  key together. nil when the client sent none.
+
+  The function itself needs nothing from it: a call with a key runs once, and
+  a retry gets the first reply (`Gamend.Idempotency`). It is here for a write
+  that must hold even if the server stops mid-call, which the ledgers key by
+  their own `:idempotency_key`:
+
+      Gamend.Economy.grant(user.id, "coins", 50,
+        idempotency_key: "level_reward:\#{Gamend.Hooks.idempotency_key()}"
+      )
+
+  It is not the client's own string: two players who send the same key get
+  different values here, so one can never take another's.
+  """
+  @spec idempotency_key() :: String.t() | nil
+  def idempotency_key do
+    Process.get(:gamend_hook_idempotency_key)
+  end
+
   @doc false
-  # The caller context (`:caller`, `:caller_pid`) into the process a hook runs
-  # in: every task that runs one calls this first.
+  # The caller context (`:caller`, `:caller_pid`, `:idempotency_token`) into
+  # the process a hook runs in: every task that runs one calls this first.
   @spec put_caller(keyword()) :: :ok
   def put_caller(opts) do
     if caller = Keyword.get(opts, :caller), do: Process.put(:gamend_hook_caller, caller)
     if pid = Keyword.get(opts, :caller_pid), do: Process.put(:gamend_hook_caller_pid, pid)
+
+    if token = Keyword.get(opts, :idempotency_token),
+      do: Process.put(:gamend_hook_idempotency_key, token)
+
     :ok
   end
 

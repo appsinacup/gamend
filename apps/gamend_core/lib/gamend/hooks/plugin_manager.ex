@@ -839,8 +839,13 @@ defmodule Gamend.Hooks.PluginManager do
     end
   end
 
+  # `:on_run` is called here, in the caller's process, once the call is about
+  # to reach plugin code: every refusal before this point ran nothing
+  # (`Gamend.Hooks.HookSchemas` keeps an idempotency key by it).
   defp safe_apply_with_caller(mod, fun, args, opts, timeout)
        when is_atom(mod) and is_atom(fun) and is_list(args) and is_list(opts) do
+    if on_run = Keyword.get(opts, :on_run), do: on_run.()
+
     task =
       Task.async(fn ->
         Gamend.Hooks.put_caller(opts)

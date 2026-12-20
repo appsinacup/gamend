@@ -7,7 +7,7 @@ generated: by `mix gamend.settings.guide` - do not edit by hand; edit the
 # Settings
 
 Every setting the server has, with the environment variable that sets it.
-344 settings across 32 groups.
+346 settings across 32 groups.
 
 A setting is declared in the module that owns it, so this page and
 `.env.example` are generated from the same source the server reads. The
@@ -291,6 +291,7 @@ That declares `GAMEND_UGC_MAX_UPLOADS`, read with
 | `GAMEND_LIMITS_MAX_GROUP_TITLE` | integer | `80` |  |
 | `GAMEND_LIMITS_MAX_HOOK_ARGS_COUNT` | integer | `32` |  |
 | `GAMEND_LIMITS_MAX_HOOK_ARGS_SIZE` | integer | `65536` |  |
+| `GAMEND_LIMITS_MAX_IDEMPOTENT_REPLY_SIZE` | integer | `262144` | Max stored size, in bytes, of the reply kept for a call sent with an idempotency key. A larger reply is not kept, and a retry of its key answers idempotency_outcome_unknown. |
 | `GAMEND_LIMITS_MAX_KV_ENTRIES_PER_USER` | integer | `1000` |  |
 | `GAMEND_LIMITS_MAX_KV_KEY` | integer | `512` |  |
 | `GAMEND_LIMITS_MAX_KV_VALUE_SIZE` | integer | `65536` |  |
@@ -522,6 +523,7 @@ That declares `GAMEND_UGC_MAX_UPLOADS`, read with
 | `GAMEND_RETENTION_BANS_DAYS` | integer | `365` | Delete bans (IP and account) that ended, lifted or expired, more than N days ago. 0 keeps them all. An active ban is never deleted. |
 | `GAMEND_RETENTION_BATCH_SIZE` | integer | `500` | Rows deleted per statement. Lower it if a sweep stalls gameplay writes on SQLite, where each statement holds the write lock. |
 | `GAMEND_RETENTION_CHAT_MESSAGES_DAYS` | integer | `0` | Delete chat messages older than N days. 0 keeps forever. |
+| `GAMEND_RETENTION_IDEMPOTENCY_KEYS_HOURS` | integer | `24` | Forget an idempotency key, and the reply kept for it, N hours after its call. The same key then runs its action again. 0 keeps them forever. |
 | `GAMEND_RETENTION_INACTIVE_USERS_DAYS` | integer | `0` | Delete accounts with a real identity after N days of inactivity. 0 (the default) keeps forever - deleting a player who comes back is worse than the storage. 730 matches what Google and Microsoft use if you turn it on. |
 | `GAMEND_RETENTION_INACTIVE_USERS_WARN_DAYS` | integer | `30` | Email a warning this many days before an inactive account is deleted. 0 deletes with no warning. Accounts with no email address cannot be warned. |
 | `GAMEND_RETENTION_INTERVAL_HOURS` | integer | `6` | Hours between full retention sweeps. The first runs five minutes after boot. |

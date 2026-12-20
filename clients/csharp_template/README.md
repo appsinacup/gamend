@@ -94,6 +94,14 @@ model back into JSON.
 Read replies with the models, or with `Json.Text(obj, "key")`,
 `Json.Number(obj, "key")` and `Json.Field(obj, "key")`, which cannot fail.
 
+**Safe retries.** `client.Api.Keyed(key).LobbiesCreateLobby(body)` sends the
+write with `key` as its `Idempotency-Key`: the server runs it once, and the same
+call sent again with the same key answers the first reply. Make a key per action
+(a GUID) and keep it until the reply is in hand. `Rest.Keyed(key)` does the same
+for a path, and `CallHook`'s `idempotencyKey` for a hook over the socket or
+WebRTC. The SDK makes no key and resends nothing on its own, the one resend
+after a 401 aside, which keeps the key.
+
 ## Sessions
 
 `Auth` signs in and keeps the session: `LoginDevice`, `LoginEmail`, `LoginSteam`

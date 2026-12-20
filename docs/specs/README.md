@@ -103,11 +103,14 @@ removed, and the reason is the point.
   `Lock.serialize/3` covers the lost-update problem it opened with. Before
   reviving: check that a plugin genuinely *cannot* do it, and that more than one
   game has written the duplicate.
-- **Server time / state revision / action idempotency.** The transport already
-  handles it — TCP de-duplicates within a connection, and Phoenix does not
-  resend a push it has already sent. Operations where a double-apply costs money
-  already carry durable idempotency keys in `Economy` and `Quests`. No client
-  ever sent `seq`. Only `GET /api/v1/time` survives. Written from a *plan
+- **Server time / state revision / action idempotency.** As specified (a `seq`
+  on every action) it stays rejected: TCP de-duplicates within a connection, and
+  Phoenix does not resend a push it has already sent. No client ever sent `seq`.
+  Only `GET /api/v1/time` survives. What the transport cannot cover is a client
+  that never got its reply and sends the call again on a new connection; that
+  shipped later as optional idempotency keys on writes and hook calls
+  (`Gamend.Idempotency`, issue #112), next to the durable keys `Economy` and
+  `Quests` already carried. Written from a *plan
   document* polyglot never implemented rather than from code it had already
   written — that was the tell.
 - **Disconnect grace** (`after_user_absent/1` on a durable timer). Half shipped:

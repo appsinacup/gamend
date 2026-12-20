@@ -428,6 +428,7 @@ defmodule Gamend.GDScript.API do
       "exported_functions" => [0, 1],
       "internal_call" => [1, 2, 3],
       "internal_hooks" => [0],
+      "idempotency_key" => [0],
       "invoke" => [1, 2],
       "module" => [0],
       "pipeline_hook?" => [2],

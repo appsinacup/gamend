@@ -20,6 +20,9 @@ defmodule GamendWeb.WebRTCPeer do
 
       {"type": "call_hook", "plugin": "my_plugin", "fn": "my_func", "args": [1, 2]}
 
+  An optional `"idempotency_key"` makes the call safe to send again: the
+  function runs once for the key, and the first reply comes back.
+
   The server replies on the same channel with:
 
       {"type": "hook_reply", "plugin": "my_plugin", "fn": "my_func", "data": result}
@@ -406,8 +409,11 @@ defmodule GamendWeb.WebRTCPeer do
             nil -> {{:list, []}, :map}
           end
 
+        # proto3 has no unset string: an empty key is no key.
+        key = if call.idempotency_key == "", do: nil, else: call.idempotency_key
+
         reply =
-          case call_hook(plugin, func, args_input, wire, state) do
+          case call_hook(plugin, func, args_input, wire, key, state) do
             {:ok, {:raw, raw}} when is_binary(raw) ->
               %PB.RtcEnvelope{msg: {:hook_reply, %PB.RpcReply{id: id, data: {:data_raw, raw}}}}
 
@@ -438,7 +444,7 @@ defmodule GamendWeb.WebRTCPeer do
     args = if is_list(args), do: args, else: [args]
 
     resp =
-      case call_hook(plugin, func, {:list, args}, :map, state) do
+      case call_hook(plugin, func, {:list, args}, :map, payload["idempotency_key"], state) do
         {:ok, res} ->
           case Jason.encode(%{type: "hook_reply", plugin: plugin, fn: func, data: res}) do
             {:ok, json} ->
@@ -474,10 +480,16 @@ defmodule GamendWeb.WebRTCPeer do
     _ -> :malformed
   end
 
-  defp call_hook(plugin, func, args_input, wire, state) do
+  # With a key the function runs once for it, on whichever transport the
+  # call comes back (`Gamend.Idempotency`).
+  defp call_hook(plugin, func, args_input, wire, idempotency_key, state) do
     # Use the stored full user or refetch if missing
     user = state.user || Accounts.get_user(state.user_id)
-    HookSchemas.call(plugin, func, args_input, wire, caller: user)
+
+    HookSchemas.call(plugin, func, args_input, wire,
+      caller: user,
+      idempotency_key: idempotency_key
+    )
   end
 
   defp decode_json_args(json) do

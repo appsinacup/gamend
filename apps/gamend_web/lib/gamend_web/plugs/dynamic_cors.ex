@@ -8,9 +8,18 @@ defmodule GamendWeb.Plugs.DynamicCors do
   persistent_term for near-zero overhead on subsequent requests.
   """
 
+  require Gamend.HttpHeader, as: HttpHeader
+
   # `x-gamend-session` names the client's run on every call (see
   # `GamendWeb.Plugs.ClientSession`); a browser game's preflight asks for it.
-  @default_allow_headers ["content-type", "authorization", "x-gamend-session"]
+  # `idempotency-key` lets a browser game send a write again safely
+  # (`GamendWeb.Plugs.Idempotency`), and reads `idempotency-replayed` back.
+  @default_allow_headers [
+    "content-type",
+    "authorization",
+    "x-gamend-session",
+    HttpHeader.idempotency_key()
+  ]
   @default_allow_methods ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
 
   @pt_key {__MODULE__, :corsica_opts}
@@ -40,7 +49,7 @@ defmodule GamendWeb.Plugs.DynamicCors do
       origins: origins,
       allow_headers: @default_allow_headers,
       allow_methods: @default_allow_methods,
-      expose_headers: ["x-request-time"],
+      expose_headers: ["x-request-time", HttpHeader.idempotency_replayed()],
       # Credentials only when the operator named the origins they trust.
       #
       # `Access-Control-Allow-Origin: *` and credentials are mutually exclusive

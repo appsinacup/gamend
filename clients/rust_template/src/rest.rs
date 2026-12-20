@@ -63,31 +63,58 @@ struct Call {
     done: Done,
     authenticated: bool,
     retried: bool,
+    /// Sent as `Idempotency-Key`, and again unchanged when the call is sent a
+    /// second time after a 401.
+    idempotency_key: Option<String>,
 }
 
 /// The authenticated caller `Api` is built on, for a path it lacks.
 #[derive(Clone)]
 pub struct Rest {
     shared: Arc<Shared>,
+    idempotency_key: Option<String>,
 }
 
 impl Rest {
     pub(crate) fn new(shared: Arc<Shared>) -> Self {
-        Self { shared }
+        Self {
+            shared,
+            idempotency_key: None,
+        }
+    }
+
+    /// The same caller, whose writes (`POST`, `PUT`, `PATCH`, `DELETE`) carry
+    /// `key` as their `Idempotency-Key`. The server runs a signed-in write
+    /// once for a key: sent again with the same key and body, as after a
+    /// reply that never came, it answers what the first call answered. Make a
+    /// key per action (a UUID), keep it until the reply is in hand, and send
+    /// one call with it:
+    ///
+    /// `client.rest().keyed(key).send("POST", "/api/v1/lobbies", body)`
+    pub fn keyed(&self, key: impl Into<String>) -> Self {
+        Self {
+            shared: self.shared.clone(),
+            idempotency_key: Some(key.into()),
+        }
     }
 
     /// `method` on `path` (`/api/v1/...`, query included) with the session's
     /// bearer token when there is one.
     pub fn send(&self, method: &str, path: impl Into<String>, body: Body) -> Ticket<Response> {
         let path = path.into();
+        let idempotency_key = self.idempotency_key.clone().filter(|_| writes(method));
         self.shared.start(|core, ticket| {
-            send(
+            start(
                 core,
-                true,
-                method,
-                path,
-                body,
-                Box::new(move |core, reply| core.complete(ticket, reply)),
+                Call {
+                    method: method.to_string(),
+                    path,
+                    body,
+                    done: Box::new(move |core, reply| core.complete(ticket, reply)),
+                    authenticated: true,
+                    retried: false,
+                    idempotency_key,
+                },
             );
         })
     }
@@ -141,6 +168,7 @@ pub(crate) fn send(
             done,
             authenticated,
             retried: false,
+            idempotency_key: None,
         },
     );
 }
@@ -157,12 +185,18 @@ pub(crate) fn send_as_guest(core: &mut Core, method: &str, path: String, body: B
             done,
             authenticated: true,
             retried: true,
+            idempotency_key: None,
         },
     );
 }
 
 fn carries_body(method: &str) -> bool {
     matches!(method, "POST" | "PUT" | "PATCH")
+}
+
+/// The methods the server keeps an `Idempotency-Key` for.
+fn writes(method: &str) -> bool {
+    matches!(method, "POST" | "PUT" | "PATCH" | "DELETE")
 }
 
 fn start(core: &mut Core, call: Call) {
@@ -187,6 +221,11 @@ fn start(core: &mut Core, call: Call) {
         if let Some(bearer) = auth::bearer(core) {
             request.headers.push(("authorization".to_string(), bearer));
         }
+    }
+    if let Some(key) = &call.idempotency_key {
+        request
+            .headers
+            .push(("idempotency-key".to_string(), key.clone()));
     }
     let json_type = ("content-type".to_string(), "application/json".to_string());
     match &call.body {

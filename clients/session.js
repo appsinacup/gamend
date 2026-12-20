@@ -34,6 +34,8 @@ import { GameRealtime } from './realtime'
 // before the deadline does not arrive just after it.
 const REFRESH_MARGIN_MS = 60 * 1000
 const LOGOUT_PATH = '/api/v1/logout'
+// The methods the server keeps an `Idempotency-Key` for.
+const WRITES = ['POST', 'PUT', 'PATCH', 'DELETE']
 
 export class GamendSession {
   /**
@@ -131,6 +133,26 @@ export class GamendSession {
       this._refreshing = this._refresh().finally(() => { this._refreshing = null })
     }
     return this._refreshing
+  }
+
+  /**
+   * `client`, whose writes (POST, PUT, PATCH, DELETE) carry `key` as their
+   * `Idempotency-Key`. The server runs a signed-in write once for a key: sent
+   * again with the same key and body, as after a reply that never came, it
+   * answers what the first call answered. Make a key per action
+   * (`crypto.randomUUID()`), keep it until the reply is in hand, and send one
+   * call with it: `new LobbiesApi(gamend.keyed(key)).createLobby(...)`.
+   * @param {string} key
+   * @returns {ApiClient}
+   */
+  keyed(key) {
+    const client = this.client
+    const keyed = Object.create(client)
+    keyed.callApi = (...args) => {
+      if (WRITES.includes(args[1])) args[4] = { ...args[4], 'Idempotency-Key': key }
+      return client.callApi(...args)
+    }
+    return keyed
   }
 
   /**

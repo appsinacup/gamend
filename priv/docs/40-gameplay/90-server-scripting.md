@@ -319,6 +319,18 @@ curl -X POST https://your-gamend.com/api/v1/hooks/call \
 
 The answer is `{"data": <whatever the function returned>}`. An `{:error, reason}` from the function answers 400 with `reason` as the `error` code when it is a snake_case atom (so a game can switch on `not_enough_gold`), and `hook_error` with the detail in `message` otherwise. Arguments none of the function's clauses accept answer 400 `function_clause`. A function that raises answers 500 `exception` with no detail, since the message can carry whatever the plugin touched; the server log has it with the stack trace. The channel's `call_hook` reply carries the same codes. An unknown plugin or function is 404 (`plugin_not_found`, `not_implemented`), a hook that times out 504. `GET /api/v1/hooks` pages through what a client may call, each entry naming its `plugin` and `fn` exactly as the call takes them.
 
+**Calls a client may send twice.** A client that got no reply sends the call again, and a function that grants or spends would then run twice. A call that carries an idempotency key runs once: the `Idempotency-Key` header over HTTP, `idempotency_key` beside `args` on the channel and the DataChannel. The key is tied to the caller, the function and its arguments, and a repeat answers what the first call returned, on any of the three transports. Your own `{:error, reason}` is kept and replayed too. Arguments no clause accepts, and a call refused before your function ran, free the key. A function that raised or timed out leaves it at `idempotency_outcome_unknown`, since part of it may have run; the codes and how long a key lasts are in [Safe retries](/docs/api-conventions#safe-retries). A plugin needs no code for any of this.
+
+Inside the function, `Gamend.Hooks.idempotency_key/0` is a token for this caller, function and key (`nil` when the client sent none). Pass it on as a ledger key and the grant itself is also once-only, whatever happens to the reply:
+
+```elixir
+def claim_level_reward(level) do
+  user = Gamend.Hooks.caller_user()
+  key = Gamend.Hooks.idempotency_key() || "level_reward:#{user.id}:#{level}"
+  Gamend.Economy.grant(user.id, "coins", 50, reason: "level_reward", idempotency_key: key)
+end
+```
+
 ### Exposing an RPC function from the host app
 
 A host app (the Mix project that runs Gamend) can answer client calls from its own code, beside its plugins. Name the module and the name clients call it under:

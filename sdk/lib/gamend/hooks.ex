@@ -742,6 +742,28 @@ defmodule Gamend.Hooks do
   end
 
   @doc """
+  The idempotency key of the client's call, when it sent one with its
+  `call_hook`: a string unique to the caller, the function and the client's
+  key together. nil when the client sent none.
+
+  The function itself needs nothing from it: a call with a key runs once, and
+  a retry gets the first reply. It is here for a write that must hold even if
+  the server stops mid-call, which the ledgers key by their own
+  `:idempotency_key`:
+
+      Gamend.Economy.grant(user.id, "coins", 50,
+        idempotency_key: "level_reward:\#{Gamend.Hooks.idempotency_key()}"
+      )
+
+  It is not the client's own string: two players who send the same key get
+  different values here, so one can never take another's.
+  """
+  @spec idempotency_key() :: String.t() | nil
+  def idempotency_key do
+    Process.get(:gamend_hook_idempotency_key)
+  end
+
+  @doc """
   Returns the caller's numeric id when available.
 
   If the caller is a `Gamend.Accounts.User` struct, returns its `id`.

@@ -49,6 +49,8 @@ defmodule Gamend.Retention do
     on its own window, `GAMEND_RETENTION_ABANDONED_PARTY_MINUTES` (15).
   - `GAMEND_RETENTION_BANS_DAYS` (365) — IP and account bans that ended (lifted
     or expired) more than N days ago. An active ban is never deleted.
+  - `GAMEND_RETENTION_IDEMPOTENCY_KEYS_HOURS` (24) — idempotency keys and the
+    replies kept for them (`Gamend.Idempotency`), N hours after their call.
 
   OAuth sessions older than a day, user tokens past their own
   context's validity, personal API tokens that can no longer authenticate
@@ -387,6 +389,7 @@ defmodule Gamend.Retention do
       bans: fn -> Gamend.Bans.prune(config(:bans_days)) end,
       expired_user_tokens: &prune_expired_user_tokens/0,
       login_lockouts: fn -> delete_in_batches(LoginLockouts.expired_query()) end,
+      idempotency_keys: &prune_idempotency_keys/0,
       scheduled_deletions: &delete_due_accounts/0,
       dead_api_tokens: &prune_dead_api_tokens/0,
       results: &prune_results/0,
@@ -417,6 +420,18 @@ defmodule Gamend.Retention do
       orphaned_chat: &prune_orphaned_chat/0,
       reports: &Gamend.Reports.prune/0
     }
+  end
+
+  # Keys a client sent with a call (`Gamend.Idempotency`), by when they were
+  # claimed. In batches: every keyed call is a row.
+  defp prune_idempotency_keys do
+    case config(:idempotency_keys_hours) do
+      hours when is_integer(hours) and hours > 0 ->
+        delete_in_batches(Gamend.Idempotency.older_than_query(hours))
+
+      _ ->
+        0
+    end
   end
 
   defp prune_older_than(_schema, days) when not is_integer(days) or days <= 0, do: 0
@@ -1220,6 +1235,13 @@ defmodule Gamend.Retention do
     doc:
       "Delete analytics event rows (per-feature DAU, Grafana product dashboards) older " <>
         "than N days. 0 keeps forever. The daily counters summed from them are kept whatever this says."
+  )
+
+  setting(:idempotency_keys_hours, :integer,
+    default: 24,
+    doc:
+      "Forget an idempotency key, and the reply kept for it, N hours after its call. " <>
+        "The same key then runs its action again. 0 keeps them forever."
   )
 
   setting(:interval_hours, :integer,

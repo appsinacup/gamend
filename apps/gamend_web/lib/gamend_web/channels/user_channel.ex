@@ -152,10 +152,12 @@ defmodule GamendWeb.UserChannel do
         # Typed hooks (registered <FnName>Request/<FnName>Reply schemas)
         # accept a single JSON object argument and reply with a JSON map.
         # The channel's own process too: a hook that tracks presence for the
-        # caller tracks it here, so it ends with the socket.
+        # caller tracks it here, so it ends with the socket. With an
+        # `idempotency_key` the function runs once for it (`Gamend.Idempotency`).
         case HookSchemas.call(plugin, fn_name, {:list, args}, :map,
                caller: user,
-               caller_pid: self()
+               caller_pid: self(),
+               idempotency_key: payload["idempotency_key"]
              ) do
           {:ok, res} ->
             {:reply, {:ok, %{data: res}}, socket}

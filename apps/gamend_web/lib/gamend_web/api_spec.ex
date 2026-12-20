@@ -252,6 +252,16 @@ defmodule GamendWeb.ApiSpec do
         await webrtc.connect()
         webrtc.send('events', JSON.stringify({ type: 'move', x: 10, y: 20 }))
         ```
+
+        ## **17. Safe retries**
+        Any signed-in `POST`, `PUT`, `PATCH` or `DELETE` may carry an `Idempotency-Key` header: a string the client makes (a UUID, up to 255 bytes), one per action. The server runs the write once for a key. The same request sent again with the same key, as after a reply that never came, answers what the first one answered, with `Idempotency-Replayed: true`. Hook calls over the channel and the DataChannel take the same key as `idempotency_key`.
+
+        - `422 idempotency_key_reused`: the key was sent before with another request
+        - `422 idempotency_key_invalid`: the key is empty, too long, or sent twice
+        - `409 idempotency_in_progress`: the first request is still running
+        - `409 idempotency_outcome_unknown`: the first request crashed or answered 5xx; it is never run again under this key
+
+        Keys are kept for 24 hours by default. A request without the header runs every time.
         """
       },
       paths: filter_api_paths(Paths.from_router(router())),

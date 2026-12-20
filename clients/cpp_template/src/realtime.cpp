@@ -511,9 +511,11 @@ void Realtime::push(std::string topic, std::string event, json payload, ReplyCal
   });
 }
 
-void Realtime::call_hook(std::string plugin, std::string fn, json args, HookCallback done) {
+void Realtime::call_hook(std::string plugin, std::string fn, json args, HookCallback done,
+                         std::string_view idempotency_key) {
   if (!args.is_array()) args = args.is_null() ? json::array() : json::array({std::move(args)});
   json payload = {{"plugin", std::move(plugin)}, {"fn", std::move(fn)}, {"args", std::move(args)}};
+  if (!idempotency_key.empty()) payload["idempotency_key"] = std::string(idempotency_key);
   push(user_topic(), "call_hook", std::move(payload), [done = std::move(done)](const Reply& r) {
     if (!done) return;
     HookResult result;

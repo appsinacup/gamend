@@ -145,7 +145,9 @@ def definition(model: Model, op: dict, name: str) -> str:
         "bytes": "Body::raw(std::move(bytes))",
         "": "Body::none()",
     }[kind]
-    out.append(f'  rest_.send("{op["method"]}", std::move(path), {body}, std::move(done));')
+    out.append(
+        f'  rest_.send("{op["method"]}", std::move(path), {body}, std::move(done), idempotency_key_);'
+    )
     out.append("}")
     if short_form(op):
         forwarded = [safe(p) for p in op["path_params"]]
@@ -197,6 +199,7 @@ def write_header(model: Model) -> str:
         "\n"
         "#include <string>\n"
         "#include <string_view>\n"
+        "#include <utility>\n"
         "\n"
         '#include "gamend/export.hpp"\n'
         '#include "gamend/json.hpp"\n'
@@ -210,10 +213,22 @@ def write_header(model: Model) -> str:
         " public:\n"
         "  explicit Api(Rest& rest) : rest_(rest) {}\n"
         "\n"
+        "  /// The same operations, whose writes carry `key` as their\n"
+        "  /// `Idempotency-Key`: the server runs a signed-in write once for a key,\n"
+        "  /// and answers a retry with the first call's reply (`Rest::send`).\n"
+        "  ///\n"
+        "  ///     client.api().keyed(key).lobbies_create_lobby(params, done);\n"
+        "  Api keyed(std::string key) const {\n"
+        "    Api api(rest_);\n"
+        "    api.idempotency_key_ = std::move(key);\n"
+        "    return api;\n"
+        "  }\n"
+        "\n"
         f"{sections}\n"
         "\n"
         " private:\n"
         "  Rest& rest_;\n"
+        "  std::string idempotency_key_;\n"
         "};\n"
         "\n"
         "}  // namespace gamend\n"

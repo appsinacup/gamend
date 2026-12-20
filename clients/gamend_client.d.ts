@@ -68,7 +68,7 @@ export class GameRealtime {
   leaveChannel(topic: string): void;
   channel(topic: string): PhoenixChannel | undefined;
   push(event: string, payload?: object, topic?: string): PhoenixPush;
-  callHook(plugin: string, fn: string, args?: unknown[]): Promise<any>;
+  callHook(plugin: string, fn: string, args?: unknown[], idempotencyKey?: string): Promise<any>;
   kvSubscribe(key: string, scope?: KvScope): Promise<any>;
   kvSubscribeMany(rows: Array<{ key: string } & KvScope>): Promise<any>;
   kvUnsubscribe(key: string, scope?: KvScope): Promise<any>;
@@ -107,6 +107,12 @@ export class GamendSession {
   constructor(serverUrl: string, options?: GamendSessionOptions);
   /** Hand this to every generated API class: `new LobbiesApi(gamend.client)`. */
   readonly client: ApiClient;
+  /**
+   * `client`, whose writes carry `key` as their `Idempotency-Key`: the server
+   * runs a signed-in write once for a key, and answers a retry with the first
+   * call's reply. `new LobbiesApi(gamend.keyed(key)).createLobby(...)`.
+   */
+  keyed(key: string): ApiClient;
   readonly signedIn: boolean;
   readonly userId: string | null;
   readonly session: SavedSession | null;
@@ -142,8 +148,8 @@ export class GameWebRTC {
   connectionState: string;
   connect(): Promise<void>;
   send(label: string, data: string | ArrayBuffer | Blob): boolean;
-  callHook(plugin: string, fn: string, args?: unknown[], timeoutMs?: number): Promise<any>;
-  callHookRaw(plugin: string, fn: string, bytes: Uint8Array, timeoutMs?: number): Promise<Uint8Array>;
+  callHook(plugin: string, fn: string, args?: unknown[], timeoutMs?: number, idempotencyKey?: string): Promise<any>;
+  callHookRaw(plugin: string, fn: string, bytes: Uint8Array, timeoutMs?: number, idempotencyKey?: string): Promise<Uint8Array>;
   isChannelOpen(label: string): boolean;
   isConnected(): boolean;
   close(): void;

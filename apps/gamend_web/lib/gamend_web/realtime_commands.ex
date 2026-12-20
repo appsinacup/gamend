@@ -33,7 +33,7 @@ defmodule GamendWeb.RealtimeCommands do
   # A key is `name: type`, the type its value must be (`GamendWeb.ChannelContract`).
   @commands [
     {@user, "call_hook", [plugin: :string, fn: :string],
-     [args: {:free, "the plugin function's own arguments"}],
+     [args: {:free, "the plugin function's own arguments"}, idempotency_key: :string],
      "Call a function of a server plugin"},
     {@user, "kv:subscribe", [key: :string], [user_id: :string, lobby_id: :string],
      "Hear `kv_updated` and `kv_deleted` for a row"},

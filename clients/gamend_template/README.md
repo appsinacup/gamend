@@ -45,8 +45,14 @@ Subscriptions re-establish on every channel join, verify every reply, and retry 
 
 | Member | Purpose |
 |---|---|
-| `rpc_call(fn, args)` | Awaited hook call. Returns `{ok, data, error, latency_ms}`. Errors also fire `rpc_failed(fn, error)`. |
-| `rpc_send(fn, args)` | Fire-and-forget over the WebSocket. |
+| `rpc_call(fn, args, idempotency_key)` | Awaited hook call. Returns `{ok, data, error, latency_ms}`. Errors also fire `rpc_failed(fn, error)`. |
+| `rpc_send(fn, args, idempotency_key)` | Fire-and-forget over the WebSocket. |
+
+The `idempotency_key` is optional. With one, the server runs the function once
+for the key, and the same call sent again answers the first reply: make a key
+per action and keep it until the reply is in hand. Any API call takes one the
+same way, `await api.keyed(key).lobbies_create_lobby(request)`, and so do
+`GamendWebRTC.call_hook` and `call_hook_raw`.
 
 ### Session snapshots
 

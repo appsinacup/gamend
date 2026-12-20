@@ -6428,6 +6428,11 @@ class RpcCall:
 		service.field = __args_raw
 		data[__args_raw.tag] = service
 		
+		__idempotency_key = PBField.new("idempotency_key", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 6, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __idempotency_key
+		data[__idempotency_key.tag] = service
+		
 	var data = {}
 	
 	enum ArgsCase {
@@ -6501,6 +6506,17 @@ class RpcCall:
 		data[5].state = PB_SERVICE_STATE.FILLED
 		_args_case = 5
 		__args_raw.value = value
+	
+	var __idempotency_key: PBField
+	func has_idempotency_key() -> bool:
+		return data[6].state == PB_SERVICE_STATE.FILLED
+	func get_idempotency_key() -> String:
+		return __idempotency_key.value
+	func clear_idempotency_key() -> void:
+		data[6].state = PB_SERVICE_STATE.UNFILLED
+		__idempotency_key.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_idempotency_key(value : String) -> void:
+		__idempotency_key.value = value
 	
 	func get_args_case() -> int:
 		return _args_case

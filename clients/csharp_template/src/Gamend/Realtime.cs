@@ -694,8 +694,11 @@ namespace Gamend
         }
 
         /// <summary>Call a server hook over the user channel. `args` that is not an array goes as
-        /// its one element.</summary>
-        public Task<HookResult> CallHook(string plugin, string fn, JToken args = null)
+        /// its one element. With an `idempotencyKey` the call is safe to send again: the server
+        /// runs the function once for the key, and a call with the same key and `args`, over the
+        /// socket, WebRTC or HTTP, answers what the first one answered. Make a key per action (a
+        /// GUID) and keep it until the reply is in hand.</summary>
+        public Task<HookResult> CallHook(string plugin, string fn, JToken args = null, string idempotencyKey = null)
         {
             var payload = new JObject
             {
@@ -703,6 +706,7 @@ namespace Gamend
                 ["fn"] = fn,
                 ["args"] = ArgsOf(args),
             };
+            if (!string.IsNullOrEmpty(idempotencyKey)) payload["idempotency_key"] = idempotencyKey;
             return _core.Start<HookResult>(done => Push(UserTopicCore(), "call_hook", payload, r =>
                 done(new HookResult
                 {

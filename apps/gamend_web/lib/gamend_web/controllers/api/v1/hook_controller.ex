@@ -8,6 +8,7 @@ defmodule GamendWeb.Api.V1.HookController do
   alias Gamend.Hooks.PluginManager
   alias GamendWeb.HookErrors
   alias GamendWeb.Pagination
+  alias GamendWeb.Plugs.Idempotency, as: IdempotencyPlug
   alias GamendWeb.Schemas
   alias GamendWeb.Schemas.{FreeForm, HookCallResponse, HookFunctionPage}
   alias OpenApiSpex.Schema
@@ -136,6 +137,13 @@ defmodule GamendWeb.Api.V1.HookController do
     any detail in `message`; arguments none of its clauses accept answer
     `function_clause`. A hook that raises answers 500 `exception`, with no
     detail: the server log has the stack trace.
+
+    With an `Idempotency-Key` header the function runs once for that key: the
+    same key and `args` sent again, here or as `idempotency_key` over the
+    socket or WebRTC, answer what the first call answered. Refusals:
+    `idempotency_in_progress`, `idempotency_outcome_unknown` (409: the first
+    call timed out, raised, or its server stopped); `idempotency_key_reused`,
+    `idempotency_key_invalid` (422).
     """,
     tags: ["Hooks"],
     security: [%{"authorization" => []}],
@@ -155,6 +163,8 @@ defmodule GamendWeb.Api.V1.HookController do
       bad_request: Schemas.error("Malformed call, or the hook returned an error"),
       not_found: Schemas.error("No such plugin or function"),
       request_entity_too_large: Schemas.error("Arguments too large"),
+      conflict: Schemas.error("The key's first call is still running, or left no reply"),
+      unprocessable_entity: Schemas.error("The key is malformed, or was sent with other `args`"),
       internal_server_error: Schemas.error("The hook raised (`exception`)"),
       gateway_timeout: Schemas.error("The hook timed out"),
       unauthorized: Schemas.error("Not authenticated")
@@ -205,11 +215,7 @@ defmodule GamendWeb.Api.V1.HookController do
         # Typed hooks (registered <FnName>Request/<FnName>Reply schemas) accept
         # a single JSON object argument and reply with a JSON map; untyped
         # hooks pass through unchanged.
-        reply_to_hook_call(
-          conn,
-          HookSchemas.call(plugin, fn_name, {:list, args}, :map, caller: user),
-          hook
-        )
+        call_hook(conn, plugin, fn_name, args, user, hook)
     end
   end
 
@@ -218,10 +224,42 @@ defmodule GamendWeb.Api.V1.HookController do
     reply_error(conn, :bad_request, "missing_param", "plugin and fn are required strings")
   end
 
+  # The request's `Idempotency-Key`, when it has one, makes the call run once
+  # (`Gamend.Idempotency`): the same key over the socket or WebRTC is the same
+  # call, and a retry is answered as the first call was.
+  defp call_hook(conn, plugin, fn_name, args, user, hook) do
+    case IdempotencyPlug.key(conn) do
+      :invalid ->
+        reply_reason(conn, :idempotency_key_invalid)
+
+      :none ->
+        result = HookSchemas.call(plugin, fn_name, {:list, args}, :map, caller: user)
+        reply_to_hook_call(conn, result, hook)
+
+      {:ok, key} ->
+        result =
+          HookSchemas.call(plugin, fn_name, {:list, args}, :map,
+            caller: user,
+            idempotency_key: key
+          )
+
+        reply_to_hook_call(conn, result, hook)
+    end
+  end
+
   defp reply_to_hook_call(conn, result, hook) do
     case result do
       {:ok, res} ->
         reply_data(conn, res)
+
+      {:error, reason}
+      when reason in [
+             :idempotency_key_invalid,
+             :idempotency_key_reused,
+             :idempotency_in_progress,
+             :idempotency_outcome_unknown
+           ] ->
+        reply_reason(conn, reason)
 
       {:error, :not_implemented} ->
         # Almost always a version skew: the client calls a hook the deployed

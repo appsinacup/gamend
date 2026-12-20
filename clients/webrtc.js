@@ -161,9 +161,13 @@ export class GameWebRTC {
    * @param {string} fn
    * @param {Array}  args
    * @param {number} timeoutMs
+   * @param {string} [idempotencyKey] - Makes the call safe to send again, as
+   *   a message lost on an unreliable channel needs: the server runs the
+   *   function once for the key, and a call with the same key and args, over
+   *   WebRTC, the socket or HTTP, answers what the first one answered.
    * @returns {Promise<any>} the hook result
    */
-  callHook(plugin, fn, args = [], timeoutMs = 10000) {
+  callHook(plugin, fn, args = [], timeoutMs = 10000, idempotencyKey = undefined) {
     const dc = this.channels.get('events')
     if (!dc || dc.readyState !== 'open') {
       return Promise.reject(new Error('events DataChannel is not open'))
@@ -174,13 +178,14 @@ export class GameWebRTC {
       if (this.format === 'protobuf') {
         const id = this._nextCallId++
         key = id
-        const envelope = PB.RtcEnvelope.encode({
-          call_hook: { id, plugin, fn, args_json: new TextEncoder().encode(JSON.stringify(args)) },
-        }).finish()
-        dc.send(envelope)
+        const call = { id, plugin, fn, args_json: new TextEncoder().encode(JSON.stringify(args)) }
+        if (idempotencyKey) call.idempotency_key = idempotencyKey
+        dc.send(PB.RtcEnvelope.encode({ call_hook: call }).finish())
       } else {
         key = `${plugin} ${fn}`
-        dc.send(JSON.stringify({ type: 'call_hook', plugin, fn, args }))
+        const message = { type: 'call_hook', plugin, fn, args }
+        if (idempotencyKey) message.idempotency_key = idempotencyKey
+        dc.send(JSON.stringify(message))
       }
 
       const timer = setTimeout(() => {
@@ -204,9 +209,10 @@ export class GameWebRTC {
    * @param {string} fn
    * @param {Uint8Array} bytes - encoded request message
    * @param {number} timeoutMs
+   * @param {string} [idempotencyKey] - as `callHook`'s
    * @returns {Promise<Uint8Array>} the raw reply bytes
    */
-  callHookRaw(plugin, fn, bytes, timeoutMs = 10000) {
+  callHookRaw(plugin, fn, bytes, timeoutMs = 10000, idempotencyKey = undefined) {
     if (this.format !== 'protobuf') {
       return Promise.reject(new Error('callHookRaw requires format: "protobuf"'))
     }
@@ -217,10 +223,9 @@ export class GameWebRTC {
 
     return new Promise((resolve, reject) => {
       const id = this._nextCallId++
-      const envelope = PB.RtcEnvelope.encode({
-        call_hook: { id, plugin, fn, args_raw: bytes },
-      }).finish()
-      dc.send(envelope)
+      const call = { id, plugin, fn, args_raw: bytes }
+      if (idempotencyKey) call.idempotency_key = idempotencyKey
+      dc.send(PB.RtcEnvelope.encode({ call_hook: call }).finish())
 
       const timer = setTimeout(() => {
         this._pendingCalls.delete(id)

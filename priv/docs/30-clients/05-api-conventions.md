@@ -88,6 +88,31 @@ Branch on the status and the `error` string: it is always `snake_case`, and code
 
 The status follows the reason. `404` means the thing is not there, including your own current one: no party is `not_in_party`, no tournament match waiting is `no_current_match`, never a `null` under `data`. `409` means what you asked for already holds (`already_member`, `already_registered`, every `already_*`). `403` is a refusal (`full`, `registration_closed`, or `rejected` by the game's own hook, whose words are in `message`). `400` is a malformed request (`missing_param`). A rejected form answers `422` with `"error": "validation_failed"` and the per-field messages under `errors` (`409` when the clash is a uniqueness constraint, such as a taken group slug or username; a lobby's or a group's title is never unique); `errors` appears with no other code. A request whose values do not match the endpoint's documented types (a list where a string belongs, a number for an id) is refused the same way before anything runs: `422 validation_failed`, each field with its messages; a path segment that cannot be what it names (`/groups/abc`) is `404 not_found`. An unknown `/api/v1` path, or any failure the server renders itself, returns the same shape: `404` with `{"error": "not_found", "message": "Not Found"}`.
 
+## Safe retries
+
+A reply that never arrives leaves a client unsure: did the write happen? Send the write with an `Idempotency-Key` header and the question goes away. The server runs a signed-in write once for a key, and the same request sent again with the same key answers what the first one answered, status and body, with `Idempotency-Replayed: true`.
+
+```bash
+curl -X POST https://your-gamend.com/api/v1/lobbies \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Idempotency-Key: 6f1d2c1e-9f0a-4d5e-8a55-0c1b7f6a2d10" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"duel"}'
+```
+
+The key is the client's own: any printable text up to 255 bytes, a UUID in practice. Make one per action, keep it until the reply is in hand, and send it again only with the same request. The header is optional, and a request without it runs every time, as before.
+
+- **Where it counts.** Every `POST`, `PUT`, `PATCH` and `DELETE` a signed-in caller sends under `/api/v1`, hook calls included. A read ignores the header, and so does a call with no session (sign-in, registration, webhooks).
+- **What a key is tied to.** The caller, the method and path, and the request (query and body). Two players may use the same key, and one player may use a key again on another endpoint.
+- **What is kept.** Any answer below 500, a refusal included: a `409 already_in_lobby` is replayed as it was. Keys are kept for 24 hours (`GAMEND_RETENTION_IDEMPOTENCY_KEYS_HOURS`); after that the key is new again.
+- **The same key with another request** is `422 idempotency_key_reused`. A key that is empty, too long or sent twice in one request is `422 idempotency_key_invalid`.
+- **A retry while the first request still runs** is `409 idempotency_in_progress`. Wait and send it again.
+- **A first request that crashed, timed out on the server or answered 5xx** leaves the key at `409 idempotency_outcome_unknown` for good: the server cannot say whether the write happened, so it never runs it a second time. Read the state (the lobby, the wallet) and decide; a new attempt takes a new key. An answer larger than `GAMEND_LIMITS_MAX_IDEMPOTENT_REPLY_SIZE` (256 KB) is not kept and ends the same way.
+
+Hook calls take the key on every transport, and a retry may cross them: see [Server scripting](/docs/server-scripting#exposing-an-rpc-function). Every SDK takes a key where it sends a write (`api().keyed(key)` in C++, C# and Rust, `keyed(key)` in Godot and JavaScript, a last argument in Balaur). No SDK makes a key or sends a call again on its own; the one resend after an expired token keeps the key.
+
+A browser page on another origin may send the header and read `Idempotency-Replayed`: both are in the CORS answer.
+
 ## Binary uploads
 
 Image bytes never travel through the API server. Uploads are two steps: request a presigned ticket, `PUT` the file straight to storage at the URL the ticket names, then confirm: for an avatar, `POST /api/v1/me/avatar/upload_url`, the `PUT`, then `POST /api/v1/me/avatar`. A ticket is bound to the exact storage key it was issued for, so a client cannot choose where its bytes land. A ticket for a type the server does not take (PNG, JPEG, WebP and GIF by default) is `415 unsupported_content_type`; every refusal of an upload is listed in [Object storage](/docs/object-storage#why-an-upload-is-refused). An avatar may instead be one of the site's icons, as the settings page offers them: `GET /api/v1/avatar_icons` lists the picker's `icons` (`key`, and `url`, the SVG on the server) and `colors` (`key`, and `css`, what the site draws it in), `GET /api/v1/me/avatar/icon` the `icon` and `color` the caller's picker shows lit before they pick (the icon picked, else the account's own; with an uploaded picture shown, `icon` is `""` and `color` the one an icon picked next takes, as the page's form computes it), and `POST /api/v1/me/avatar/icon` `{"icon": "rocket-launch", "color": "success"}` sets one (`profile_url` becomes `/icons/rocket-launch.svg?color=success`), deletes the uploaded pictures it replaces and says `user_updated`; a guest may too. An unknown icon is `422 unknown_icon`, a colour not offered `422 unknown_color`, and the icon shown already is answered as it is. A host with its own pictures turns the icons off (see below): `GET /api/v1/avatar_icons` then lists no icons and picking one is `422 unknown_icon`.

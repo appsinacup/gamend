@@ -289,21 +289,25 @@ namespace Gamend
         }
 
         /// <summary>Call a server hook over the `events` channel. `args` that is not an array goes
-        /// as its one element.</summary>
-        public Task<HookResult> CallHook(string plugin, string fn, JToken args = null)
+        /// as its one element. With an `idempotencyKey` the call is safe to send again, as a
+        /// message lost on an unreliable channel needs: the server runs the function once for the
+        /// key, and a call with the same key and `args`, over WebRTC, the socket or HTTP, answers
+        /// what the first one answered.</summary>
+        public Task<HookResult> CallHook(string plugin, string fn, JToken args = null, string idempotencyKey = null)
         {
-            return StartCall(plugin, fn, Realtime.ArgsOf(args), null, false);
+            return StartCall(plugin, fn, Realtime.ArgsOf(args), null, false, idempotencyKey);
         }
 
         /// <summary>Call a typed hook with the game's own encoded request (`&lt;FnName&gt;Request`,
         /// registered by the plugin); the task gets the reply's bytes in `HookResult.Bytes`. Needs
-        /// `WebRtcFormat = Protobuf`; the server relays the bytes without decoding them.</summary>
-        public Task<HookResult> CallHookRaw(string plugin, string fn, byte[] request)
+        /// `WebRtcFormat = Protobuf`; the server relays the bytes without decoding them. An
+        /// `idempotencyKey` makes it safe to send again, as `CallHook`'s does.</summary>
+        public Task<HookResult> CallHookRaw(string plugin, string fn, byte[] request, string idempotencyKey = null)
         {
-            return StartCall(plugin, fn, null, request, true);
+            return StartCall(plugin, fn, null, request, true, idempotencyKey);
         }
 
-        private Task<HookResult> StartCall(string plugin, string fn, JArray args, byte[] raw, bool isRaw)
+        private Task<HookResult> StartCall(string plugin, string fn, JArray args, byte[] raw, bool isRaw, string idempotencyKey)
         {
             return _core.Start<HookResult>(done =>
             {
@@ -329,12 +333,14 @@ namespace Gamend
                         {
                             body["args_json"] = Json.Dump(args);
                         }
+                        if (!string.IsNullOrEmpty(idempotencyKey)) body["idempotency_key"] = idempotencyKey;
                         var envelope = new JObject { ["call_hook"] = body };
                         sent = peer.Send("events", Proto.Encode(Proto.Find("RtcEnvelope"), envelope), true);
                     }
                     else
                     {
                         var message = new JObject { ["type"] = "call_hook", ["plugin"] = plugin, ["fn"] = fn, ["args"] = args };
+                        if (!string.IsNullOrEmpty(idempotencyKey)) message["idempotency_key"] = idempotencyKey;
                         sent = peer.Send("events", Encoding.UTF8.GetBytes(Json.Dump(message)), false);
                     }
                 }

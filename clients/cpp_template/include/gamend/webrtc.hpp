@@ -23,6 +23,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "gamend/export.hpp"
@@ -57,13 +58,20 @@ class GAMEND_EXPORT WebRtc {
 
   /// Send on a channel; false when it is not open.
   bool send(const std::string& label, const std::string& data, bool binary = false);
-  /// Call a server hook over the `events` channel.
-  void call_hook(std::string plugin, std::string fn, json args, HookCallback done);
+  /// Call a server hook over the `events` channel. With an `idempotency_key`
+  /// the call is safe to send again, as a message lost on an unreliable
+  /// channel needs: the server runs the function once for the key, and a
+  /// call with the same key and `args`, over WebRTC, the socket or HTTP,
+  /// answers what the first one answered.
+  void call_hook(std::string plugin, std::string fn, json args, HookCallback done,
+                 std::string_view idempotency_key = {});
   /// Call a typed hook with the game's own encoded request
   /// (`<FnName>Request`, registered by the plugin); `done` gets the reply's
   /// bytes in `HookResult::bytes`. Needs `webrtc_format = Protobuf`; the
   /// server relays the bytes without decoding them.
-  void call_hook_raw(std::string plugin, std::string fn, std::string request, HookCallback done);
+  /// An `idempotency_key` makes it safe to send again, as `call_hook`'s does.
+  void call_hook_raw(std::string plugin, std::string fn, std::string request, HookCallback done,
+                     std::string_view idempotency_key = {});
 
   /// What arrives on any channel, hook replies aside.
   std::uint64_t on_data(
@@ -88,7 +96,7 @@ class GAMEND_EXPORT WebRtc {
                bool binary);
   bool reply(const std::string& data, bool binary);
   void start_call(std::string plugin, std::string fn, json args, std::string raw, bool is_raw,
-                  HookCallback done);
+                  HookCallback done, std::string idempotency_key);
   void finish_connect(const std::string& error);
   void set_state(WebRtcState state);
   void fail_calls(const std::string& error);

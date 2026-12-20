@@ -373,6 +373,7 @@ ledger is the audit trail; the balance is a cache of it.
 | `client_sessions` | One row per run of the game on a device, the index of its log lines | [Client logs](/docs/client-logs) |
 | `client_events` | A client log entry that names an event (`name`, `data`), one row each, pruned after `GAMEND_CLIENT_LOGS_EVENTS_RETENTION_DAYS` | [Client logs](/docs/client-logs) |
 | `client_vitals` | Frame and screen-open timings from a client's `vitals` lines, one row per run and screen, pruned with its session (Admin → Vitals) | [Client logs](/docs/client-logs) |
+| `idempotency_keys` | One row per idempotency key a client sent with a write: a hash of the caller, endpoint and key (never the key), a hash of the request, and the answer to replay; pruned after `GAMEND_RETENTION_IDEMPOTENCY_KEYS_HOURS` | [API conventions](/docs/api-conventions#safe-retries) |
 | `user_activity_days` | One row per user per UTC day seen; source of DAU and D1/D7/D30 | Player analytics |
 | `analytics_daily_counts` | One row per `(day, key)` game-defined counter, incremented in place | Player analytics |
 

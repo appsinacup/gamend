@@ -233,11 +233,18 @@ export class GameRealtime {
    * @param {string} plugin
    * @param {string} fn
    * @param {Array}  [args=[]]
+   * @param {string} [idempotencyKey] - Makes the call safe to send again: the
+   *   server runs the function once for the key, and a call with the same key
+   *   and args, over the socket, WebRTC or HTTP, answers what the first one
+   *   answered. Make a key per action (`crypto.randomUUID()`) and keep it
+   *   until the reply is in hand.
    * @returns {Promise<any>}
    */
-  callHook(plugin, fn, args = []) {
+  callHook(plugin, fn, args = [], idempotencyKey = undefined) {
+    const payload = { plugin, fn, args }
+    if (idempotencyKey) payload.idempotency_key = idempotencyKey
     return new Promise((resolve, reject) => {
-      this.push('call_hook', { plugin, fn, args })
+      this.push('call_hook', payload)
         .receive('ok', (resp) => resolve(resp.data))
         .receive('error', (resp) => reject(new Error(resp.error || 'unknown_error')))
         .receive('timeout', () => reject(new Error('timeout')))

@@ -149,6 +149,14 @@ or with `gamend::text(obj, "key")`, `gamend::number(obj, "key")` and
 `gamend::field(obj, "key")`; check `is_string()` before `get<std::string>()`,
 and never `operator[]` on a *const* json with a key that may be missing.
 
+**Safe retries.** `client.api().keyed(key).lobbies_create_lobby(params, done)`
+sends the write with `key` as its `Idempotency-Key`: the server runs it once,
+and the same call sent again with the same key answers the first reply. Make a
+key per action (a UUID) and keep it until the reply is in hand. `rest().send`
+takes the key last for a path, and so does `call_hook` for a hook over the
+socket or WebRTC. The SDK makes no key and resends nothing on its own, the one
+resend after a 401 aside, which keeps the key.
+
 **Language.** `config.locale = "zh-CN"`, set before the client is made, sends
 `accept-language` with every call, and the titles and descriptions of quests,
 leaderboards and tournaments come back in it. Unset, none is sent and the

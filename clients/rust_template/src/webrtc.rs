@@ -137,7 +137,21 @@ impl WebRtc {
     /// Call a server hook over the `events` channel. `args` that is not an array
     /// goes as its one element.
     pub fn call_hook(&self, plugin: &str, function: &str, args: Value) -> Ticket<HookResult> {
-        self.start_call(plugin, function, args_of(args), None)
+        self.start_call(plugin, function, args_of(args), None, "")
+    }
+
+    /// `call_hook`, safe to send again: the server runs the function once
+    /// for `key`, and a call with the same key and `args`, over WebRTC, the
+    /// socket or HTTP, answers what the first one answered. A message lost on
+    /// an unreliable channel is the case it is for.
+    pub fn call_hook_keyed(
+        &self,
+        plugin: &str,
+        function: &str,
+        args: Value,
+        key: &str,
+    ) -> Ticket<HookResult> {
+        self.start_call(plugin, function, args_of(args), None, key)
     }
 
     /// Call a typed hook with the game's own encoded request
@@ -150,7 +164,18 @@ impl WebRtc {
         function: &str,
         request: Vec<u8>,
     ) -> Ticket<HookResult> {
-        self.start_call(plugin, function, Value::Null, Some(request))
+        self.start_call(plugin, function, Value::Null, Some(request), "")
+    }
+
+    /// `call_hook_raw`, safe to send again, as `call_hook_keyed` is.
+    pub fn call_hook_raw_keyed(
+        &self,
+        plugin: &str,
+        function: &str,
+        request: Vec<u8>,
+        key: &str,
+    ) -> Ticket<HookResult> {
+        self.start_call(plugin, function, Value::Null, Some(request), key)
     }
 
     fn start_call(
@@ -159,9 +184,10 @@ impl WebRtc {
         function: &str,
         args: Value,
         raw: Option<Vec<u8>>,
+        key: &str,
     ) -> Ticket<HookResult> {
         self.shared
-            .start(|core, done| start_call(core, plugin, function, &args, raw, done))
+            .start(|core, done| start_call(core, plugin, function, &args, raw, key, done))
     }
 
     /// What arrived on any channel since the last call, hook replies aside.
@@ -457,6 +483,7 @@ fn start_call(
     function: &str,
     args: &Value,
     raw: Option<Vec<u8>>,
+    key: &str,
     done: Completer<HookResult>,
 ) {
     let mut refused = "not_open";
@@ -476,13 +503,19 @@ fn start_call(
                     Some(bytes) => body["args_raw"] = json!(bytes),
                     None => body["args_json"] = json!(dump(args)),
                 }
+                if !key.is_empty() {
+                    body["idempotency_key"] = json!(key);
+                }
                 if let Some(envelope) = proto::find("RtcEnvelope") {
                     let wire = proto::encode(envelope, &json!({ "call_hook": body }));
                     sent = peer.send("events", &wire, true);
                 }
             } else {
-                let message =
+                let mut message =
                     json!({ "type": "call_hook", "plugin": plugin, "fn": function, "args": args });
+                if !key.is_empty() {
+                    message["idempotency_key"] = json!(key);
+                }
                 sent = peer.send("events", dump(&message).as_bytes(), false);
             }
         }

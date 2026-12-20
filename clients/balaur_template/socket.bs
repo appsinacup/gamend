@@ -459,15 +459,6 @@ impl Socket {
         self.command(PUSH, topic, event, payload, row)
     }
 
-    /// A server plugin's function, over the user channel.
-    pub fn call_hook(plugin: str, name: str, args: any, row: int) -> int {
-        let given: any = args;
-        if args == nil {
-            given = [];
-        }
-        self.command(PUSH, "", "call_hook", { "plugin": plugin, "fn": name, "args": given }, row)
-    }
-
     /// Shut the socket down; false when it was already gone.
     pub fn close() -> bool {
         if self.phase == core::ENDED {

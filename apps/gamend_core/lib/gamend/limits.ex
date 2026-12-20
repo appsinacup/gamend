@@ -174,6 +174,16 @@ defmodule Gamend.Limits do
   setting(:max_hook_args_size, :integer, default: 65_536)
   setting(:max_hook_args_count, :integer, default: 32)
 
+  section("Idempotency")
+
+  setting(:max_idempotent_reply_size, :integer,
+    default: 262_144,
+    doc:
+      "Max stored size, in bytes, of the reply kept for a call sent with an idempotency " <>
+        "key. A larger reply is not kept, and a retry of its key answers " <>
+        "idempotency_outcome_unknown."
+  )
+
   section("KV")
   setting(:max_kv_key, :integer, default: 512)
   setting(:max_kv_value_size, :integer, default: 65_536)

@@ -62,7 +62,11 @@ DataChannels only.
 
 Messages on `"events"` with `{"type": "call_hook", "plugin": ..., "fn": ..., "args": [...]}`
 invoke plugin hooks without an HTTP round-trip; the reply (`hook_reply` /
-`hook_error`) arrives on the same channel. The `"state"` channel stays an opaque
+`hook_error`) arrives on the same channel. An optional `"idempotency_key"`
+(`idempotency_key` on `RpcCall` in protobuf) makes the call safe to send again:
+the server runs the function once for the key and answers a repeat with the
+first reply, which is what a message lost on an unreliable channel needs
+([Safe retries](/docs/api-conventions#safe-retries)). The `"state"` channel stays an opaque
 byte pipe. A connection holds up to four channels; the server refuses more.
 
 JSON is the default; a channel opts into protobuf via the DataChannel protocol

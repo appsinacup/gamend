@@ -95,8 +95,14 @@ func remove_channel(topic: String) -> void:
 	debug_message.emit("info", "network", "Channel left: %s" % topic)
 	channel.queue_free()
 
-func call_hook(plugin: String, fn_name: String, args: Array = [], topic: String = "") -> bool:
-	return push("call_hook", {"plugin": plugin, "fn": fn_name, "args": args}, topic)
+## With an `idempotency_key` the server runs the function once for it: the
+## same key and `args` again, over the socket, WebRTC or HTTP, answers what
+## the first call answered.
+func call_hook(plugin: String, fn_name: String, args: Array = [], topic: String = "", idempotency_key: String = "") -> bool:
+	var payload := {"plugin": plugin, "fn": fn_name, "args": args}
+	if idempotency_key != "":
+		payload["idempotency_key"] = idempotency_key
+	return push("call_hook", payload, topic)
 
 func push(event: String, payload: Dictionary = {}, topic: String = "") -> bool:
 	var ch: PhoenixChannel

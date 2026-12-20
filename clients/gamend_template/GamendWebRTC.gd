@@ -116,7 +116,12 @@ func connect_webrtc() -> void:
 ## In protobuf mode replies are correlated by request id, so concurrent
 ## calls (including to the same function) are safe. In JSON mode replies
 ## are matched by plugin+fn, first pending call wins.
-func call_hook(plugin: String, fn: String, args: Array = [], timeout_sec: float = 10.0) -> Dictionary:
+##
+## With an `idempotency_key` the call is safe to send again, as a message
+## lost on an unreliable channel needs: the server runs the function once
+## for the key, and the same key and `args` again, over WebRTC, the socket
+## or HTTP, answers what the first call answered.
+func call_hook(plugin: String, fn: String, args: Array = [], timeout_sec: float = 10.0, idempotency_key: String = "") -> Dictionary:
 	if not is_channel_open("events"):
 		return {"ok": false, "error": "events DataChannel is not open"}
 
@@ -124,12 +129,15 @@ func call_hook(plugin: String, fn: String, args: Array = [], timeout_sec: float 
 	if _format == "protobuf":
 		_next_call_id += 1
 		key = _next_call_id
-		var err := send_data("events", GamendProto.encode_rpc_call(_next_call_id, plugin, fn, args))
+		var err := send_data("events", GamendProto.encode_rpc_call(_next_call_id, plugin, fn, args, idempotency_key))
 		if err != OK:
 			return {"ok": false, "error": "send failed: %s" % err}
 	else:
 		key = "%s %s" % [plugin, fn]
-		var err := send_text("events", JSON.stringify({"type": "call_hook", "plugin": plugin, "fn": fn, "args": args}))
+		var message := {"type": "call_hook", "plugin": plugin, "fn": fn, "args": args}
+		if idempotency_key != "":
+			message["idempotency_key"] = idempotency_key
+		var err := send_text("events", JSON.stringify(message))
 		if err != OK:
 			return {"ok": false, "error": "send failed: %s" % err}
 
@@ -151,8 +159,9 @@ func call_hook(plugin: String, fn: String, args: Array = [], timeout_sec: float 
 ## awaits the result: {ok: true, data: PackedByteArray} / {ok: false, error}.
 ## Encode the bytes with the game's schema (registered by the plugin as
 ## <FnName>Request / <FnName>Reply); hooks without a registered schema error
-## with hook_schema_missing. Requires format "protobuf".
-func call_hook_raw(plugin: String, fn: String, bytes: PackedByteArray, timeout_sec: float = 10.0) -> Dictionary:
+## with hook_schema_missing. Requires format "protobuf". An
+## `idempotency_key` makes it safe to send again, as `call_hook`'s does.
+func call_hook_raw(plugin: String, fn: String, bytes: PackedByteArray, timeout_sec: float = 10.0, idempotency_key: String = "") -> Dictionary:
 	if _format != "protobuf":
 		return {"ok": false, "error": "call_hook_raw requires format \"protobuf\""}
 	if not is_channel_open("events"):
@@ -160,7 +169,7 @@ func call_hook_raw(plugin: String, fn: String, bytes: PackedByteArray, timeout_s
 
 	_next_call_id += 1
 	var key: Variant = _next_call_id
-	var err := send_data("events", GamendProto.encode_rpc_call_raw(_next_call_id, plugin, fn, bytes))
+	var err := send_data("events", GamendProto.encode_rpc_call_raw(_next_call_id, plugin, fn, bytes, idempotency_key))
 	if err != OK:
 		return {"ok": false, "error": "send failed: %s" % err}
 

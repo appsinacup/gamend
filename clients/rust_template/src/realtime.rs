@@ -347,6 +347,30 @@ impl Realtime {
     /// goes as its one element.
     pub fn call_hook(&self, plugin: &str, function: &str, args: Value) -> Ticket<HookResult> {
         let payload = json!({ "plugin": plugin, "fn": function, "args": args_of(args) });
+        self.start_hook(payload)
+    }
+
+    /// `call_hook`, safe to send again: the server runs the function once
+    /// for `key`, and a call with the same key and `args`, over the socket,
+    /// WebRTC or HTTP, answers what the first one answered. Make a key per
+    /// action (a UUID) and keep it until the reply is in hand.
+    pub fn call_hook_keyed(
+        &self,
+        plugin: &str,
+        function: &str,
+        args: Value,
+        key: &str,
+    ) -> Ticket<HookResult> {
+        let payload = json!({
+            "plugin": plugin,
+            "fn": function,
+            "args": args_of(args),
+            "idempotency_key": key,
+        });
+        self.start_hook(payload)
+    }
+
+    fn start_hook(&self, payload: Value) -> Ticket<HookResult> {
         self.shared.start(|core, ticket| {
             let topic = user_topic(core);
             push(

@@ -72,6 +72,11 @@ var _bzz_name: String:
 var _bzz_keep_alive := true
 
 
+# Headers of this one Api object's own, over the configuration's: a call's
+# `Idempotency-Key`, which no other call in flight may carry.
+var _bzz_headers_own := {}
+
+
 # Constructor, where you probably want to inject your configuration,
 # and as Godot recommends re-using HTTP clients, your client as well.
 func _init(config : ApiApiConfigClient = null, client : HTTPClient = null):
@@ -245,6 +250,7 @@ func _bzz_do_request_text(
 	headers = headers.duplicate(true)
 	headers.merge(self._bzz_config.headers_base)
 	headers.merge(self._bzz_config.headers_override, true)
+	headers.merge(self._bzz_headers_own, true)
 
 	var body_normalized = body
 	if body is Object:

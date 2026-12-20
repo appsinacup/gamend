@@ -16,6 +16,7 @@ A supervised sweeper (`Gamend.Retention`) prunes unbounded tables on a schedule:
 | `GAMEND_RETENTION_PAYMENT_EVENTS_DAYS` | `0` | Payment provider webhook events. Purchases and entitlements are never pruned. |
 | `GAMEND_RETENTION_RESULTS_DAYS` | `0` | Results started more than N days ago, with their events ([results](/docs/results)). |
 | `GAMEND_RETENTION_MATCHMAKING_TICKETS_HOURS` | `24` | Matchmaking tickets in any status — note: hours. |
+| `GAMEND_RETENTION_IDEMPOTENCY_KEYS_HOURS` | `24` | Idempotency keys and the answers kept to replay ([safe retries](/docs/api-conventions#safe-retries)): hours. A key older than this is new again. |
 | `GAMEND_RETENTION_INVITES_DAYS` | `30` | Resolved group/party invites and join requests, N days after resolution. Pending rows are never touched. |
 | `GAMEND_RETENTION_PUSH_TOKENS_DAYS` | `270` | Push tokens untouched (registered, used, or disabled) for N days. |
 | `GAMEND_RETENTION_TOURNAMENTS_DAYS` | `0` | Finished and cancelled tournaments (entries, matches and brackets cascade). |

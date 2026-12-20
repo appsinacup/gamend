@@ -581,6 +581,10 @@ message RpcCall {
     // own protobuf schema (convention: <FnName>Request / <FnName>Reply).
     bytes args_raw = 5;
   }
+  // The client's own key for this call: sent again with the same key and
+  // arguments, the function does not run a second time and the first reply
+  // comes back. Empty: no key.
+  string idempotency_key = 6;
 }
 
 message RpcReply {

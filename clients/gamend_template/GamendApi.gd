@@ -201,6 +201,8 @@ const SENSITIVE_LOG_KEYS := {
 
 var _access_token := ""
 var _client_session_id := ""
+## The key `keyed()` set for the API call that starts next.
+var _next_idempotency_key := ""
 
 ## Client log upload. Reachable as `gamend_api.logs`; call
 ## [method start_logs] to begin, then feed it entries with
@@ -322,7 +324,29 @@ func _try_refresh_or_logout() -> void:
 		debug_message.emit("info", "auth", "Token refreshed (background refresh)")
 		_reconnect_socket_if_needed()
 
+## Give the API call that starts next an idempotency key, sent as its
+## `Idempotency-Key` header. The server runs a signed-in write (POST, PUT,
+## PATCH, DELETE) once for a key: sent again with the same key and body, as
+## after a reply that never came, it answers what the first call answered.
+## Make a key per action and keep it until the reply is in hand. Chain the
+## call, so the key goes to it and to no other:
+##
+##     var result = await api.keyed(key).lobbies_create_lobby(request)
+func keyed(key: String) -> GamendApi:
+	_next_idempotency_key = key
+	# A key no call took in this frame goes to none.
+	_forget_idempotency_key.call_deferred(key)
+	return self
+
+func _forget_idempotency_key(key: String) -> void:
+	if _next_idempotency_key == key:
+		_next_idempotency_key = ""
+
 func _call_api(api: ApiApiBeeClient, method_name: String, params: Array = []) -> GamendResult:
+	# Taken before the first await, so it is the chained call's and no other's.
+	if _next_idempotency_key != "":
+		api._bzz_headers_own["Idempotency-Key"] = _next_idempotency_key
+		_next_idempotency_key = ""
 	# Check if it's close to expiring first, if so make a refresh_call if we already have access token
 	var start_request_time = Time.get_ticks_msec()
 	if enable_logs:
@@ -1115,11 +1139,12 @@ func hooks_call_hook(hook_request: GamendCallHookRequest) -> GamendResult:
 	return await _call_api(HooksApi.new(_config), "call_hook", [hook_request])
 
 ## Invoke a hook function via WebSocket push. Fire-and-forget.
-## If topic is empty, pushes on the user channel.
-func hooks_call_hook_ws(plugin: String, fn_name: String, args: Array = [], topic: String = "") -> bool:
+## If topic is empty, pushes on the user channel. With an `idempotency_key`
+## the push is safe to send again: the server runs the function once for it.
+func hooks_call_hook_ws(plugin: String, fn_name: String, args: Array = [], topic: String = "", idempotency_key: String = "") -> bool:
 	if not _realtime:
 		return false
-	return _realtime.call_hook(plugin, fn_name, args, topic)
+	return _realtime.call_hook(plugin, fn_name, args, topic, idempotency_key)
 
 ## List available hook functions
 func hooks_list_hooks(page = 1, pageSize = 25) -> GamendResult:

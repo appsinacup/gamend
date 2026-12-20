@@ -835,6 +835,7 @@ defmodule Gamend.Realtime.V1.RpcCall do
   field :fn, 3, type: :string
   field :args_json, 4, type: :bytes, json_name: "argsJson", oneof: 0
   field :args_raw, 5, type: :bytes, json_name: "argsRaw", oneof: 0
+  field :idempotency_key, 6, type: :string, json_name: "idempotencyKey"
 end
 
 defmodule Gamend.Realtime.V1.RpcReply do

@@ -11,5 +11,9 @@ defmodule Gamend.HttpHeader do
 
   defmacro cache_control, do: "cache-control"
 
+  defmacro idempotency_key, do: "idempotency-key"
+
+  defmacro idempotency_replayed, do: "idempotency-replayed"
+
   defmacro x_github_api_version, do: "x-github-api-version"
 end

@@ -220,26 +220,30 @@ static func _with_schema(schema, bytes: PackedByteArray, what: String) -> Varian
 
 
 ## Encodes an RPC call for the protobuf "events" DataChannel protocol.
-static func encode_rpc_call(id: int, plugin: String, fn: String, args: Array) -> PackedByteArray:
+static func encode_rpc_call(id: int, plugin: String, fn: String, args: Array, idempotency_key: String = "") -> PackedByteArray:
 	var env = PB.RtcEnvelope.new()
 	var call = env.new_call_hook()
 	call.set_id(id)
 	call.set_plugin(plugin)
 	call.set_fn(fn)
 	call.set_args_json(JSON.stringify(args).to_utf8_buffer())
+	if idempotency_key != "":
+		call.set_idempotency_key(idempotency_key)
 	return env.to_bytes()
 
 
 ## Encodes a typed RPC call. Encode the bytes with the game's schema
 ## (convention: <FnName>Request / <FnName>Reply, registered by the plugin);
 ## hooks without a registered schema error with hook_schema_missing.
-static func encode_rpc_call_raw(id: int, plugin: String, fn: String, bytes: PackedByteArray) -> PackedByteArray:
+static func encode_rpc_call_raw(id: int, plugin: String, fn: String, bytes: PackedByteArray, idempotency_key: String = "") -> PackedByteArray:
 	var env = PB.RtcEnvelope.new()
 	var call = env.new_call_hook()
 	call.set_id(id)
 	call.set_plugin(plugin)
 	call.set_fn(fn)
 	call.set_args_raw(bytes)
+	if idempotency_key != "":
+		call.set_idempotency_key(idempotency_key)
 	return env.to_bytes()
 
 

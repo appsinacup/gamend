@@ -14,17 +14,33 @@ struct Rest::Call {
   Callback done;
   bool authenticated = true;
   bool retried = false;
+  // Sent as `Idempotency-Key`, and again unchanged when the call is sent a
+  // second time after a 401.
+  std::string idempotency_key;
 };
+
+namespace {
+
+bool carries_body(const std::string& method) {
+  return method == "POST" || method == "PUT" || method == "PATCH";
+}
+
+// The methods the server keeps an `Idempotency-Key` for.
+bool writes(const std::string& method) { return carries_body(method) || method == "DELETE"; }
+
+}  // namespace
 
 Rest::Rest(detail::Core& core) : core_(core) {}
 Rest::~Rest() = default;
 
-void Rest::send(std::string_view method, std::string path, Body body, Callback done) {
+void Rest::send(std::string_view method, std::string path, Body body, Callback done,
+                std::string_view idempotency_key) {
   auto call = std::make_shared<Call>();
   call->method = std::string(method);
   call->path = std::move(path);
   call->body = std::move(body);
   call->done = std::move(done);
+  if (writes(call->method)) call->idempotency_key = std::string(idempotency_key);
   start(std::move(call));
 }
 
@@ -59,14 +75,6 @@ void Rest::refuse(std::string_view call, std::string_view field, Callback done) 
   });
 }
 
-namespace {
-
-bool carries_body(const std::string& method) {
-  return method == "POST" || method == "PUT" || method == "PATCH";
-}
-
-}  // namespace
-
 void Rest::start(std::shared_ptr<Call> call) {
   HttpRequest request;
   request.method = call->method;
@@ -83,6 +91,9 @@ void Rest::start(std::shared_ptr<Call> call) {
   if (call->authenticated) {
     auto bearer = core_.auth.bearer();
     if (!bearer.empty()) request.headers.emplace_back("authorization", std::move(bearer));
+  }
+  if (!call->idempotency_key.empty()) {
+    request.headers.emplace_back("idempotency-key", call->idempotency_key);
   }
   switch (call->body.kind) {
     case Body::Kind::Json:

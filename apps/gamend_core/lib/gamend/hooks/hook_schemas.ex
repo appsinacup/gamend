@@ -29,6 +29,7 @@ defmodule Gamend.Hooks.HookSchemas do
   require Logger
 
   alias Gamend.Hooks.PluginManager
+  alias Gamend.Idempotency
 
   @pt_key {__MODULE__, :schemas}
 
@@ -92,6 +93,11 @@ defmodule Gamend.Hooks.HookSchemas do
 
   `wire` selects the result encoding: `:binary` returns `{:ok, {:raw, bytes}}`
   (protobuf-encoded reply), `:map` returns `{:ok, json_encodable}`.
+
+  With `idempotency_key:` in `opts` (the client's own string) and a `:caller`,
+  the function runs once for that key, on whichever transport the call
+  arrives: a later call with the same key and arguments answers what the
+  first one answered (`Gamend.Idempotency`). A nil key is no key.
   """
   @spec call(
           String.t(),
@@ -104,11 +110,57 @@ defmodule Gamend.Hooks.HookSchemas do
   def call(plugin, fn_name, args_input, wire, opts) do
     schema = lookup(plugin, fn_name)
 
+    {key, opts} = Keyword.pop(opts, :idempotency_key)
+
     with {:ok, args} <- build_args(schema, args_input),
-         {:ok, result} <- PluginManager.call_rpc(plugin, fn_name, args, opts) do
+         {:ok, result} <- dispatch(plugin, fn_name, args, key, opts) do
       encode_result(schema, result, wire)
     end
   end
+
+  defp dispatch(plugin, fn_name, args, nil, opts),
+    do: PluginManager.call_rpc(plugin, fn_name, args, opts)
+
+  # The key covers the function's own answer, before it is encoded for a
+  # transport: a call lost over WebRTC and sent again over HTTP gets the same
+  # answer, each in its own wire form.
+  defp dispatch(plugin, fn_name, args, key, opts) do
+    case Keyword.get(opts, :caller) do
+      %{id: user_id} when is_binary(user_id) ->
+        ran = make_ref()
+
+        Idempotency.run(
+          user_id,
+          "hook:#{plugin}.#{fn_name}",
+          key,
+          args,
+          fn claim ->
+            opts =
+              opts
+              |> Keyword.put(:idempotency_token, claim.token)
+              |> Keyword.put(:on_run, fn -> Process.put(ran, true) end)
+
+            PluginManager.call_rpc(plugin, fn_name, args, opts)
+          end,
+          &settle(&1, Process.delete(ran) == true)
+        )
+
+      # A key is its caller's own: with no caller there is nobody to keep it for.
+      _ ->
+        {:error, :idempotency_key_invalid}
+    end
+  end
+
+  # What becomes of the key once the call answered. A refusal before any
+  # plugin code ran (no such function, a plugin that did not load, too many
+  # arguments) frees the key, and so do arguments none of the function's
+  # clauses took. A timeout or a crash leaves what ran unknown. Anything else
+  # is the function's own answer, an `{:error, reason}` of its own included.
+  defp settle(_result, false), do: :release
+  defp settle({:error, {:function_clause, _message}}, true), do: :release
+  defp settle({:error, :timeout}, true), do: :lose
+  defp settle({:error, {kind, _}}, true) when kind in [:exception, :exit, :throw], do: :lose
+  defp settle(_result, true), do: :keep
 
   # Binary calls require a schema — no opaque relay.
   defp build_args(nil, {:raw, _raw}), do: {:error, :hook_schema_missing}

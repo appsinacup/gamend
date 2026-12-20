@@ -24,6 +24,7 @@
 - [fixed] A host's online view follows a guest account made on the page: it is drawn for a visitor on a LiveView's page too, and mounts again as the account's. **Hosts:** an online view mounts for visitors there; it should hold nothing for them.
 - [fixed] Holding the mouse on an open menu no longer lifts its dim on a deployed site.
 - [fixed] Prices in currencies without cents, clearer error codes, emails that can really be sent (one the mail service refuses for good is not tried again), and Redis caches with TLS.
+- [fixed] The Balaur SDK's log sink goes on sending after the engine rebuilds its script: a held batch and the wait for the next are started again.
 - [fixed] Only a refused refresh token (401) signs the player out in the C++, C#, Rust, Unity, Unreal and Godot SDKs. A rate limit (429) or a banned address (403) keeps the session, and in Godot so does a timeout or a server error.
 - [fixed] Every SDK decodes protobuf events from a table generated from the server's, with no code per event: C++, C# and Rust now decode notifications read, purchases and entitlements, zero fields arrive as in JSON mode, and JavaScript reads ready-check and member metadata.
 - [fixed] A deploy restarts Caddy when its Caddyfile changed. Until now it kept the one it started with.

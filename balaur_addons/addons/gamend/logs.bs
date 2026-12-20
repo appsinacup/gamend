@@ -294,6 +294,33 @@ pub fn waited(sink: &mut Sink, node: Node) {
     wait_for_batch(sink, node);
 }
 
+/// A reload ended the sink's node's waits (`on_hot_reload`): none is counted
+/// as running and no reply as on its way. A batch that was out is held again
+/// before what came since, as one that failed is; the policy is asked again
+/// where it was being asked, and what is held goes within `flush_every`.
+/// False when the run had not begun, which is the node's to begin again.
+pub fn reloaded(sink: &mut Sink, node: Node) -> bool {
+    if sink.started_at <= 0.0 {
+        return false;
+    }
+    sink.waiting = false;
+    sink.earlier_out = 0;
+    if sink.in_flight != 0 {
+        sink.in_flight = 0;
+        let batch = sink.sending;
+        sink.sending = [];
+        hold_back(sink, batch);
+        sink.last_flush = "cut short by a reload: kept for the next try";
+    }
+    if sink.policy != 0 {
+        sink.policy = 0;
+        ask_policy(sink, node);
+    }
+    wait_for_batch(sink, node);
+    send_earlier(sink, node);
+    true
+}
+
 /// What is held goes within `flush_every`: one wait at a time, only while
 /// lines are held.
 fn wait_for_batch(sink: &mut Sink, node: Node) {

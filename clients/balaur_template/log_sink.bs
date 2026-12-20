@@ -30,6 +30,16 @@ impl LogSink {
         logs::reported(self.sink);
     }
 
+    /// A reload ended this node's waits: the sink starts them again, or the
+    /// run where it had not begun.
+    pub fn on_hot_reload() {
+        if logs::reloaded(self.sink, self.node) {
+            logs::reported(self.sink);
+        } else {
+            self.node.call("begin");
+        }
+    }
+
     pub fn on_logged(_total: any) {
         logs::heard(self.sink, self.node);
         logs::reported(self.sink);

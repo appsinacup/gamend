@@ -15,12 +15,30 @@ defmodule GamendWeb.Plugs.RateLimiter do
         auth_window: 60_000
 
   Responds with `429 Too Many Requests` when the limit is exceeded.
+
+  ## Auto-ban
+
+  A person who meets a 429 stops. A client that keeps sending through
+  `auto_ban_denials` of them in `auto_ban_window_ms` is a script, and its
+  address is banned for `auto_ban_duration_ms` (`Gamend.Bans`, source
+  `:system`, so it shows and lifts on the admin bans page like any other).
+  From then on `GamendWeb.Plugs.IpBan` answers it 403 before this plug runs.
+
+  Never banned: a search engine's crawler (it slows down on a 429 by itself,
+  and a 403 would cost the site its place in the index), an address that is
+  one of our own proxies (every client behind it shares it), and the
+  `exempt_ips`. Client log uploads are not counted: a game build that
+  flushes its log too often is not a reason to lock its player out.
+  `auto_ban_denials` of 0 turns it off.
   """
+
+  require Logger
 
   import Plug.Conn
 
   alias GamendWeb.Plugs.GeoCountry
   alias GamendWeb.Plugs.LocalePath
+  alias GamendWeb.Plugs.RealIp
 
   # Declared so the values are documented, env-fed and visible in the admin
   # viewer; the `Keyword.get(config(), key, @default)` reads below are
@@ -92,6 +110,23 @@ defmodule GamendWeb.Plugs.RateLimiter do
   setting(:client_logs_window_ms, :integer,
     default: 60_000,
     doc: "Client log upload window, in milliseconds."
+  )
+
+  setting(:auto_ban_denials, :integer,
+    default: 1000,
+    doc:
+      "429s one address may collect in a window before it is banned. Search engine " <>
+        "crawlers and client log uploads are not counted. 0: never ban."
+  )
+
+  setting(:auto_ban_window_ms, :integer,
+    default: 3_600_000,
+    doc: "Auto-ban window, in milliseconds."
+  )
+
+  setting(:auto_ban_duration_ms, :integer,
+    default: 86_400_000,
+    doc: "How long an auto-ban lasts, in milliseconds."
   )
 
   setting(:ws_limit, :integer,
@@ -222,12 +257,66 @@ defmodule GamendWeb.Plugs.RateLimiter do
         retry_secs = max(div(retry_after_ms, 1000), 1)
         # Who was throttled — a person, Googlebot, a scraper — for Admin → Geo.
         GeoCountry.record_rate_limited(conn)
+        count_toward_ban(conn, bucket, ip)
 
         conn
         |> put_resp_header("retry-after", to_string(retry_secs))
         |> send_rate_limit_response(retry_secs)
         |> halt()
     end
+  end
+
+  # One more 429 for this address, and the ban when it is the one that
+  # reaches the threshold. Exactly that one: the requests still in flight
+  # behind it do not place the ban again, and if the ban could not be written
+  # the next window's count reaches the threshold and tries again.
+  defp count_toward_ban(conn, bucket, ip) do
+    denials = setting(:auto_ban_denials)
+
+    if denials > 0 and bannable?(conn, bucket) do
+      window_ms = setting(:auto_ban_window_ms)
+      key = "#{RateLimitBucket.auto_ban()}:#{ip}"
+
+      if GamendWeb.RateLimit.backend().inc(key, window_ms, 1) == denials,
+        do: auto_ban(ip, denials, window_ms)
+    end
+
+    :ok
+  end
+
+  # `client_class` is `GeoCountry`'s, which runs before this plug. A crawler
+  # that only claims a search engine's name is an `:impostor` there once its
+  # address has been checked, and is banned like anyone.
+  defp bannable?(conn, bucket) do
+    not String.starts_with?(bucket, RateLimitBucket.client_logs() <> ":") and
+      not match?({:search, _name}, conn.assigns[:client_class]) and
+      not RealIp.trusted_proxy?(conn.remote_ip)
+  end
+
+  # `ip` is already the key a ban is stored under (`RateLimit.ip_key/1`).
+  # In a task: the request that tips the count gets its 429 without waiting
+  # for the write.
+  defp auto_ban(ip, denials, window_ms) do
+    duration_ms = setting(:auto_ban_duration_ms)
+
+    Gamend.Async.run(fn ->
+      opts = [
+        expires_at: Gamend.Bans.expires_after(duration_ms),
+        reason: "Rate limit: #{denials} refused requests in #{div(window_ms, 1000)} s",
+        source: :system
+      ]
+
+      case Gamend.Bans.ban(:ip, ip, opts) do
+        {:ok, _ban} ->
+          Logger.warning(
+            "rate limiter banned #{ip} for #{div(duration_ms, 1000)} s: " <>
+              "#{denials} 429s in #{div(window_ms, 1000)} s"
+          )
+
+        {:error, changeset} ->
+          Logger.error("rate limiter could not ban #{ip}: #{inspect(changeset.errors)}")
+      end
+    end)
   end
 
   defp send_rate_limit_response(%{path_info: [ApiSegment.api() | _]} = conn, _retry_secs) do

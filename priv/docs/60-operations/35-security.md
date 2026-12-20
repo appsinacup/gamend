@@ -75,6 +75,20 @@ The auth bucket is there to slow guessing, so it counts guesses. A sign-in with 
 
 `GAMEND_RATELIMIT_ENABLED` is the master switch. An HTTP client over the limit gets `429 Too Many Requests` with a `Retry-After` header; a WebSocket client over its budget has the channel closed with a `rate_limited` error, and a flooding WebRTC peer is disconnected. Separate daily quotas cap chat messages and chat reports per user (`GAMEND_LIMITS_MAX_CHAT_MESSAGES_PER_DAY`, `GAMEND_LIMITS_MAX_CHAT_REPORTS_PER_USER_PER_DAY`).
 
+### Auto-ban
+
+A person who meets a 429 stops; a script keeps sending. An address that collects `GAMEND_RATELIMIT_AUTO_BAN_DENIALS` 429s (1000) within `GAMEND_RATELIMIT_AUTO_BAN_WINDOW_MS` (an hour) is banned for `GAMEND_RATELIMIT_AUTO_BAN_DURATION_MS` (a day). The ban is an ordinary [IP ban](#ip-bans) with source `system` and the count as its reason: it shows on `/admin/bans`, an admin lifts it there, and it ends by itself. `/admin/rate_limiting` lists each address's 429s toward a ban. `GAMEND_RATELIMIT_AUTO_BAN_DENIALS=0` turns it off.
+
+Never banned this way:
+
+- A search engine's crawler. It slows down on a 429 by itself, and a 403 would cost the site its place in the index. A client that only claims a crawler's name is found out by reverse DNS (an impostor) and is banned like anyone.
+- An address that is one of the trusted proxies. A request still carrying one had no client address to read, so every client behind that proxy shares it.
+- The addresses in `GAMEND_RATELIMIT_EXEMPT_IPS`, which are never counted at all.
+
+Client log uploads do not count toward it: a game build that flushes its log too often is not a reason to lock its player out.
+
+Many people behind one address (a school, a mobile carrier) who stay over the general limit for that long are banned together. If that is your audience, raise the number or name the address in `GAMEND_RATELIMIT_EXEMPT_IPS`.
+
 The default `ets` backend counts per node, which is fine for one instance and wrong for several: with N instances every limit is effectively N times higher. On multi-instance deployments set:
 
 ```bash

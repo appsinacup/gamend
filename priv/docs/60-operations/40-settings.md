@@ -463,6 +463,9 @@ That declares `GAMEND_UGC_MAX_UPLOADS`, read with
 |---|---|---|---|
 | `GAMEND_RATELIMIT_AUTH_LIMIT` | integer | `10` | Max sign-in and sign-up requests per window, per IP. A sign-in with the right password gives its request back, so only wrong passwords, device logins, sign-ups and OAuth use it up. |
 | `GAMEND_RATELIMIT_AUTH_WINDOW_MS` | integer | `60000` | Auth HTTP window, in milliseconds. |
+| `GAMEND_RATELIMIT_AUTO_BAN_DENIALS` | integer | `1000` | 429s one address may collect in a window before it is banned. Search engine crawlers and client log uploads are not counted. 0: never ban. |
+| `GAMEND_RATELIMIT_AUTO_BAN_DURATION_MS` | integer | `86400000` | How long an auto-ban lasts, in milliseconds. |
+| `GAMEND_RATELIMIT_AUTO_BAN_WINDOW_MS` | integer | `3600000` | Auto-ban window, in milliseconds. |
 | `GAMEND_RATELIMIT_BACKEND` | atom | `:ets` | ets (per-node counters) or redis (shared across instances). |
 | `GAMEND_RATELIMIT_CLIENT_LOGS_LIMIT` | integer | `30` | Max client log batch uploads per window, per IP. |
 | `GAMEND_RATELIMIT_CLIENT_LOGS_WINDOW_MS` | integer | `60000` | Client log upload window, in milliseconds. |

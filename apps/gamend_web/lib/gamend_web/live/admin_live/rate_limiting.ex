@@ -105,6 +105,20 @@ defmodule GamendWeb.AdminLive.RateLimiting do
                     <td class="text-right font-mono">{@config.auth_limit}</td>
                     <td class="text-right font-mono">{div(@config.auth_window, 1000)}s</td>
                   </tr>
+                  <tr id="rate-limiting-auto-ban">
+                    <td>
+                      Auto-ban (429s per address)
+                      <span class="text-xs text-muted">
+                        <%= if @config.auto_ban_denials > 0 do %>
+                          banned for <.duration seconds={div(@config.auto_ban_duration, 1000)} />
+                        <% else %>
+                          off
+                        <% end %>
+                      </span>
+                    </td>
+                    <td class="text-right font-mono">{@config.auto_ban_denials}</td>
+                    <td class="text-right font-mono">{div(@config.auto_ban_window, 1000)}s</td>
+                  </tr>
                   <tr>
                     <td>WebSocket (per-user)</td>
                     <td class="text-right font-mono">{@config.ws_limit}</td>
@@ -210,7 +224,9 @@ defmodule GamendWeb.AdminLive.RateLimiting do
                     </td>
                     <td class="text-right font-mono text-xs">{limit}</td>
                     <td class="text-right">
-                      <span :if={count >= limit} class="badge badge-error badge-xs">Blocked</span>
+                      <span :if={count >= limit} class="badge badge-error badge-xs">
+                        {if type == RateLimitBucket.auto_ban(), do: "Banned", else: "Blocked"}
+                      </span>
                       <span
                         :if={count < limit && count >= limit * 0.8}
                         class="badge badge-warning badge-xs"
@@ -248,6 +264,9 @@ defmodule GamendWeb.AdminLive.RateLimiting do
       general_window: rate_setting(:general_window_ms),
       auth_limit: rate_setting(:auth_limit),
       auth_window: rate_setting(:auth_window_ms),
+      auto_ban_denials: rate_setting(:auto_ban_denials),
+      auto_ban_window: rate_setting(:auto_ban_window_ms),
+      auto_ban_duration: rate_setting(:auto_ban_duration_ms),
       ws_limit: rate_setting(:ws_limit),
       ws_window: rate_setting(:ws_window_ms),
       dc_limit: rate_setting(:dc_limit),
@@ -350,8 +369,12 @@ defmodule GamendWeb.AdminLive.RateLimiting do
         end)
 
       # Counted after grouping, so an IP over the limit in several windows is
-      # one, as in the table's Blocked rows and the bucket cards.
-      limited = stats.usage |> Enum.count(fn {_, _, c, l} -> c >= l end)
+      # one, as in the table's Blocked rows and the bucket cards. An address
+      # whose 429s reached the auto-ban is banned, not limited: the first card.
+      limited =
+        Enum.count(stats.usage, fn {type, _, c, l} ->
+          c >= l and type != RateLimitBucket.auto_ban()
+        end)
 
       stats |> Map.put(:by_type, by_type) |> Map.put(:limited, limited)
     end)
@@ -373,6 +396,7 @@ defmodule GamendWeb.AdminLive.RateLimiting do
       "lv_general" => general,
       "lv_auth" => rate_setting(:auth_limit),
       "client_logs" => rate_setting(:client_logs_limit),
+      RateLimitBucket.auto_ban() => rate_setting(:auto_ban_denials),
       "ws" => rate_setting(:ws_limit),
       "dc" => rate_setting(:dc_limit),
       "ice" => rate_setting(:ice_limit),
@@ -420,6 +444,7 @@ defmodule GamendWeb.AdminLive.RateLimiting do
   defp type_badge_class(@ice), do: "badge-accent"
   defp type_badge_class("lv_auth"), do: "badge-warning"
   defp type_badge_class("lv_general"), do: "badge-primary"
+  defp type_badge_class(RateLimitBucket.auto_ban()), do: "badge-error"
   defp type_badge_class(_), do: "badge-primary"
 
   defp type_label("dc"), do: "WebRTC"
@@ -429,6 +454,7 @@ defmodule GamendWeb.AdminLive.RateLimiting do
   defp type_label("lv_auth"), do: "LV Auth"
   defp type_label("lv_general"), do: "LV General"
   defp type_label(RateLimitBucket.client_logs()), do: "Client logs"
+  defp type_label(RateLimitBucket.auto_ban()), do: "429s toward a ban"
   defp type_label("signaling_ws"), do: "Signaling"
   defp type_label("signaling_ice"), do: "Signaling ICE"
   defp type_label("chatd"), do: "Chat/day"

@@ -116,9 +116,18 @@ defmodule GamendWeb.Plugs.RealIp do
     end)
   end
 
-  defp trusted_proxy?(ip) do
-    trusted_cidrs = configured_cidrs()
-    Enum.any?(trusted_cidrs, fn {network, mask} -> ip_in_cidr?(ip, network, mask) end)
+  @doc """
+  Whether `ip` is a proxy this plug trusts: loopback, a private range, or a
+  configured one.
+
+  A request that still carries such an address after this plug had no client
+  address to read, so everybody behind that proxy shares it. The rate
+  limiter never bans one (`GamendWeb.Plugs.RateLimiter`).
+  """
+  @spec trusted_proxy?(:inet.ip_address()) :: boolean()
+  def trusted_proxy?(ip) do
+    ip = unmapped(ip)
+    Enum.any?(configured_cidrs(), fn {network, mask} -> ip_in_cidr?(ip, network, mask) end)
   end
 
   defp configured_cidrs do

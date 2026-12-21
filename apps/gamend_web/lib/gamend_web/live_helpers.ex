@@ -272,6 +272,10 @@ defmodule GamendWeb.LiveHelpers do
       do: gettext("You cannot do that to yourself.")
 
   def error_message(:blocked), do: gettext("One of you has blocked the other.")
+
+  def error_message(:friend_requests_off),
+    do: gettext("This player does not accept friend requests.")
+
   def error_message(:already_friends), do: gettext("You are already friends.")
   def error_message(:already_requested), do: gettext("You already sent a request.")
   def error_message(:too_many_friends), do: gettext("Your friend list is full.")

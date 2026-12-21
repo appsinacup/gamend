@@ -4248,3 +4248,18 @@ msgstr "Trước tiên hãy nhập mã chúng tôi gửi qua email cho bạn."
 #, elixir-autogen, elixir-format
 msgid "Log in again to make this change."
 msgstr "Đăng nhập lại để thực hiện thay đổi này."
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Allow friend requests"
+msgstr "Cho phép lời mời kết bạn"
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "When off, other players can't send you friend requests."
+msgstr "Khi tắt, người chơi khác không thể gửi lời mời kết bạn cho bạn."
+
+#: lib/gamend_web/live_helpers.ex
+#, elixir-autogen, elixir-format
+msgid "This player does not accept friend requests."
+msgstr "Người chơi này không nhận lời mời kết bạn."

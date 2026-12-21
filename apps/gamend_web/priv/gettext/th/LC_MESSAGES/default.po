@@ -4248,3 +4248,18 @@ msgstr "กรอกรหัสที่เราส่งให้คุณท
 #, elixir-autogen, elixir-format
 msgid "Log in again to make this change."
 msgstr "เข้าสู่ระบบอีกครั้งเพื่อทำการเปลี่ยนแปลงนี้"
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Allow friend requests"
+msgstr "อนุญาตคำขอเป็นเพื่อน"
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "When off, other players can't send you friend requests."
+msgstr "เมื่อปิด ผู้เล่นอื่นจะส่งคำขอเป็นเพื่อนถึงคุณไม่ได้"
+
+#: lib/gamend_web/live_helpers.ex
+#, elixir-autogen, elixir-format
+msgid "This player does not accept friend requests."
+msgstr "ผู้เล่นนี้ไม่รับคำขอเป็นเพื่อน"

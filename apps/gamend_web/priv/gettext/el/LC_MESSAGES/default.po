@@ -4298,3 +4298,18 @@ msgstr "Βάλε πρώτα τον κωδικό που σου στέλνουμε
 #, elixir-autogen, elixir-format
 msgid "Log in again to make this change."
 msgstr "Συνδέσου ξανά για να κάνεις αυτή την αλλαγή."
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Allow friend requests"
+msgstr "Να επιτρέπονται αιτήματα φιλίας"
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "When off, other players can't send you friend requests."
+msgstr "Όταν είναι ανενεργό, οι άλλοι παίκτες δεν μπορούν να σου στείλουν αιτήματα φιλίας."
+
+#: lib/gamend_web/live_helpers.ex
+#, elixir-autogen, elixir-format
+msgid "This player does not accept friend requests."
+msgstr "Αυτός ο παίκτης δεν δέχεται αιτήματα φιλίας."

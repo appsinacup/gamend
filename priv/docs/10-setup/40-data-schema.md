@@ -54,7 +54,7 @@ These hold everywhere, so the tables below list only what is specific to them:
 | `lobby_joined_at` `party_joined_at` | utc_datetime_usec | When the lobby or party seat was taken, written with `lobby_id` / `party_id`; orders host and leader handover |
 | `confirmed_at` | utc_datetime | Email confirmation |
 | `deletion_scheduled_at` | utc_datetime | When an account its owner deleted goes, under `GAMEND_AUTH_DELETION_GRACE_DAYS`; null otherwise |
-| `preferences` | map | Notification choices per group and channel (`Gamend.Notifications.Preferences`). Private: never sent to other players, and not `metadata` |
+| `preferences` | map | Notification choices per group and channel (`Gamend.Notifications.Preferences`), the theme, `friend_requests` (`on`/`off`), the time zone. Private: never sent to other players, and not `metadata` |
 | `metadata` | map | Yours |
 
 ## lobbies

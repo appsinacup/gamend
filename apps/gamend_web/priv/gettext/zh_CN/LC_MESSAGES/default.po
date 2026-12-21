@@ -4248,3 +4248,18 @@ msgstr "请先输入我们通过邮件发送给你的验证码。"
 #, elixir-autogen, elixir-format
 msgid "Log in again to make this change."
 msgstr "请重新登录以进行此更改。"
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Allow friend requests"
+msgstr "允许好友请求"
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "When off, other players can't send you friend requests."
+msgstr "关闭后，其他玩家无法向你发送好友请求。"
+
+#: lib/gamend_web/live_helpers.ex
+#, elixir-autogen, elixir-format
+msgid "This player does not accept friend requests."
+msgstr "该玩家不接受好友请求。"

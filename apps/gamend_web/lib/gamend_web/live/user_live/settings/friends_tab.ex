@@ -1,7 +1,8 @@
 defmodule GamendWeb.UserLive.Settings.FriendsTab do
   @moduledoc """
   Friends tab of the user settings page: friend requests, blocking, user
-  search, and the paginated friends/blocked lists.
+  search, the paginated friends/blocked lists, and whether other players may
+  send a request (`Gamend.Accounts.Preferences.friend_requests?/1`).
   """
 
   use GamendWeb, :html
@@ -9,6 +10,7 @@ defmodule GamendWeb.UserLive.Settings.FriendsTab do
   import Phoenix.LiveView
 
   alias Gamend.Accounts
+  alias Gamend.Accounts.Preferences
   alias Gamend.Friends
   alias GamendWeb.LiveHelpers
   alias GamendWeb.UserLive.Settings.Shared
@@ -184,7 +186,23 @@ defmodule GamendWeb.UserLive.Settings.FriendsTab do
 
         <div class="divider mt-4" />
 
-        <div class="mt-2">
+        <label class="flex items-center justify-between gap-4">
+          <span>
+            <span class="block font-semibold">{gettext("Allow friend requests")}</span>
+            <span class="block text-sm text-muted">
+              {gettext("When off, other players can't send you friend requests.")}
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            id="friend-requests-toggle"
+            class="toggle toggle-primary shrink-0"
+            checked={Preferences.friend_requests?(@user)}
+            phx-click="toggle_friend_requests"
+          />
+        </label>
+
+        <div class="mt-4">
           <div :if={@blocked_total > 0} class="mt-4">
             <div class="text-xs text-muted">{gettext("Blocked users")}</div>
             <div id="blocked-list" phx-update="stream">
@@ -305,6 +323,18 @@ defmodule GamendWeb.UserLive.Settings.FriendsTab do
        search_total: total,
        search_total_pages: total_pages
      )}
+  end
+
+  # Saved at once, as a notification's box is: one press puts it back.
+  event("toggle_friend_requests")
+
+  def handle_event("toggle_friend_requests", _params, socket) do
+    user = socket.assigns.user
+
+    case Preferences.put_friend_requests(user, not Preferences.friend_requests?(user)) do
+      {:ok, user} -> {:noreply, assign(socket, :user, user)}
+      {:error, _reason} -> {:noreply, put_flash(socket, :error, gettext("Failed"))}
+    end
   end
 
   event("send_friend", target_id: {:optional, :uuid}, target: {:optional, :uuid})

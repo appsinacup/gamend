@@ -43,7 +43,7 @@ defmodule GamendWeb.UserLive.Settings do
   @friends_events ~w(search_users send_friend block_friend accept_friend reject_friend
                      cancel_friend remove_friend unblock_friend search_prev search_next
                      incoming_prev incoming_next outgoing_prev outgoing_next friends_prev
-                     friends_next blocked_prev blocked_next)
+                     friends_next blocked_prev blocked_next toggle_friend_requests)
   @notifications_events ~w(notify_toggle notify_switch notify_time_zone)
   @payments_events ~w(cancel_stripe_subscription open_stripe_portal refund_stripe_purchase resume_stripe_subscription)
   @wallet_events ~w(wallet_ledger_prev wallet_ledger_next)

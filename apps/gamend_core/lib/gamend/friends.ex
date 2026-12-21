@@ -31,6 +31,7 @@ defmodule Gamend.Friends do
 
   import Ecto.Query, warn: false
   use Nebulex.Caching, cache: Gamend.Cache
+  alias Gamend.Accounts.Preferences
   alias Gamend.Accounts.User
   alias Gamend.Friends.Friendship
   alias Gamend.Lock
@@ -212,8 +213,10 @@ defmodule Gamend.Friends do
   If a reverse pending request exists (target -> requester) it will be accepted instead,
   and fails as `accept_friend_request/2` does.
   A request or a friendship that already stands is returned as `{:ok, friendship}`.
-  Fails with `:cannot_friend_self`, `:blocked`, `:too_many_pending_requests` or the
-  changeset.
+  A target who turned friend requests off (`Gamend.Accounts.Preferences.friend_requests?/1`)
+  gets no new one: `:friend_requests_off`. Their own request is still accepted by this.
+  Fails with `:cannot_friend_self`, `:blocked`, `:friend_requests_off`,
+  `:too_many_pending_requests` or the changeset.
   "
   @spec create_request(User.t() | user_id(), user_id()) ::
           {:ok, Friendship.t()}
@@ -221,6 +224,7 @@ defmodule Gamend.Friends do
              :cannot_friend_self
              | :not_found
              | :blocked
+             | :friend_requests_off
              | :too_many_pending_requests
              | accept_error()
              | Ecto.Changeset.t()}
@@ -271,6 +275,9 @@ defmodule Gamend.Friends do
           # Roll back so accept_friend_request can use its own transaction
           Repo.rollback({:accept_reverse, reverse.id})
 
+        not takes_requests?(target_id) ->
+          Repo.rollback(:friend_requests_off)
+
         true ->
           insert_friend_request(same, requester_id, target_id)
       end
@@ -299,6 +306,10 @@ defmodule Gamend.Friends do
         {:error, reason}
     end
   end
+
+  # Read from the database, as the pair's rows are: the cached user may be
+  # from before they turned requests off.
+  defp takes_requests?(user_id), do: Preferences.friend_requests?(Repo.get(User, user_id))
 
   # Direction-independent key so both A→B and B→A hash to the same lock.
   defp canonical_pair_id(a, b), do: [a, b] |> Enum.sort() |> Enum.join(":")

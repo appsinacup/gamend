@@ -4298,3 +4298,18 @@ msgstr "Ange först koden som vi skickar till dig via e-post."
 #, elixir-autogen, elixir-format
 msgid "Log in again to make this change."
 msgstr "Logga in igen för att göra den här ändringen."
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Allow friend requests"
+msgstr "Tillåt vänförfrågningar"
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "When off, other players can't send you friend requests."
+msgstr "När det är av kan andra spelare inte skicka vänförfrågningar till dig."
+
+#: lib/gamend_web/live_helpers.ex
+#, elixir-autogen, elixir-format
+msgid "This player does not accept friend requests."
+msgstr "Den här spelaren tar inte emot vänförfrågningar."

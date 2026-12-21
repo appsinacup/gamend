@@ -24,6 +24,7 @@ defmodule Gamend.Accounts.PreferencesTest do
   test "a page sets the theme and the host's keys, each to a value allowed", %{user: user} do
     assert Preferences.client_keys() == %{
              "theme" => ~w(dark light system),
+             "friend_requests" => ~w(on off),
              "game_sounds" => ~w(on off),
              "locale" => ~w(en fr)
            }

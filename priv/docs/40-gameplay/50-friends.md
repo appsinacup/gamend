@@ -28,6 +28,18 @@ it. GAMEND_LIMITS_MAX_FRIENDS_PER_USER and
 GAMEND_LIMITS_MAX_PENDING_FRIEND_REQUESTS are each player's, and hold however
 many requests they accept or send at once.
 
+## Turning requests off
+
+A player who wants no friend requests turns them off: **Allow friend requests**
+on the settings page's Friends tab, or from a client, `PUT /api/v1/me/preferences`
+with `{"key": "friend_requests", "value": "off"}` (`on` to take them again). It is
+read back from the [`preferences` row](/docs/key-value#the-accounts-preferences);
+with no value there, requests are on.
+
+While it is off, `POST /friends` to that player answers 403 `friend_requests_off`.
+Requests already waiting stay and can be answered, the player can still send their
+own, and a request to someone who had asked them first is still an accept.
+
 ## Blacklist
 
 A player can block any user, whether or not a friendship exists between them. The block is symmetric in effect: it does not matter who blocked whom, the two are simply kept apart everywhere. Only the player who created a block can lift it.

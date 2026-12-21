@@ -4298,3 +4298,18 @@ msgstr "Saisis d'abord le code que nous t'envoyons par e-mail."
 #, elixir-autogen, elixir-format
 msgid "Log in again to make this change."
 msgstr "Reconnecte-toi pour effectuer cette modification."
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Allow friend requests"
+msgstr "Autoriser les demandes d'ami"
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "When off, other players can't send you friend requests."
+msgstr "Si cette option est désactivée, les autres joueurs ne peuvent pas t'envoyer de demande d'ami."
+
+#: lib/gamend_web/live_helpers.ex
+#, elixir-autogen, elixir-format
+msgid "This player does not accept friend requests."
+msgstr "Ce joueur n'accepte pas les demandes d'ami."

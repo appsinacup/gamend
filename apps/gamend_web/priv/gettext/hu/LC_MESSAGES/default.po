@@ -4298,3 +4298,18 @@ msgstr "Először add meg az e-mailben küldött kódot."
 #, elixir-autogen, elixir-format
 msgid "Log in again to make this change."
 msgstr "A módosításhoz jelentkezz be újra."
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Allow friend requests"
+msgstr "Barátkérelmek engedélyezése"
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "When off, other players can't send you friend requests."
+msgstr "Ha ki van kapcsolva, a többi játékos nem küldhet neked barátkérelmet."
+
+#: lib/gamend_web/live_helpers.ex
+#, elixir-autogen, elixir-format
+msgid "This player does not accept friend requests."
+msgstr "Ez a játékos nem fogad barátkérelmeket."

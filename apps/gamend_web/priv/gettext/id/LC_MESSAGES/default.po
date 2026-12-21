@@ -4248,3 +4248,18 @@ msgstr "Masukkan dulu kode yang kami kirim ke emailmu."
 #, elixir-autogen, elixir-format
 msgid "Log in again to make this change."
 msgstr "Masuk lagi untuk melakukan perubahan ini."
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Allow friend requests"
+msgstr "Izinkan permintaan pertemanan"
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "When off, other players can't send you friend requests."
+msgstr "Jika dimatikan, pemain lain tidak bisa mengirimimu permintaan pertemanan."
+
+#: lib/gamend_web/live_helpers.ex
+#, elixir-autogen, elixir-format
+msgid "This player does not accept friend requests."
+msgstr "Pemain ini tidak menerima permintaan pertemanan."

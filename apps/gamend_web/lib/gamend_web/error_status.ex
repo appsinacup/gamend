@@ -61,6 +61,7 @@ defmodule GamendWeb.ErrorStatus do
     email_code_required: :forbidden,
     email_not_confirmed: :forbidden,
     forbidden: :forbidden,
+    friend_requests_off: :forbidden,
     full: :forbidden,
     in_party: :forbidden,
     insufficient_funds: :forbidden,

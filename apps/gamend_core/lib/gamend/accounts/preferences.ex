@@ -23,6 +23,10 @@ defmodule Gamend.Accounts.Preferences do
   kept as the browser's is (`Gamend.Accounts.TimeZone.put_device/2`),
   unless the user chose one by hand.
 
+  `"friend_requests"` is core's too, `"on"` or `"off"`: off, nobody can send
+  the user a friend request (`friend_requests?/1`,
+  `Gamend.Friends.create_request/2`). On until they say otherwise.
+
   Those, and the time zone, are what a client reads back, as the row
   `preferences` (`row/1`, `Gamend.KV.Computed`): its owner's only, moved by
   every change here, so a second device sees the theme or the sound change
@@ -50,13 +54,16 @@ defmodule Gamend.Accounts.Preferences do
     end
   end
 
-  @client %{"theme" => ~w(dark light system)}
+  @friend_requests "friend_requests"
+  @on "on"
+  @off "off"
+  @client %{"theme" => ~w(dark light system), @friend_requests => [@on, @off]}
   @row "preferences"
   @time_zone "timezone"
 
   @doc """
   The preferences a page may set (`put_client/3`) from a list: core's
-  `theme` and the host's `:client_preferences`, each with its allowed
+  `theme` and `friend_requests`, and the host's `:client_preferences`, each with its allowed
   values. The device's `"timezone"` is set there too, from any known zone.
   """
   @spec client_keys() :: %{String.t() => [String.t()]}
@@ -120,6 +127,15 @@ defmodule Gamend.Accounts.Preferences do
       _ -> nil
     end
   end
+
+  @doc "Whether other players may send the user a friend request: yes, unless they turned it off."
+  @spec friend_requests?(User.t() | nil) :: boolean()
+  def friend_requests?(user), do: get(user)[@friend_requests] != @off
+
+  @doc "Let other players send the user friend requests, or not. Requests already waiting stay."
+  @spec put_friend_requests(User.t(), boolean()) :: {:ok, User.t()} | {:error, term()}
+  def put_friend_requests(%User{} = user, on?) when is_boolean(on?),
+    do: put_client(user, @friend_requests, if(on?, do: @on, else: @off))
 
   @doc """
   Change a user's preferences: `fun` gets the current map and returns the

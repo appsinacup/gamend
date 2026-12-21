@@ -335,8 +335,10 @@ defmodule Gamend.Friends do
       If a reverse pending request exists (target -> requester) it will be accepted instead,
       and fails as `accept_friend_request/2` does.
       A request or a friendship that already stands is returned as `{:ok, friendship}`.
-      Fails with `:cannot_friend_self`, `:blocked`, `:too_many_pending_requests` or the
-      changeset.
+      A target who turned friend requests off (`Gamend.Accounts.Preferences.friend_requests?/1`)
+      gets no new one: `:friend_requests_off`. Their own request is still accepted by this.
+      Fails with `:cannot_friend_self`, `:blocked`, `:friend_requests_off`,
+      `:too_many_pending_requests` or the changeset.
       
   """
   @spec create_request(Gamend.Accounts.User.t() | user_id(), user_id()) ::
@@ -345,6 +347,7 @@ defmodule Gamend.Friends do
              :cannot_friend_self
              | :not_found
              | :blocked
+             | :friend_requests_off
              | :too_many_pending_requests
              | accept_error()
              | Ecto.Changeset.t()}

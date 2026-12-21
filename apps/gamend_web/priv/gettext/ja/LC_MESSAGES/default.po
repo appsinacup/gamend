@@ -4248,3 +4248,18 @@ msgstr "先に、メールで送信するコードを入力してください。
 #, elixir-autogen, elixir-format
 msgid "Log in again to make this change."
 msgstr "この変更を行うには、もう一度ログインしてください。"
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Allow friend requests"
+msgstr "フレンドリクエストを許可"
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "When off, other players can't send you friend requests."
+msgstr "オフにすると、ほかのプレイヤーはあなたにフレンドリクエストを送れません。"
+
+#: lib/gamend_web/live_helpers.ex
+#, elixir-autogen, elixir-format
+msgid "This player does not accept friend requests."
+msgstr "このプレイヤーはフレンドリクエストを受け付けていません。"

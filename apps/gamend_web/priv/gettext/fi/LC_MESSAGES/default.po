@@ -4298,3 +4298,18 @@ msgstr "Anna ensin koodi, jonka lähetämme sinulle sähköpostitse."
 #, elixir-autogen, elixir-format
 msgid "Log in again to make this change."
 msgstr "Kirjaudu uudelleen tehdäksesi tämän muutoksen."
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Allow friend requests"
+msgstr "Salli kaveripyynnöt"
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "When off, other players can't send you friend requests."
+msgstr "Kun tämä on pois päältä, muut pelaajat eivät voi lähettää sinulle kaveripyyntöjä."
+
+#: lib/gamend_web/live_helpers.ex
+#, elixir-autogen, elixir-format
+msgid "This player does not accept friend requests."
+msgstr "Tämä pelaaja ei ota vastaan kaveripyyntöjä."

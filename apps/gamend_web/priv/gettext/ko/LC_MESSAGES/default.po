@@ -4248,3 +4248,18 @@ msgstr "먼저 이메일로 보내는 코드를 입력하세요."
 #, elixir-autogen, elixir-format
 msgid "Log in again to make this change."
 msgstr "이 변경을 적용하려면 다시 로그인하세요."
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "Allow friend requests"
+msgstr "친구 요청 허용"
+
+#: lib/gamend_web/live/user_live/settings/friends_tab.ex
+#, elixir-autogen, elixir-format
+msgid "When off, other players can't send you friend requests."
+msgstr "끄면 다른 플레이어가 친구 요청을 보낼 수 없습니다."
+
+#: lib/gamend_web/live_helpers.ex
+#, elixir-autogen, elixir-format
+msgid "This player does not accept friend requests."
+msgstr "이 플레이어는 친구 요청을 받지 않습니다."

@@ -50,8 +50,8 @@ defmodule GamendWeb.Api.V1.FriendController do
       bad_request: Schemas.error("A request to yourself (cannot_friend_self)"),
       forbidden:
         Schemas.error(
-          "Blocked (blocked), too many requests out (too_many_pending_requests), or, " <>
-            "when this accepts their request to you, a full friend list (too_many_friends)"
+          "Blocked (blocked), a player who turned friend requests off (friend_requests_off), " <>
+            "too many requests out (too_many_pending_requests), or, when this accepts their request to you, a full friend list (too_many_friends)"
         ),
       not_found: Schemas.error("Their request to you was cancelled meanwhile (not_found)"),
       conflict: Schemas.error("Already friends (already_friends)"),

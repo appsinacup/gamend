@@ -484,7 +484,7 @@ defmodule Gamend.Push do
     secret: true,
     required: :warn,
     with: @apns_group,
-    doc: "Contents of the APNs .p8 key."
+    doc: "Contents of the APNs .p8 key, its line breaks as they are or written as `\\n`."
   )
 
   setting(:apns_key_id, :string,

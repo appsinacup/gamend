@@ -211,7 +211,12 @@ defmodule GamendWeb.HostRuntime do
   end
 
   defp apns_entries(setting) do
-    apns_key = push_secret(setting, :apns_private_key)
+    # Its line breaks may come written as `\n`: an env file, podman's among
+    # them, holds one line a value. The other Apple keys read so too.
+    apns_key =
+      with key when is_binary(key) <- push_secret(setting, :apns_private_key),
+           do: Gamend.Payments.Params.normalize_private_key(key)
+
     apns_key_id = setting.(Gamend.Push, :apns_key_id)
     apns_team_id = setting.(Gamend.Push, :apns_team_id)
     apns_topic = setting.(Gamend.Push, :apns_topic)

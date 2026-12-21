@@ -450,7 +450,7 @@ That declares `GAMEND_UGC_MAX_UPLOADS`, read with
 | `GAMEND_PUSH_ADAPTER` | atom | `:auto` | Set to `log` to route every delivery to the Log provider, credentials or not. |
 | `GAMEND_PUSH_APNS_ENV` | atom | `:production` | `production`, or `sandbox` for dev builds. |
 | `GAMEND_PUSH_APNS_KEY_ID` | string | - | 10-character key id of the APNs auth key. Warns if unset once `GAMEND_PUSH_APNS_PRIVATE_KEY`, `GAMEND_PUSH_APNS_TEAM_ID` or `GAMEND_PUSH_APNS_TOPIC` is set. |
-| `GAMEND_PUSH_APNS_PRIVATE_KEY` | string | - | Contents of the APNs .p8 key. Warns if unset once `GAMEND_PUSH_APNS_KEY_ID`, `GAMEND_PUSH_APNS_TEAM_ID` or `GAMEND_PUSH_APNS_TOPIC` is set. Secret - never log or commit it. |
+| `GAMEND_PUSH_APNS_PRIVATE_KEY` | string | - | Contents of the APNs .p8 key, its line breaks as they are or written as `\n`. Warns if unset once `GAMEND_PUSH_APNS_KEY_ID`, `GAMEND_PUSH_APNS_TEAM_ID` or `GAMEND_PUSH_APNS_TOPIC` is set. Secret - never log or commit it. |
 | `GAMEND_PUSH_APNS_TEAM_ID` | string | - | Apple developer team id. Warns if unset once `GAMEND_PUSH_APNS_PRIVATE_KEY`, `GAMEND_PUSH_APNS_KEY_ID` or `GAMEND_PUSH_APNS_TOPIC` is set. |
 | `GAMEND_PUSH_APNS_TOPIC` | string | - | App bundle id, sent as apns-topic. Warns if unset once `GAMEND_PUSH_APNS_PRIVATE_KEY`, `GAMEND_PUSH_APNS_KEY_ID` or `GAMEND_PUSH_APNS_TEAM_ID` is set. |
 | `GAMEND_PUSH_FCM_CREDENTIALS` | string | - | FCM service-account JSON. Secret - never log or commit it. |

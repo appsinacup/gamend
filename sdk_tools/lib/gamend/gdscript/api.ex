@@ -870,7 +870,8 @@ defmodule Gamend.GDScript.API do
       "record" => [2, 3, 4],
       "record_lobby" => [2, 3, 4],
       "start" => [2, 3],
-      "stats" => [1]
+      "stats" => [1],
+      "update_metadata" => [2]
     },
     "Schedule" => %{
       "cancel" => [1],

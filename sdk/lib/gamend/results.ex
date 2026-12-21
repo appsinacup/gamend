@@ -11,15 +11,16 @@ defmodule Gamend.Results do
   player's history (`list/2`).
 
   **Writes are the server's.** A plugin, the host app or a hook handling a
-  move calls `start/3`, `record/4` and `finish/1`; no client writes a result.
-  An event is one insert and `finish/1` one update that only matches an open
-  row, so a play ends once; the two take turns under the result's lock, so
-  no event lands after the end and the event cap holds.
+  move calls `start/3`, `record/4`, `update_metadata/2` and `finish/1`; no
+  client writes a result. An event is one insert and `finish/1` one update
+  that only matches an open row, so a play ends once; they all take turns
+  under the result's lock, so nothing is written after the end and the event
+  cap holds.
 
   **Reads follow the result's visibility**, KV's words (`readable?/2`), and
-  every write is pushed as it happens (`result_started`, `result_event`,
-  `result_ended`) to the owner's `user:<id>` topic and, when its lobby's
-  members may read it, the lobby's `lobby:<id>`.
+  every write is pushed as it happens (`result_started`, `result_updated`,
+  `result_event`, `result_ended`) to the owner's `user:<id>` topic and, when
+  its lobby's members may read it, the lobby's `lobby:<id>`.
 
 
   **Note:** This is an SDK stub. Calling these functions will raise an error.
@@ -315,7 +316,8 @@ defmodule Gamend.Results do
     A play begun by `user_id`, of `kind` (`match`, `boat_run`): `{:ok,
     result}`. Opts: `:lobby_id` the lobby it runs in, `:visibility` who may
     read it (KV's words, atom or string; `owner_only` by default),
-    `:metadata` what the play is (its settings; never its outcome).
+    `:metadata` what the play is (its settings; never its outcome). Settings
+    known only later go in with `update_metadata/2`.
     
   """
   @spec start(String.t(), String.t(), keyword()) ::
@@ -359,6 +361,51 @@ defmodule Gamend.Results do
 
       _ ->
         raise "Gamend.Results.stats/1 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    What the play is, completed while it runs: settings the server learns only
+    after `start/3` (the seed or the level a client's first message names).
+    What happens in the play is still `record/4`'s.
+    
+    A map is merged into the stored metadata: a key it names is set, every other
+    stays, and a nested map is replaced whole. A function takes the stored map
+    (string keys) and answers the whole new one, to remove a key or to decide
+    from what is there; it runs under the result's lock, inside a transaction,
+    so it only builds the map.
+    
+        {:ok, result} = Results.update_metadata(result, %{"seed" => seed})
+        {:ok, result} = Results.update_metadata(result, &Map.delete(&1, "draft"))
+    
+    `{:ok, result}`, the row as stored now, pushed as `result_updated` when the
+    metadata changed. `{:error, :ended}` once the play is over, `{:error,
+    :not_found}`, or a changeset past `GAMEND_LIMITS_MAX_METADATA_SIZE`.
+    
+  """
+  @spec update_metadata(Gamend.Results.Result.t() | String.t(), map() | (map() -> map())) ::
+          {:ok, Gamend.Results.Result.t()} | {:error, :ended | :not_found | Ecto.Changeset.t()}
+  def update_metadata(_result_id, _change) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if :erlang.phash2(make_ref(), 2) == 0,
+          do: {:error, :not_found},
+          else:
+            {:ok,
+             %Gamend.Results.Result{
+               id: "",
+               user_id: "",
+               lobby_id: nil,
+               kind: "",
+               visibility: "owner_only",
+               status: "open",
+               metadata: %{},
+               started_at: ~U[1970-01-01 00:00:00Z],
+               ended_at: nil
+             }}
+
+      _ ->
+        raise "Gamend.Results.update_metadata/2 is a stub - only available at runtime on Gamend"
     end
   end
 end

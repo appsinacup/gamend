@@ -132,9 +132,11 @@ signal quests_changed(payload: Dictionary)  ## a quest was added, edited or remo
 
 ## Plays (Gamend.Results): the user's own, and their lobby's
 signal result_started(result: Dictionary)
+signal result_updated(result: Dictionary)   ## its metadata changed
 signal result_event(payload: Dictionary)    ## {result_id, event}
 signal result_ended(result: Dictionary)
 signal lobby_result_started(result: Dictionary)
+signal lobby_result_updated(result: Dictionary)
 signal lobby_result_event(payload: Dictionary)
 signal lobby_result_ended(result: Dictionary)
 
@@ -896,6 +898,8 @@ func _handle_user_event(event: String, payload: Dictionary):
 			tournament_match_resolved.emit(payload)
 		"result_started":
 			result_started.emit(payload)
+		"result_updated":
+			result_updated.emit(payload)
 		"result_event":
 			result_event.emit(payload)
 		"result_ended":
@@ -945,6 +949,8 @@ func _handle_lobby_event(event: String, payload: Dictionary):
 			ready_check_failed.emit(payload)
 		"result_started":
 			lobby_result_started.emit(payload)
+		"result_updated":
+			lobby_result_updated.emit(payload)
 		"result_event":
 			lobby_result_event.emit(payload)
 		"result_ended":

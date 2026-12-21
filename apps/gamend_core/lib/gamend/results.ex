@@ -11,15 +11,16 @@ defmodule Gamend.Results do
   player's history (`list/2`).
 
   **Writes are the server's.** A plugin, the host app or a hook handling a
-  move calls `start/3`, `record/4` and `finish/1`; no client writes a result.
-  An event is one insert and `finish/1` one update that only matches an open
-  row, so a play ends once; the two take turns under the result's lock, so
-  no event lands after the end and the event cap holds.
+  move calls `start/3`, `record/4`, `update_metadata/2` and `finish/1`; no
+  client writes a result. An event is one insert and `finish/1` one update
+  that only matches an open row, so a play ends once; they all take turns
+  under the result's lock, so nothing is written after the end and the event
+  cap holds.
 
   **Reads follow the result's visibility**, KV's words (`readable?/2`), and
-  every write is pushed as it happens (`result_started`, `result_event`,
-  `result_ended`) to the owner's `user:<id>` topic and, when its lobby's
-  members may read it, the lobby's `lobby:<id>`.
+  every write is pushed as it happens (`result_started`, `result_updated`,
+  `result_event`, `result_ended`) to the owner's `user:<id>` topic and, when
+  its lobby's members may read it, the lobby's `lobby:<id>`.
   """
 
   import Ecto.Query
@@ -51,7 +52,8 @@ defmodule Gamend.Results do
   A play begun by `user_id`, of `kind` (`match`, `boat_run`): `{:ok,
   result}`. Opts: `:lobby_id` the lobby it runs in, `:visibility` who may
   read it (KV's words, atom or string; `owner_only` by default),
-  `:metadata` what the play is (its settings; never its outcome).
+  `:metadata` what the play is (its settings; never its outcome). Settings
+  known only later go in with `update_metadata/2`.
   """
   @spec start(String.t(), String.t(), keyword()) :: {:ok, Result.t()} | {:error, term()}
   def start(user_id, kind, opts \\ []) when is_binary(user_id) and is_binary(kind) do
@@ -71,6 +73,70 @@ defmodule Gamend.Results do
 
       {:error, _changeset} = error ->
         error
+    end
+  end
+
+  @doc """
+  What the play is, completed while it runs: settings the server learns only
+  after `start/3` (the seed or the level a client's first message names).
+  What happens in the play is still `record/4`'s.
+
+  A map is merged into the stored metadata: a key it names is set, every other
+  stays, and a nested map is replaced whole. A function takes the stored map
+  (string keys) and answers the whole new one, to remove a key or to decide
+  from what is there; it runs under the result's lock, inside a transaction,
+  so it only builds the map.
+
+      {:ok, result} = Results.update_metadata(result, %{"seed" => seed})
+      {:ok, result} = Results.update_metadata(result, &Map.delete(&1, "draft"))
+
+  `{:ok, result}`, the row as stored now, pushed as `result_updated` when the
+  metadata changed. `{:error, :ended}` once the play is over, `{:error,
+  :not_found}`, or a changeset past `GAMEND_LIMITS_MAX_METADATA_SIZE`.
+  """
+  @spec update_metadata(Result.t() | String.t(), map() | (map() -> map())) ::
+          {:ok, Result.t()} | {:error, :ended | :not_found | Ecto.Changeset.t()}
+  def update_metadata(%Result{id: id}, change), do: update_metadata(id, change)
+
+  # String keys, as the stored map has: `%{seed: 1}` sets "seed" rather than
+  # standing beside it.
+  def update_metadata(result_id, %{} = changes) when is_binary(result_id) do
+    changes = Map.new(changes, fn {key, value} -> {to_string(key), value} end)
+    update_metadata(result_id, &Map.merge(&1, changes))
+  end
+
+  # Read and written under the lock `finish/1` takes: two updates keep each
+  # other's keys, and none lands after the end.
+  def update_metadata(result_id, fun) when is_binary(result_id) and is_function(fun, 1) do
+    with_result_lock(result_id, fn ->
+      case get(result_id) do
+        nil -> Repo.rollback(:not_found)
+        %Result{status: ResultStatus.ended()} -> Repo.rollback(:ended)
+        %Result{} = result -> write_metadata(result, fun.(result.metadata || %{}))
+      end
+    end)
+  end
+
+  defp write_metadata(result, metadata) do
+    case Result.metadata_changeset(result, metadata) do
+      %{valid?: false} = changeset ->
+        Repo.rollback(changeset)
+
+      %{changes: changes} when changes == %{} ->
+        result
+
+      %{changes: %{metadata: metadata}} ->
+        from(r in Result, where: r.id == ^result.id and r.status == ^ResultStatus.open())
+        |> Repo.compare_and_set(set: [metadata: metadata])
+        |> case do
+          {:ok, updated} ->
+            push(updated, {:result_updated, updated})
+            updated
+
+          # Deleted beside this: a delete takes no lock.
+          {:error, :precondition_failed} ->
+            Repo.rollback(:not_found)
+        end
     end
   end
 
@@ -145,7 +211,7 @@ defmodule Gamend.Results do
     end
   end
 
-  # One result's events and its end take turns.
+  # One result's events, its metadata and its end take turns.
   defp with_result_lock(result_id, fun), do: Gamend.Lock.serialize("result", result_id, fun)
 
   @doc """

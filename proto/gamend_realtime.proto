@@ -456,8 +456,8 @@ message KvEntry {
 
 // ── Plays (Gamend.Results) ───────────────────────────────────────────────
 
-// "result_started", "result_ended" (user and lobby channels): a play as the
-// REST API's PlayResult has it.
+// "result_started", "result_updated", "result_ended" (user and lobby
+// channels): a play as the REST API's PlayResult has it.
 message PlayResult {
   string id = 1;
   string user_id = 2;

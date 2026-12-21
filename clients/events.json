@@ -67,6 +67,12 @@
   },
   {
     "channel": "user",
+    "event": "result_updated",
+    "signal": "result_updated",
+    "message": "PlayResult"
+  },
+  {
+    "channel": "user",
     "event": "result_event",
     "signal": "result_event",
     "message": "PlayResultEventPushed"
@@ -435,6 +441,12 @@
     "channel": "lobby",
     "event": "result_started",
     "signal": "lobby_result_started",
+    "message": "PlayResult"
+  },
+  {
+    "channel": "lobby",
+    "event": "result_updated",
+    "signal": "lobby_result_updated",
     "message": "PlayResult"
   },
   {

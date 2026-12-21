@@ -24,7 +24,7 @@ The same rows answer three questions:
 | `kind` | What was played, a word the game picks: `match`, `boat_run`, `test`. |
 | `visibility` | Who may read it, in KV's words (below). |
 | `status` | `open` while the play runs, `ended` once it is over. |
-| `metadata` | What the play was, set when it starts: the settings, the language. Never its outcome, which is the events'. |
+| `metadata` | What the play was: the settings, the language. Set when it starts, and completed while it is open (`update_metadata/2`). Never its outcome, which is the events'. |
 | `started_at`, `ended_at` | When it began, and ended (`null` while open). |
 
 `result_events`, what happened:
@@ -57,7 +57,15 @@ Gamend.Results.record(result, "hint", 10)
 {:ok, result} = Gamend.Results.finish(result)
 ```
 
-An event is one insert, and `finish/1` one update that only matches an open row, so a play ends once however many places try to end it; the second answers `{:error, :already_ended}`. The two take turns under the result's lock: an event is written before the end or answers `{:error, :ended}`, even through a result struct read while it was still open, and the event cap holds however many writes arrive together.
+Settings the server learns only after the start (the player enters a lobby, and their first message names the level and the deck) are added with `update_metadata/2`, while the play is open:
+
+```elixir
+{:ok, result} = Gamend.Results.update_metadata(result, %{"level" => level, "deck" => deck})
+```
+
+A map is merged into the stored one: the keys it names are set, the others stay, and a nested map is replaced whole. A function takes the stored map and answers the whole new one, to remove a key or decide from what is there: `update_metadata(result, &Map.delete(&1, "draft"))`. An ended play answers `{:error, :ended}`, and a map over the size cap a changeset, with nothing written. It is for what the play is; what happens in it is still an event.
+
+An event is one insert, and `finish/1` one update that only matches an open row, so a play ends once however many places try to end it; the second answers `{:error, :already_ended}`. They and `update_metadata/2` take turns under the result's lock: an event is written before the end or answers `{:error, :ended}`, even through a result struct read while it was still open, and the event cap holds however many writes arrive together.
 
 `record_lobby/4` writes the same event to every open result of a lobby, for code that knows the lobby and not its players (a timer, a disconnect).
 
@@ -72,6 +80,7 @@ A client that holds the user socket gets every event as it is written, and needs
 | Event | On | Carries |
 |---|---|---|
 | `result_started` | `user:<id>` | the result |
+| `result_updated` | `user:<id>` | the result, its `metadata` changed |
 | `result_event` | `user:<id>` | `result_id` and the event |
 | `result_ended` | `user:<id>` | the result |
 

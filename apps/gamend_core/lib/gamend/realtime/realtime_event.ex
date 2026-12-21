@@ -5,7 +5,8 @@ defmodule Gamend.Realtime.RealtimeEvent do
 
   use Gamend.Names,
       ~w(updated notification_created notifications_read friend_updated kv_updated kv_deleted
-         wallet_updated inventory_updated purchase_updated entitlement_changed result_started result_event result_ended
+         wallet_updated inventory_updated purchase_updated entitlement_changed result_started result_updated
+         result_event result_ended
          chat_message_created chat_message_updated chat_message_deleted chat_muted chat_unmuted
          chat_read quest_progress quest_completed quest_claimed quests_changed account_banned
          group_invite_accepted group_invite_declined group_invite_cancelled group_join_request_approved group_join_request_rejected

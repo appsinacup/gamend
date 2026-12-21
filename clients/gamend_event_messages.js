@@ -19,6 +19,7 @@ export const EVENT_MESSAGES = [
   ["*", "purchase_updated", "Purchase"],
   ["*", "entitlement_changed", "Entitlement"],
   ["*", "result_started", "PlayResult"],
+  ["*", "result_updated", "PlayResult"],
   ["*", "result_event", "PlayResultEventPushed"],
   ["*", "result_ended", "PlayResult"],
   ["*", "chat_message_created", "ChatMessage"],

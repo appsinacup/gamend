@@ -118,6 +118,29 @@ defmodule Gamend.CapRaceTest do
     assert late == [], "#{length(late)} events landed after the play ended"
   end
 
+  test "metadata updates landing together keep each other's keys", %{user: user} do
+    {:ok, result} = unboxed(fn -> Results.start(user.id, "metadata_race") end)
+
+    results = race(@racers, fn i -> Results.update_metadata(result, %{"k#{i}" => i}) end)
+
+    assert Enum.all?(results, &match?({:ok, _}, &1)), inspect(results)
+    assert map_size(unboxed(fn -> Results.get(result.id) end).metadata) == @racers
+  end
+
+  test "metadata updated beside finish is on the ended play or is refused", %{user: user} do
+    {:ok, result} = unboxed(fn -> Results.start(user.id, "metadata_finish_race") end)
+
+    updates =
+      for i <- 1..@racers, do: fn -> Results.update_metadata(result, %{"k#{i}" => i}) end
+
+    [finished | updated] = race([fn -> Results.finish(result) end | updates])
+
+    assert {:ok, %{metadata: at_the_end}} = finished
+    assert Enum.all?(updated, &(match?({:ok, _}, &1) or &1 == {:error, :ended})), inspect(updated)
+    assert map_size(at_the_end) == Enum.count(updated, &match?({:ok, _}, &1))
+    assert unboxed(fn -> Results.get(result.id) end).metadata == at_the_end
+  end
+
   test "what friends send stops at max_notifications_per_user", %{user: user} do
     friends =
       unboxed(fn ->

@@ -2,7 +2,8 @@ defmodule Gamend.Results.Result do
   @moduledoc """
   Ecto schema for `results`: one play by one player (`Gamend.Results`).
 
-  `metadata` is what the play was (its settings), set when it starts; what
+  `metadata` is what the play was (its settings), set when it starts and
+  completed while it is open (`Gamend.Results.update_metadata/2`); what
   happened is its events (`Gamend.Results.Event`). `lobby_id` is the lobby
   it ran in, kept as a plain id: the lobby is deleted long before the
   result is.
@@ -57,6 +58,15 @@ defmodule Gamend.Results.Result do
     |> validate_inclusion(:visibility, @visibilities)
     |> Gamend.Limits.validate_metadata_size(:metadata)
     |> foreign_key_constraint(:user_id)
+  end
+
+  @doc false
+  @spec metadata_changeset(t(), map()) :: Ecto.Changeset.t()
+  def metadata_changeset(result, metadata) do
+    result
+    |> cast(%{metadata: metadata}, [:metadata])
+    |> validate_required([:metadata])
+    |> Gamend.Limits.validate_metadata_size(:metadata)
   end
 end
 

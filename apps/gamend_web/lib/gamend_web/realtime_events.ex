@@ -50,6 +50,7 @@ defmodule GamendWeb.RealtimeEvents do
     {@user, "entitlement_changed", true, "entitlement",
      "An entitlement of the user's was granted, extended, renewed or revoked"},
     {@user, "result_started", true, "result", "A play of the user's began (Gamend.Results)"},
+    {@user, "result_updated", true, "result", "The settings of a play of the user's changed"},
     {@user, "result_event", true, "result id + event",
      "Something happened in a play of the user's"},
     {@user, "result_ended", true, "result", "A play of the user's ended"},
@@ -139,6 +140,7 @@ defmodule GamendWeb.RealtimeEvents do
     {@lobby, "chat_message_updated", true, "chat message", "Lobby chat message edited"},
     {@lobby, "chat_message_deleted", true, "message id", "Lobby chat message deleted"},
     {@lobby, "result_started", true, "result", "A play its members may read began"},
+    {@lobby, "result_updated", true, "result", "That play's settings changed"},
     {@lobby, "result_event", true, "result id + event", "Something happened in that play"},
     {@lobby, "result_ended", true, "result", "That play ended"},
 
@@ -257,6 +259,7 @@ defmodule GamendWeb.RealtimeEvents do
     {"lobby", "result_ended"} => "lobby_result_ended",
     {"lobby", "result_event"} => "lobby_result_event",
     {"lobby", "result_started"} => "lobby_result_started",
+    {"lobby", "result_updated"} => "lobby_result_updated",
     {"lobby", "state_changed"} => "lobby_state_changed",
     {"lobby", "updated"} => "lobby_updated",
     {"lobby", "user_joined"} => "lobby_member_joined",

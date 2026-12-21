@@ -186,6 +186,17 @@ defmodule GamendWeb.LobbyChannel do
   end
 
   @impl true
+  def handle_info({:result_updated, result}, socket) do
+    push_event(
+      socket,
+      RealtimeEvent.result_updated(),
+      result |> Jason.encode!() |> Jason.decode!()
+    )
+
+    {:noreply, socket}
+  end
+
+  @impl true
   def handle_info({:result_event, %{result_id: result_id, event: event}}, socket) do
     payload = %{result_id: result_id, event: event |> Jason.encode!() |> Jason.decode!()}
     push_event(socket, RealtimeEvent.result_event(), payload)

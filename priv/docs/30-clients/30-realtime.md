@@ -132,6 +132,7 @@ The join's reply carries the server's clock, `{"server_now": <milliseconds since
 | purchase_updated | A purchase of the user's was fulfilled, revoked (a refund, a dispute) or restored, on any provider | the purchase, as `POST /api/v1/payments/validate/:provider` answers it |
 | entitlement_changed | An entitlement of the user's was granted, extended, renewed or revoked: read Pro (or any unlock) again without asking | the entitlement, as `GET /api/v1/payments/entitlements` lists it (its `status`, `expires_at`) |
 | result_started | A play of the user's began ([results](/docs/results)) | the result |
+| result_updated | The settings (`metadata`) of a play of the user's changed while it runs | the result |
 | result_event | Something happened in a play of the user's | {result_id, event} |
 | result_ended | A play of the user's ended | the result |
 | tournament_updated / tournament_finished | A tournament the user entered changed state | {tournament_id, slug, state} |
@@ -183,7 +184,7 @@ A payload is checked against its row before the channel acts on it: a missing ke
 | chat_message_updated | Lobby chat message edited | {id, content, metadata, sender_id, sender_name, chat_type, chat_ref_id, inserted_at} |
 | chat_message_deleted | Lobby chat message deleted | {id} |
 | state_changed | The lobby moved to another lifecycle state | {lobby_id, from, to, state_changed_at} |
-| result_started, result_event, result_ended | A play its members may read, as on `user:<id>` | as on `user:<id>` |
+| result_started, result_updated, result_event, result_ended | A play its members may read, as on `user:<id>` | as on `user:<id>` |
 | ready_check_started / ready_check_updated / ready_check_passed / ready_check_failed | A ready check opened, someone answered, or it resolved | The ready check with its participants |
 
 ### LobbiesChannel `lobbies`

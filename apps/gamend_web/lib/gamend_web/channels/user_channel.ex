@@ -485,6 +485,11 @@ defmodule GamendWeb.UserChannel do
     {:noreply, socket}
   end
 
+  def handle_info({:result_updated, result}, socket) do
+    push_event(socket, RealtimeEvent.result_updated(), result_payload(result))
+    {:noreply, socket}
+  end
+
   def handle_info({:result_event, %{result_id: result_id, event: event}}, socket) do
     push_event(socket, RealtimeEvent.result_event(), %{
       result_id: result_id,

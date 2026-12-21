@@ -267,7 +267,11 @@ defmodule GamendWeb.EventCodec do
 
   # Plays (`Gamend.Results`), on the user and lobby channels.
   defp message_for(_kind, event, p)
-       when event in [RealtimeEvent.result_started(), RealtimeEvent.result_ended()],
+       when event in [
+              RealtimeEvent.result_started(),
+              RealtimeEvent.result_updated(),
+              RealtimeEvent.result_ended()
+            ],
        do: play_result(p)
 
   defp message_for(_kind, RealtimeEvent.result_event(), p),

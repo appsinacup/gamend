@@ -14,6 +14,7 @@
 - [added] A plugin can check an avatar before it is set, and refuse it, as it can a name. **Hosts:** `before_user_update` now also runs for avatars, with `"profile_url"`; a hook that refuses what it does not know refuses those too.
 - [added] A host can call a hooks function as a given player: `Gamend.Hooks.with_caller/2`.
 - [added] A client can send a write again safely: with an `Idempotency-Key` header, or `idempotency_key` on a hook call over the socket or WebRTC, the server runs it once and answers a repeat with the first reply, except a 429, which may be sent again with the same key. Every SDK can send one. **Hosts:** run the migration.
+- [added] A plugin can add settings to a play's result after it started, while it runs: `Gamend.Results.update_metadata/2`. Clients get the change as `result_updated`.
 - [changed] App store payments: renewals extend the entitlement, Play subscriptions and plan changes are followed and acknowledged, and named test accounts can buy in production.
 - [changed] The theme switch offers System, Light and Dark, so a reader can go back to following their device. It is in the footer for a visitor, no longer in the navbar. **Hosts:** translate "Theme", "System theme", "Light theme" and "Dark theme"; a custom switch sends `phx:set-theme` with `{theme}` in place of `phx:toggle-theme`.
 - [changed] One backdrop under every overlay, and panels, cards, menus and links hold still in Safari.

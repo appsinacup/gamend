@@ -187,6 +187,8 @@
      the next line (Safari, Romanian "cu-vinte", 2026-12-21). */
   .side-link-label-rail > span { @apply inline-block max-w-full @min-[8rem]/side:inline; }
   .side-link-label-tab { @apply truncate; }
+  /* A group's name over its links (`"group"`), the open sidebar's only. */
+  .side-heading { @apply hidden @min-[8rem]/side:block px-3 pt-2 text-[11px]! tracking-widest!; }
   .side-link-label { @apply min-w-0 max-w-full @min-[8rem]/side:flex-1 @min-[8rem]/side:truncate; }
 }
 

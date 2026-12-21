@@ -53,8 +53,8 @@ defmodule GamendWeb.HostLayoutNavigation do
     # (`[data-nav~=side]`).
     bar_links =
       if assigns.side?,
-        do: Enum.reject(assigns.primary_links, &side_link?/1),
-        else: assigns.primary_links
+        do: Enum.reject(assigns.primary_links, &(side_link?(&1) or side_only?(&1))),
+        else: Enum.reject(assigns.primary_links, &side_only?/1)
 
     # The bar has no theme switch (2026-12-15, user): a signed-in reader finds
     # it in their menu (`user_menu/1`), a visitor or a guest in the footer
@@ -279,8 +279,8 @@ defmodule GamendWeb.HostLayoutNavigation do
     # same.
     primary_links =
       if assigns.side? or assigns.auto?,
-        do: Enum.reject(assigns.primary_links, &side_link?/1),
-        else: assigns.primary_links
+        do: Enum.reject(assigns.primary_links, &(side_link?(&1) or side_only?(&1))),
+        else: Enum.reject(assigns.primary_links, &side_only?/1)
 
     # Items flagged "mobile": "pinned" render inline (left of the hamburger)
     # instead of inside the dropdown, so they stay visible on mobile.
@@ -485,6 +485,20 @@ defmodule GamendWeb.HostLayoutNavigation do
   (`tone/1`). Groups, drawn entries and readonly badges stay in the bar
   (`desktop_nav/1`). With `"layout": "auto"` (`auto`) it shows only where
   the bar holds no stage (`auto_layout?/1`).
+
+  Three keys are the sidebar's own (2026-12-21):
+
+    * `"group"`, on a link: the heading over it and the links after it with
+      the same one, translated as a label is. In the rail a hairline stands
+      for it, but over the first.
+    * `"place": "side"`, on an entry the host draws (`"render"`): drawn
+      here, in its place among the links, and nowhere else; `variant` is
+      `:side`. It lays itself out by the sidebar's width
+      (`@min-[8rem]/side:`), the rail included.
+    * `"mark"`, on a link: a `{Module.fun}` token naming a host function
+      component drawn inside the link's box (a bar along its edge), given
+      what a `"render"` is, `variant` `:side` here and `:tab` in the tab
+      bar (`tab_nav/1`).
   """
   attr :prepared, :map,
     default: nil,
@@ -492,8 +506,10 @@ defmodule GamendWeb.HostLayoutNavigation do
 
   def side_nav(assigns) do
     assigns = navigation_assigns(assigns)
-    links = Enum.filter(assigns.primary_links, &side_link?/1)
-    assigns = assign(assigns, :links, marked_links(links, assigns.current_path))
+    links = Enum.filter(assigns.primary_links, &(side_link?(&1) or side_only?(&1)))
+
+    assigns =
+      assign(assigns, :links, links |> marked_links(assigns.current_path) |> with_headings())
 
     ~H"""
     <nav
@@ -507,7 +523,14 @@ defmodule GamendWeb.HostLayoutNavigation do
       ]}
     >
       {render_slot(@logo)}
-      <.side_nav_item :for={{link, active?} <- @links} link={link} active?={active?} />
+      <%= for {link, active?, heading} <- @links do %>
+        <.side_nav_heading :if={heading} label={heading.label} first?={heading.first?} />
+        <%= if rendered?(link) do %>
+          {link["render_fun"].(:side)}
+        <% else %>
+          <.side_nav_item link={link} active?={active?} />
+        <% end %>
+      <% end %>
       <button
         :if={!@flush}
         type="button"
@@ -587,6 +610,32 @@ defmodule GamendWeb.HostLayoutNavigation do
     """
   end
 
+  # The links as `{link, active?, heading}`: `heading` (`%{label, first?}`)
+  # on the first link of each run with the same `"group"`, nil on the rest.
+  # `first?`: nothing above it, so the rail draws no hairline there.
+  defp with_headings(marked) do
+    {links, _group} =
+      Enum.map_reduce(marked, {nil, true}, fn {link, active?}, {group, first?} ->
+        own = link["group"]
+        heading = if is_binary(own) and own != group, do: %{label: own, first?: first?}
+        {{link, active?, heading}, {own, first? and rendered?(link)}}
+      end)
+
+    links
+  end
+
+  attr :label, :string, required: true
+  attr :first?, :boolean, required: true
+
+  # A group's name over its links; in the rail, which has no room for one, a
+  # hairline above them.
+  defp side_nav_heading(assigns) do
+    ~H"""
+    <hr :if={!@first?} class="mx-2 my-1 border-base-300 @min-[8rem]/side:hidden" />
+    <.eyebrow class="side-heading">{translate_label(@label)}</.eyebrow>
+    """
+  end
+
   attr :link, :map, required: true
   attr :active?, :boolean, default: false
   attr :compact, :boolean, default: false, doc: "the tab bar's cell: smaller words, less room"
@@ -624,6 +673,7 @@ defmodule GamendWeb.HostLayoutNavigation do
         ]
       }
     >
+      {marked(@link, if(@compact, do: :tab, else: :side))}
       <.icon :if={@link["icon"]} name={@link["icon"]} class={icon_class(@link, "size-6 shrink-0")} />
       <span class={[
         if(@compact, do: "side-link-label-tab", else: "side-link-label-rail"),
@@ -1360,6 +1410,7 @@ defmodule GamendWeb.HostLayoutNavigation do
       |> Enum.map(&resolve_entry_status(&1, scope))
       |> Enum.map(&resolve_entry_href(&1, scope, assigns[:current_path], assigns[:locale]))
       |> Enum.map(&resolve_entry_render(&1, scope, assigns[:current_path], assigns[:nav_key]))
+      |> Enum.map(&resolve_entry_mark(&1, scope, assigns[:current_path], assigns[:nav_key]))
     end
 
     assign(assigns,
@@ -1469,6 +1520,9 @@ defmodule GamendWeb.HostLayoutNavigation do
   # and a readonly badge stay in the bar.
   defp side_link?(entry),
     do: not dropdown_entry?(entry) and not rendered?(entry) and not readonly?(entry)
+
+  # An entry the host draws in the sidebar alone (`"place": "side"`).
+  defp side_only?(entry), do: rendered?(entry) and Map.get(entry, "place") == "side"
 
   # An entry's `"count"`: a `{Module.fun}` token that resolves to a number of
   # things waiting for the viewer there (quests to claim), drawn as the same
@@ -1597,19 +1651,33 @@ defmodule GamendWeb.HostLayoutNavigation do
   # wallet's km stood still after the round that earned them). With the
   # page's `nav_key` captured, the entry changes when it does.
   defp resolve_entry_render(%{"render" => "{" <> _ = token} = entry, scope, current_path, nav_key) do
+    Map.put(entry, "render_fun", draws(token, scope, current_path, nav_key))
+  end
+
+  defp resolve_entry_render(entry, _scope, _current_path, _nav_key), do: entry
+
+  # An entry's `"mark"`, resolved as its `"render"` is.
+  defp resolve_entry_mark(%{"mark" => "{" <> _ = token} = entry, scope, current_path, nav_key),
+    do: Map.put(entry, "mark_fun", draws(token, scope, current_path, nav_key))
+
+  defp resolve_entry_mark(entry, _scope, _current_path, _nav_key), do: entry
+
+  # A token's component as a function of the variant.
+  defp draws(token, scope, current_path, nav_key) do
     name = token |> String.trim("{") |> String.trim("}") |> String.trim()
 
-    Map.put(entry, "render_fun", fn variant ->
+    fn variant ->
       render_token(name, %{
         scope: scope,
         current_path: current_path,
         variant: variant,
         nav_key: nav_key
       })
-    end)
+    end
   end
 
-  defp resolve_entry_render(entry, _scope, _current_path, _nav_key), do: entry
+  defp marked(%{"mark_fun" => mark}, variant) when is_function(mark, 1), do: mark.(variant)
+  defp marked(_link, _variant), do: nil
 
   defp render_token(name, assigns) do
     {fun_str, mod_parts} = name |> String.split(".") |> List.pop_at(-1)

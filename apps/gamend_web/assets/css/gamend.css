@@ -182,6 +182,10 @@
   /* In the rail a label is at most two 14px lines (`max-lines-2`, never
      `line-clamp`: in Safari it jumped a pixel as the pointer passed). */
   .side-link-label-rail { @apply max-lines-2 break-words hyphens-auto @max-[8rem]/side:leading-3.5; }
+  /* A word goes to the second line whole; only one wider than the rail by
+     itself is split, with a hyphen. `hyphens` alone split a word that fitted
+     the next line (Safari, Romanian "cu-vinte", 2026-12-21). */
+  .side-link-label-rail > span { @apply inline-block max-w-full @min-[8rem]/side:inline; }
   .side-link-label-tab { @apply truncate; }
   .side-link-label { @apply min-w-0 max-w-full @min-[8rem]/side:flex-1 @min-[8rem]/side:truncate; }
 }

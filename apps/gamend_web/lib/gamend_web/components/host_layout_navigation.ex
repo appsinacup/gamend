@@ -629,7 +629,15 @@ defmodule GamendWeb.HostLayoutNavigation do
         if(@compact, do: "side-link-label-tab", else: "side-link-label-rail"),
         "side-link-label"
       ]}>
-        {translate_label(@link["label"])}
+        <%= if @compact do %>
+          {translate_label(@link["label"])}
+        <% else %>
+          <%!-- Each word its own box (`.side-link-label-rail`), so the rail
+                moves a word down whole before it splits one. --%>
+          <%= for word <- label_words(@link["label"]) do %>
+            <span>{word}</span>
+          <% end %>
+        <% end %>
       </span>
       <span class="hidden @min-[8rem]/side:contents"><.nav_badge entry={@link} /></span>
       <.count_pill
@@ -2222,6 +2230,8 @@ defmodule GamendWeb.HostLayoutNavigation do
   end
 
   defp translate_label(label), do: label
+
+  defp label_words(label), do: label |> translate_label() |> to_string() |> String.split()
 
   # Base icon size plus an optional per-item color class from config.
   # An entry's `"color"` is a class on its icon; its `"tone"` colours the

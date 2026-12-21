@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1652">
+    <meta name="project" content="gamend_core v1.1.1653">
 
 
-    <title>Gamend.Accounts.Preferences — gamend_core v1.1.1652</title>
+    <title>Gamend.Accounts.Preferences — gamend_core v1.1.1653</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-741A378F.js"></script>
+    <script defer src="dist/sidebar_items-87C7C1B8.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1652
+          v1.1.1653
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Accounts.<wbr />Preferences</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1652)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1653)</small>
 
     </h1>
 
@@ -128,7 +128,9 @@ values, e.g. <code class="inline">%{&quot;game_sounds&quot; =&gt; ~w(on off)}</c
 those keys, with only those values, can be written that way. A client
 also says its device's time zone that way (<code class="inline">&quot;timezone&quot;</code>, an IANA name):
 kept as the browser's is (<a href="Gamend.Accounts.TimeZone.html#put_device/2"><code class="inline">Gamend.Accounts.TimeZone.put_device/2</code></a>),
-unless the user chose one by hand.</p><p>Those, and the time zone, are what a client reads back, as the row
+unless the user chose one by hand.</p><p><code class="inline">&quot;friend_requests&quot;</code> is core's too, <code class="inline">&quot;on&quot;</code> or <code class="inline">&quot;off&quot;</code>: off, nobody can send
+the user a friend request (<a href="#friend_requests?/1"><code class="inline">friend_requests?/1</code></a>,
+<a href="Gamend.Friends.html#create_request/2"><code class="inline">Gamend.Friends.create_request/2</code></a>). On until they say otherwise.</p><p>Those, and the time zone, are what a client reads back, as the row
 <code class="inline">preferences</code> (<a href="#row/1"><code class="inline">row/1</code></a>, <a href="Gamend.KV.Computed.html"><code class="inline">Gamend.KV.Computed</code></a>): its owner's only, moved by
 every change here, so a second device sees the theme or the sound change
 the first made.</p>
@@ -155,8 +157,18 @@ the first made.</p>
       </div>
 
         <div class="summary-synopsis"><p>The preferences a page may set (<a href="#put_client/3"><code class="inline">put_client/3</code></a>) from a list: core's
-<code class="inline">theme</code> and the host's <code class="inline">:client_preferences</code>, each with its allowed
+<code class="inline">theme</code> and <code class="inline">friend_requests</code>, and the host's <code class="inline">:client_preferences</code>, each with its allowed
 values. The device's <code class="inline">&quot;timezone&quot;</code> is set there too, from any known zone.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#friend_requests?/1" data-no-tooltip="" translate="no">friend_requests?(user)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Whether other players may send the user a friend request: yes, unless they turned it off.</p></div>
 
     </div>
 
@@ -192,6 +204,16 @@ saved theme, so the device decides again. <code class="inline">&quot;timezone&qu
 <a href="#client_keys/0"><code class="inline">client_keys/0</code></a>: its value is any known IANA zone, the device's, saved
 unless the user picked one by hand (<code class="inline">TimeZone.put_device/2</code>); a host's
 <code class="inline">:client_preferences</code> entry for it is not read.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#put_friend_requests/2" data-no-tooltip="" translate="no">put_friend_requests(user, on?)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Let other players send the user friend requests, or not. Requests already waiting stay.</p></div>
 
     </div>
 
@@ -252,7 +274,7 @@ new one. <code class="inline">{:ok, user}</code> with the saved user; the row <c
       <h1 class="signature" translate="no">client_keys()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/preferences.ex#L63" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/preferences.ex#L70" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -268,8 +290,36 @@ new one. <code class="inline">{:ok, user}</code> with the saved user; the row <c
       </div>
 
 <p>The preferences a page may set (<a href="#put_client/3"><code class="inline">put_client/3</code></a>) from a list: core's
-<code class="inline">theme</code> and the host's <code class="inline">:client_preferences</code>, each with its allowed
+<code class="inline">theme</code> and <code class="inline">friend_requests</code>, and the host's <code class="inline">:client_preferences</code>, each with its allowed
 values. The device's <code class="inline">&quot;timezone&quot;</code> is set there too, from any known zone.</p>
+  </section>
+</section>
+<section class="detail" id="friend_requests?/1">
+
+  <div class="detail-header">
+    <a href="#friend_requests?/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">friend_requests?(user)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/preferences.ex#L133" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> friend_requests?(<a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>() | nil) :: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>()</pre>
+
+      </div>
+
+<p>Whether other players may send the user a friend request: yes, unless they turned it off.</p>
   </section>
 </section>
 <section class="detail" id="get/1">
@@ -282,7 +332,7 @@ values. The device's <code class="inline">&quot;timezone&quot;</code> is set the
       <h1 class="signature" translate="no">get(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/preferences.ex#L41" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/preferences.ex#L45" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -310,7 +360,7 @@ values. The device's <code class="inline">&quot;timezone&quot;</code> is set the
       <h1 class="signature" translate="no">locale(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/preferences.ex#L46" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/preferences.ex#L50" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -338,7 +388,7 @@ values. The device's <code class="inline">&quot;timezone&quot;</code> is set the
       <h1 class="signature" translate="no">put_client(user, key, zone)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/preferences.ex#L83" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/preferences.ex#L90" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -362,6 +412,35 @@ unless the user picked one by hand (<code class="inline">TimeZone.put_device/2</
 <code class="inline">:client_preferences</code> entry for it is not read.</p>
   </section>
 </section>
+<section class="detail" id="put_friend_requests/2">
+
+  <div class="detail-header">
+    <a href="#put_friend_requests/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">put_friend_requests(user, on?)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/preferences.ex#L137" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> put_friend_requests(<a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>()) ::
+  {:ok, <a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>()} | {:error, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}</pre>
+
+      </div>
+
+<p>Let other players send the user friend requests, or not. Requests already waiting stay.</p>
+  </section>
+</section>
 <section class="detail" id="row/1">
 
   <div class="detail-header">
@@ -372,7 +451,7 @@ unless the user picked one by hand (<code class="inline">TimeZone.put_device/2</
       <h1 class="signature" translate="no">row(arg1)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/preferences.ex#L106" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/preferences.ex#L113" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -402,7 +481,7 @@ their <code class="inline">&quot;timezone&quot;</code>, or nil with no such user
       <h1 class="signature" translate="no">theme(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/preferences.ex#L117" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/preferences.ex#L124" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -430,7 +509,7 @@ their <code class="inline">&quot;timezone&quot;</code>, or nil with no such user
       <h1 class="signature" translate="no">update(user, fun)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/preferences.ex#L129" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/preferences.ex#L145" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -459,9 +538,9 @@ new one. <code class="inline">{:ok, user}</code> with the saved user; the row <c
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1652">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1653">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1652">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1653">Hex Preview</a>
 
             </span>
 

@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1652">
+    <meta name="project" content="gamend_core v1.1.1653">
 
 
-    <title>Gamend.Friends — gamend_core v1.1.1652</title>
+    <title>Gamend.Friends — gamend_core v1.1.1653</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-741A378F.js"></script>
+    <script defer src="dist/sidebar_items-87C7C1B8.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1652
+          v1.1.1653
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Friends</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1652)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1653)</small>
 
     </h1>
 
@@ -340,8 +340,10 @@ it was accepted (or blocked) first.</p></div>
   If a reverse pending request exists (target -&gt; requester) it will be accepted instead,
   and fails as <a href="#accept_friend_request/2"><code class="inline">accept_friend_request/2</code></a> does.
   A request or a friendship that already stands is returned as <code class="inline">{:ok, friendship}</code>.
-  Fails with <code class="inline">:cannot_friend_self</code>, <code class="inline">:blocked</code>, <code class="inline">:too_many_pending_requests</code> or the
-  changeset.</p></div>
+  A target who turned friend requests off (<a href="Gamend.Accounts.Preferences.html#friend_requests?/1"><code class="inline">Gamend.Accounts.Preferences.friend_requests?/1</code></a>)
+  gets no new one: <code class="inline">:friend_requests_off</code>. Their own request is still accepted by this.
+  Fails with <code class="inline">:cannot_friend_self</code>, <code class="inline">:blocked</code>, <code class="inline">:friend_requests_off</code>,
+  <code class="inline">:too_many_pending_requests</code> or the changeset.</p></div>
 
     </div>
 
@@ -588,7 +590,7 @@ a block placed since included.</p></div>
       <h1 class="signature" translate="no">accept_error()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L53" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L54" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -623,7 +625,7 @@ already, or a friend list at its cap.</p>
       <h1 class="signature" translate="no">user_id()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L46" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L47" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -664,7 +666,7 @@ already, or a friend list at its cap.</p>
       <h1 class="signature" translate="no">accept_friend_request(friendship_id, user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L458" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L469" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -697,7 +699,7 @@ already, or a friend list at its cap.</p>
       <h1 class="signature" translate="no">any_blocked?(user_id, other_ids)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L954" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L965" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -726,7 +728,7 @@ direction. One query, regardless of how many others are checked.</p>
       <h1 class="signature" translate="no">any_blocked_between?(ids, other_ids)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L973" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L984" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -756,7 +758,7 @@ query.</p>
       <h1 class="signature" translate="no">block_friend_request(friendship_id, user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L598" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L609" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -788,7 +790,7 @@ it was accepted (or blocked) first.</p>
       <h1 class="signature" translate="no">block_user(user, blocked_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L633" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L644" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -822,7 +824,7 @@ replaced, so blocking supersedes a pending request or an active friendship.</p><
       <h1 class="signature" translate="no">blocked?(requester_id, target_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L418" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L429" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -851,7 +853,7 @@ direction between the two user IDs.</p>
       <h1 class="signature" translate="no">blocked_pairs(user_ids)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L735" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L746" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -882,7 +884,7 @@ which is what makes per-pair filtering cheap in matchmaking.</p>
       <h1 class="signature" translate="no">cancel_request(friendship_id, user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L527" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L538" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -914,7 +916,7 @@ which is what makes per-pair filtering cheap in matchmaking.</p>
       <h1 class="signature" translate="no">count_all_blocks(opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L800" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L811" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -944,7 +946,7 @@ which is what makes per-pair filtering cheap in matchmaking.</p>
       <h1 class="signature" translate="no">count_all_friendships(opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L870" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L881" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -972,7 +974,7 @@ which is what makes per-pair filtering cheap in matchmaking.</p>
       <h1 class="signature" translate="no">count_blocked_for_user(user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1019" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1030" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1000,7 +1002,7 @@ which is what makes per-pair filtering cheap in matchmaking.</p>
       <h1 class="signature" translate="no">count_blocked_users(user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L776" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L787" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1028,7 +1030,7 @@ which is what makes per-pair filtering cheap in matchmaking.</p>
       <h1 class="signature" translate="no">count_friends_for_user(user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1144" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1155" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1056,7 +1058,7 @@ which is what makes per-pair filtering cheap in matchmaking.</p>
       <h1 class="signature" translate="no">count_incoming_requests(user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1197" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1208" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1084,7 +1086,7 @@ which is what makes per-pair filtering cheap in matchmaking.</p>
       <h1 class="signature" translate="no">count_outgoing_requests(user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1242" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1253" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1112,7 +1114,7 @@ which is what makes per-pair filtering cheap in matchmaking.</p>
       <h1 class="signature" translate="no">create_request(requester_id, target_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L227" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L231" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1129,6 +1131,7 @@ which is what makes per-pair filtering cheap in matchmaking.</p>
      :cannot_friend_self
      | :not_found
      | :blocked
+     | :friend_requests_off
      | :too_many_pending_requests
      | <a href="#t:accept_error/0">accept_error</a>()
      | <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
@@ -1139,8 +1142,10 @@ which is what makes per-pair filtering cheap in matchmaking.</p>
   If a reverse pending request exists (target -&gt; requester) it will be accepted instead,
   and fails as <a href="#accept_friend_request/2"><code class="inline">accept_friend_request/2</code></a> does.
   A request or a friendship that already stands is returned as <code class="inline">{:ok, friendship}</code>.
-  Fails with <code class="inline">:cannot_friend_self</code>, <code class="inline">:blocked</code>, <code class="inline">:too_many_pending_requests</code> or the
-  changeset.</p>
+  A target who turned friend requests off (<a href="Gamend.Accounts.Preferences.html#friend_requests?/1"><code class="inline">Gamend.Accounts.Preferences.friend_requests?/1</code></a>)
+  gets no new one: <code class="inline">:friend_requests_off</code>. Their own request is still accepted by this.
+  Fails with <code class="inline">:cannot_friend_self</code>, <code class="inline">:blocked</code>, <code class="inline">:friend_requests_off</code>,
+  <code class="inline">:too_many_pending_requests</code> or the changeset.</p>
   </section>
 </section>
 <section class="detail" id="delete_block/1">
@@ -1153,7 +1158,7 @@ which is what makes per-pair filtering cheap in matchmaking.</p>
       <h1 class="signature" translate="no">delete_block(friendship_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L830" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L841" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1182,7 +1187,7 @@ blocker lift their own block.</p>
       <h1 class="signature" translate="no">delete_friendship(friendship_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L913" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L924" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1212,7 +1217,7 @@ with <a href="#delete_block/1"><code class="inline">delete_block/1</code></a>.</
       <h1 class="signature" translate="no">friend_ids(user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1284" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1295" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1241,7 +1246,7 @@ and does <em>not</em> paginate – it returns all friend IDs.</p>
       <h1 class="signature" translate="no">friends?(user_a_id, user_b_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L430" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L441" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1269,7 +1274,7 @@ and does <em>not</em> paginate – it returns all friend IDs.</p>
       <h1 class="signature" translate="no">get_by_pair(requester_id, target_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1273" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1284" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1355,7 +1360,7 @@ and does <em>not</em> paginate – it returns all friend IDs.</p>
       <h1 class="signature" translate="no">list_all_blocks(opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L789" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L800" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1385,7 +1390,7 @@ and does <em>not</em> paginate – it returns all friend IDs.</p>
       <h1 class="signature" translate="no">list_all_friendships(opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L859" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L870" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1416,7 +1421,7 @@ and are listed with <a href="#list_all_blocks/1"><code class="inline">list_all_b
       <h1 class="signature" translate="no">list_blocked_for_user(user_id, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L995" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1006" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1448,7 +1453,7 @@ and are listed with <a href="#list_all_blocks/1"><code class="inline">list_all_b
       <h1 class="signature" translate="no">list_blocked_users(user_id, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L758" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L769" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1481,7 +1486,7 @@ underlying friendship rows.</p><p>See <a href="Gamend.Types.html#t:pagination_op
       <h1 class="signature" translate="no">list_friends_for_user(user_id, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1064" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1075" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1513,7 +1518,7 @@ underlying friendship rows.</p><p>See <a href="Gamend.Types.html#t:pagination_op
       <h1 class="signature" translate="no">list_friends_with_friendship(user_id, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1112" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1123" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1545,7 +1550,7 @@ underlying friendship rows.</p><p>See <a href="Gamend.Types.html#t:pagination_op
       <h1 class="signature" translate="no">list_incoming_requests(user_id, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1173" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1184" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1577,7 +1582,7 @@ underlying friendship rows.</p><p>See <a href="Gamend.Types.html#t:pagination_op
       <h1 class="signature" translate="no">list_outgoing_requests(user_id, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1218" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1229" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1607,7 +1612,7 @@ underlying friendship rows.</p><p>See <a href="Gamend.Types.html#t:pagination_op
       <h1 class="signature" translate="no">pair_key(a, b)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L989" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1000" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1635,7 +1640,7 @@ underlying friendship rows.</p><p>See <a href="Gamend.Types.html#t:pagination_op
       <h1 class="signature" translate="no">reject_friend_request(friendship_id, user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L502" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L513" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1666,7 +1671,7 @@ underlying friendship rows.</p><p>See <a href="Gamend.Types.html#t:pagination_op
       <h1 class="signature" translate="no">remove_friend(user_id, friend_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L553" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L564" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1697,7 +1702,7 @@ a block placed since included.</p>
       <h1 class="signature" translate="no">subscribe_user(user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L96" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L97" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1725,7 +1730,7 @@ a block placed since included.</p>
       <h1 class="signature" translate="no">unblock_friendship(friendship_id, user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1034" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L1045" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1754,7 +1759,7 @@ a block placed since included.</p>
       <h1 class="signature" translate="no">unblock_user(user, blocked_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L697" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L708" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1783,7 +1788,7 @@ a block placed since included.</p>
       <h1 class="signature" translate="no">unsubscribe_user(user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L101" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/friends.ex#L102" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1810,9 +1815,9 @@ a block placed since included.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1652">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1653">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1652">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1653">Hex Preview</a>
 
             </span>
 

@@ -24,6 +24,10 @@ also says its device's time zone that way (`"timezone"`, an IANA name):
 kept as the browser's is (`Gamend.Accounts.TimeZone.put_device/2`),
 unless the user chose one by hand.
 
+`"friend_requests"` is core's too, `"on"` or `"off"`: off, nobody can send
+the user a friend request (`friend_requests?/1`,
+`Gamend.Friends.create_request/2`). On until they say otherwise.
+
 Those, and the time zone, are what a client reads back, as the row
 `preferences` (`row/1`, `Gamend.KV.Computed`): its owner's only, moved by
 every change here, so a second device sees the theme or the sound change
@@ -36,8 +40,16 @@ the first made.
 ```
 
 The preferences a page may set (`put_client/3`) from a list: core's
-`theme` and the host's `:client_preferences`, each with its allowed
+`theme` and `friend_requests`, and the host's `:client_preferences`, each with its allowed
 values. The device's `"timezone"` is set there too, from any known zone.
+
+# `friend_requests?`
+
+```elixir
+@spec friend_requests?(Gamend.Accounts.User.t() | nil) :: boolean()
+```
+
+Whether other players may send the user a friend request: yes, unless they turned it off.
 
 # `get`
 
@@ -68,6 +80,15 @@ saved theme, so the device decides again. `"timezone"` is no key of
 `client_keys/0`: its value is any known IANA zone, the device's, saved
 unless the user picked one by hand (`TimeZone.put_device/2`); a host's
 `:client_preferences` entry for it is not read.
+
+# `put_friend_requests`
+
+```elixir
+@spec put_friend_requests(Gamend.Accounts.User.t(), boolean()) ::
+  {:ok, Gamend.Accounts.User.t()} | {:error, term()}
+```
+
+Let other players send the user friend requests, or not. Requests already waiting stay.
 
 # `row`
 

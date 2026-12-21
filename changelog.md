@@ -7,6 +7,7 @@
 - [added] Every SDK can ask for replies in the player's language: `locale` in C++, C#, Rust, Unity, Unreal and JavaScript, `set_locale` in Godot.
 - [added] A game with several saved accounts can check one before switching to it: `refresh_session` in the C++ and Rust SDKs, `RefreshSession` in C# and Unity.
 - [added] A client has the wallet, the unread notifications, its quests and the server's clock from its socket: rows to subscribe to and the join's reply, with no calls at launch. The Balaur SDK keeps a row's pushed value and subscribes again to a lobby member's row after a reconnect, and says each row that changed or was deleted while the connection was down.
+- [added] A player can turn friend requests off, on the Friends tab or from a client: nobody can send them a new one.
 - [added] A client looks a player up by exact username and a group by its address, and reads its own join requests, its purchases and a link to Stripe's billing portal. User search puts an exact match first.
 - [added] A client watches a tournament, a leaderboard or the quest catalogue live, entered or not: the `tournament:<id>`, `leaderboard:<id>` and `quests` channels, with a join helper in every SDK.
 - [added] More arrives live: a chat read on another device, a declined group invite, join requests to a group's admins, and a group's deletion. **Hosts:** on the `"groups"` PubSub topic, `:group_updated` and `:group_deleted` now say whether the group was hidden, as a third element.

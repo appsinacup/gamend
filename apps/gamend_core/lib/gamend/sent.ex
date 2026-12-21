@@ -215,7 +215,8 @@ defmodule Gamend.Sent do
           key: type(coalesce(s.batch_id, s.id), Ecto.UUID),
           batched: count(s.batch_id),
           count: count(s.id),
-          failed: sum(fragment("CASE WHEN ? = ? THEN 0 ELSE 1 END", s.status, ^sent)),
+          failed:
+            type(sum(fragment("CASE WHEN ? = ? THEN 0 ELSE 1 END", s.status, ^sent)), :integer),
           kind: max(s.kind),
           group_key: max(s.group_key),
           subject: max(s.subject),

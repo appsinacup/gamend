@@ -676,8 +676,10 @@ defmodule Gamend.Analytics do
           day: fragment("date(?)", e.inserted_at),
           currency: e.currency,
           reason: e.reason,
-          granted: sum(fragment("CASE WHEN ? > 0 THEN ? ELSE 0 END", e.delta, e.delta)),
-          spent: sum(fragment("CASE WHEN ? < 0 THEN -? ELSE 0 END", e.delta, e.delta)),
+          granted:
+            type(sum(fragment("CASE WHEN ? > 0 THEN ? ELSE 0 END", e.delta, e.delta)), :integer),
+          spent:
+            type(sum(fragment("CASE WHEN ? < 0 THEN -? ELSE 0 END", e.delta, e.delta)), :integer),
           entries: count(e.id)
         }
       )
@@ -686,9 +688,7 @@ defmodule Gamend.Analytics do
 
     query
     |> Repo.all()
-    |> Enum.map(fn row ->
-      %{row | day: to_date(row.day), granted: to_int(row.granted), spent: to_int(row.spent)}
-    end)
+    |> Enum.map(&%{&1 | day: to_date(&1.day)})
     |> Enum.sort_by(fn r -> {Date.to_iso8601(r.day), r.currency, r.reason} end, :desc)
   end
 
@@ -1303,10 +1303,9 @@ defmodule Gamend.Analytics do
 
     from(c in DailyCount,
       where: c.key in ^keys and c.day >= ^first and c.day <= ^today,
-      select: sum(c.count)
+      select: type(coalesce(sum(c.count), 0), :integer)
     )
     |> Repo.one()
-    |> to_int()
   end
 
   defp funnel_count(:new_accounts, first, today), do: new_users(first, today)
@@ -1384,10 +1383,9 @@ defmodule Gamend.Analytics do
             c.environment == ^PaymentEnvironment.production(),
         where: c.occurred_at >= ^start and not is_nil(c.amount) and not is_nil(c.currency),
         group_by: c.currency,
-        select: {c.currency, sum(c.amount)}
+        select: {c.currency, type(sum(c.amount), :integer)}
       )
       |> Repo.all()
-      |> Enum.map(fn {currency, amount} -> {currency, to_int(amount)} end)
 
     %{
       checkouts_opened: counter.("payments.checkout.opened"),
@@ -1566,7 +1564,8 @@ defmodule Gamend.Analytics do
   defp to_date(%Date{} = date), do: date
   defp to_date(text) when is_binary(text), do: Date.from_iso8601!(text)
 
-  # `sum(bigint)` is a Decimal on Postgres and an integer on SQLite.
+  # A raw SQL number: a Decimal or float on Postgres, an integer on SQLite.
+  # (A `sum` says its type in the query instead.)
   defp to_int(nil), do: 0
   defp to_int(n) when is_integer(n), do: n
   defp to_int(%Decimal{} = d), do: Decimal.to_integer(d)

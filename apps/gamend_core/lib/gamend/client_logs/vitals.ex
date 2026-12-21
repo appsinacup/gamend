@@ -205,10 +205,16 @@ defmodule Gamend.ClientLogs.Vitals do
 
   # ── Reading ────────────────────────────────────────────────────────────────
 
-  # A mean of sums, as a float on both adapters: SQLite keeps a whole REAL as
-  # an integer, and its integer division would drop the fraction.
-  defmacrop ratio(sum, count) do
-    quote do: fragment("(? * 1.0) / NULLIF(?, 0)", unquote(sum), unquote(count))
+  # The mean of a column's sum over another's (nil when that is 0), as a
+  # float on both adapters: SQLite keeps a whole REAL as an integer, and its
+  # integer division would drop the fraction.
+  defmacrop ratio(total, count) do
+    quote do
+      type(
+        fragment("(? * 1.0) / NULLIF(?, 0)", sum(unquote(total)), sum(unquote(count))),
+        :float
+      )
+    end
   end
 
   @doc """
@@ -231,16 +237,16 @@ defmodule Gamend.ClientLogs.Vitals do
       platform: v.platform,
       app_version: v.app_version,
       build: v.build,
-      frames: sum(v.frames),
+      frames: type(sum(v.frames), :integer),
       runs: count(v.client_session_id, :distinct),
-      p50: ratio(sum(v.p50_sum), sum(v.frames)),
-      p95: ratio(sum(v.p95_sum), sum(v.frames)),
-      p99: ratio(sum(v.p99_sum), sum(v.frames)),
-      over16: ratio(sum(v.over16_sum), sum(v.frames)),
-      over33: ratio(sum(v.over33_sum), sum(v.frames)),
+      p50: ratio(v.p50_sum, v.frames),
+      p95: ratio(v.p95_sum, v.frames),
+      p99: ratio(v.p99_sum, v.frames),
+      over16: ratio(v.over16_sum, v.frames),
+      over33: ratio(v.over33_sum, v.frames),
       max: max(v.max_ms)
     })
-    |> order_by([v], desc: ratio(sum(v.p95_sum), sum(v.frames)))
+    |> order_by([v], desc: ratio(v.p95_sum, v.frames))
     |> Gamend.Query.page(page: 1, page_size: Keyword.get(opts, :limit, 50))
     |> Repo.all()
   end
@@ -258,16 +264,16 @@ defmodule Gamend.ClientLogs.Vitals do
     |> group_by([v], v.screen)
     |> select([v], %{
       screen: v.screen,
-      opens: sum(v.opens),
-      open_ms: ratio(sum(v.open_ms_sum), sum(v.opens)),
+      opens: type(sum(v.opens), :integer),
+      open_ms: ratio(v.open_ms_sum, v.opens),
       open_max: max(v.open_ms_max),
-      frames: sum(v.frames),
-      p95: ratio(sum(v.p95_sum), sum(v.frames)),
-      over16: ratio(sum(v.over16_sum), sum(v.frames)),
+      frames: type(sum(v.frames), :integer),
+      p95: ratio(v.p95_sum, v.frames),
+      over16: ratio(v.over16_sum, v.frames),
       devices: count(v.device_id, :distinct)
     })
     |> order_by([v],
-      desc: fragment("COALESCE(?, 0)", ratio(sum(v.open_ms_sum), sum(v.opens)))
+      desc: fragment("COALESCE(?, 0)", ratio(v.open_ms_sum, v.opens))
     )
     |> Gamend.Query.page(page: 1, page_size: Keyword.get(opts, :limit, 50))
     |> Repo.all()

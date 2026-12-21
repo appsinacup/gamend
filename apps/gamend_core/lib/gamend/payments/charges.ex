@@ -150,7 +150,7 @@ defmodule Gamend.Payments.Charges do
     base
     |> between(from_at, to_at)
     |> group_by([c], [c.currency, c.kind])
-    |> select([c], {c.currency, c.kind, count(c.id), sum(c.amount)})
+    |> select([c], {c.currency, c.kind, count(c.id), type(coalesce(sum(c.amount), 0), :integer)})
     |> Repo.all()
     |> fold(fn {currency, _kind, _count, _sum} -> currency end)
   end
@@ -158,7 +158,13 @@ defmodule Gamend.Payments.Charges do
   defp grouped(base, :provider) do
     base
     |> group_by([c], [c.provider, c.currency, c.kind])
-    |> select([c], {c.provider, c.currency, c.kind, count(c.id), sum(c.amount)})
+    |> select([c], {
+      c.provider,
+      c.currency,
+      c.kind,
+      count(c.id),
+      type(coalesce(sum(c.amount), 0), :integer)
+    })
     |> Repo.all()
     |> fold_groups()
   end
@@ -168,7 +174,8 @@ defmodule Gamend.Payments.Charges do
       left_join: p in assoc(c, :product),
       group_by: [c.product_id, p.title, p.sku, c.currency, c.kind],
       select:
-        {{c.product_id, coalesce(p.title, p.sku)}, c.currency, c.kind, count(c.id), sum(c.amount)}
+        {{c.product_id, coalesce(p.title, p.sku)}, c.currency, c.kind, count(c.id),
+         type(coalesce(sum(c.amount), 0), :integer)}
     )
     |> Repo.all()
     |> fold_groups()
@@ -199,9 +206,7 @@ defmodule Gamend.Payments.Charges do
   @spec empty_totals() :: map()
   def empty_totals, do: %{sales: 0, renewals: 0, refunds: 0, gross: 0, refunded: 0, net: 0}
 
-  defp add_row({_currency, kind, count, sum}, acc) do
-    amount = to_int(sum)
-
+  defp add_row({_currency, kind, count, amount}, acc) do
     case kind do
       ChargeKind.sale() ->
         %{acc | sales: acc.sales + count, gross: acc.gross + amount}
@@ -220,11 +225,6 @@ defmodule Gamend.Payments.Charges do
 
   defp between(query, from_at, to_at),
     do: where(query, [c], c.occurred_at >= ^from_at and c.occurred_at < ^to_at)
-
-  defp to_int(nil), do: 0
-  defp to_int(%Decimal{} = value), do: Decimal.to_integer(value)
-  defp to_int(value) when is_integer(value), do: value
-  defp to_int(value) when is_float(value), do: trunc(value)
 
   defp month_start(%DateTime{} = now) do
     {:ok, at} = DateTime.new(Date.beginning_of_month(DateTime.to_date(now)), ~T[00:00:00])

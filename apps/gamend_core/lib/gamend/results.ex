@@ -327,11 +327,11 @@ defmodule Gamend.Results do
     from(e in Event,
       where: e.result_id in ^ids,
       group_by: [e.result_id, e.key],
-      select: {e.result_id, e.key, count(e.id), sum(e.value)}
+      select: {e.result_id, e.key, count(e.id), type(coalesce(sum(e.value), 0), :float)}
     )
     |> Repo.all()
     |> Enum.reduce(%{}, fn {result_id, key, count, sum}, acc ->
-      entry = %{count: count, sum: (sum || 0) / 1}
+      entry = %{count: count, sum: sum}
       Map.update(acc, result_id, %{key => entry}, &Map.put(&1, key, entry))
     end)
   end

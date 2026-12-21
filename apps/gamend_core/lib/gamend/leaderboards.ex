@@ -1275,7 +1275,7 @@ defmodule Gamend.Leaderboards do
           id: r.id,
           n: over(row_number(), :best),
           first_at: over(min(r.inserted_at), :owner),
-          total: over(sum(r.score), :owner)
+          total: type(over(sum(r.score), :owner), :integer)
         },
         windows: [
           owner: [partition_by: [r.key, r.user_id, r.label]],
@@ -1302,7 +1302,7 @@ defmodule Gamend.Leaderboards do
       |> Repo.stream(max_rows: 2_000, timeout: :infinity)
       |> Stream.map(fn row ->
         {total, row} = Map.pop(row, :total)
-        row = if summed?, do: %{row | score: to_integer(total)}, else: row
+        row = if summed?, do: %{row | score: total}, else: row
         Map.merge(row, %{id: UUIDv7.generate(), leaderboard_id: board.id, updated_at: now})
       end)
       |> Stream.chunk_every(2_000)
@@ -1456,17 +1456,12 @@ defmodule Gamend.Leaderboards do
   defp all_time_row(%Leaderboard{operator: :incr}, rows) do
     case from(r in rows, order_by: [desc: :updated_at], limit: 1) |> Repo.one() do
       nil -> nil
-      newest -> %{newest | score: to_integer(Repo.one(from(r in rows, select: sum(r.score))))}
+      newest -> %{newest | score: Repo.one(from(r in rows, select: type(sum(r.score), :integer)))}
     end
   end
 
   defp all_time_row(season, rows),
     do: from(r in rows, order_by: ^record_order(season.sort_order), limit: 1) |> Repo.one()
-
-  # `sum/1` is a Decimal on Postgres and an integer on SQLite.
-  defp to_integer(nil), do: 0
-  defp to_integer(%Decimal{} = n), do: Decimal.to_integer(n)
-  defp to_integer(n) when is_integer(n), do: n
 
   defp refresh_all_time_of(%Record{leaderboard_id: leaderboard_id} = record) do
     case get_leaderboard(leaderboard_id) do

@@ -227,6 +227,9 @@ Every value.
 # `result_started`
 *macro* 
 
+# `result_updated`
+*macro* 
+
 # `room_closed`
 *macro* 
 

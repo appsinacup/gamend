@@ -3,7 +3,8 @@
 
 Ecto schema for `results`: one play by one player (`Gamend.Results`).
 
-`metadata` is what the play was (its settings), set when it starts; what
+`metadata` is what the play was (its settings), set when it starts and
+completed while it is open (`Gamend.Results.update_metadata/2`); what
 happened is its events (`Gamend.Results.Event`). `lobby_id` is the lobby
 it ran in, kept as a plain id: the lobby is deleted long before the
 result is.

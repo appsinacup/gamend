@@ -12,15 +12,16 @@ id), the play at a glance (`stats/1`: each key's count and sum) and the
 player's history (`list/2`).
 
 **Writes are the server's.** A plugin, the host app or a hook handling a
-move calls `start/3`, `record/4` and `finish/1`; no client writes a result.
-An event is one insert and `finish/1` one update that only matches an open
-row, so a play ends once; the two take turns under the result's lock, so
-no event lands after the end and the event cap holds.
+move calls `start/3`, `record/4`, `update_metadata/2` and `finish/1`; no
+client writes a result. An event is one insert and `finish/1` one update
+that only matches an open row, so a play ends once; they all take turns
+under the result's lock, so nothing is written after the end and the event
+cap holds.
 
 **Reads follow the result's visibility**, KV's words (`readable?/2`), and
-every write is pushed as it happens (`result_started`, `result_event`,
-`result_ended`) to the owner's `user:<id>` topic and, when its lobby's
-members may read it, the lobby's `lobby:<id>`.
+every write is pushed as it happens (`result_started`, `result_updated`,
+`result_event`, `result_ended`) to the owner's `user:<id>` topic and, when
+its lobby's members may read it, the lobby's `lobby:<id>`.
 
 # `count`
 
@@ -172,7 +173,8 @@ wrote.
 A play begun by `user_id`, of `kind` (`match`, `boat_run`): `{:ok,
 result}`. Opts: `:lobby_id` the lobby it runs in, `:visibility` who may
 read it (KV's words, atom or string; `owner_only` by default),
-`:metadata` what the play is (its settings; never its outcome).
+`:metadata` what the play is (its settings; never its outcome). Settings
+known only later go in with `update_metadata/2`.
 
 # `stats`
 
@@ -184,6 +186,34 @@ Each event key's `count` and `sum` of `value`, for one result
 (`%{"answer" => %{count: 10, sum: 7.0}}`) or a list of result ids (by id:
 one query whatever their number). A key whose events carry no value sums
 to 0.
+
+# `update_metadata`
+
+```elixir
+@spec update_metadata(
+  Gamend.Results.Result.t() | String.t(),
+  map() | (map() -&gt; map())
+) ::
+  {:ok, Gamend.Results.Result.t()}
+  | {:error, :ended | :not_found | Ecto.Changeset.t()}
+```
+
+What the play is, completed while it runs: settings the server learns only
+after `start/3` (the seed or the level a client's first message names).
+What happens in the play is still `record/4`'s.
+
+A map is merged into the stored metadata: a key it names is set, every other
+stays, and a nested map is replaced whole. A function takes the stored map
+(string keys) and answers the whole new one, to remove a key or to decide
+from what is there; it runs under the result's lock, inside a transaction,
+so it only builds the map.
+
+    {:ok, result} = Results.update_metadata(result, %{"seed" => seed})
+    {:ok, result} = Results.update_metadata(result, &Map.delete(&1, "draft"))
+
+`{:ok, result}`, the row as stored now, pushed as `result_updated` when the
+metadata changed. `{:error, :ended}` once the play is over, `{:error,
+:not_found}`, or a changeset past `GAMEND_LIMITS_MAX_METADATA_SIZE`.
 
 ---
 

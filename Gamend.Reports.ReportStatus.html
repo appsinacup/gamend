@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1656">
+    <meta name="project" content="gamend_core v1.1.1658">
 
 
-    <title>Gamend.Reports.ReportStatus — gamend_core v1.1.1656</title>
+    <title>Gamend.Reports.ReportStatus — gamend_core v1.1.1658</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-87C7C1B8.js"></script>
+    <script defer src="dist/sidebar_items-0D3120C6.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1656
+          v1.1.1658
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Reports.<wbr />ReportStatus</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1656)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1658)</small>
 
     </h1>
 
@@ -114,7 +114,9 @@ gamend_core
 
 
     <section id="moduledoc">
-<p>A report's status before anyone answers it. The other statuses come from the kind.</p>
+<p>A report's statuses. <code class="inline">open</code> is the only unresolved one. A report about
+content closes as <code class="inline">fixed</code>, <code class="inline">wontfix</code> or <code class="inline">duplicate</code>, one about a player as
+<code class="inline">actioned</code> or <code class="inline">dismissed</code> (<a href="Gamend.Reports.Kind.html#c:closing/0"><code class="inline">Gamend.Reports.Kind.closing/0</code></a>).</p>
     </section>
 
 </div>
@@ -147,11 +149,27 @@ gamend_core
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#actioned/0" data-no-tooltip="" translate="no">actioned()</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#all/0" data-no-tooltip="" translate="no">all()</a>
 
       </div>
 
         <div class="summary-synopsis"><p>Every value.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#dismissed/0" data-no-tooltip="" translate="no">dismissed()</a>
+
+      </div>
 
     </div>
 
@@ -190,6 +208,14 @@ elsewhere (<a href="Gamend.Reports.Kind.html#c:take/1"><code class="inline">Game
 
     </div>
 
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#wontfix/0" data-no-tooltip="" translate="no">wontfix()</a>
+
+      </div>
+
+    </div>
+
 </div>
 
   </section>
@@ -214,7 +240,7 @@ elsewhere (<a href="Gamend.Reports.Kind.html#c:take/1"><code class="inline">Game
       <h1 class="signature" translate="no">t()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/report_status.ex#L6" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/report_status.ex#L8" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -245,6 +271,30 @@ elsewhere (<a href="Gamend.Reports.Kind.html#c:take/1"><code class="inline">Game
     </h2>
 
     <div class="functions-list">
+<section class="detail" id="actioned/0">
+
+  <div class="detail-header">
+    <a href="#actioned/0" class="detail-link" data-no-tooltip="" aria-label="Link to this macro">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">actioned()</h1>
+
+        <span class="note">(macro)</span>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/report_status.ex#L8" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
 <section class="detail" id="all/0">
 
   <div class="detail-header">
@@ -255,7 +305,7 @@ elsewhere (<a href="Gamend.Reports.Kind.html#c:take/1"><code class="inline">Game
       <h1 class="signature" translate="no">all()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/report_status.ex#L6" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/report_status.ex#L8" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -273,6 +323,30 @@ elsewhere (<a href="Gamend.Reports.Kind.html#c:take/1"><code class="inline">Game
 <p>Every value.</p>
   </section>
 </section>
+<section class="detail" id="dismissed/0">
+
+  <div class="detail-header">
+    <a href="#dismissed/0" class="detail-link" data-no-tooltip="" aria-label="Link to this macro">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">dismissed()</h1>
+
+        <span class="note">(macro)</span>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/report_status.ex#L8" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
 <section class="detail" id="duplicate/0">
 
   <div class="detail-header">
@@ -285,7 +359,7 @@ elsewhere (<a href="Gamend.Reports.Kind.html#c:take/1"><code class="inline">Game
         <span class="note">(macro)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/report_status.ex#L10" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/report_status.ex#L8" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -333,7 +407,7 @@ elsewhere (<a href="Gamend.Reports.Kind.html#c:take/1"><code class="inline">Game
         <span class="note">(macro)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/report_status.ex#L6" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/report_status.ex#L8" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -357,7 +431,7 @@ elsewhere (<a href="Gamend.Reports.Kind.html#c:take/1"><code class="inline">Game
         <span class="note">(macro)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/report_status.ex#L16" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/report_status.ex#L14" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -370,6 +444,30 @@ elsewhere (<a href="Gamend.Reports.Kind.html#c:take/1"><code class="inline">Game
 elsewhere (<a href="Gamend.Reports.Kind.html#c:take/1"><code class="inline">Gamend.Reports.Kind.take/1</code></a>), so no row exists.</p>
   </section>
 </section>
+<section class="detail" id="wontfix/0">
+
+  <div class="detail-header">
+    <a href="#wontfix/0" class="detail-link" data-no-tooltip="" aria-label="Link to this macro">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">wontfix()</h1>
+
+        <span class="note">(macro)</span>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/report_status.ex#L8" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+
+  </section>
+</section>
 
     </div>
   </section>
@@ -379,9 +477,9 @@ elsewhere (<a href="Gamend.Reports.Kind.html#c:take/1"><code class="inline">Game
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1656">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1658">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1656">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1658">Hex Preview</a>
 
             </span>
 

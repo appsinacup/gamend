@@ -2,7 +2,7 @@
 [🔗](https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/report.ex#L1)
 
 Ecto schema for the `reports` table: one report a player filed about the
-game — a page, a word, anything a `Gamend.Reports.Kind` describes.
+game — a page, a word, a player, anything a `Gamend.Reports.Kind` describes.
 
 `subject` is the kind's snapshot of what was reported, taken when it was
 filed, so the queue still reads right after the thing itself is renamed or

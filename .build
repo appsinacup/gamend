@@ -320,7 +320,10 @@ Gamend.Repo.SlowLog.html
 Gamend.Repo.html
 Gamend.Reports.Kind.html
 Gamend.Reports.Kinds.Page.html
+Gamend.Reports.Kinds.Player.html
 Gamend.Reports.Notices.html
+Gamend.Reports.PlayerTopic.html
+Gamend.Reports.Queue.html
 Gamend.Reports.Report.html
 Gamend.Reports.ReportSource.html
 Gamend.Reports.ReportStatus.html
@@ -399,8 +402,8 @@ dist/lato-latin-700-normal-2XVSBPG4.woff2
 dist/lato-latin-ext-400-normal-N27NCBWW.woff2
 dist/lato-latin-ext-700-normal-Q2L5DVMW.woff2
 dist/remixicon-ZWU5GQ4X.woff2
-dist/search_data-609204DF.js
-dist/sidebar_items-87C7C1B8.js
+dist/search_data-F362A869.js
+dist/sidebar_items-0D3120C6.js
 index.html
 readme.html
 search.html

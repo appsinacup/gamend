@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1656">
+    <meta name="project" content="gamend_core v1.1.1658">
 
 
-    <title>Gamend.Reports.Kind — gamend_core v1.1.1656</title>
+    <title>Gamend.Reports.Kind — gamend_core v1.1.1658</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-87C7C1B8.js"></script>
+    <script defer src="dist/sidebar_items-0D3120C6.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1656
+          v1.1.1658
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Reports.<wbr />Kind</span> <small>behaviour</small>
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1656)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1658)</small>
 
     </h1>
 
@@ -114,8 +114,9 @@ gamend_core
 
 
     <section id="moduledoc">
-<p>What a report can be about.</p><p>Core ships one kind, <code class="inline">&quot;page&quot;</code> (<a href="Gamend.Reports.Kinds.Page.html"><code class="inline">Gamend.Reports.Kinds.Page</code></a>): something on a
-page is broken or wrong. A host adds its own by implementing this behaviour
+<p>What a report can be about.</p><p>Core ships two kinds: <code class="inline">&quot;page&quot;</code> (<a href="Gamend.Reports.Kinds.Page.html"><code class="inline">Gamend.Reports.Kinds.Page</code></a>), something on a
+page is broken or wrong, and <code class="inline">&quot;player&quot;</code> (<a href="Gamend.Reports.Kinds.Player.html"><code class="inline">Gamend.Reports.Kinds.Player</code></a>),
+another player's account. A host adds its own by implementing this behaviour
 and listing the module:</p><pre><code class="makeup elixir" translate="no"><span class="n">config</span><span class="w"> </span><span class="ss">:gamend_core</span><span class="p">,</span><span class="w"> </span><span class="ss">:report_kinds</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="group-1">[</span><span class="nc">MyGame.Reports.Word</span><span class="p" data-group-id="group-1">]</span></code></pre><p>A kind owns two things: which <strong>topics</strong> a report on it may pick (&quot;the
 translation is wrong&quot;, &quot;the audio is wrong&quot;), and how a submitted subject is
 <strong>checked and snapshotted</strong> (<a href="#c:cast/2"><code class="inline">cast/2</code></a>). Everything else — storage, limits,
@@ -139,7 +140,12 @@ core's report page (<code class="inline">web</code>), the API (<code class="inli
 A kind left out of a source is not listed there and is refused from it as
 an unknown kind. Without it, <code class="inline">web</code> and <code class="inline">api</code>. A kind only the host files
 (an in-game survey on a page of its own) answers <code class="inline">[ReportSource.host()]</code>
-and calls <a href="Gamend.Reports.html#create/2"><code class="inline">Gamend.Reports.create/2</code></a> with <code class="inline">source: ReportSource.host()</code>.</p><h2 id="module-reply_title-1-optional" class="section-heading"><a href="#module-reply_title-1-optional" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text"><code class="inline">reply_title/1</code>, optional</span></h2><p>The title of the notification a reporter gets when a report of the kind
+and calls <a href="Gamend.Reports.html#create/2"><code class="inline">Gamend.Reports.create/2</code></a> with <code class="inline">source: ReportSource.host()</code>.</p><h2 id="module-closing-0-optional" class="section-heading"><a href="#module-closing-0-optional" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text"><code class="inline">closing/0</code>, optional</span></h2><p>The statuses a report of the kind is closed with, in the queue's button
+order (<a href="Gamend.Reports.ReportStatus.html"><code class="inline">Gamend.Reports.ReportStatus</code></a>, without <code class="inline">open</code>). Without it <code class="inline">fixed</code>,
+<code class="inline">duplicate</code> and <code class="inline">wontfix</code>. A kind that is about somebody rather than
+something answers <code class="inline">actioned</code> and <code class="inline">dismissed</code>: nothing was fixed, and a host
+that pays for a fixed report pays nothing for it.
+<a href="Gamend.Reports.html#resolve/3"><code class="inline">Gamend.Reports.resolve/3</code></a> refuses any other status.</p><h2 id="module-reply_title-1-optional" class="section-heading"><a href="#module-reply_title-1-optional" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text"><code class="inline">reply_title/1</code>, optional</span></h2><p>The title of the notification a reporter gets when a report of the kind
 is closed with a reply (gets the report; its <code class="inline">locale</code> is the reporter's).
 nil, or no callback, for core's &quot;Your report was reviewed&quot;.</p><h2 id="module-the-web-side" class="section-heading"><a href="#module-the-web-side" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">The web side</span></h2><p><a href="#c:ui/0"><code class="inline">ui/0</code></a> names the module that draws the kind on <code class="inline">/report</code> and in the admin
 queue (<code class="inline">GamendWeb.Reports.KindUI</code>). A kind with no UI is API-only: a game
@@ -183,6 +189,16 @@ client can file it, and nobody can from the website.</p>
       </div>
 
         <div class="summary-synopsis"><p>Check and snapshot a submitted subject. See the module doc.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#c:closing/0" data-no-tooltip="" translate="no">closing()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The statuses a report of the kind is closed with. See the module doc.</p></div>
 
     </div>
 
@@ -290,7 +306,7 @@ client can file it, and nobody can from the website.</p>
       <h1 class="signature" translate="no">cast_result()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L66" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L76" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -331,7 +347,7 @@ client can file it, and nobody can from the website.</p>
       <h1 class="signature" translate="no">cast(params, context)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L85" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L95" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -350,6 +366,36 @@ client can file it, and nobody can from the website.</p>
 <p>Check and snapshot a submitted subject. See the module doc.</p>
   </section>
 </section>
+<section class="detail" id="c:closing/0">
+
+  <div class="detail-header">
+    <a href="#c:closing/0" class="detail-link" data-no-tooltip="" aria-label="Link to this callback">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">closing()</h1>
+
+        <span class="note">(optional)</span>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L110" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@callback</span> closing() :: [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()]</pre>
+
+      </div>
+
+<p>The statuses a report of the kind is closed with. See the module doc.</p>
+  </section>
+</section>
 <section class="detail" id="c:description_required?/1">
 
   <div class="detail-header">
@@ -362,7 +408,7 @@ client can file it, and nobody can from the website.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L82" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L92" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -390,7 +436,7 @@ client can file it, and nobody can from the website.</p>
       <h1 class="signature" translate="no">key()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L73" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L83" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -418,7 +464,7 @@ client can file it, and nobody can from the website.</p>
       <h1 class="signature" translate="no">max_attachments()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L79" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L89" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -448,7 +494,7 @@ client can file it, and nobody can from the website.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L97" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L107" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -478,7 +524,7 @@ client can file it, and nobody can from the website.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L94" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L104" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -508,7 +554,7 @@ client can file it, and nobody can from the website.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L91" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L101" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -536,7 +582,7 @@ client can file it, and nobody can from the website.</p>
       <h1 class="signature" translate="no">topics()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L76" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L86" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -566,7 +612,7 @@ client can file it, and nobody can from the website.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L88" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/kind.ex#L98" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -593,9 +639,9 @@ client can file it, and nobody can from the website.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1656">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1658">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1656">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1658">Hex Preview</a>
 
             </span>
 

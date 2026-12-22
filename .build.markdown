@@ -319,7 +319,10 @@ Gamend.Repo.SlowLog.md
 Gamend.Repo.md
 Gamend.Reports.Kind.md
 Gamend.Reports.Kinds.Page.md
+Gamend.Reports.Kinds.Player.md
 Gamend.Reports.Notices.md
+Gamend.Reports.PlayerTopic.md
+Gamend.Reports.Queue.md
 Gamend.Reports.Report.md
 Gamend.Reports.ReportSource.md
 Gamend.Reports.ReportStatus.md

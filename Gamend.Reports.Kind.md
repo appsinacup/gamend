@@ -3,8 +3,9 @@
 
 What a report can be about.
 
-Core ships one kind, `"page"` (`Gamend.Reports.Kinds.Page`): something on a
-page is broken or wrong. A host adds its own by implementing this behaviour
+Core ships two kinds: `"page"` (`Gamend.Reports.Kinds.Page`), something on a
+page is broken or wrong, and `"player"` (`Gamend.Reports.Kinds.Player`),
+another player's account. A host adds its own by implementing this behaviour
 and listing the module:
 
     config :gamend_core, :report_kinds, [MyGame.Reports.Word]
@@ -50,6 +51,15 @@ an unknown kind. Without it, `web` and `api`. A kind only the host files
 (an in-game survey on a page of its own) answers `[ReportSource.host()]`
 and calls `Gamend.Reports.create/2` with `source: ReportSource.host()`.
 
+## `closing/0`, optional
+
+The statuses a report of the kind is closed with, in the queue's button
+order (`Gamend.Reports.ReportStatus`, without `open`). Without it `fixed`,
+`duplicate` and `wontfix`. A kind that is about somebody rather than
+something answers `actioned` and `dismissed`: nothing was fixed, and a host
+that pays for a fixed report pays nothing for it.
+`Gamend.Reports.resolve/3` refuses any other status.
+
 ## `reply_title/1`, optional
 
 The title of the notification a reporter gets when a report of the kind
@@ -78,6 +88,15 @@ What `cast/2` answers on success.
 ```
 
 Check and snapshot a submitted subject. See the module doc.
+
+# `closing`
+*optional* 
+
+```elixir
+@callback closing() :: [String.t()]
+```
+
+The statuses a report of the kind is closed with. See the module doc.
 
 # `description_required?`
 *optional* 

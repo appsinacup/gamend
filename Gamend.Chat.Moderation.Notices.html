@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1656">
+    <meta name="project" content="gamend_core v1.1.1658">
 
 
-    <title>Gamend.Chat.Moderation.Notices — gamend_core v1.1.1656</title>
+    <title>Gamend.Chat.Moderation.Notices — gamend_core v1.1.1658</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-87C7C1B8.js"></script>
+    <script defer src="dist/sidebar_items-0D3120C6.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1656
+          v1.1.1658
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Chat.<wbr />Moderation.<wbr />Notices</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1656)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1658)</small>
 
     </h1>
 
@@ -115,12 +115,12 @@ gamend_core
 
     <section id="moduledoc">
 <p>The notifications chat moderation sends: alerting admins that a report landed,
-warning a player, telling a player they were muted, and telling a reporter
-what came of their report.</p><p>Every message has a <code class="inline">default_*</code> function so the admin console can prefill the
+telling a player they were muted, and telling a reporter what came of their
+report. They go out through <a href="Gamend.Reports.Notices.html"><code class="inline">Gamend.Reports.Notices</code></a>, which also has the
+warning to a player and the default reply to a reporter.</p><p>Every message has a <code class="inline">default_*</code> function so the admin console can prefill the
 box and let a moderator edit it before sending. The text is the moderator's,
-not core's — these are only sensible starting points.</p><p>All of them go through <code class="inline">Notifications.admin_create_notification/3</code> with the
-recipient as their own sender. That is the same trick chat notifications use:
-the notification table upserts on <code class="inline">(sender_id, recipient_id, title)</code>, so a
+not core's — these are only sensible starting points.</p><p>All of them are sent with the recipient as their own sender: the notification
+table upserts on <code class="inline">(sender_id, recipient_id, title)</code>, so a
 player who is muted twice keeps one &quot;You have been muted&quot; entry (re-marked
 unread) instead of collecting a pile, and an admin sees one standing &quot;New
 chat reports&quot; alert rather than one per report.</p>
@@ -147,16 +147,6 @@ chat reports&quot; alert rather than one per report.</p>
       </div>
 
         <div class="summary-synopsis"><p>Default body for the notice a muted player receives.</p></div>
-
-    </div>
-
-    <div class="summary-row">
-      <div class="summary-signature">
-        <a href="#default_reporter_message/1" data-no-tooltip="" translate="no">default_reporter_message(arg1)</a>
-
-      </div>
-
-        <div class="summary-synopsis"><p>Default body for the reply a reporter receives once their report is handled.</p></div>
 
     </div>
 
@@ -212,16 +202,6 @@ chat reports&quot; alert rather than one per report.</p>
 
     <div class="summary-row">
       <div class="summary-signature">
-        <a href="#notify_warning/2" data-no-tooltip="" translate="no">notify_warning(user_id, message)</a>
-
-      </div>
-
-        <div class="summary-synopsis"><p>Send a warning to a player.</p></div>
-
-    </div>
-
-    <div class="summary-row">
-      <div class="summary-signature">
         <a href="#report_resolved_title/0" data-no-tooltip="" translate="no">report_resolved_title()</a>
 
       </div>
@@ -237,16 +217,6 @@ chat reports&quot; alert rather than one per report.</p>
       </div>
 
         <div class="summary-synopsis"><p>Title used for the admin report alert (constant, so alerts collapse).</p></div>
-
-    </div>
-
-    <div class="summary-row">
-      <div class="summary-signature">
-        <a href="#warning_title/0" data-no-tooltip="" translate="no">warning_title()</a>
-
-      </div>
-
-        <div class="summary-synopsis"><p>Title used for a moderator warning.</p></div>
 
     </div>
 
@@ -274,7 +244,7 @@ chat reports&quot; alert rather than one per report.</p>
       <h1 class="signature" translate="no">default_mute_message(mute)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L78" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L60" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -292,34 +262,6 @@ chat reports&quot; alert rather than one per report.</p>
 <p>Default body for the notice a muted player receives.</p>
   </section>
 </section>
-<section class="detail" id="default_reporter_message/1">
-
-  <div class="detail-header">
-    <a href="#default_reporter_message/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
-      <i class="ri-link-m" aria-hidden="true"></i>
-    </a>
-    <div class="heading-with-actions">
-      <h1 class="signature" translate="no">default_reporter_message(arg1)</h1>
-
-
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L98" class="icon-action" rel="help nofollow" aria-label="View Source">
-          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
-        </a>
-
-    </div>
-  </div>
-
-  <section class="docstring">
-
-      <div class="specs">
-
-          <pre translate="no"><span class="attribute">@spec</span> default_reporter_message(<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()</pre>
-
-      </div>
-
-<p>Default body for the reply a reporter receives once their report is handled.</p>
-  </section>
-</section>
 <section class="detail" id="default_warning_message/1">
 
   <div class="detail-header">
@@ -330,7 +272,7 @@ chat reports&quot; alert rather than one per report.</p>
       <h1 class="signature" translate="no">default_warning_message(content_snapshot)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L85" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L67" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -358,7 +300,7 @@ chat reports&quot; alert rather than one per report.</p>
       <h1 class="signature" translate="no">mute_title()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L41" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L36" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -386,7 +328,7 @@ chat reports&quot; alert rather than one per report.</p>
       <h1 class="signature" translate="no">notify_admins_of_report(open_count)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L58" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L49" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -415,7 +357,7 @@ report that triggered it.</p>
       <h1 class="signature" translate="no">notify_muted(user_id, message)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L108" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L80" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -443,7 +385,7 @@ report that triggered it.</p>
       <h1 class="signature" translate="no">notify_reporter(user_id, message)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L118" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L85" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -461,34 +403,6 @@ report that triggered it.</p>
 <p>Tell a reporter what came of their report.</p>
   </section>
 </section>
-<section class="detail" id="notify_warning/2">
-
-  <div class="detail-header">
-    <a href="#notify_warning/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
-      <i class="ri-link-m" aria-hidden="true"></i>
-    </a>
-    <div class="heading-with-actions">
-      <h1 class="signature" translate="no">notify_warning(user_id, message)</h1>
-
-
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L113" class="icon-action" rel="help nofollow" aria-label="View Source">
-          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
-        </a>
-
-    </div>
-  </div>
-
-  <section class="docstring">
-
-      <div class="specs">
-
-          <pre translate="no"><span class="attribute">@spec</span> notify_warning(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) :: :ok</pre>
-
-      </div>
-
-<p>Send a warning to a player.</p>
-  </section>
-</section>
 <section class="detail" id="report_resolved_title/0">
 
   <div class="detail-header">
@@ -499,7 +413,7 @@ report that triggered it.</p>
       <h1 class="signature" translate="no">report_resolved_title()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L49" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L40" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -527,7 +441,7 @@ report that triggered it.</p>
       <h1 class="signature" translate="no">report_title()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L37" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L32" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -545,34 +459,6 @@ report that triggered it.</p>
 <p>Title used for the admin report alert (constant, so alerts collapse).</p>
   </section>
 </section>
-<section class="detail" id="warning_title/0">
-
-  <div class="detail-header">
-    <a href="#warning_title/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
-      <i class="ri-link-m" aria-hidden="true"></i>
-    </a>
-    <div class="heading-with-actions">
-      <h1 class="signature" translate="no">warning_title()</h1>
-
-
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L45" class="icon-action" rel="help nofollow" aria-label="View Source">
-          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
-        </a>
-
-    </div>
-  </div>
-
-  <section class="docstring">
-
-      <div class="specs">
-
-          <pre translate="no"><span class="attribute">@spec</span> warning_title() :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()</pre>
-
-      </div>
-
-<p>Title used for a moderator warning.</p>
-  </section>
-</section>
 
     </div>
   </section>
@@ -582,9 +468,9 @@ report that triggered it.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1656">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1658">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1656">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1658">Hex Preview</a>
 
             </span>
 

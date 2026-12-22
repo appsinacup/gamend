@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1656">
+    <meta name="project" content="gamend_core v1.1.1658">
 
 
-    <title>Gamend.Reports.Notices — gamend_core v1.1.1656</title>
+    <title>Gamend.Reports.Notices — gamend_core v1.1.1658</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-87C7C1B8.js"></script>
+    <script defer src="dist/sidebar_items-0D3120C6.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1656
+          v1.1.1658
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Reports.<wbr />Notices</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1656)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1658)</small>
 
     </h1>
 
@@ -115,7 +115,9 @@ gamend_core
 
     <section id="moduledoc">
 <p>The notifications reports send: one standing &quot;N reports waiting&quot; alert per
-admin, and a reply to a reporter who had an account.</p><p>Same trick as <a href="Gamend.Chat.Moderation.Notices.html"><code class="inline">Gamend.Chat.Moderation.Notices</code></a>: the notification table
+admin, a warning to a reported player, and a reply to a reporter who had an
+account. <a href="Gamend.Chat.Moderation.Notices.html"><code class="inline">Gamend.Chat.Moderation.Notices</code></a> sends its own through <a href="#deliver/4"><code class="inline">deliver/4</code></a>
+and <a href="#alert_admins/2"><code class="inline">alert_admins/2</code></a>.</p><p>The notification table
 upserts on <code class="inline">(sender_id, recipient_id, title)</code> and each notice is sent with
 the recipient as its own sender, so an admin keeps one alert whose count
 moves rather than one per report, and a reporter one &quot;reviewed&quot; entry.</p>
@@ -147,12 +149,45 @@ moves rather than one per report, and a reporter one &quot;reviewed&quot; entry.
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#alert_admins/2" data-no-tooltip="" translate="no">alert_admins(open_count, queue)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Tell every admin that <code class="inline">open_count</code> of a queue's reports wait, under its
+<code class="inline">title</code>; <code class="inline">noun</code> is what the queue holds, in the singular.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#default_reporter_message/2" data-no-tooltip="" translate="no">default_reporter_message(status, about \\ nil)</a>
 
       </div>
 
         <div class="summary-synopsis"><p>A starting point for the reply, by the status the report was closed with.
 A fixed one ends on what the host pays for it (<a href="Gamend.Reports.html#reward_text/1"><code class="inline">Gamend.Reports.reward_text/1</code></a>).</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#default_warning_message/0" data-no-tooltip="" translate="no">default_warning_message()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>A starting point for the warning. It never says who reported them.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#deliver/4" data-no-tooltip="" translate="no">deliver(user_id, title, content, metadata)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Send one notice, the recipient as its own sender (see the module doc).
+Best-effort, but never silent: an undelivered notice is a bug (an
+unregistered <code class="inline">metadata[&quot;type&quot;]</code> is rejected at write time), so it is logged.</p></div>
 
     </div>
 
@@ -189,6 +224,26 @@ an emptied queue leaves the last alert as it was, read or not.</p></div>
 
     </div>
 
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#warn_player/2" data-no-tooltip="" translate="no">warn_player(user_id, message)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Warn a reported player, from either queue.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#warning_title/0" data-no-tooltip="" translate="no">warning_title()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Title of the warning a reported player receives.</p></div>
+
+    </div>
+
 </div>
 
   </section>
@@ -213,7 +268,7 @@ an emptied queue leaves the last alert as it was, read or not.</p></div>
       <h1 class="signature" translate="no">admin_title()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/notices.ex#L25" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/notices.ex#L28" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -231,6 +286,40 @@ an emptied queue leaves the last alert as it was, read or not.</p></div>
 <p>Title of the admin alert (constant, so alerts collapse into one).</p>
   </section>
 </section>
+<section class="detail" id="alert_admins/2">
+
+  <div class="detail-header">
+    <a href="#alert_admins/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">alert_admins(open_count, queue)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/notices.ex#L59" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> alert_admins(<a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">non_neg_integer</a>(), %{
+  title: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
+  noun: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
+  type: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
+  url: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()
+}) :: :ok</pre>
+
+      </div>
+
+<p>Tell every admin that <code class="inline">open_count</code> of a queue's reports wait, under its
+<code class="inline">title</code>; <code class="inline">noun</code> is what the queue holds, in the singular.</p>
+  </section>
+</section>
 <section class="detail" id="default_reporter_message/2">
 
     <span id="default_reporter_message/1"></span>
@@ -243,7 +332,7 @@ an emptied queue leaves the last alert as it was, read or not.</p></div>
       <h1 class="signature" translate="no">default_reporter_message(status, about \\ nil)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/notices.ex#L68" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/notices.ex#L106" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -262,6 +351,64 @@ an emptied queue leaves the last alert as it was, read or not.</p></div>
 A fixed one ends on what the host pays for it (<a href="Gamend.Reports.html#reward_text/1"><code class="inline">Gamend.Reports.reward_text/1</code></a>).</p>
   </section>
 </section>
+<section class="detail" id="default_warning_message/0">
+
+  <div class="detail-header">
+    <a href="#default_warning_message/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">default_warning_message()</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/notices.ex#L96" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> default_warning_message() :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()</pre>
+
+      </div>
+
+<p>A starting point for the warning. It never says who reported them.</p>
+  </section>
+</section>
+<section class="detail" id="deliver/4">
+
+  <div class="detail-header">
+    <a href="#deliver/4" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">deliver(user_id, title, content, metadata)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/notices.ex#L140" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> deliver(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()) :: :ok</pre>
+
+      </div>
+
+<p>Send one notice, the recipient as its own sender (see the module doc).
+Best-effort, but never silent: an undelivered notice is a bug (an
+unregistered <code class="inline">metadata[&quot;type&quot;]</code> is rejected at write time), so it is logged.</p>
+  </section>
+</section>
 <section class="detail" id="notify_admins/1">
 
   <div class="detail-header">
@@ -272,7 +419,7 @@ A fixed one ends on what the host pays for it (<a href="Gamend.Reports.html#rewa
       <h1 class="signature" translate="no">notify_admins(open_count)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/notices.ex#L37" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/notices.ex#L40" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -304,7 +451,7 @@ an emptied queue leaves the last alert as it was, read or not.</p>
       <h1 class="signature" translate="no">notify_reporter(user_id, message, title \\ &quot;Your report was reviewed&quot;)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/notices.ex#L60" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/notices.ex#L82" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -333,7 +480,7 @@ an emptied queue leaves the last alert as it was, read or not.</p>
       <h1 class="signature" translate="no">reporter_title()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/notices.ex#L29" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/notices.ex#L32" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -351,6 +498,62 @@ an emptied queue leaves the last alert as it was, read or not.</p>
 <p>Title of the reply a reporter receives.</p>
   </section>
 </section>
+<section class="detail" id="warn_player/2">
+
+  <div class="detail-header">
+    <a href="#warn_player/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">warn_player(user_id, message)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/notices.ex#L91" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> warn_player(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) :: :ok</pre>
+
+      </div>
+
+<p>Warn a reported player, from either queue.</p>
+  </section>
+</section>
+<section class="detail" id="warning_title/0">
+
+  <div class="detail-header">
+    <a href="#warning_title/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">warning_title()</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports/notices.ex#L87" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> warning_title() :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()</pre>
+
+      </div>
+
+<p>Title of the warning a reported player receives.</p>
+  </section>
+</section>
 
     </div>
   </section>
@@ -360,9 +563,9 @@ an emptied queue leaves the last alert as it was, read or not.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1656">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1658">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1656">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1658">Hex Preview</a>
 
             </span>
 

@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1656">
+    <meta name="project" content="gamend_core v1.1.1658">
 
 
-    <title>Gamend.Chat.Reports — gamend_core v1.1.1656</title>
+    <title>Gamend.Chat.Reports — gamend_core v1.1.1658</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-87C7C1B8.js"></script>
+    <script defer src="dist/sidebar_items-0D3120C6.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1656
+          v1.1.1658
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Chat.<wbr />Reports</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1656)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1658)</small>
 
     </h1>
 
@@ -232,7 +232,8 @@ queue still makes sense after the message itself is deleted.</p>
 
       </div>
 
-        <div class="summary-synopsis"><p>Resolve a report: set its status, note who resolved it and when.</p></div>
+        <div class="summary-synopsis"><p>Resolve a report: set its status, note who resolved it and when
+(<a href="Gamend.Reports.Queue.html#move/4"><code class="inline">Gamend.Reports.Queue.move/4</code></a>, shared with <a href="Gamend.Reports.html"><code class="inline">Gamend.Reports</code></a>).</p></div>
 
     </div>
 
@@ -270,7 +271,7 @@ queue still makes sense after the message itself is deleted.</p>
       <h1 class="signature" translate="no">count_by_status()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L236" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L225" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -298,7 +299,7 @@ queue still makes sense after the message itself is deleted.</p>
       <h1 class="signature" translate="no">count_open_reports()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L164" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L161" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -326,7 +327,7 @@ queue still makes sense after the message itself is deleted.</p>
       <h1 class="signature" translate="no">count_recent_by_reporter(reporter_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L173" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L170" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -357,7 +358,7 @@ it holds across restarts and every instance.</p>
       <h1 class="signature" translate="no">count_reports(filters \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L158" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L155" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -385,7 +386,7 @@ it holds across restarts and every instance.</p>
       <h1 class="signature" translate="no">delete_report(report)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L232" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L221" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -414,7 +415,7 @@ it holds across restarts and every instance.</p>
       <h1 class="signature" translate="no">get_report(id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L136" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L133" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -446,7 +447,7 @@ it holds across restarts and every instance.</p>
       <h1 class="signature" translate="no">list_reports(filters \\ %{}, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L147" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L144" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -475,7 +476,7 @@ it holds across restarts and every instance.</p>
       <h1 class="signature" translate="no">report_flagged_message(message, flagged_words)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L92" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L89" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -507,7 +508,7 @@ yet.</p>
       <h1 class="signature" translate="no">report_message(reporter_id, message_id, reason \\ nil)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L39" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/reports.ex#L40" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -556,11 +557,17 @@ so it survives a restart and is shared by every instance. Either can reject.</p>
       <div class="specs">
 
           <pre translate="no"><span class="attribute">@spec</span> resolve_report(<a href="Gamend.Chat.Report.html#t:t/0">Gamend.Chat.Report.t</a>() | <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()) ::
-  {:ok, <a href="Gamend.Chat.Report.html#t:t/0">Gamend.Chat.Report.t</a>()} | {:error, :not_found | <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
+  {:ok, <a href="Gamend.Chat.Report.html#t:t/0">Gamend.Chat.Report.t</a>()}
+  | {:error, :not_found | :status_changed | <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
 
       </div>
 
-<p>Resolve a report: set its status, note who resolved it and when.</p><p><code class="inline">status</code> is one of <a href="Gamend.Chat.Report.html#statuses/0"><code class="inline">Gamend.Chat.Report.statuses/0</code></a> other than <code class="inline">&quot;open&quot;</code>.</p>
+<p>Resolve a report: set its status, note who resolved it and when
+(<a href="Gamend.Reports.Queue.html#move/4"><code class="inline">Gamend.Reports.Queue.move/4</code></a>, shared with <a href="Gamend.Reports.html"><code class="inline">Gamend.Reports</code></a>).</p><p><code class="inline">status</code> is one of <a href="Gamend.Chat.Report.html#statuses/0"><code class="inline">Gamend.Chat.Report.statuses/0</code></a>. <code class="inline">attrs</code>: <code class="inline">:resolved_by</code>
+(admin user id), <code class="inline">:note</code> (never shown to players), <code class="inline">:message</code> (sent to the
+player who reported it; nothing is sent when blank, or when the word filter
+filed it).</p><p><code class="inline">{:error, :status_changed}</code> when another moderator changed it since <code class="inline">report</code>
+was read: nothing is written and nobody is told.</p>
   </section>
 </section>
 <section class="detail" id="review_report/1">
@@ -603,9 +610,9 @@ actioned.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1656">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1658">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1656">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1658">Hex Preview</a>
 
             </span>
 

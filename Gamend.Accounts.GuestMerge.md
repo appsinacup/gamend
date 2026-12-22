@@ -48,7 +48,7 @@ because of a merge:
      bracket and matches with it; beside the account's own it is withdrawn
      or forfeited).
   9. Activity days the account lacks; the guest's analytics events,
-     content reports and notifications become the account's.
+     reports (filed and about them) and notifications become the account's.
   10. `users.metadata` and `users.preferences` keys the account lacks.
 
 Sessions, push tokens, bans, lobby and party seats are not moved. Wallet

@@ -2,16 +2,16 @@
 [🔗](https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat/moderation/notices.ex#L1)
 
 The notifications chat moderation sends: alerting admins that a report landed,
-warning a player, telling a player they were muted, and telling a reporter
-what came of their report.
+telling a player they were muted, and telling a reporter what came of their
+report. They go out through `Gamend.Reports.Notices`, which also has the
+warning to a player and the default reply to a reporter.
 
 Every message has a `default_*` function so the admin console can prefill the
 box and let a moderator edit it before sending. The text is the moderator's,
 not core's — these are only sensible starting points.
 
-All of them go through `Notifications.admin_create_notification/3` with the
-recipient as their own sender. That is the same trick chat notifications use:
-the notification table upserts on `(sender_id, recipient_id, title)`, so a
+All of them are sent with the recipient as their own sender: the notification
+table upserts on `(sender_id, recipient_id, title)`, so a
 player who is muted twice keeps one "You have been muted" entry (re-marked
 unread) instead of collecting a pile, and an admin sees one standing "New
 chat reports" alert rather than one per report.
@@ -23,14 +23,6 @@ chat reports" alert rather than one per report.
 ```
 
 Default body for the notice a muted player receives.
-
-# `default_reporter_message`
-
-```elixir
-@spec default_reporter_message(String.t()) :: String.t()
-```
-
-Default body for the reply a reporter receives once their report is handled.
 
 # `default_warning_message`
 
@@ -75,14 +67,6 @@ Send `message` to a muted player.
 
 Tell a reporter what came of their report.
 
-# `notify_warning`
-
-```elixir
-@spec notify_warning(Ecto.UUID.t(), String.t()) :: :ok
-```
-
-Send a warning to a player.
-
 # `report_resolved_title`
 
 ```elixir
@@ -98,14 +82,6 @@ Title used when telling a reporter their report was handled.
 ```
 
 Title used for the admin report alert (constant, so alerts collapse).
-
-# `warning_title`
-
-```elixir
-@spec warning_title() :: String.t()
-```
-
-Title used for a moderator warning.
 
 ---
 

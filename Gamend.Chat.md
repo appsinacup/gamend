@@ -366,7 +366,8 @@ File a report about a message on behalf of `reporter_id`.
 
 ```elixir
 @spec resolve_report(Gamend.Chat.Report.t() | Ecto.UUID.t(), String.t(), map()) ::
-  {:ok, Gamend.Chat.Report.t()} | {:error, :not_found | Ecto.Changeset.t()}
+  {:ok, Gamend.Chat.Report.t()}
+  | {:error, :not_found | :status_changed | Ecto.Changeset.t()}
 ```
 
 Resolve a report: set its status, with an optional note and resolver.

@@ -1,4 +1,4 @@
-# gamend_core v1.1.1656 - API Reference
+# gamend_core v1.1.1658 - API Reference
 
 ## Modules
 
@@ -348,8 +348,9 @@ blocklist.
 bans, cached by `Gamend.Bans.Cache`.)
   - [Gamend.Chat.Moderation.Normalizer](Gamend.Chat.Moderation.Normalizer.md): Canonical form for chat filter matching.
   - [Gamend.Chat.Moderation.Notices](Gamend.Chat.Moderation.Notices.md): The notifications chat moderation sends: alerting admins that a report landed,
-warning a player, telling a player they were muted, and telling a reporter
-what came of their report.
+telling a player they were muted, and telling a reporter what came of their
+report. They go out through `Gamend.Reports.Notices`, which also has the
+warning to a player and the default reply to a reporter.
   - [Gamend.Chat.Moderation.Sync](Gamend.Chat.Moderation.Sync.md): Keeps the node-local word blocklist (`Gamend.Chat.Moderation.Cache`) in step
 with the database and the other app instances (`Gamend.CacheSync`). Mutes
 are chat bans, kept in step by `Gamend.Bans.Sync`.
@@ -724,21 +725,33 @@ callers after it, served in the order they asked.
   - [Gamend.Repo.AdvisoryLock](Gamend.Repo.AdvisoryLock.md): Advisory locking for protecting TOCTOU (Time-of-Check-Time-of-Use) patterns.
   - [Gamend.Repo.MigrationPaths](Gamend.Repo.MigrationPaths.md): Resolves every migration directory that belongs to a gamend deployment.
   - [Gamend.Repo.SlowLog](Gamend.Repo.SlowLog.md): Names what is slow in the database, in the log.
-  - [Gamend.Reports](Gamend.Reports.md): Reports about the game itself: a page that broke, a word that is wrong, an
-image that does not match. Filed from `/report` or `POST /api/v1/reports`,
+  - [Gamend.Reports](Gamend.Reports.md): Reports about the game: a page that broke, a word that is wrong, an image
+that does not match, a player who cheats. Filed from `/report` or `POST /api/v1/reports`,
 with or without an account, and worked from `/admin/reports`.
   - [Gamend.Reports.Kind](Gamend.Reports.Kind.md): What a report can be about.
   - [Gamend.Reports.Kinds.Page](Gamend.Reports.Kinds.Page.md): The built-in report kind: something on a page is broken or looks wrong.
+  - [Gamend.Reports.Kinds.Player](Gamend.Reports.Kinds.Player.md): The built-in report kind about another player's account: cheating, an
+exploit, griefing, a name. What is wrong need not have been said in chat;
+a message is reported with `Gamend.Chat.Reports` instead.
   - [Gamend.Reports.Notices](Gamend.Reports.Notices.md): The notifications reports send: one standing "N reports waiting" alert per
-admin, and a reply to a reporter who had an account.
+admin, a warning to a reported player, and a reply to a reporter who had an
+account. `Gamend.Chat.Moderation.Notices` sends its own through `deliver/4`
+and `alert_admins/2`.
+  - [Gamend.Reports.PlayerTopic](Gamend.Reports.PlayerTopic.md): What a report about a player is about (`Gamend.Reports.Kinds.Player`), in the
+order a form lists them.
+
+  - [Gamend.Reports.Queue](Gamend.Reports.Queue.md): What the two report queues do alike: closing a report once however many
+moderators press at the same time, and counting them.
   - [Gamend.Reports.Report](Gamend.Reports.Report.md): Ecto schema for the `reports` table: one report a player filed about the
-game — a page, a word, anything a `Gamend.Reports.Kind` describes.
+game — a page, a word, a player, anything a `Gamend.Reports.Kind` describes.
   - [Gamend.Reports.ReportSource](Gamend.Reports.ReportSource.md): Where a report was filed from: core's report page (`web`), the API
 (`api`), or the host's own code (`host`), for a kind no form of core's
 files (`c:Gamend.Reports.Kind.sources/0`): an in-game survey, a form on a
 page of the host's.
 
-  - [Gamend.Reports.ReportStatus](Gamend.Reports.ReportStatus.md): A report's status before anyone answers it. The other statuses come from the kind.
+  - [Gamend.Reports.ReportStatus](Gamend.Reports.ReportStatus.md): A report's statuses. `open` is the only unresolved one. A report about
+content closes as `fixed`, `wontfix` or `duplicate`, one about a player as
+`actioned` or `dismissed` (`c:Gamend.Reports.Kind.closing/0`).
 
   - [Gamend.Retention](Gamend.Retention.md): Periodically prunes old rows from unbounded tables.
   - [Gamend.Schedule](Gamend.Schedule.md): Dynamic cron-like job scheduling for hooks.

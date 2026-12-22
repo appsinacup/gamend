@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1656">
+    <meta name="project" content="gamend_core v1.1.1658">
 
 
-    <title>Gamend.Reports — gamend_core v1.1.1656</title>
+    <title>Gamend.Reports — gamend_core v1.1.1658</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-87C7C1B8.js"></script>
+    <script defer src="dist/sidebar_items-0D3120C6.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1656
+          v1.1.1658
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Reports</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1656)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1658)</small>
 
     </h1>
 
@@ -114,12 +114,13 @@ gamend_core
 
 
     <section id="moduledoc">
-<p>Reports about the game itself: a page that broke, a word that is wrong, an
-image that does not match. Filed from <code class="inline">/report</code> or <code class="inline">POST /api/v1/reports</code>,
-with or without an account, and worked from <code class="inline">/admin/reports</code>.</p><p>Not chat reports (<a href="Gamend.Chat.Reports.html"><code class="inline">Gamend.Chat.Reports</code></a>): those are about a player and lead
-to mutes and warnings. These are about content and lead to a fix.</p><h2 id="module-kinds" class="section-heading"><a href="#module-kinds" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Kinds</span></h2><p>What a report can be about is a <a href="Gamend.Reports.Kind.html"><code class="inline">Gamend.Reports.Kind</code></a>. Core has <code class="inline">&quot;page&quot;</code>; a
-host adds its own with <code class="inline">config :gamend_core, :report_kinds, [Mod, ...]</code>. A
-configured kind with the key <code class="inline">&quot;page&quot;</code> replaces core's.</p><h2 id="module-limits" class="section-heading"><a href="#module-limits" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Limits</span></h2><p>Anyone may file one, so every path is capped: per IP per hour at the edge
+<p>Reports about the game: a page that broke, a word that is wrong, an image
+that does not match, a player who cheats. Filed from <code class="inline">/report</code> or <code class="inline">POST /api/v1/reports</code>,
+with or without an account, and worked from <code class="inline">/admin/reports</code>.</p><p>Not chat reports (<a href="Gamend.Chat.Reports.html"><code class="inline">Gamend.Chat.Reports</code></a>): those are about one message, and
+can delete it or mute its sender.</p><h2 id="module-kinds" class="section-heading"><a href="#module-kinds" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Kinds</span></h2><p>What a report can be about is a <a href="Gamend.Reports.Kind.html"><code class="inline">Gamend.Reports.Kind</code></a>. Core has <code class="inline">&quot;page&quot;</code> and
+<code class="inline">&quot;player&quot;</code>; a host adds its own with
+<code class="inline">config :gamend_core, :report_kinds, [Mod, ...]</code>. A configured kind with the
+key of one of core's replaces it.</p><h2 id="module-limits" class="section-heading"><a href="#module-limits" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Limits</span></h2><p>Anyone may file one, so every path is capped: per IP per hour at the edge
 (<code class="inline">ip_hourly_limit</code>, counted in memory by the web layer), per account per day
 and across everyone per day here (<code class="inline">user_daily_limit</code>, <code class="inline">daily_limit</code>, counted
 on committed rows, so a restart does not reset them). A signed-in player
@@ -128,8 +129,8 @@ beyond what they typed and, when signed in, their user id.</p><h2 id="module-tak
 queue (<a href="Gamend.Reports.Kind.html#c:take/1"><code class="inline">Gamend.Reports.Kind.take/1</code></a>): <a href="#create/2"><code class="inline">create/2</code></a> then stores nothing and
 answers <code class="inline">{:ok, :taken}</code>.</p><h2 id="module-hooks" class="section-heading"><a href="#module-hooks" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Hooks</span></h2><ul><li><code class="inline">before_report_create/1</code> — pipeline: <code class="inline">{:ok, attrs}</code> to file it (changed
 or not), <code class="inline">{:error, reason}</code> to refuse it.</li><li><code class="inline">after_report_created/1</code> — fire-and-forget.</li><li><code class="inline">after_report_resolved/1</code> — fire-and-forget, each time an open report
-is closed (fixed, wontfix, duplicate). A report reopened and closed
-again fires it again, so anything it pays should carry an idempotency
+is closed (fixed, wontfix, duplicate; actioned or dismissed for one
+about a player). A report reopened and closed again fires it again, so anything it pays should carry an idempotency
 key on the report id.</li></ul><h2 id="module-rewards" class="section-heading"><a href="#module-rewards" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Rewards</span></h2><p>Core pays nothing for a report. A host that pays from
 <code class="inline">after_report_resolved/1</code> says so in its own words with
 <code class="inline">config :gamend_core, :report_reward, {MyGame.Reports, :reward_text}</code>
@@ -161,6 +162,18 @@ a screenshot can show anything, so only an admin reads it, through
       </div>
 
         <div class="summary-synopsis"><p>Attachment <code class="inline">index</code> (1-based) of <code class="inline">report</code>, as <code class="inline">{:ok, bytes, content_type}</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#closing/1" data-no-tooltip="" translate="no">closing(kind)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The statuses a report of <code class="inline">kind</code> closes with, in the queue's button order:
+its <a href="Gamend.Reports.Kind.html#c:closing/0"><code class="inline">Gamend.Reports.Kind.closing/0</code></a>, else fixed, duplicate and wontfix
+(also for nil, a kind the host has since removed).</p></div>
 
     </div>
 
@@ -230,9 +243,10 @@ a screenshot can show anything, so only an admin reads it, through
 
       </div>
 
-        <div class="summary-synopsis"><p>Delete every report <code class="inline">user_id</code> filed, images included. Called when the
-account is deleted: a report can carry an email address and a screenshot,
-and an erased account must not leave either behind.</p></div>
+        <div class="summary-synopsis"><p>Delete every report <code class="inline">user_id</code> filed and every one about them, images
+included. Called when the account is deleted: a report can carry an email
+address, a screenshot and the reported player's names, and an erased account
+must not leave any of them behind.</p></div>
 
     </div>
 
@@ -294,7 +308,7 @@ subject key are not grouped.</p></div>
 
       </div>
 
-        <div class="summary-synopsis"><p>Every kind, configured ones first, core's <code class="inline">page</code> last unless replaced.</p></div>
+        <div class="summary-synopsis"><p>Every kind, configured ones first, then core's <code class="inline">page</code> and <code class="inline">player</code> unless replaced.</p></div>
 
     </div>
 
@@ -320,6 +334,26 @@ report page offers (<code class="inline">ReportSource.web()</code>) and what the
 <code class="inline">:subject_ref</code>, <code class="inline">:user_id</code>, <code class="inline">:q</code> (text in the description or the subject
 key). Opts: <code class="inline">:page</code> and <code class="inline">:page_size</code>; with no <code class="inline">:page</code>, the first
 <a href="Gamend.Query.html#unpaginated_limit/0"><code class="inline">Gamend.Query.unpaginated_limit/0</code></a> (an export).</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#merge_user/2" data-no-tooltip="" translate="no">merge_user(guest_id, user_id)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Move a guest's reports, those they filed and those about them, to the account they merged into.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#player_id/1" data-no-tooltip="" translate="no">player_id(report)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The account a report is about, nil for one that is not about a player.</p></div>
 
     </div>
 
@@ -351,8 +385,8 @@ closed, images included. Answers how many were deleted.</p></div>
 
       </div>
 
-        <div class="summary-synopsis"><p>Close a report (<code class="inline">&quot;fixed&quot;</code>, <code class="inline">&quot;wontfix&quot;</code>, <code class="inline">&quot;duplicate&quot;</code>) or reopen it
-(<code class="inline">&quot;open&quot;</code>).</p></div>
+        <div class="summary-synopsis"><p>Close a report as one of its kind's statuses (<a href="#closing/1"><code class="inline">closing/1</code></a>) or reopen it
+(<code class="inline">&quot;open&quot;</code>). Any other status is a changeset error.</p></div>
 
     </div>
 
@@ -420,7 +454,7 @@ closed, images included. Answers how many were deleted.</p></div>
       <h1 class="signature" translate="no">attachment(report, index)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L490" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L498" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -439,6 +473,36 @@ closed, images included. Answers how many were deleted.</p></div>
 <p>Attachment <code class="inline">index</code> (1-based) of <code class="inline">report</code>, as <code class="inline">{:ok, bytes, content_type}</code>.</p>
   </section>
 </section>
+<section class="detail" id="closing/1">
+
+  <div class="detail-header">
+    <a href="#closing/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">closing(kind)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L153" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> closing(<a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">module</a>() | nil) :: [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()]</pre>
+
+      </div>
+
+<p>The statuses a report of <code class="inline">kind</code> closes with, in the queue's button order:
+its <a href="Gamend.Reports.Kind.html#c:closing/0"><code class="inline">Gamend.Reports.Kind.closing/0</code></a>, else fixed, duplicate and wontfix
+(also for nil, a kind the host has since removed).</p>
+  </section>
+</section>
 <section class="detail" id="count/1">
 
     <span id="count/0"></span>
@@ -451,7 +515,7 @@ closed, images included. Answers how many were deleted.</p></div>
       <h1 class="signature" translate="no">count(filters \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L448" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L460" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -479,7 +543,7 @@ closed, images included. Answers how many were deleted.</p></div>
       <h1 class="signature" translate="no">count_by_status()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L456" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L468" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -507,7 +571,7 @@ closed, images included. Answers how many were deleted.</p></div>
       <h1 class="signature" translate="no">count_open()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L452" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L464" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -537,7 +601,7 @@ closed, images included. Answers how many were deleted.</p></div>
       <h1 class="signature" translate="no">create(params, context \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L198" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L217" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -574,7 +638,7 @@ changeset. <code class="inline">{:ok, :taken}</code> when the kind took the repo
       <h1 class="signature" translate="no">delete(report)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L632" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L597" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -603,7 +667,7 @@ changeset. <code class="inline">{:ok, :taken}</code> when the kind took the repo
       <h1 class="signature" translate="no">description_required?(kind, topic)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L147" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L166" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -631,7 +695,7 @@ changeset. <code class="inline">{:ok, :taken}</code> when the kind took the repo
       <h1 class="signature" translate="no">forget_user(user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L646" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L612" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -646,9 +710,10 @@ changeset. <code class="inline">{:ok, :taken}</code> when the kind took the repo
 
       </div>
 
-<p>Delete every report <code class="inline">user_id</code> filed, images included. Called when the
-account is deleted: a report can carry an email address and a screenshot,
-and an erased account must not leave either behind.</p>
+<p>Delete every report <code class="inline">user_id</code> filed and every one about them, images
+included. Called when the account is deleted: a report can carry an email
+address, a screenshot and the reported player's names, and an erased account
+must not leave any of them behind.</p>
   </section>
 </section>
 <section class="detail" id="get/1">
@@ -661,7 +726,7 @@ and an erased account must not leave either behind.</p>
       <h1 class="signature" translate="no">get(id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L423" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L435" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -689,7 +754,7 @@ and an erased account must not leave either behind.</p>
       <h1 class="signature" translate="no">group_counts(reports)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L468" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L476" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -721,7 +786,7 @@ subject key are not grouped.</p>
       <h1 class="signature" translate="no">group_key(report)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L486" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L494" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -749,7 +814,7 @@ subject key are not grouped.</p>
       <h1 class="signature" translate="no">image_types()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L155" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L174" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -777,7 +842,7 @@ subject key are not grouped.</p>
       <h1 class="signature" translate="no">kind(key)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L136" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L138" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -805,7 +870,7 @@ subject key are not grouped.</p>
       <h1 class="signature" translate="no">kinds()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L109" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L112" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -820,7 +885,7 @@ subject key are not grouped.</p>
 
       </div>
 
-<p>Every kind, configured ones first, core's <code class="inline">page</code> last unless replaced.</p>
+<p>Every kind, configured ones first, then core's <code class="inline">page</code> and <code class="inline">player</code> unless replaced.</p>
   </section>
 </section>
 <section class="detail" id="kinds/1">
@@ -833,7 +898,7 @@ subject key are not grouped.</p>
       <h1 class="signature" translate="no">kinds(source)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L124" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L126" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -867,7 +932,7 @@ report page offers (<code class="inline">ReportSource.web()</code>) and what the
       <h1 class="signature" translate="no">list(filters \\ %{}, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L437" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L449" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -888,6 +953,62 @@ key). Opts: <code class="inline">:page</code> and <code class="inline">:page_siz
 <a href="Gamend.Query.html#unpaginated_limit/0"><code class="inline">Gamend.Query.unpaginated_limit/0</code></a> (an export).</p>
   </section>
 </section>
+<section class="detail" id="merge_user/2">
+
+  <div class="detail-header">
+    <a href="#merge_user/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">merge_user(guest_id, user_id)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L620" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> merge_user(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>()) :: :ok</pre>
+
+      </div>
+
+<p>Move a guest's reports, those they filed and those about them, to the account they merged into.</p>
+  </section>
+</section>
+<section class="detail" id="player_id/1">
+
+  <div class="detail-header">
+    <a href="#player_id/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">player_id(report)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L161" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> player_id(<a href="Gamend.Reports.Report.html#t:t/0">Gamend.Reports.Report.t</a>()) :: <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>() | nil</pre>
+
+      </div>
+
+<p>The account a report is about, nil for one that is not about a player.</p>
+  </section>
+</section>
 <section class="detail" id="prune/0">
 
   <div class="detail-header">
@@ -898,7 +1019,7 @@ key). Opts: <code class="inline">:page</code> and <code class="inline">:page_siz
       <h1 class="signature" translate="no">prune()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L655" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L636" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -927,7 +1048,7 @@ closed, images included. Answers how many were deleted.</p>
       <h1 class="signature" translate="no">reply_title(report)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L621" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L586" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -958,7 +1079,7 @@ closed, images included. Answers how many were deleted.</p>
       <h1 class="signature" translate="no">resolve(report, status, attrs \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L552" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L560" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -975,8 +1096,8 @@ closed, images included. Answers how many were deleted.</p>
 
       </div>
 
-<p>Close a report (<code class="inline">&quot;fixed&quot;</code>, <code class="inline">&quot;wontfix&quot;</code>, <code class="inline">&quot;duplicate&quot;</code>) or reopen it
-(<code class="inline">&quot;open&quot;</code>).</p><p><code class="inline">attrs</code>: <code class="inline">:resolved_by</code> (admin user id), <code class="inline">:note</code> (kept on the report, never
+<p>Close a report as one of its kind's statuses (<a href="#closing/1"><code class="inline">closing/1</code></a>) or reopen it
+(<code class="inline">&quot;open&quot;</code>). Any other status is a changeset error.</p><p><code class="inline">attrs</code>: <code class="inline">:resolved_by</code> (admin user id), <code class="inline">:note</code> (kept on the report, never
 shown to the reporter), <code class="inline">:message</code> (sent to the reporter as a notification
 when they had an account; nothing is sent when blank).</p><p>Closing an open report fires <code class="inline">after_report_resolved/1</code>.</p><p>The change is made from the status <code class="inline">report</code> holds, and only while the
 report still has it: when another moderator closed or reopened it first,
@@ -994,7 +1115,7 @@ nothing is written, nothing is sent and the answer is
       <h1 class="signature" translate="no">resolved_config(key)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L176" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L195" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1022,7 +1143,7 @@ nothing is written, nothing is sent and the answer is
       <h1 class="signature" translate="no">reward_text(which)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L167" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L186" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1054,7 +1175,7 @@ come from <code class="inline">config :gamend_core, :report_reward, {module, fun
       <h1 class="signature" translate="no">sources(kind)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L128" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L130" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1082,7 +1203,7 @@ come from <code class="inline">config :gamend_core, :report_reward, {module, fun
       <h1 class="signature" translate="no">ui(kind)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L141" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L143" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1109,9 +1230,9 @@ come from <code class="inline">config :gamend_core, :report_reward, {module, fun
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1656">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1658">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1656">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1658">Hex Preview</a>
 
             </span>
 

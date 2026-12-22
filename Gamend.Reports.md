@@ -1,18 +1,19 @@
 # `Gamend.Reports`
 [🔗](https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/reports.ex#L1)
 
-Reports about the game itself: a page that broke, a word that is wrong, an
-image that does not match. Filed from `/report` or `POST /api/v1/reports`,
+Reports about the game: a page that broke, a word that is wrong, an image
+that does not match, a player who cheats. Filed from `/report` or `POST /api/v1/reports`,
 with or without an account, and worked from `/admin/reports`.
 
-Not chat reports (`Gamend.Chat.Reports`): those are about a player and lead
-to mutes and warnings. These are about content and lead to a fix.
+Not chat reports (`Gamend.Chat.Reports`): those are about one message, and
+can delete it or mute its sender.
 
 ## Kinds
 
-What a report can be about is a `Gamend.Reports.Kind`. Core has `"page"`; a
-host adds its own with `config :gamend_core, :report_kinds, [Mod, ...]`. A
-configured kind with the key `"page"` replaces core's.
+What a report can be about is a `Gamend.Reports.Kind`. Core has `"page"` and
+`"player"`; a host adds its own with
+`config :gamend_core, :report_kinds, [Mod, ...]`. A configured kind with the
+key of one of core's replaces it.
 
 ## Limits
 
@@ -35,8 +36,8 @@ answers `{:ok, :taken}`.
     or not), `{:error, reason}` to refuse it.
   * `after_report_created/1` — fire-and-forget.
   * `after_report_resolved/1` — fire-and-forget, each time an open report
-    is closed (fixed, wontfix, duplicate). A report reopened and closed
-    again fires it again, so anything it pays should carry an idempotency
+    is closed (fixed, wontfix, duplicate; actioned or dismissed for one
+    about a player). A report reopened and closed again fires it again, so anything it pays should carry an idempotency
     key on the report id.
 
 ## Rewards
@@ -62,6 +63,16 @@ a screenshot can show anything, so only an admin reads it, through
 ```
 
 Attachment `index` (1-based) of `report`, as `{:ok, bytes, content_type}`.
+
+# `closing`
+
+```elixir
+@spec closing(module() | nil) :: [String.t()]
+```
+
+The statuses a report of `kind` closes with, in the queue's button order:
+its `c:Gamend.Reports.Kind.closing/0`, else fixed, duplicate and wontfix
+(also for nil, a kind the host has since removed).
 
 # `count`
 
@@ -133,9 +144,10 @@ Whether a report of `kind` on `topic` must carry a description.
 @spec forget_user(Ecto.UUID.t()) :: non_neg_integer()
 ```
 
-Delete every report `user_id` filed, images included. Called when the
-account is deleted: a report can carry an email address and a screenshot,
-and an erased account must not leave either behind.
+Delete every report `user_id` filed and every one about them, images
+included. Called when the account is deleted: a report can carry an email
+address, a screenshot and the reported player's names, and an erased account
+must not leave any of them behind.
 
 # `get`
 
@@ -187,7 +199,7 @@ The kind module for `key`, or nil.
 @spec kinds() :: [module()]
 ```
 
-Every kind, configured ones first, core's `page` last unless replaced.
+Every kind, configured ones first, then core's `page` and `player` unless replaced.
 
 # `kinds`
 
@@ -209,6 +221,22 @@ Reports, newest first. Filters: `:status`, `:kind`, `:topic`,
 `:subject_ref`, `:user_id`, `:q` (text in the description or the subject
 key). Opts: `:page` and `:page_size`; with no `:page`, the first
 `Gamend.Query.unpaginated_limit/0` (an export).
+
+# `merge_user`
+
+```elixir
+@spec merge_user(Ecto.UUID.t(), Ecto.UUID.t()) :: :ok
+```
+
+Move a guest's reports, those they filed and those about them, to the account they merged into.
+
+# `player_id`
+
+```elixir
+@spec player_id(Gamend.Reports.Report.t()) :: Ecto.UUID.t() | nil
+```
+
+The account a report is about, nil for one that is not about a player.
 
 # `prune`
 
@@ -236,8 +264,8 @@ The title of the reply `report`'s reporter gets: its kind's
   | {:error, Ecto.Changeset.t() | :status_changed}
 ```
 
-Close a report (`"fixed"`, `"wontfix"`, `"duplicate"`) or reopen it
-(`"open"`).
+Close a report as one of its kind's statuses (`closing/1`) or reopen it
+(`"open"`). Any other status is a changeset error.
 
 `attrs`: `:resolved_by` (admin user id), `:note` (kept on the report, never
 shown to the reporter), `:message` (sent to the reporter as a notification

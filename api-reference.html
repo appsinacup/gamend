@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1656">
+    <meta name="project" content="gamend_core v1.1.1658">
 
 
-    <title>API Reference — gamend_core v1.1.1656</title>
+    <title>API Reference — gamend_core v1.1.1658</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-87C7C1B8.js"></script>
+    <script defer src="dist/sidebar_items-0D3120C6.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1656
+          v1.1.1658
         </div>
       </div>
     </div>
@@ -92,7 +92,7 @@ gamend_core
 
 <div id="top-content">
   <div class="heading-with-actions top-heading">
-    <h1>API Reference <small class="app-vsn">gamend_core v#1.1.1656</small></h1>
+    <h1>API Reference <small class="app-vsn">gamend_core v#1.1.1658</small></h1>
 <a href="api-reference.md" title="Copy Markdown (hold Ctrl/Cmd and click it to open as Markdown)" class="copy-markdown icon-action" rel="help">
   <i class="ri-markdown-line" aria-hidden="true"></i>
   <span class="sr-only">Copy Markdown</span>
@@ -963,8 +963,9 @@ bans, cached by <a href="Gamend.Bans.Cache.html"><code class="inline">Gamend.Ban
   </div>
 
     <div class="summary-synopsis"><p>The notifications chat moderation sends: alerting admins that a report landed,
-warning a player, telling a player they were muted, and telling a reporter
-what came of their report.</p></div>
+telling a player they were muted, and telling a reporter what came of their
+report. They go out through <a href="Gamend.Reports.Notices.html"><code class="inline">Gamend.Reports.Notices</code></a>, which also has the
+warning to a player and the default reply to a reporter.</p></div>
 
 </div>
 <div class="summary-row">
@@ -3206,8 +3207,8 @@ reads a server's after each build, where it asked the running server over
 
   </div>
 
-    <div class="summary-synopsis"><p>Reports about the game itself: a page that broke, a word that is wrong, an
-image that does not match. Filed from <code class="inline">/report</code> or <code class="inline">POST /api/v1/reports</code>,
+    <div class="summary-synopsis"><p>Reports about the game: a page that broke, a word that is wrong, an image
+that does not match, a player who cheats. Filed from <code class="inline">/report</code> or <code class="inline">POST /api/v1/reports</code>,
 with or without an account, and worked from <code class="inline">/admin/reports</code>.</p></div>
 
 </div>
@@ -3231,12 +3232,45 @@ with or without an account, and worked from <code class="inline">/admin/reports<
 </div>
 <div class="summary-row">
   <div class="summary-signature">
+    <a href="Gamend.Reports.Kinds.Player.html" translate="no">Gamend.<wbr />Reports.<wbr />Kinds.<wbr />Player</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>The built-in report kind about another player's account: cheating, an
+exploit, griefing, a name. What is wrong need not have been said in chat;
+a message is reported with <a href="Gamend.Chat.Reports.html"><code class="inline">Gamend.Chat.Reports</code></a> instead.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
     <a href="Gamend.Reports.Notices.html" translate="no">Gamend.<wbr />Reports.<wbr />Notices</a>
 
   </div>
 
     <div class="summary-synopsis"><p>The notifications reports send: one standing &quot;N reports waiting&quot; alert per
-admin, and a reply to a reporter who had an account.</p></div>
+admin, a warning to a reported player, and a reply to a reporter who had an
+account. <a href="Gamend.Chat.Moderation.Notices.html"><code class="inline">Gamend.Chat.Moderation.Notices</code></a> sends its own through <a href="#deliver/4"><code class="inline">deliver/4</code></a>
+and <a href="#alert_admins/2"><code class="inline">alert_admins/2</code></a>.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="Gamend.Reports.PlayerTopic.html" translate="no">Gamend.<wbr />Reports.<wbr />PlayerTopic</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>What a report about a player is about (<a href="Gamend.Reports.Kinds.Player.html"><code class="inline">Gamend.Reports.Kinds.Player</code></a>), in the
+order a form lists them.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="Gamend.Reports.Queue.html" translate="no">Gamend.<wbr />Reports.<wbr />Queue</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>What the two report queues do alike: closing a report once however many
+moderators press at the same time, and counting them.</p></div>
 
 </div>
 <div class="summary-row">
@@ -3246,7 +3280,7 @@ admin, and a reply to a reporter who had an account.</p></div>
   </div>
 
     <div class="summary-synopsis"><p>Ecto schema for the <code class="inline">reports</code> table: one report a player filed about the
-game — a page, a word, anything a <a href="Gamend.Reports.Kind.html"><code class="inline">Gamend.Reports.Kind</code></a> describes.</p></div>
+game — a page, a word, a player, anything a <a href="Gamend.Reports.Kind.html"><code class="inline">Gamend.Reports.Kind</code></a> describes.</p></div>
 
 </div>
 <div class="summary-row">
@@ -3267,7 +3301,9 @@ page of the host's.</p></div>
 
   </div>
 
-    <div class="summary-synopsis"><p>A report's status before anyone answers it. The other statuses come from the kind.</p></div>
+    <div class="summary-synopsis"><p>A report's statuses. <code class="inline">open</code> is the only unresolved one. A report about
+content closes as <code class="inline">fixed</code>, <code class="inline">wontfix</code> or <code class="inline">duplicate</code>, one about a player as
+<code class="inline">actioned</code> or <code class="inline">dismissed</code> (<a href="Gamend.Reports.Kind.html#c:closing/0"><code class="inline">Gamend.Reports.Kind.closing/0</code></a>).</p></div>
 
 </div>
 <div class="summary-row">
@@ -3912,9 +3948,9 @@ marker that accepts one.</p></div>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1656">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1658">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1656">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1658">Hex Preview</a>
 
             </span>
 

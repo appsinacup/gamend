@@ -107,12 +107,20 @@ so it survives a restart and is shared by every instance. Either can reject.
 
 ```elixir
 @spec resolve_report(Gamend.Chat.Report.t() | Ecto.UUID.t(), String.t(), map()) ::
-  {:ok, Gamend.Chat.Report.t()} | {:error, :not_found | Ecto.Changeset.t()}
+  {:ok, Gamend.Chat.Report.t()}
+  | {:error, :not_found | :status_changed | Ecto.Changeset.t()}
 ```
 
-Resolve a report: set its status, note who resolved it and when.
+Resolve a report: set its status, note who resolved it and when
+(`Gamend.Reports.Queue.move/4`, shared with `Gamend.Reports`).
 
-`status` is one of `Gamend.Chat.Report.statuses/0` other than `"open"`.
+`status` is one of `Gamend.Chat.Report.statuses/0`. `attrs`: `:resolved_by`
+(admin user id), `:note` (never shown to players), `:message` (sent to the
+player who reported it; nothing is sent when blank, or when the word filter
+filed it).
+
+`{:error, :status_changed}` when another moderator changed it since `report`
+was read: nothing is written and nobody is told.
 
 # `review_report`
 

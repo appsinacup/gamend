@@ -18,6 +18,7 @@ defmodule Gamend.Chat.Reports do
   alias Gamend.Chat.Report
   alias Gamend.Lock
   alias Gamend.Repo
+  alias Gamend.Reports.Queue
 
   require Gamend.Chat.ChatReportStatus, as: ChatReportStatus
 
@@ -71,15 +72,11 @@ defmodule Gamend.Chat.Reports do
     end
   end
 
-  # 0 or nil disables the cap, matching how the other limits read.
   defp over_daily_cap?(reporter_id) do
-    case Gamend.Limits.get(:max_chat_reports_per_user_per_day) do
-      limit when is_integer(limit) and limit > 0 ->
-        count_recent_by_reporter(reporter_id) >= limit
-
-      _ ->
-        false
-    end
+    Queue.over?(
+      Gamend.Limits.get(:max_chat_reports_per_user_per_day),
+      count_recent_by_reporter(reporter_id)
+    )
   end
 
   @doc """
@@ -170,33 +167,36 @@ defmodule Gamend.Chat.Reports do
   it holds across restarts and every instance.
   """
   @spec count_recent_by_reporter(Ecto.UUID.t()) :: non_neg_integer()
-  def count_recent_by_reporter(reporter_id) do
-    cutoff = DateTime.add(DateTime.utc_now(), -24, :hour)
-
-    from(r in Report, where: r.reporter_id == ^reporter_id and r.inserted_at > ^cutoff)
-    |> Repo.aggregate(:count, :id)
-  end
+  def count_recent_by_reporter(reporter_id),
+    do: Queue.count_today(where(Report, [r], r.reporter_id == ^reporter_id))
 
   @doc """
-  Resolve a report: set its status, note who resolved it and when.
+  Resolve a report: set its status, note who resolved it and when
+  (`Gamend.Reports.Queue.move/4`, shared with `Gamend.Reports`).
 
-  `status` is one of `Gamend.Chat.Report.statuses/0` other than `"open"`.
+  `status` is one of `Gamend.Chat.Report.statuses/0`. `attrs`: `:resolved_by`
+  (admin user id), `:note` (never shown to players), `:message` (sent to the
+  player who reported it; nothing is sent when blank, or when the word filter
+  filed it).
+
+  `{:error, :status_changed}` when another moderator changed it since `report`
+  was read: nothing is written and nobody is told.
   """
   @spec resolve_report(Report.t() | Ecto.UUID.t(), String.t(), map()) ::
-          {:ok, Report.t()} | {:error, :not_found | Ecto.Changeset.t()}
+          {:ok, Report.t()} | {:error, :not_found | :status_changed | Ecto.Changeset.t()}
   def resolve_report(report, status, attrs \\ %{})
 
   def resolve_report(%Report{} = report, status, attrs) do
-    attrs = %{
-      "status" => status,
-      "resolution_note" => Map.get(attrs, :note) || Map.get(attrs, "note"),
-      "resolved_by" => Map.get(attrs, :resolved_by) || Map.get(attrs, "resolved_by"),
-      "resolved_at" => DateTime.utc_now(:second)
-    }
+    attrs = Gamend.Parse.string_keys(attrs)
 
-    report
-    |> Report.resolve_changeset(attrs)
-    |> Repo.update()
+    with {:ok, resolved} <- Queue.move(report, status, attrs, Report.statuses()) do
+      message = Queue.reply(attrs)
+
+      if report.reporter_id && message,
+        do: Notices.notify_reporter(report.reporter_id, message)
+
+      {:ok, resolved}
+    end
   end
 
   def resolve_report(report_id, status, attrs) when is_binary(report_id) do
@@ -214,18 +214,7 @@ defmodule Gamend.Chat.Reports do
   actioned.
   """
   @spec review_report(Report.t() | Ecto.UUID.t()) :: {:ok, Report.t()} | {:error, term()}
-  def review_report(%Report{} = report) do
-    report
-    |> Report.resolve_changeset(%{"status" => ChatReportStatus.reviewing()})
-    |> Repo.update()
-  end
-
-  def review_report(report_id) when is_binary(report_id) do
-    case Repo.get(Report, report_id) do
-      nil -> {:error, :not_found}
-      report -> review_report(report)
-    end
-  end
+  def review_report(report), do: resolve_report(report, ChatReportStatus.reviewing())
 
   @doc "Delete a report outright (admin)."
   @spec delete_report(Report.t()) :: {:ok, Report.t()} | {:error, Ecto.Changeset.t()}
@@ -233,11 +222,7 @@ defmodule Gamend.Chat.Reports do
 
   @doc "Count reports grouped by status, as `%{status => count}`."
   @spec count_by_status() :: map()
-  def count_by_status do
-    from(r in Report, group_by: r.status, select: {r.status, count(r.id)})
-    |> Repo.all()
-    |> Map.new()
-  end
+  def count_by_status, do: Queue.count_by_status(Report)
 
   defp reports_query(filters) do
     query = from(r in Report)

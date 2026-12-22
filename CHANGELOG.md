@@ -9,6 +9,7 @@
 - [added] A client has the wallet, the unread notifications, its quests and the server's clock from its socket: rows to subscribe to and the join's reply, with no calls at launch. The Balaur SDK keeps a row's pushed value and subscribes again to a lobby member's row after a reconnect, and says each row that changed or was deleted while the connection was down.
 - [added] A player can turn friend requests off, on the Friends tab or from a client: nobody can send them a new one.
 - [added] A client looks a player up by exact username and a group by its address, and reads its own join requests, its purchases and a link to Stripe's billing portal. User search puts an exact match first.
+- [added] A player can be reported for what they did outside chat: the `player` report kind, with Warn, Mute and Ban in Admin → Reports. The chat report queue can ban too, and two moderators closing one chat report no longer both message the player. **Hosts:** such a report closes as `actioned` or `dismissed`, two new statuses, never `fixed`.
 - [added] A client watches a tournament, a leaderboard or the quest catalogue live, entered or not: the `tournament:<id>`, `leaderboard:<id>` and `quests` channels, with a join helper in every SDK.
 - [added] More arrives live: a chat read on another device, a declined group invite, join requests to a group's admins, and a group's deletion. **Hosts:** on the `"groups"` PubSub topic, `:group_updated` and `:group_deleted` now say whether the group was hidden, as a third element.
 - [added] One connection per account: a new socket can replace the account's oldest instead of being refused (`GAMEND_REALTIME_SOCKET_LIMIT_POLICY=replace`). **Hosts:** ship the updated SDK before turning it on.
@@ -17,14 +18,17 @@
 - [added] A client can send a write again safely: with an `Idempotency-Key` header, or `idempotency_key` on a hook call over the socket or WebRTC, the server runs it once and answers a repeat with the first reply, except a 429, which may be sent again with the same key. Every SDK can send one. **Hosts:** run the migration.
 - [added] A plugin can add settings to a play's result after it started, while it runs: `Gamend.Results.update_metadata/2`. Clients get the change as `result_updated`.
 - [changed] App store payments: renewals extend the entitlement, Play subscriptions and plan changes are followed and acknowledged, and named test accounts can buy in production.
+- [changed] A slow connection keeps its WebSocket: a page waits 8 seconds for it before long polling, not 2.5, and the next page tries it again.
 - [changed] The theme switch offers System, Light and Dark, so a reader can go back to following their device. It is in the footer for a visitor, no longer in the navbar. **Hosts:** translate "Theme", "System theme", "Light theme" and "Dark theme"; a custom switch sends `phx:set-theme` with `{theme}` in place of `phx:toggle-theme`.
 - [changed] One backdrop under every overlay, and panels, cards, menus and links hold still in Safari.
 - [changed] The navbar's quest count and a player's place in the matchmaking queue come from the cache: no query per page. `Matchmaking.queued_params/1` is the read to show a search with. A cached key-value read is a third faster. **Hosts:** `computed_rows` is read once; code that sets it while the node runs (a test) calls `Gamend.KV.Computed.reload/0` after.
 - [changed] The Balaur SDK says why a provider was not linked: `auth::link` answers "" once linked, else the server's code (`provider_already_linked` when another account holds it) or `cancelled`, `timed_out`, `failed`. **Games:** it answered a boolean; compare with "".
+- [fixed] An empty password clears a lobby's password instead of setting one, the quests admin refuses JSON it cannot read, and the admin connection totals count signaling channels.
 - [fixed] On several nodes, a page told of a change no longer reads the value from before it. A matchmaking ticket too old to keep is cancelled (`expired`) before it is deleted, so its player stops seeing a search.
 - [fixed] Lobbies hand over to the longest seated member, quick join finds the right lobby, and hidden lobbies stay hidden. **Hosts:** run the migration.
 - [fixed] A host's online view follows a guest account made on the page: it is drawn for a visitor on a LiveView's page too, and mounts again as the account's. **Hosts:** an online view mounts for visitors there; it should hold nothing for them.
 - [fixed] Holding the mouse on an open menu no longer lifts its dim on a deployed site.
+- [fixed] The notifications page keeps its folded sections, open stacks and loaded rows after a refresh.
 - [fixed] The narrow sidebar moves a word to the second line whole; only one too wide for it is split with a hyphen.
 - [fixed] Prices in currencies without cents, clearer error codes, emails that can really be sent (one the mail service refuses for good is not tried again), and Redis caches with TLS.
 - [fixed] The Balaur SDK's log sink goes on sending after the engine rebuilds its script: a held batch and the wait for the next are started again.

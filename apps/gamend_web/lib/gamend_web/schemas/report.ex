@@ -60,14 +60,16 @@ defmodule GamendWeb.Schemas.ReportRequest do
 
   OpenApiSpex.schema(%{
     title: "ReportRequest",
-    description: "A report about the game's content",
+    description: "A report about the game's content or another player",
     type: :object,
     properties: %{
       kind: %Schema{type: :string, description: "A key from GET /reports/kinds", example: @page},
       topic: %Schema{type: :string, description: "One of the kind's topics, if it has any"},
       subject:
         FreeForm.object("what is reported, in the report kind's own shape",
-          description: "What is reported, in the kind's own shape"
+          description:
+            ~s(What is reported, in the kind's own shape: `{"path": "/play"}` for `page`, ) <>
+              ~s(`{"id": "<user id>"}` for `player`)
         ),
       data:
         FreeForm.object("a report kind's own extra fields",

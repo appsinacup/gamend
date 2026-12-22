@@ -1,17 +1,18 @@
 defmodule Gamend.Reports do
   @moduledoc """
-  Reports about the game itself: a page that broke, a word that is wrong, an
-  image that does not match. Filed from `/report` or `POST /api/v1/reports`,
+  Reports about the game: a page that broke, a word that is wrong, an image
+  that does not match, a player who cheats. Filed from `/report` or `POST /api/v1/reports`,
   with or without an account, and worked from `/admin/reports`.
 
-  Not chat reports (`Gamend.Chat.Reports`): those are about a player and lead
-  to mutes and warnings. These are about content and lead to a fix.
+  Not chat reports (`Gamend.Chat.Reports`): those are about one message, and
+  can delete it or mute its sender.
 
   ## Kinds
 
-  What a report can be about is a `Gamend.Reports.Kind`. Core has `"page"`; a
-  host adds its own with `config :gamend_core, :report_kinds, [Mod, ...]`. A
-  configured kind with the key `"page"` replaces core's.
+  What a report can be about is a `Gamend.Reports.Kind`. Core has `"page"` and
+  `"player"`; a host adds its own with
+  `config :gamend_core, :report_kinds, [Mod, ...]`. A configured kind with the
+  key of one of core's replaces it.
 
   ## Limits
 
@@ -34,8 +35,8 @@ defmodule Gamend.Reports do
       or not), `{:error, reason}` to refuse it.
     * `after_report_created/1` — fire-and-forget.
     * `after_report_resolved/1` — fire-and-forget, each time an open report
-      is closed (fixed, wontfix, duplicate). A report reopened and closed
-      again fires it again, so anything it pays should carry an idempotency
+      is closed (fixed, wontfix, duplicate; actioned or dismissed for one
+      about a player). A report reopened and closed again fires it again, so anything it pays should carry an idempotency
       key on the report id.
 
   ## Rewards
@@ -65,7 +66,9 @@ defmodule Gamend.Reports do
 
   alias Gamend.Repo
   alias Gamend.Reports.Kinds.Page
+  alias Gamend.Reports.Kinds.Player
   alias Gamend.Reports.Notices
+  alias Gamend.Reports.Queue
   alias Gamend.Reports.Report
   alias Gamend.Storage
 
@@ -104,13 +107,12 @@ defmodule Gamend.Reports do
 
   # ── kinds ────────────────────────────────────────────────────────────────
 
-  @doc "Every kind, configured ones first, core's `page` last unless replaced."
+  @doc "Every kind, configured ones first, then core's `page` and `player` unless replaced."
   @spec kinds() :: [module()]
   def kinds do
     configured = Application.get_env(:gamend_core, :report_kinds, [])
 
-    configured
-    |> List.insert_at(-1, Page)
+    (configured ++ [Page, Player])
     |> Enum.filter(&Code.ensure_loaded?/1)
     |> Enum.uniq_by(& &1.key())
   end
@@ -141,6 +143,23 @@ defmodule Gamend.Reports do
   def ui(kind) do
     if Code.ensure_loaded?(kind) and function_exported?(kind, :ui, 0), do: kind.ui(), else: nil
   end
+
+  @doc """
+  The statuses a report of `kind` closes with, in the queue's button order:
+  its `c:Gamend.Reports.Kind.closing/0`, else fixed, duplicate and wontfix
+  (also for nil, a kind the host has since removed).
+  """
+  @spec closing(module() | nil) :: [String.t()]
+  def closing(kind) do
+    if kind && function_exported?(kind, :closing, 0),
+      do: kind.closing(),
+      else: [ReportStatus.fixed(), ReportStatus.duplicate(), ReportStatus.wontfix()]
+  end
+
+  @doc "The account a report is about, nil for one that is not about a player."
+  @spec player_id(Report.t()) :: Ecto.UUID.t() | nil
+  def player_id(%Report{kind: kind, subject_ref: ref}),
+    do: if(kind == Player.key(), do: ref)
 
   @doc "Whether a report of `kind` on `topic` must carry a description."
   @spec description_required?(module(), String.t() | nil) :: boolean()
@@ -306,10 +325,10 @@ defmodule Gamend.Reports do
 
   defp check_caps(user_id) do
     cond do
-      over?(config(:daily_limit), count_since(nil)) ->
+      Queue.over?(config(:daily_limit), count_since(nil)) ->
         {:error, :daily_limit}
 
-      user_id && over?(config(:user_daily_limit), count_since(user_id)) ->
+      user_id && Queue.over?(config(:user_daily_limit), count_since(user_id)) ->
         {:error, :user_daily_limit}
 
       true ->
@@ -317,15 +336,8 @@ defmodule Gamend.Reports do
     end
   end
 
-  defp over?(limit, count) when is_integer(limit) and limit > 0, do: count >= limit
-  defp over?(_limit, _count), do: false
-
-  defp count_since(user_id) do
-    cutoff = DateTime.add(DateTime.utc_now(:second), -24, :hour)
-    query = from(r in Report, where: r.inserted_at > ^cutoff)
-    query = if user_id, do: where(query, [r], r.user_id == ^user_id), else: query
-    Repo.aggregate(query, :count, :id)
-  end
+  defp count_since(nil), do: Queue.count_today(Report)
+  defp count_since(user_id), do: Queue.count_today(where(Report, [r], r.user_id == ^user_id))
 
   # Only a signed-in reporter can be told "you already reported this": a
   # visitor has no identity to compare, and none is stored for them.
@@ -453,11 +465,7 @@ defmodule Gamend.Reports do
 
   @doc "Reports per status, as `%{status => count}`."
   @spec count_by_status() :: %{String.t() => non_neg_integer()}
-  def count_by_status do
-    from(r in Report, group_by: r.status, select: {r.status, count(r.id)})
-    |> Repo.all()
-    |> Map.new()
-  end
+  def count_by_status, do: Queue.count_by_status(Report)
 
   @doc """
   How many open reports share each listed report's group (kind, topic,
@@ -533,8 +541,8 @@ defmodule Gamend.Reports do
   # ── working the queue ────────────────────────────────────────────────────
 
   @doc """
-  Close a report (`"fixed"`, `"wontfix"`, `"duplicate"`) or reopen it
-  (`"open"`).
+  Close a report as one of its kind's statuses (`closing/1`) or reopen it
+  (`"open"`). Any other status is a changeset error.
 
   `attrs`: `:resolved_by` (admin user id), `:note` (kept on the report, never
   shown to the reporter), `:message` (sent to the reporter as a notification
@@ -551,65 +559,22 @@ defmodule Gamend.Reports do
           {:ok, Report.t()} | {:error, Ecto.Changeset.t() | :status_changed}
   def resolve(%Report{} = report, status, attrs \\ %{}) do
     attrs = Gamend.Parse.string_keys(attrs)
+    allowed = [ReportStatus.open() | report.kind |> kind() |> closing()]
 
-    changes =
-      if status == ReportStatus.open() do
-        %{
-          "status" => ReportStatus.open(),
-          "resolution_note" => nil,
-          "resolved_by" => nil,
-          "resolved_at" => nil
-        }
-      else
-        %{
-          "status" => status,
-          "resolution_note" => blank(attrs["note"]),
-          "resolved_by" => attrs["resolved_by"],
-          "resolved_at" => DateTime.utc_now(:second)
-        }
-      end
-
-    changeset = Report.resolve_changeset(report, changes)
-
-    with {:ok, _valid} <- Ecto.Changeset.apply_action(changeset, :update),
-         {:ok, updated} <- transition(report, changeset) do
+    with {:ok, updated} <- Queue.move(report, status, attrs, allowed) do
       if report.status == ReportStatus.open() and status != ReportStatus.open() do
         dispatch(:after_report_resolved, [updated])
       end
 
-      maybe_notify_reporter(updated, attrs["message"])
+      maybe_notify_reporter(updated, Queue.reply(attrs))
       alert_admins()
       {:ok, updated}
     end
   end
 
-  # Written only while the report still has the status the caller read. The
-  # hook and the reporter's message follow from that status, and deciding it
-  # from the caller's struct let two moderators closing one open report both
-  # see it open: both writes landed, and the hook fired and the reporter was
-  # told twice. Now the second finds the report closed and writes nothing.
-  defp transition(%Report{id: id, status: seen}, changeset) do
-    set =
-      Enum.map(
-        [:status, :resolution_note, :resolved_by, :resolved_at],
-        &{&1, Ecto.Changeset.get_field(changeset, &1)}
-      )
-
-    from(r in Report, where: r.id == ^id and r.status == ^seen)
-    |> Repo.compare_and_set(set: [{:updated_at, DateTime.utc_now(:second)} | set])
-    |> case do
-      {:ok, updated} -> {:ok, updated}
-      {:error, :precondition_failed} -> {:error, :status_changed}
-    end
-  end
-
   defp maybe_notify_reporter(%Report{user_id: user_id} = report, message)
-       when is_binary(user_id) do
-    case blank(message) do
-      nil -> :ok
-      message -> Notices.notify_reporter(user_id, message, reply_title(report))
-    end
-  end
+       when is_binary(user_id) and is_binary(message),
+       do: Notices.notify_reporter(user_id, message, reply_title(report))
 
   defp maybe_notify_reporter(_report, _message), do: :ok
 
@@ -638,13 +603,29 @@ defmodule Gamend.Reports do
   end
 
   @doc """
-  Delete every report `user_id` filed, images included. Called when the
-  account is deleted: a report can carry an email address and a screenshot,
-  and an erased account must not leave either behind.
+  Delete every report `user_id` filed and every one about them, images
+  included. Called when the account is deleted: a report can carry an email
+  address, a screenshot and the reported player's names, and an erased account
+  must not leave any of them behind.
   """
   @spec forget_user(Ecto.UUID.t()) :: non_neg_integer()
   def forget_user(user_id) when is_binary(user_id) do
-    from(r in Report, where: r.user_id == ^user_id) |> delete_all_with_files()
+    from(r in Report, where: r.user_id == ^user_id)
+    |> or_where([r], r.kind == ^Player.key() and r.subject_ref == ^user_id)
+    |> delete_all_with_files()
+  end
+
+  @doc "Move a guest's reports, those they filed and those about them, to the account they merged into."
+  @spec merge_user(Ecto.UUID.t(), Ecto.UUID.t()) :: :ok
+  def merge_user(guest_id, user_id) do
+    Repo.update_all(from(r in Report, where: r.user_id == ^guest_id), set: [user_id: user_id])
+
+    Repo.update_all(
+      from(r in Report, where: r.kind == ^Player.key() and r.subject_ref == ^guest_id),
+      set: [subject_ref: user_id]
+    )
+
+    :ok
   end
 
   @doc """

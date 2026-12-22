@@ -99,8 +99,8 @@ defmodule Gamend.ReportsTest do
   defp promote(user), do: user |> User.admin_changeset(%{"is_admin" => true}) |> Repo.update!()
 
   describe "kinds" do
-    test "core's page kind is always there, a configured kind beside it" do
-      assert Enum.map(Reports.kinds(), & &1.key()) == ["test_word", "page"]
+    test "core's page and player kinds are always there, a configured kind beside them" do
+      assert Enum.map(Reports.kinds(), & &1.key()) == ["test_word", "page", "player"]
       assert Reports.kind("page") == Gamend.Reports.Kinds.Page
       assert Reports.kind("nope") == nil
     end

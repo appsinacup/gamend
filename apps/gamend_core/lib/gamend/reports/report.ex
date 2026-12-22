@@ -1,7 +1,7 @@
 defmodule Gamend.Reports.Report do
   @moduledoc """
   Ecto schema for the `reports` table: one report a player filed about the
-  game — a page, a word, anything a `Gamend.Reports.Kind` describes.
+  game — a page, a word, a player, anything a `Gamend.Reports.Kind` describes.
 
   `subject` is the kind's snapshot of what was reported, taken when it was
   filed, so the queue still reads right after the thing itself is renamed or
@@ -20,7 +20,7 @@ defmodule Gamend.Reports.Report do
 
   @type t :: %__MODULE__{}
 
-  @statuses ~w(open fixed wontfix duplicate)
+  @statuses ReportStatus.all()
   @sources ReportSource.all()
 
   @max_description 2_000

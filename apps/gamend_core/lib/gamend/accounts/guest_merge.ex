@@ -47,7 +47,7 @@ defmodule Gamend.Accounts.GuestMerge do
        bracket and matches with it; beside the account's own it is withdrawn
        or forfeited).
     9. Activity days the account lacks; the guest's analytics events,
-       content reports and notifications become the account's.
+       reports (filed and about them) and notifications become the account's.
     10. `users.metadata` and `users.preferences` keys the account lacks.
 
   Sessions, push tokens, bans, lobby and party seats are not moved. Wallet
@@ -361,9 +361,7 @@ defmodule Gamend.Accounts.GuestMerge do
       set: [user_id: user_id]
     )
 
-    Repo.update_all(from(r in Gamend.Reports.Report, where: r.user_id == ^guest_id),
-      set: [user_id: user_id]
-    )
+    :ok = Gamend.Reports.merge_user(guest_id, user_id)
 
     Repo.update_all(
       from(n in Gamend.Notifications.Notification, where: n.recipient_id == ^guest_id),

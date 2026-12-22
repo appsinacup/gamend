@@ -1,6 +1,6 @@
 defmodule GamendWeb.Api.V1.ReportController do
   @moduledoc """
-  Content reports from a game client (`Gamend.Reports`): the same queue the
+  Reports from a game client (`Gamend.Reports`): the same queue the
   website's `/report` files into.
 
   Signed in (a device token is enough): the account is what the per-account
@@ -54,7 +54,7 @@ defmodule GamendWeb.Api.V1.ReportController do
     security: [%{"authorization" => []}],
     summary: "File a report",
     description:
-      "Report a problem with the game's content: a page, a word, anything a kind covers. " <>
+      "Report a problem with the game: a page, another player (kind `player`), anything a kind covers. " <>
         "Lands in the admin queue at /admin/reports.",
     request_body: {"Report", "application/json", ReportRequest},
     responses: [

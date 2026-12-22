@@ -394,7 +394,7 @@ defmodule Gamend.Hooks do
   # leaderboards and quests. Synchronous (30 s), before the guest is deleted.
   @callback merge_user_data(guest :: User.t(), user :: User.t()) :: any()
 
-  # Content reports (`Gamend.Reports`): a page, a word, anything a report kind
+  # Reports (`Gamend.Reports`): a page, a word, a player, anything a report kind
   # describes. `before_report_create/1` is a pipeline over the attrs about to
   # be inserted (string keys: kind, topic, subject_ref, subject, data,
   # description, email, user_id…): `{:ok, attrs}` files it, `{:error, reason}`

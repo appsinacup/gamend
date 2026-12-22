@@ -2,8 +2,9 @@ defmodule Gamend.Reports.Kind do
   @moduledoc """
   What a report can be about.
 
-  Core ships one kind, `"page"` (`Gamend.Reports.Kinds.Page`): something on a
-  page is broken or wrong. A host adds its own by implementing this behaviour
+  Core ships two kinds: `"page"` (`Gamend.Reports.Kinds.Page`), something on a
+  page is broken or wrong, and `"player"` (`Gamend.Reports.Kinds.Player`),
+  another player's account. A host adds its own by implementing this behaviour
   and listing the module:
 
       config :gamend_core, :report_kinds, [MyGame.Reports.Word]
@@ -48,6 +49,15 @@ defmodule Gamend.Reports.Kind do
   an unknown kind. Without it, `web` and `api`. A kind only the host files
   (an in-game survey on a page of its own) answers `[ReportSource.host()]`
   and calls `Gamend.Reports.create/2` with `source: ReportSource.host()`.
+
+  ## `closing/0`, optional
+
+  The statuses a report of the kind is closed with, in the queue's button
+  order (`Gamend.Reports.ReportStatus`, without `open`). Without it `fixed`,
+  `duplicate` and `wontfix`. A kind that is about somebody rather than
+  something answers `actioned` and `dismissed`: nothing was fixed, and a host
+  that pays for a fixed report pays nothing for it.
+  `Gamend.Reports.resolve/3` refuses any other status.
 
   ## `reply_title/1`, optional
 
@@ -96,5 +106,13 @@ defmodule Gamend.Reports.Kind do
   @doc "The reply notification's title for `report`, or nil for core's. See the module doc."
   @callback reply_title(report :: Gamend.Reports.Report.t()) :: String.t() | nil
 
-  @optional_callbacks description_required?: 1, ui: 0, take: 1, sources: 0, reply_title: 1
+  @doc "The statuses a report of the kind is closed with. See the module doc."
+  @callback closing() :: [String.t()]
+
+  @optional_callbacks description_required?: 1,
+                      ui: 0,
+                      take: 1,
+                      sources: 0,
+                      reply_title: 1,
+                      closing: 0
 end

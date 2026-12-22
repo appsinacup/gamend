@@ -1378,7 +1378,8 @@ defmodule Gamend.Accounts do
     # before the DB cascade silently removes the membership rows.
     best_effort(user, "group cleanup", fn -> Gamend.Groups.handle_user_deletion(user.id) end)
 
-    # A report can carry an email address and a screenshot. Before the delete:
+    # A report can carry an email address, a screenshot, and the names of the
+    # player it is about. Before the delete:
     # the FK nils the user id, after which nothing says whose they were.
     best_effort(user, "report cleanup", fn -> Gamend.Reports.forget_user(user.id) end)
 

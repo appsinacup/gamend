@@ -86,8 +86,9 @@ defmodule GamendWeb.Reports.KindUI do
 
   @doc """
   The queue's button for closing a report of this kind as `status`
-  (`"fixed"`, `"duplicate"`, `"wontfix"`), in English like the rest of the
-  admin, or nil for core's ("Fixed", "Duplicate", "Won't fix"). A kind that
+  (one of `Gamend.Reports.closing/1`), in English like the rest of the
+  admin, or nil for core's ("Fixed", "Duplicate", "Won't fix", "Action
+  taken", "Dismissed"). A kind that
   is no problem to fix (feedback) names its own ("Read").
   """
   @callback status_label(status :: String.t()) :: String.t() | nil

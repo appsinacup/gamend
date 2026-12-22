@@ -127,6 +127,7 @@ defmodule GamendWeb.ErrorStatus do
     member_in_lobby: :conflict,
     not_revocable: :conflict,
     state_changed: :conflict,
+    status_changed: :conflict,
 
     # 413, 415, 422, 429, 507.
     too_large: :request_entity_too_large,

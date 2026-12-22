@@ -110,6 +110,7 @@ defmodule GamendWeb.Api.V1.Admin.ChatModerationController do
       ok: {"Resolved", "application/json", ChatReportResponse},
       bad_request: Schemas.error("Invalid id or status"),
       not_found: Schemas.error("Not found"),
+      conflict: Schemas.error("Another moderator changed it first (status_changed)"),
       unprocessable_entity: Schemas.error("Validation failed")
     ]
   )

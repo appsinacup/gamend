@@ -15,6 +15,7 @@ defmodule Gamend.ChatModerationTest do
   alias Gamend.Chat.Reports
   alias Gamend.Notifications
   alias Gamend.Repo
+  alias Gamend.Reports.Notices, as: ReportNotices
 
   setup do
     Cache.init_table()
@@ -517,20 +518,22 @@ defmodule Gamend.ChatModerationTest do
     end
 
     test "a warning notifies without muting", %{sender: sender} do
-      :ok = Notices.notify_warning(sender.id, Notices.default_warning_message("something rude"))
+      :ok =
+        ReportNotices.warn_player(sender.id, Notices.default_warning_message("something rude"))
 
       assert [notification] =
-               Notifications.list_notifications_by_title(sender.id, Notices.warning_title())
+               Notifications.list_notifications_by_title(sender.id, ReportNotices.warning_title())
 
       assert notification.content =~ "something rude"
       refute Moderation.muted?(sender.id, "lobby", Ecto.UUID.generate())
     end
 
     test "the reporter can be told what came of it", %{reporter: reporter} do
-      assert Notices.default_reporter_message("dismissed") =~ "no action"
-      assert Notices.default_reporter_message("actioned") =~ "took action"
+      assert ReportNotices.default_reporter_message("dismissed") =~ "no action"
+      assert ReportNotices.default_reporter_message("actioned") =~ "took action"
 
-      :ok = Notices.notify_reporter(reporter.id, Notices.default_reporter_message("actioned"))
+      :ok =
+        Notices.notify_reporter(reporter.id, ReportNotices.default_reporter_message("actioned"))
 
       assert [_notification] =
                Notifications.list_notifications_by_title(

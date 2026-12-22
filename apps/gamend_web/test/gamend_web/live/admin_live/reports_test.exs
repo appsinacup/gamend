@@ -56,7 +56,10 @@ defmodule GamendWeb.AdminLive.ReportsTest do
     |> render_click()
 
     lv
-    |> form("#report-close-form", %{"note" => "deployed", "message" => "Fixed now, thanks."})
+    |> form("#report-close-form", %{
+      "note" => "deployed",
+      "reporter_message" => "Fixed now, thanks."
+    })
     |> render_submit()
 
     assert Reports.get(report.id).status == "fixed"

@@ -557,7 +557,7 @@ defmodule Gamend.Hooks do
 
   @doc """
   Called each time an open content report is closed (fixed, wontfix,
-  duplicate). A report reopened and closed again calls it again, so a reward
+  duplicate; actioned or dismissed for one about a player). A report reopened and closed again calls it again, so a reward
   paid here needs an idempotency key on the report id. Fire-and-forget.
   """
   @callback after_report_resolved(content_report()) :: any()

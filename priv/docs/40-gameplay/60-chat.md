@@ -277,13 +277,17 @@ you work it. A report has four states:
 |---|---|
 | `open` | Nobody has looked at it. This is what every new report starts as. |
 | `reviewing` | A moderator pressed **Review** to claim it. Still in the queue — it only signals that someone has it. |
-| `actioned` | Resolved, and something happened: the message was deleted, or the player was warned or muted. |
+| `actioned` | Resolved, and something happened: the message was deleted, or the player was warned, muted or banned. |
 | `dismissed` | Resolved, and nothing was wrong. |
 
-Nothing moves a report on its own. Four actions resolve one, and each records
+Two moderators can work the queue at once: the first to close a report closes
+it, and the second is told it changed.
+
+Nothing moves a report on its own. Five actions resolve one, and each records
 who did it and when:
 
 - **Dismiss** — no action needed.
+- **Ban player** — bans the account itself, for a time or for good.
 - **Delete message** — removes the offending message. The report survives with
   its content snapshot, so the record of what was said is not lost.
 - **Warn** — sends the player a notification and resolves the report. No mute.
@@ -303,6 +307,9 @@ wording and are editable before sending; core supplies a starting point, not
 your community's voice.
 
 ## Report queue
+
+For a player rather than a message (cheating, griefing), see
+[Reports](/docs/reports).
 
 Players report a message with `POST /api/v1/chat/messages/:id/report` and an
 optional `reason`. One report per player per message (a repeat is rejected as

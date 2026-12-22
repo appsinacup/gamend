@@ -4,20 +4,20 @@ icon: hero-flag-solid
 
 # Reports
 
-Players tell you what is wrong with the game itself: a page that broke, a
-word with the wrong translation, an image that does not match. `/report` is
-the form, `POST /api/v1/reports` the same thing for a game client, and
-`/admin/reports` the queue. No account is needed on the website.
+Players tell you what is wrong with the game: a page that broke, a word with
+the wrong translation, an image that does not match, a player who cheats.
+`/report` is the form, `POST /api/v1/reports` the same thing for a game
+client, and `/admin/reports` the queue. No account is needed on the website.
 
-These are not chat reports (see [Chat](/docs/chat)): those are about a player
-and lead to a mute or a warning. A report here is about content and leads to
-a fix.
+These are not chat reports (see [Chat](/docs/chat)): those are about one
+message, and can delete it or mute its sender. For anything a player did
+outside chat, use the `player` kind below.
 
 ## What a report holds
 
 | Field | |
 |---|---|
-| `kind` | What it is about. Core has `page`; a host adds its own |
+| `kind` | What it is about. Core has `page` and `player`; a host adds its own |
 | `topic` | One of the kind's topics (`translation`, `audio`…), or none |
 | `subject` | The kind's snapshot of what was reported, taken when it was filed |
 | `subject_ref` | The kind's short key for it; the queue groups duplicates on it |
@@ -30,6 +30,61 @@ a fix.
 
 Nothing else about the sender is stored: no IP, no visitor id. The hourly
 cap per IP is counted in memory.
+
+## Reporting a player
+
+The `player` kind is about another account, with no message needed:
+
+```http
+POST /api/v1/reports
+```
+
+```json
+{
+  "kind": "player",
+  "topic": "cheating",
+  "subject": {"id": "<the player's user id>"},
+  "description": "Flew through the wall in match 1234"
+}
+```
+
+Topics: `cheating`, `exploiting`, `griefing`, `offensive_name`, `other`. Only
+`other` needs a description. Up to 3 images. It is refused with
+`400 invalid_report` for an account that does not exist (`player_not_found`)
+and for the reporter's own (`own_account`), and with `409 already_reported`
+while the same player has this topic open from the same reporter.
+
+It is not on `/report`: a player is reported from where they are met, a match
+or a board, so put the button there. A host's own page files it with
+`Reports.create(params, %{user_id: id, source: ReportSource.host()})`.
+
+The report keeps the names the account had when it was filed. In the queue it
+links to the account and to every report about it, and an admin can:
+
+- **Warn player**: sends "Warning from the moderators", in the admin's words
+  or the default ones. It never says who reported them.
+- **Mute player**: the chat ban of the chat queue, everywhere or in one room.
+- **Ban player**: the account ban of `/admin/bans`, for a time or for good. An
+  admin's account is refused.
+- **Action taken** or **Dismissed**: closes the report and does nothing else.
+
+Warning, muting and banning close the report as `actioned`. The chat queue has
+the same three buttons and the same form. A player report is never
+`fixed`, so a reward for fixed reports is not paid for reporting players. The
+same list opens from the player's row in `/admin/users` (**Reports**, beside
+**Chat reports**).
+
+Act on them from a plugin with `after_report_created/1`:
+
+```elixir
+def after_report_created(%{kind: "player", subject_ref: player_id}) do
+  open = Gamend.Reports.count(%{"kind" => "player", "subject_ref" => player_id, "status" => "open"})
+  if open >= 5, do: MyGame.Moderators.ping(player_id, open)
+  :ok
+end
+
+def after_report_created(_report), do: :ok
+```
 
 ## Adding a kind
 
@@ -70,7 +125,8 @@ defmodule MyGame.Reports.Word do
 end
 ```
 
-A kind with the key `page` replaces core's. A kind whose `ui/0` is nil (or
+A kind with the key `page` or `player` replaces core's; one for `player` keeps
+the account's id as its `subject_ref`. A kind whose `ui/0` is nil (or
 missing) is API-only: a game client can file it, the website does not offer
 it. `description_required?/1` (optional, gets the topic) answers whether a
 report must say something in its description; without it, none must.
@@ -138,6 +194,13 @@ To ask only regular players, read the activity days:
 `Gamend.Analytics.users_seen_on(7)` answers the accounts seen on 7 different
 days or more, and `Analytics.days_seen(user_id)` one account's count.
 
+### Its own statuses
+
+`closing/0` names the statuses a report of the kind is closed with, in button
+order. Without it: `fixed`, `duplicate` and `wontfix`. A kind about somebody
+answers `[ReportStatus.actioned(), ReportStatus.dismissed()]`.
+`Reports.resolve/3` refuses a status that is not one of them.
+
 ### Its own words
 
 A kind that is no problem to fix (feedback) names how it is closed and what
@@ -146,9 +209,8 @@ the reporter is told:
 - `reply_title/1` (on the kind) gets the report and answers the title of the
   reply notification, in the reporter's language (`report.locale`), or nil
   for "Your report was reviewed";
-- `status_label/1` (on the UI) answers the queue's button for `"fixed"`,
-  `"duplicate"` or `"wontfix"`, in English, or nil for core's ("Read" for
-  Fixed);
+- `status_label/1` (on the UI) answers the queue's button for a status, in
+  English, or nil for core's ("Read" for Fixed);
 - `default_reply/2` (on the UI) answers the reply the close form starts
   from, or nil for core's.
 
@@ -207,13 +269,14 @@ nothing itself.
 ## Closing a report
 
 From the queue: **Fixed**, **Duplicate** or **Won't fix** (or the kind's own
-words for them, `status_label/1`). Each takes a note
+statuses, `closing/0`, and words, `status_label/1`). Each takes a note
 for admins and, when the reporter had an account, a reply sent as a
 notification (`report_resolved`). Admins get one standing "N reports are
 waiting" notification (`report`) whose count moves.
 
-Deleting an account deletes the reports it filed, images included: a report
-can carry an email address and a screenshot.
+Deleting an account deletes the reports it filed and the ones about it, images
+included: a report can carry an email address, a screenshot and a player's
+names. A guest's reports move to the account they merge into.
 
 ## API
 

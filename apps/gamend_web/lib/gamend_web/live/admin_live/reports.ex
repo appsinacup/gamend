@@ -1,23 +1,26 @@
 defmodule GamendWeb.AdminLive.Reports do
   @moduledoc """
-  The content report queue (`Gamend.Reports`): what players reported about
-  pages, words and anything else a report kind covers, open ones first.
+  The report queue (`Gamend.Reports`): what players reported about pages,
+  words, other players and anything else a report kind covers, open ones first.
 
   Each report shows how many open reports share its subject, so twelve people
-  flagging one word reads as one problem. Closing a report (fixed, won't fix,
-  duplicate) can send the reporter a reply when they had an account; a kind
-  whose fixes happen elsewhere offers an export of what the filter shows.
+  flagging one word reads as one problem. Closing a report, as one of its
+  kind's statuses (`Gamend.Reports.closing/1`), can send the reporter a reply
+  when they had an account; a kind whose fixes happen elsewhere offers an
+  export of what the filter shows. A report about a player can also warn,
+  or mute or ban them, which closes it as `actioned`. The form that does it is
+  the chat queue's too (`GamendWeb.AdminLive.ReportForm`).
   """
   use GamendWeb, :live_view
 
-  alias Gamend.Accounts.Scope
   alias Gamend.Reports
   alias Gamend.Reports.Notices
   alias Gamend.Reports.Report
+  alias GamendWeb.AdminLive.ReportForm
   alias GamendWeb.LiveHelpers
   alias GamendWeb.Reports.KindUI
 
-  @closing ~w(fixed wontfix duplicate)
+  require GamendWeb.AdminLive.ReportAction, as: ReportAction
 
   @filter_keys ~w(status kind topic q subject_ref)
 
@@ -41,7 +44,7 @@ defmodule GamendWeb.AdminLive.Reports do
        "q" => ""
      })
      |> assign(:kinds, Reports.kinds())
-     |> close_form()
+     |> ReportForm.close()
      |> GamendWeb.UrlState.from_url(params)
      |> reload()}
   end
@@ -95,73 +98,43 @@ defmodule GamendWeb.AdminLive.Reports do
   event("refresh")
   def handle_event("refresh", _params, socket), do: {:noreply, reload(socket)}
 
-  event("open_close", id: :uuid, status: {:in, @closing})
+  event("open_close",
+    id: :uuid,
+    status: {:in, List.delete(ReportStatus.all(), ReportStatus.open())}
+  )
 
-  def handle_event("open_close", %{"id" => id, "status" => status}, socket)
-      when status in @closing do
+  def handle_event("open_close", %{"id" => id, "status" => status}, socket) do
     case find(socket, id) do
-      nil ->
-        {:noreply, put_flash(socket, :error, gettext("Report not found"))}
-
-      report ->
-        label = KindUI.subject_label(ui_for(report), report)
-
-        {:noreply,
-         socket
-         |> assign(:action_report, report)
-         |> assign(:form, %{
-           "status" => status,
-           "note" => "",
-           "notify" => if(report.user_id, do: "true", else: "false"),
-           "message" =>
-             KindUI.default_reply(ui_for(report), status, report) ||
-               Notices.default_reporter_message(status, label)
-         })}
+      nil -> {:noreply, put_flash(socket, :error, gettext("Report not found"))}
+      report -> {:noreply, ReportForm.open(socket, form(report, status))}
     end
   end
 
-  event("close_form")
-  def handle_event("close_form", _params, socket), do: {:noreply, close_form(socket)}
+  event("open_action", id: :uuid, action: {:in, ReportAction.on_player()})
+
+  def handle_event("open_action", %{"id" => id, "action" => action}, socket) do
+    report = find(socket, id)
+
+    if report && Reports.player_id(report) do
+      form = %{form(report, ReportStatus.actioned()) | action: action, title: nil}
+      {:noreply, ReportForm.open(socket, form)}
+    else
+      {:noreply, put_flash(socket, :error, gettext("Report not found"))}
+    end
+  end
+
+  event("close_action")
+  def handle_event("close_action", _params, socket), do: {:noreply, ReportForm.close(socket)}
 
   event("form_change")
 
-  # No report open (a stale tab, an event sent by hand): no form to change.
-  def handle_event(event, _params, %{assigns: %{action_report: nil}} = socket)
-      # literal-ok: event names, as in the handle_event/3 heads they guard
-      when event in ~w(form_change submit_close),
-      do: {:noreply, socket}
+  def handle_event("form_change", params, socket),
+    do: {:noreply, ReportForm.change(socket, params)}
 
-  def handle_event("form_change", params, socket) do
-    {:noreply, update(socket, :form, &Map.merge(&1, Map.take(params, ~w(note notify message))))}
-  end
+  event("submit_action")
 
-  event("submit_close")
-
-  def handle_event("submit_close", params, socket) do
-    report = socket.assigns.action_report
-    form = Map.merge(socket.assigns.form, Map.take(params, ~w(note notify message)))
-    message = if form["notify"] == "true", do: form["message"], else: nil
-
-    socket =
-      case Reports.resolve(report, form["status"], %{
-             "note" => form["note"],
-             "message" => message,
-             "resolved_by" => Scope.user_id(socket.assigns.current_scope)
-           }) do
-        {:ok, _report} ->
-          socket |> close_form() |> put_flash(:info, gettext("Report closed"))
-
-        {:error, :status_changed} ->
-          socket
-          |> close_form()
-          |> put_flash(:error, gettext("Someone else changed this report first"))
-
-        {:error, _reason} ->
-          put_flash(socket, :error, gettext("Could not close the report"))
-      end
-
-    {:noreply, reload(socket)}
-  end
+  def handle_event("submit_action", params, socket),
+    do: {:noreply, socket |> ReportForm.submit(params, &Reports.resolve/3) |> reload()}
 
   event("reopen", id: :uuid)
 
@@ -209,17 +182,41 @@ defmodule GamendWeb.AdminLive.Reports do
     |> assign(:total_pages, LiveHelpers.total_pages(total, socket.assigns.page_size))
   end
 
+  # The form that closes `report` as `status`, with nothing done to a player.
+  defp form(report, status) do
+    ui = ui_for(report)
+
+    %ReportForm{
+      report: report,
+      status: status,
+      title: gettext("Close as %{status}", status: status_label(report, status)),
+      player_id: Reports.player_id(report),
+      reporter_id: report.user_id,
+      email: report.email,
+      warning: Notices.default_warning_message(),
+      reply:
+        KindUI.default_reply(ui, status, report) ||
+          Notices.default_reporter_message(status, KindUI.subject_label(ui, report))
+    }
+  end
+
   # The close button's words: the kind's own, else core's.
   defp status_label(report, status) do
     KindUI.status_label(ui_for(report), status) ||
       case status do
         ReportStatus.fixed() -> gettext("Fixed")
         ReportStatus.duplicate() -> gettext("Duplicate")
+        ReportStatus.actioned() -> gettext("Action taken")
+        ReportStatus.dismissed() -> gettext("Dismissed")
         _wontfix -> gettext("Won't fix")
       end
   end
 
-  defp close_form(socket), do: socket |> assign(:form, nil) |> assign(:action_report, nil)
+  defp status_icon(status) when status in [ReportStatus.fixed(), ReportStatus.actioned()],
+    do: "hero-check-solid"
+
+  defp status_icon(ReportStatus.duplicate()), do: "hero-document-duplicate-solid"
+  defp status_icon(_status), do: "hero-x-mark-solid"
 
   defp find(socket, id), do: Enum.find(socket.assigns.reports, &(&1.id == id))
 
@@ -243,6 +240,7 @@ defmodule GamendWeb.AdminLive.Reports do
 
   defp status_class(ReportStatus.open()), do: "badge-warning"
   defp status_class(ReportStatus.fixed()), do: "badge-success"
+  defp status_class(ReportStatus.actioned()), do: "badge-error"
   defp status_class(_status), do: "badge-ghost"
 
   defp user_label(%{user: %Gamend.Accounts.User{} = user}), do: user_display(user)
@@ -289,7 +287,7 @@ defmodule GamendWeb.AdminLive.Reports do
 
           <p class="text-sm text-muted">
             {gettext(
-              "What players reported about pages and content, from /report and the game. Open: %{open}, fixed: %{fixed}.",
+              "What players reported about pages, content and other players, from /report and the game. Open: %{open}, fixed: %{fixed}.",
               open: Map.get(@by_status, "open", 0),
               fixed: Map.get(@by_status, "fixed", 0)
             )}
@@ -457,32 +455,16 @@ defmodule GamendWeb.AdminLive.Reports do
 
               <div class="flex flex-wrap justify-end gap-1">
                 <%= if report.status == ReportStatus.open() do %>
+                  <ReportForm.player_buttons :if={Reports.player_id(report)} report_id={report.id} />
                   <button
+                    :for={{status, n} <- Enum.with_index(Reports.closing(Reports.kind(report.kind)))}
                     phx-click="open_close"
                     phx-value-id={report.id}
-                    phx-value-status="fixed"
-                    class="btn btn-primary btn-xs"
+                    phx-value-status={status}
+                    class={["btn btn-xs", if(n == 0, do: "btn-primary", else: "btn-surface")]}
                   >
-                    <.icon name="hero-check-solid" class="size-4" />
-                    {status_label(report, ReportStatus.fixed())}
-                  </button>
-                  <button
-                    phx-click="open_close"
-                    phx-value-id={report.id}
-                    phx-value-status="duplicate"
-                    class="btn btn-surface btn-xs"
-                  >
-                    <.icon name="hero-document-duplicate-solid" class="size-4" />
-                    {status_label(report, ReportStatus.duplicate())}
-                  </button>
-                  <button
-                    phx-click="open_close"
-                    phx-value-id={report.id}
-                    phx-value-status="wontfix"
-                    class="btn btn-surface btn-xs"
-                  >
-                    <.icon name="hero-x-mark-solid" class="size-4" />
-                    {status_label(report, "wontfix")}
+                    <.icon name={status_icon(status)} class="size-4" />
+                    {status_label(report, status)}
                   </button>
                 <% else %>
                   <button phx-click="reopen" phx-value-id={report.id} class="btn btn-surface btn-xs">
@@ -517,59 +499,9 @@ defmodule GamendWeb.AdminLive.Reports do
         </div>
       </div>
 
-      <div :if={@form} class="modal modal-open">
-        <div class="modal-box">
-          <h3 class="text-lg font-bold">
-            {gettext("Close as %{status}", status: status_label(@action_report, @form["status"]))}
-          </h3>
-
-          <form
-            phx-submit="submit_close"
-            phx-change="form_change"
-            phx-no-unused-field
-            id="report-close-form"
-            class="mt-3 space-y-3"
-          >
-            <div>
-              <label class="label text-xs">{gettext("Note (admins only)")}</label>
-              <input type="text" name="note" value={@form["note"]} class="input input-sm w-full" />
-            </div>
-
-            <div :if={@action_report.user_id}>
-              <label class="label cursor-pointer justify-start gap-2 text-sm">
-                <input type="hidden" name="notify" value="false" />
-                <input
-                  type="checkbox"
-                  name="notify"
-                  value="true"
-                  checked={@form["notify"] == "true"}
-                  class="checkbox checkbox-sm"
-                />
-                {gettext("Tell the reporter")}
-              </label>
-              <textarea name="message" rows="3" class="textarea w-full text-sm">{@form["message"]}</textarea>
-            </div>
-
-            <p :if={!@action_report.user_id} class="text-xs text-muted">
-              {gettext("Filed without an account: there is nobody to notify.")}
-              <a :if={@action_report.email} href={"mailto:" <> @action_report.email} class="link">
-                {@action_report.email}
-              </a>
-            </p>
-
-            <div class="modal-action">
-              <button type="button" phx-click="close_form" class="btn btn-sm">
-                <.icon name="hero-x-mark-solid" class="size-4" />
-                {gettext("Cancel")}
-              </button>
-              <button type="submit" class="btn btn-primary btn-sm">
-                <.icon name="hero-x-mark-solid" class="size-4" />
-                {gettext("Close report")}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
+      <ReportForm.modal id="report-close-form" form={@report_form}>
+        {KindUI.subject_label(ui_for(@report_form.report), @report_form.report)}
+      </ReportForm.modal>
     </Layouts.app>
     """
   end

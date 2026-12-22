@@ -73,7 +73,7 @@ defmodule GamendWeb.AdminLive.ChatReportsTest do
     view = page(conn, admin)
     render_click(view, "open_action", %{"id" => report.id, "action" => "warn"})
 
-    render_submit(view, "submit_action", %{"message" => "Keep it civil.", "notify_user" => "true"})
+    render_submit(view, "submit_action", %{"message" => "Keep it civil."})
 
     assert status(report) == "actioned"
   end
@@ -106,7 +106,7 @@ defmodule GamendWeb.AdminLive.ChatReportsTest do
       "duration" => "1h"
     })
 
-    assert :sys.get_state(view.pid).socket.assigns.form_error =~ "lobby, group or party id"
+    assert :sys.get_state(view.pid).socket.assigns.report_form.error =~ "lobby, group or party id"
     assert status(report) == "open"
 
     render_submit(view, "submit_action", %{

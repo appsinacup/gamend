@@ -370,7 +370,9 @@ defmodule GamendWeb.AdminLive.IndexCards do
         "Open reports",
         {"Fixed", Map.get(counts, "fixed", 0)},
         {"Won't fix", Map.get(counts, "wontfix", 0)},
-        {"Duplicate", Map.get(counts, "duplicate", 0)}
+        {"Duplicate", Map.get(counts, "duplicate", 0)},
+        {"Action taken", Map.get(counts, "actioned", 0)},
+        {"Dismissed", Map.get(counts, "dismissed", 0)}
       ]
     }
   end

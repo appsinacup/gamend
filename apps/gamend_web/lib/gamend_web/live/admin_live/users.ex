@@ -12,6 +12,7 @@ defmodule GamendWeb.AdminLive.Users do
   alias GamendWeb.AdminLive.BanForm
   alias GamendWeb.AdminLive.Shared
   alias GamendWeb.LiveHelpers
+  alias GamendWeb.Reports.PlayerKind
 
   require Gamend.Accounts.DeletedBy, as: DeletedBy
   require Gamend.Accounts.TokenContext, as: TokenContext
@@ -501,6 +502,18 @@ defmodule GamendWeb.AdminLive.Users do
                 class="btn btn-surface btn-xs"
               >
                 Activity
+              </.link>
+              <.link
+                navigate={PlayerKind.reports_path(@selected_user.id)}
+                class="btn btn-surface btn-xs"
+              >
+                Reports
+              </.link>
+              <.link
+                navigate={~p"/admin/chat/reports?reported_user_id=#{@selected_user.id}"}
+                class="btn btn-surface btn-xs"
+              >
+                Chat reports
               </.link>
             </div>
 

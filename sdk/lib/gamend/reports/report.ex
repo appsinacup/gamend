@@ -8,19 +8,21 @@ defmodule Gamend.Reports.Report do
   ## Fields
 
   - `id` - Report ID (string, UUID)
-  - `kind` - What it is about: `"page"`, or a kind the host added (string)
+  - `kind` - What it is about: `"page"`, `"player"`, or a kind the host added (string)
   - `topic` - One of the kind's topics, or `nil` (string)
-  - `subject_ref` - The kind's short key duplicates group on (string)
+  - `subject_ref` - The kind's short key duplicates group on; the reported
+    account's id for `"player"` (string)
   - `subject` - The kind's snapshot of what was reported (map)
   - `data` - The kind's extra fields, such as a suggested correction (map)
   - `description` - What the reporter wrote (string)
   - `email` - Where the reporter asked for a reply, if anywhere (string)
   - `locale` - The reporter's site language (string)
-  - `source` - `"web"` or `"api"` (string)
+  - `source` - `"web"`, `"api"` or `"host"` (string)
   - `client` - Browser or device facts: user_agent, viewport, screen (map)
   - `attachments` - `%{"files" => [%{"key", "type", "size"}]}` (map)
   - `user_id` - The reporter, `nil` for a visitor (string)
-  - `status` - `"open"`, `"fixed"`, `"wontfix"` or `"duplicate"` (string)
+  - `status` - `"open"`, `"fixed"`, `"wontfix"` or `"duplicate"`; a report about
+    a player closes as `"actioned"` or `"dismissed"` (string)
   - `resolved_by` - Admin who closed it (string)
   - `resolution_note` - The admin's note (string)
   - `resolved_at` - When it was closed

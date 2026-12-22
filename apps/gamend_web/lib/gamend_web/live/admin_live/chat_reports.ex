@@ -1,26 +1,21 @@
 defmodule GamendWeb.AdminLive.ChatReports do
   @moduledoc """
   The chat report queue: what players — and the word filter — reported, newest
-  first. A moderator claims a report for review, then dismisses it, warns the
-  player, deletes the message or mutes the player; every action resolves the
-  report and can notify both the player and the reporter.
+  first. A moderator claims a report for review, then dismisses it, deletes the
+  message, or warns, mutes or bans the player; every action resolves the report
+  and can notify both the player and the reporter. The form that does it is the
+  other queue's too (`GamendWeb.AdminLive.ReportForm`).
   """
   use GamendWeb, :live_view
 
-  alias Gamend.Accounts.Scope
-  alias Gamend.Bans.Ban
   alias Gamend.Chat
   alias Gamend.Chat.Moderation.Notices
   alias Gamend.Chat.Report
-  alias GamendWeb.AdminLive.BanForm
-  alias GamendWeb.AdminLive.Shared
+  alias Gamend.Reports.Notices, as: ReportNotices
+  alias GamendWeb.AdminLive.ReportForm
   alias GamendWeb.LiveHelpers
 
-  @form_keys ~w(duration scope scope_ref_id reason message notify_user notify_reporter
-                reporter_message)
-
-  require GamendWeb.AdminLive.ChatReportAction, as: ChatReportAction
-  require GamendWeb.AdminLive.BanDuration, as: BanDuration
+  require GamendWeb.AdminLive.ReportAction, as: ReportAction
   require GamendWeb.UrlParam, as: UrlParam
 
   use GamendWeb.UrlState,
@@ -32,11 +27,7 @@ defmodule GamendWeb.AdminLive.ChatReports do
       user_filter: [param: UrlParam.reported_user_id()]
     ]
 
-  require Gamend.Bans.BanScope, as: BanScope
   require Gamend.Chat.ChatReportStatus, as: ChatReportStatus
-
-  @warn ChatReportAction.warn()
-  @permanent BanDuration.permanent()
 
   @impl true
   def mount(params, _session, socket) do
@@ -47,7 +38,7 @@ defmodule GamendWeb.AdminLive.ChatReports do
       |> assign(:page_size, 25)
       |> assign(:status_filter, "")
       |> assign(:user_filter, "")
-      |> close_form()
+      |> ReportForm.close()
       |> GamendWeb.UrlState.from_url(params)
       |> reload()
 
@@ -101,7 +92,7 @@ defmodule GamendWeb.AdminLive.ChatReports do
     {:noreply, reload(socket)}
   end
 
-  event("open_action", action: :string, id: :uuid)
+  event("open_action", action: {:in, ReportAction.all()}, id: :uuid)
 
   def handle_event("open_action", %{"id" => id, "action" => action}, socket) do
     socket =
@@ -114,31 +105,17 @@ defmodule GamendWeb.AdminLive.ChatReports do
   end
 
   event("close_action")
-  def handle_event("close_action", _params, socket), do: {:noreply, close_form(socket)}
+  def handle_event("close_action", _params, socket), do: {:noreply, ReportForm.close(socket)}
 
   event("form_change")
 
-  # No report open (a stale tab, an event sent by hand): no form to change.
-  def handle_event(event, _params, %{assigns: %{action_report: nil}} = socket)
-      # literal-ok: event names, as in the handle_event/3 heads they guard
-      when event in ~w(form_change submit_action),
-      do: {:noreply, socket}
-
-  def handle_event("form_change", params, socket) do
-    {:noreply, assign(socket, :form, Map.take(params, @form_keys))}
-  end
+  def handle_event("form_change", params, socket),
+    do: {:noreply, ReportForm.change(socket, params)}
 
   event("submit_action")
 
-  def handle_event("submit_action", params, socket) do
-    form = Map.take(params, @form_keys)
-    socket = socket |> assign(:form, form) |> assign(:form_error, nil)
-
-    socket =
-      apply_action(socket, socket.assigns.action, socket.assigns.action_report, form)
-
-    {:noreply, reload(socket)}
-  end
+  def handle_event("submit_action", params, socket),
+    do: {:noreply, socket |> submit(params) |> reload()}
 
   # ── actions ───────────────────────────────────────────────────────────────
 
@@ -149,174 +126,35 @@ defmodule GamendWeb.AdminLive.ChatReports do
     end
   end
 
-  # A filter-filed report has nobody to reply to, so dismiss and delete have
-  # nothing to compose and run in the same click.
-  defp open_action(socket, action, %Report{reporter_id: nil} = report)
-       when action in ~w(dismiss delete_message) do
-    apply_action(socket, action, report, %{})
-  end
-
   defp open_action(socket, action, report) do
-    socket
-    |> assign(:action, action)
-    |> assign(:action_report, report)
-    |> assign(:form, new_form(action, report))
-    |> assign(:form_error, nil)
+    socket = ReportForm.open(socket, form(action, report))
+
+    # A filter-filed report has nobody to reply to, so dismiss and delete have
+    # nothing to compose and run in the same click.
+    if is_nil(report.reporter_id) and action not in ReportAction.on_player(),
+      do: submit(socket, %{}),
+      else: socket
   end
 
-  defp apply_action(socket, ChatReportAction.dismiss(), report, form) do
-    finish(
-      socket,
-      report,
-      form,
-      ChatReportStatus.dismissed(),
-      gettext("Dismissed from the report queue"),
-      gettext("Report dismissed")
-    )
-  end
+  defp submit(socket, params), do: ReportForm.submit(socket, params, &Chat.resolve_report/3)
 
-  defp apply_action(socket, ChatReportAction.delete_message(), report, form) do
-    case delete_message(report.message_id) do
-      {:error, reason} when reason != :not_found ->
-        put_flash(socket, :error, gettext("Could not delete the message"))
+  defp form(action, report) do
+    status =
+      if action == ReportAction.dismiss(),
+        do: ChatReportStatus.dismissed(),
+        else: ChatReportStatus.actioned()
 
-      _gone ->
-        finish(
-          socket,
-          report,
-          form,
-          ChatReportStatus.actioned(),
-          gettext("Message deleted from the report queue"),
-          gettext("Message deleted")
-        )
-    end
-  end
-
-  defp apply_action(socket, @warn, report, form) do
-    message = notice(form["message"], Notices.default_warning_message(report.content_snapshot))
-    Notices.notify_warning(report.reported_user_id, message)
-
-    finish(
-      socket,
-      report,
-      form,
-      ChatReportStatus.actioned(),
-      gettext("Warned from the report queue"),
-      gettext("Player warned")
-    )
-  end
-
-  defp apply_action(socket, ChatReportAction.mute(), report, form) do
-    scope = form["scope"] || BanScope.global()
-    scope_ref_id = Gamend.Parse.blank_to_nil(String.trim(form["scope_ref_id"] || ""))
-
-    if scope != BanScope.global() and is_nil(scope_ref_id) do
-      assign(socket, :form_error, gettext("A scoped mute needs the lobby, group or party id."))
-    else
-      mute(socket, report, form, scope, scope_ref_id)
-    end
-  end
-
-  # Placed as a chat ban through the console's one ban form, which also sends
-  # the player the notice when asked.
-  defp mute(socket, report, form, scope, scope_ref_id) do
-    ban_form =
-      Map.merge(form, %{
-        "scope" => scope,
-        "scope_ref_id" => scope_ref_id || "",
-        "notify" => form["notify_user"]
-      })
-
-    case BanForm.place(:chat, report.reported_user_id, ban_form, admin_id(socket)) do
-      {:ok, _mute} ->
-        finish(
-          socket,
-          report,
-          form,
-          ChatReportStatus.actioned(),
-          gettext("Muted from the report queue"),
-          gettext("Player muted")
-        )
-
-      {:error, _reason} ->
-        put_flash(socket, :error, gettext("Could not mute the player"))
-    end
-  end
-
-  defp finish(socket, report, form, status, note, message) do
-    attrs = %{"note" => note, "resolved_by" => admin_id(socket)}
-
-    case Chat.resolve_report(report, status, attrs) do
-      {:ok, _report} ->
-        notify_reporter(report, form, status)
-        socket |> put_flash(:info, message) |> close_form()
-
-      {:error, _reason} ->
-        put_flash(socket, :error, gettext("Could not resolve the report"))
-    end
-  end
-
-  defp notify_reporter(%Report{reporter_id: nil}, _form, _status), do: :ok
-
-  defp notify_reporter(report, form, status) do
-    if form["notify_reporter"] == "true" do
-      Notices.notify_reporter(
-        report.reporter_id,
-        notice(form["reporter_message"], Notices.default_reporter_message(status))
-      )
-    end
-
-    :ok
-  end
-
-  defp notice(value, default), do: Gamend.Parse.blank_to_nil(String.trim(value || "")) || default
-
-  # ── form ──────────────────────────────────────────────────────────────────
-
-  defp new_form(ChatReportAction.mute(), report) do
-    %{
-      "duration" => @permanent,
-      "scope" => BanScope.global(),
-      "scope_ref_id" => "",
-      "reason" => gettext("Chat report %{id}", id: report.id),
-      "message" => "",
-      "notify_user" => "true"
+    %ReportForm{
+      report: report,
+      action: action,
+      status: status,
+      player_id: report.reported_user_id,
+      reporter_id: report.reporter_id,
+      reason: gettext("Chat report %{id}", id: report.id),
+      warning: Notices.default_warning_message(report.content_snapshot),
+      reply: ReportNotices.default_reporter_message(status)
     }
-    |> reporter_defaults(report, ChatReportStatus.actioned())
   end
-
-  defp new_form(@warn, report) do
-    %{"message" => Notices.default_warning_message(report.content_snapshot)}
-    |> reporter_defaults(report, ChatReportStatus.actioned())
-  end
-
-  defp new_form(ChatReportAction.dismiss(), report),
-    do: reporter_defaults(%{}, report, ChatReportStatus.dismissed())
-
-  defp new_form(_delete_message, report),
-    do: reporter_defaults(%{}, report, ChatReportStatus.actioned())
-
-  defp reporter_defaults(form, %Report{reporter_id: nil}, _status), do: form
-
-  defp reporter_defaults(form, _report, status) do
-    Map.merge(form, %{
-      "notify_reporter" => "true",
-      "reporter_message" => Notices.default_reporter_message(status)
-    })
-  end
-
-  defp close_form(socket) do
-    socket
-    |> assign(:action, nil)
-    |> assign(:action_report, nil)
-    |> assign(:form, nil)
-    |> assign(:form_error, nil)
-  end
-
-  defp action_title(ChatReportAction.mute()), do: gettext("Mute player")
-  defp action_title(@warn), do: gettext("Warn player")
-  defp action_title(ChatReportAction.dismiss()), do: gettext("Dismiss report")
-  defp action_title(_delete_message), do: gettext("Delete message")
 
   # ── data ──────────────────────────────────────────────────────────────────
 
@@ -340,14 +178,7 @@ defmodule GamendWeb.AdminLive.ChatReports do
     |> assign(:total_pages, LiveHelpers.total_pages(total, socket.assigns.page_size))
   end
 
-  # The message row is gone the moment it is deleted, and `message_id` is
-  # nilified with it — either way the report still resolves as actioned.
-  defp delete_message(nil), do: {:error, :not_found}
-  defp delete_message(message_id), do: Chat.admin_delete_message(message_id)
-
   defp find_report(socket, id), do: Enum.find(socket.assigns.reports, &(&1.id == id))
-
-  defp admin_id(socket), do: Scope.user_id(socket.assigns.current_scope)
 
   defp param(params, key, default) do
     case Map.get(params, key) do
@@ -477,7 +308,10 @@ defmodule GamendWeb.AdminLive.ChatReports do
                     <.timestamp at={report.inserted_at} />
                   </td>
                   <td class="text-right whitespace-nowrap">
-                    <div :if={report.status in ~w(open reviewing)} class="flex justify-end gap-1">
+                    <div
+                      :if={report.status in ~w(open reviewing)}
+                      class="flex flex-wrap justify-end gap-1"
+                    >
                       <button
                         :if={report.status == ChatReportStatus.open()}
                         phx-click="review"
@@ -489,26 +323,17 @@ defmodule GamendWeb.AdminLive.ChatReports do
                       </button>
                       <button
                         phx-click="open_action"
-                        phx-value-action={ChatReportAction.dismiss()}
+                        phx-value-action={ReportAction.dismiss()}
                         phx-value-id={report.id}
                         class="btn btn-ghost btn-xs"
                       >
                         <.icon name="hero-x-mark-solid" class="size-4" />
                         {gettext("Dismiss")}
                       </button>
-                      <button
-                        phx-click="open_action"
-                        phx-value-action={ChatReportAction.warn()}
-                        phx-value-id={report.id}
-                        class="btn btn-surface btn-xs"
-                      >
-                        <.icon name="hero-exclamation-triangle-solid" class="size-4" />
-                        {gettext("Warn")}
-                      </button>
                       <%!-- With a reporter to answer, the modal is the confirm step. --%>
                       <button
                         phx-click="open_action"
-                        phx-value-action={ChatReportAction.delete_message()}
+                        phx-value-action={ReportAction.delete_message()}
                         phx-value-id={report.id}
                         data-confirm={is_nil(report.reporter_id)}
                         class="btn btn-outline btn-error btn-xs"
@@ -516,15 +341,7 @@ defmodule GamendWeb.AdminLive.ChatReports do
                         <.icon name="hero-trash-solid" class="size-4" />
                         {gettext("Delete message")}
                       </button>
-                      <button
-                        phx-click="open_action"
-                        phx-value-action={ChatReportAction.mute()}
-                        phx-value-id={report.id}
-                        class="btn btn-outline btn-warning btn-xs"
-                      >
-                        <.icon name="hero-speaker-x-mark-solid" class="size-4" />
-                        {gettext("Mute player")}
-                      </button>
+                      <ReportForm.player_buttons report_id={report.id} />
                     </div>
                   </td>
                 </tr>
@@ -550,125 +367,12 @@ defmodule GamendWeb.AdminLive.ChatReports do
         </div>
       </div>
 
-      <div :if={@form} class="modal modal-open">
-        <div class="modal-box">
-          <h3 class="font-bold text-lg">{action_title(@action)}</h3>
-          <p class="flex items-center gap-2 text-sm text-muted mt-1">
-            <.user_avatar user={@action_report.reported_user} class="size-6 shrink-0" />
-            {user_display(@action_report.reported_user)}
-          </p>
-
-          <form
-            phx-submit="submit_action"
-            phx-change="form_change"
-            phx-no-unused-field
-            id="chat-report-action-form"
-            class="mt-3 space-y-3"
-          >
-            <div :if={@action == ChatReportAction.mute()} class="flex flex-wrap gap-2">
-              <div>
-                <label class="label text-xs">{gettext("Duration")}</label>
-                <select name="duration" class="select select-bordered select-sm">
-                  <option
-                    :for={{value, label} <- Shared.duration_options()}
-                    value={value}
-                    selected={@form["duration"] == value}
-                  >
-                    {label}
-                  </option>
-                </select>
-              </div>
-              <div>
-                <label class="label text-xs">{gettext("Scope")}</label>
-                <select name="scope" class="select select-bordered select-sm">
-                  <option
-                    :for={scope <- Ban.scopes()}
-                    value={scope}
-                    selected={@form["scope"] == scope}
-                  >
-                    {scope}
-                  </option>
-                </select>
-              </div>
-            </div>
-
-            <div :if={@action == ChatReportAction.mute() and @form["scope"] != BanScope.global()}>
-              <label class="label text-xs">{gettext("Lobby / group / party id")}</label>
-              <input
-                type="text"
-                name="scope_ref_id"
-                value={@form["scope_ref_id"]}
-                required
-                class="input input-bordered input-sm w-full font-mono"
-              />
-            </div>
-
-            <div :if={@action == ChatReportAction.mute()}>
-              <label class="label text-xs">{gettext("Reason")}</label>
-              <input
-                type="text"
-                name="reason"
-                value={@form["reason"]}
-                class="input input-bordered input-sm w-full"
-              />
-            </div>
-
-            <div :if={@action == ChatReportAction.mute()}>
-              <label class="label cursor-pointer justify-start gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  name="notify_user"
-                  value="true"
-                  checked={@form["notify_user"] == "true"}
-                  class="checkbox checkbox-sm"
-                />
-                {gettext("Notify the player")}
-              </label>
-            </div>
-
-            <div :if={@action in [ChatReportAction.mute(), ChatReportAction.warn()]}>
-              <label class="label text-xs">{gettext("Message to the player")}</label>
-              <textarea
-                name="message"
-                rows="3"
-                placeholder={gettext("Blank sends the default notice")}
-                class="textarea textarea-bordered w-full text-sm"
-              >{@form["message"]}</textarea>
-            </div>
-
-            <div :if={@action_report.reporter_id}>
-              <label class="label cursor-pointer justify-start gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  name="notify_reporter"
-                  value="true"
-                  checked={@form["notify_reporter"] == "true"}
-                  class="checkbox checkbox-sm"
-                />
-                {gettext("Notify the reporter")}
-              </label>
-              <textarea
-                name="reporter_message"
-                rows="3"
-                placeholder={gettext("Blank sends the default notice")}
-                class="textarea textarea-bordered w-full text-sm"
-              >{@form["reporter_message"]}</textarea>
-            </div>
-
-            <p :if={@form_error} class="text-error text-xs">{@form_error}</p>
-
-            <div class="modal-action">
-              <button type="button" phx-click="close_action" class="btn btn-sm">
-                <.icon name="hero-x-mark-solid" class="size-4" />
-                {gettext("Cancel")}
-              </button>
-              <button type="submit" class="btn btn-primary btn-sm">
-                {action_title(@action)}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
+      <ReportForm.modal id="chat-report-action-form" form={@report_form}>
+        <span class="flex items-center gap-2">
+          <.user_avatar user={@report_form.report.reported_user} class="size-6 shrink-0" />
+          {user_display(@report_form.report.reported_user)}
+        </span>
+      </ReportForm.modal>
     </Layouts.app>
     """
   end

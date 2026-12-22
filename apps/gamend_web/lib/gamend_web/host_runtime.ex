@@ -25,6 +25,8 @@ defmodule GamendWeb.HostRuntime do
   order they must be applied.
   """
 
+  alias Gamend.Payments.Params
+
   require Logger
   require Gamend.LocalHost, as: LocalHost
   require Gamend.UrlScheme, as: UrlScheme
@@ -215,7 +217,7 @@ defmodule GamendWeb.HostRuntime do
     # them, holds one line a value. The other Apple keys read so too.
     apns_key =
       with key when is_binary(key) <- push_secret(setting, :apns_private_key),
-           do: Gamend.Payments.Params.normalize_private_key(key)
+           do: Params.normalize_private_key(key)
 
     apns_key_id = setting.(Gamend.Push, :apns_key_id)
     apns_team_id = setting.(Gamend.Push, :apns_team_id)

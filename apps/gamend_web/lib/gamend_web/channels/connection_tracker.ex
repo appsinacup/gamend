@@ -19,6 +19,7 @@ defmodule GamendWeb.ConnectionTracker do
   - `:tournament_channel` — per-tournament channels (watchers)
   - `:leaderboard_channel` — per-leaderboard channels (watchers)
   - `:quests_channel`  — quest catalogue channel
+  - `:signaling_channel` — per-lobby WebRTC signaling channels
   - `:live_view`       — active LiveView connections (browser tabs)
   - `:webrtc_peer`     — active WebRTC DataChannel peers
   """
@@ -229,6 +230,7 @@ defmodule GamendWeb.ConnectionTracker do
       :tournament_channel,
       :leaderboard_channel,
       :quests_channel,
+      :signaling_channel,
       :webrtc_peer,
       :live_view
     ]
@@ -252,11 +254,13 @@ defmodule GamendWeb.ConnectionTracker do
     tournament = count(:tournament_channel)
     leaderboard = count(:leaderboard_channel)
     quests = count(:quests_channel)
+    signaling = count(:signaling_channel)
     webrtc = count(:webrtc_peer)
     live_views = count(:live_view)
 
     total_channels =
-      user + lobby + lobbies + group + groups + party + tournament + leaderboard + quests
+      user + lobby + lobbies + group + groups + party + tournament + leaderboard + quests +
+        signaling
 
     %{
       ws_sockets: ws_sockets,
@@ -269,6 +273,7 @@ defmodule GamendWeb.ConnectionTracker do
       tournament_channels: tournament,
       leaderboard_channels: leaderboard,
       quests_channels: quests,
+      signaling_channels: signaling,
       webrtc_peers: webrtc,
       live_views: live_views,
       total_channels: total_channels,
@@ -306,6 +311,7 @@ defmodule GamendWeb.ConnectionTracker do
           tournament_channels: 0,
           leaderboard_channels: 0,
           quests_channels: 0,
+          signaling_channels: 0,
           webrtc_peers: 0,
           live_views: 0,
           total_channels: 0,

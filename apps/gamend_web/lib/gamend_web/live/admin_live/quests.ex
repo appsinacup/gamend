@@ -539,38 +539,25 @@ defmodule GamendWeb.AdminLive.Quests do
   def handle_event("save_quest", _params, %{assigns: %{form: nil}} = socket),
     do: {:noreply, socket}
 
+  # The textareas hold JSON. Text that is not what the field takes is refused,
+  # not dropped behind a "Quest updated" flash.
   def handle_event("save_quest", %{"quest" => params} = all_params, socket) do
-    params =
-      params
-      |> parse_metadata()
-      |> put_json_list(all_params, "objectives_json", "objectives")
-      |> put_json_list(all_params, "rewards_json", "rewards")
-      |> drop_objectives_if_code_only()
+    # literal-ok: the form fields' names
+    with {_, {:ok, params}} <- {:metadata, GamendWeb.JsonField.put_parsed(params, "metadata")},
+         {_, {:ok, params}} <-
+           {:objectives, put_json_list(params, all_params, "objectives_json", "objectives")},
+         {_, {:ok, params}} <-
+           {:rewards, put_json_list(params, all_params, "rewards_json", "rewards")} do
+      save_quest(socket, drop_objectives_if_code_only(params))
+    else
+      {:metadata, :error} ->
+        {:noreply, put_flash(socket, :error, "Metadata must be a JSON object")}
 
-    result =
-      if socket.assigns.selected_quest do
-        Quests.update_quest(socket.assigns.selected_quest, params)
-      else
-        Quests.create_quest(params)
-      end
+      {:objectives, :error} ->
+        {:noreply, put_flash(socket, :error, "Objectives must be a JSON list")}
 
-    case result do
-      {:ok, _} ->
-        {:noreply,
-         socket
-         |> assign(:form, nil)
-         |> assign(:selected_quest, nil)
-         |> put_flash(
-           :info,
-           if(socket.assigns.selected_quest, do: "Quest updated", else: "Quest created")
-         )
-         |> reload_quests()}
-
-      {:error, %Ecto.Changeset{} = changeset} ->
-        {:noreply, assign(socket, :form, to_form(changeset, as: FormName.quest()))}
-
-      {:error, reason} ->
-        {:noreply, put_flash(socket, :error, "Failed to save quest: #{inspect(reason)}")}
+      {:rewards, :error} ->
+        {:noreply, put_flash(socket, :error, "Rewards must be a JSON list")}
     end
   end
 
@@ -857,19 +844,31 @@ defmodule GamendWeb.AdminLive.Quests do
     end
   end
 
-  defp parse_metadata(params) do
-    case Map.get(params, "metadata") do
-      nil ->
-        params
+  defp save_quest(socket, params) do
+    result =
+      if socket.assigns.selected_quest do
+        Quests.update_quest(socket.assigns.selected_quest, params)
+      else
+        Quests.create_quest(params)
+      end
 
-      json_str when is_binary(json_str) ->
-        case Jason.decode(json_str) do
-          {:ok, map} when is_map(map) -> Map.put(params, "metadata", map)
-          _ -> Map.delete(params, "metadata")
-        end
+    case result do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> assign(:form, nil)
+         |> assign(:selected_quest, nil)
+         |> put_flash(
+           :info,
+           if(socket.assigns.selected_quest, do: "Quest updated", else: "Quest created")
+         )
+         |> reload_quests()}
 
-      _ ->
-        params
+      {:error, %Ecto.Changeset{} = changeset} ->
+        {:noreply, assign(socket, :form, to_form(changeset, as: FormName.quest()))}
+
+      {:error, reason} ->
+        {:noreply, put_flash(socket, :error, "Failed to save quest: #{inspect(reason)}")}
     end
   end
 
@@ -879,10 +878,18 @@ defmodule GamendWeb.AdminLive.Quests do
 
   defp drop_objectives_if_code_only(params), do: params
 
+  defp decode_list(""), do: {:ok, []}
+  defp decode_list(text), do: Jason.decode(text)
+
+  # The form's `source_key` text as the quest's list: blank is `[]`, a field
+  # the form did not send leaves the quest's own.
   defp put_json_list(params, all_params, source_key, target_key) do
-    case Jason.decode(Map.get(all_params, source_key, "")) do
-      {:ok, list} when is_list(list) -> Map.put(params, target_key, list)
-      _ -> params
+    with text when is_binary(text) <- Map.get(all_params, source_key),
+         {:ok, list} when is_list(list) <- decode_list(String.trim(text)) do
+      {:ok, Map.put(params, target_key, list)}
+    else
+      nil -> {:ok, params}
+      _not_a_list -> :error
     end
   end
 end

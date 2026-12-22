@@ -79,7 +79,7 @@ defmodule GamendWeb.AdminLive.Connections do
                   "Channel processes running on %{count} WebSocket connection.",
                   "Channel processes running on %{count} WebSocket connections.",
                   @conn_stats.ws_sockets
-                )} Signaling channels (WebRTC setup) are not tracked, so they are not counted here.
+                )}
               </p>
               <div class="overflow-x-auto">
                 <table class="table table-sm">
@@ -154,8 +154,15 @@ defmodule GamendWeb.AdminLive.Connections do
                         Quest catalogue feed
                       </td>
                     </tr>
+                    <tr>
+                      <td class="font-medium">Signaling</td>
+                      <td class="text-right font-mono">{@conn_stats.signaling_channels}</td>
+                      <td class="text-right text-xs text-muted">
+                        Per-lobby WebRTC setup (offers, answers, ICE)
+                      </td>
+                    </tr>
                     <tr class="font-bold border-t border-base-300">
-                      <td>Total (excl. signaling)</td>
+                      <td>Total</td>
                       <td class="text-right font-mono">{@conn_stats.total_channels}</td>
                       <td></td>
                     </tr>
@@ -457,7 +464,8 @@ defmodule GamendWeb.AdminLive.Connections do
       {:group_channel, ChannelTopic.group()},
       {:party_channel, ChannelTopic.party()},
       {:tournament_channel, ChannelTopic.tournament()},
-      {:leaderboard_channel, ChannelTopic.leaderboard()}
+      {:leaderboard_channel, ChannelTopic.leaderboard()},
+      {:signaling_channel, ChannelTopic.signaling()}
     ]
 
     user_data =

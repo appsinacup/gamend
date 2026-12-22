@@ -6,24 +6,12 @@ decision, touch code outside the page, or could not be verified.
 
 ## Bugs found while proofreading
 
-- [ ] **Party leader can join a hidden lobby.** `Parties.join_lobby_with_party`
-  has no hidden check; a solo join refuses with `:not_found` unless
-  `bypass_hidden`.
-- [ ] **Hidden-lobby join status disagrees.** `Lobbies.do_join` returns
-  `:not_found`, `LobbyController` maps it to 403 `cannot_join`. The docs now
-  say 403; pick one.
-- [ ] **Lobby API cannot clear a password.** `Lobbies.maybe_hash_password/1`
-  hashes `""`, so the API's "empty string clears it" sets a hash of the empty
-  string instead. (The admin page now has its own "remove the password" box.)
-- [ ] **Admin Add Member on a party skips the capacity check.**
-- [ ] **Quests admin `parse_metadata` silently ignores invalid JSON** — the
-  other admin forms now refuse it.
-- [ ] **Matchmaking offline grace never applies.** It exists "so a brief
-  disconnect keeps its queue position", but `UserChannel.terminate/2` cancels
-  tickets at once. Product call: keep the grace (don't cancel on terminate) or
-  drop it.
-- [ ] **`ConnectionTracker` does not track `SignalingChannel`**, so the
-  admin Connections totals exclude signaling (the page now says so).
+- [ ] **Matchmaking offline grace rarely applies.** A closed socket's tickets
+  are cancelled after a 2 s recheck (`Accounts.Online.recheck/2`), so a
+  reload or a reconnect keeps its place and a longer drop does not. The
+  configured grace (`matchmaking_offline_grace_ms`, `prune_offline/0`) is only
+  reached by a player no socket ever closed for. Product call: recheck after
+  the grace, or drop the setting.
 
 ## Needs a decision
 
@@ -63,8 +51,6 @@ decision, touch code outside the page, or could not be verified.
 
 - [ ] `webrtc_lobby_hook` moduledoc names an `after_lobby_updated/1` that does
   not exist, and a comment says "Star" where the code sets mesh.
-- [ ] `30-realtime.md` PartyChannel table omits the `ready_check_*` events the
-  channel pushes.
 - [ ] The AutoClose countdown text on the auth success page lives in
   `assets/js/app.js` and is not translatable; pass translated strings from
   `auth_success_live.ex` as data attributes.

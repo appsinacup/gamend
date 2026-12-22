@@ -81,6 +81,11 @@ defmodule GamendWeb.SignalingChannel do
 
           send(self(), :after_signaling_join)
 
+          GamendWeb.ConnectionTracker.register(:signaling_channel, %{
+            user_id: user_id,
+            room_id: room_id
+          })
+
           {:ok, %{user_id: user_id, role: role},
            assign(socket,
              signaling_room: room_id,

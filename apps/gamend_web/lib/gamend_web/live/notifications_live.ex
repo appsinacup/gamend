@@ -1,12 +1,22 @@
 defmodule GamendWeb.NotificationsLive do
   use GamendWeb, :live_view
 
+  # What is folded, opened and loaded so far: a refresh keeps it.
+  use GamendWeb.UrlState,
+    reload: :reload_notifications,
+    keys: [
+      notif_limit: [param: "limit", min: 50],
+      collapsed_sections: [param: "folded"],
+      open_stacks: [param: "open"]
+    ]
+
   alias Gamend.Accounts.Scope
   alias Gamend.Notifications
   alias GamendWeb.LiveHelpers
   alias GamendWeb.MountedRoutes
   alias GamendWeb.NotificationEmail
   alias GamendWeb.NotificationsLive.Sections
+  alias GamendWeb.UrlState
 
   # Pages of a fixed size would cut a stack in two, and neither a section (the
   # group is decided in code) nor a stack (the type is in the JSON metadata) is
@@ -303,7 +313,7 @@ defmodule GamendWeb.NotificationsLive do
   end
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(params, _session, socket) do
     user = Scope.user(socket.assigns.current_scope)
 
     if connected?(socket) do
@@ -323,6 +333,7 @@ defmodule GamendWeb.NotificationsLive do
       |> assign(:notif_unread_count, 0)
       |> assign(:arrived, MapSet.new())
       |> assign(:arrivals_due?, false)
+      |> UrlState.from_url(params)
       |> reload_notifications()
 
     {:ok, socket}
@@ -494,15 +505,18 @@ defmodule GamendWeb.NotificationsLive do
 
   defp reload_notifications(socket) do
     user = Scope.user(socket.assigns.current_scope)
+    count = Notifications.count_notifications(user.id)
+    # The limit is in the URL, anyone's to write: never past what there is.
+    limit = min(socket.assigns.notif_limit, max(count, @load_step))
 
     newest_first =
       user.id
-      |> Notifications.list_recent_notifications(socket.assigns.notif_limit)
+      |> Notifications.list_recent_notifications(limit)
       |> Enum.reverse()
 
     socket
     |> assign(:sections, Sections.build(newest_first))
-    |> assign(:notif_count, Notifications.count_notifications(user.id))
+    |> assign(:notif_count, count)
     |> assign(:notif_unread_count, Notifications.count_unread_notifications(user.id))
   end
 

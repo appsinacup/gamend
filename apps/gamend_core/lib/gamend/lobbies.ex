@@ -1915,6 +1915,9 @@ defmodule Gamend.Lobbies do
   #
   # The plain password is capped at `max_lobby_password` before it is hashed:
   # the hash has a fixed length, so the changeset cannot see the original.
+  #
+  # An empty password is none: it clears the lobby's, and is never hashed (a
+  # hash of "" locks the lobby behind a password nobody set).
   defp hash_password(attrs) when is_map(attrs) do
     case password_key(attrs) do
       nil ->
@@ -1928,8 +1931,9 @@ defmodule Gamend.Lobbies do
           {:error, password_too_long(max)}
         else
           hash_key = if is_binary(key), do: "password_hash", else: :password_hash
+          hash = if password != "", do: PasswordHash.hash(password)
 
-          {:ok, attrs |> Map.delete(key) |> Map.put(hash_key, PasswordHash.hash(password))}
+          {:ok, attrs |> Map.delete(key) |> Map.put(hash_key, hash)}
         end
     end
   end

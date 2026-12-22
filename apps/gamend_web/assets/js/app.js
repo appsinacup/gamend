@@ -466,6 +466,27 @@ function browserTimeZone() {
   }
 }
 
+// Long polling is for a network that lets no socket through; on one that is
+// only slow it doubles the wait of every tap, and Phoenix keeps to it for as
+// long as the tab lives after one fallback. Here the first only holds for its
+// page, so the next tries the socket again; the second in a tab is kept.
+const LONG_POLL = "phx:fallback:LongPoll"
+let fellBack = false
+const fallbackMemory = {
+  getItem: (key) => {
+    const value = sessionStorage.getItem(key)
+    return key === LONG_POLL && value !== "true" ? null : value
+  },
+  setItem: (key, value) => {
+    // Said again at every reconnect of the page: counted once.
+    if (key !== LONG_POLL) return sessionStorage.setItem(key, value)
+    if (fellBack) return
+    fellBack = true
+    sessionStorage.setItem(key, sessionStorage.getItem(key) === null ? "once" : value)
+  },
+  removeItem: (key) => sessionStorage.removeItem(key),
+}
+
 function createLiveSocket(extraHooks) {
   // Optional: a publicly cacheable, signed-out page omits the token on purpose
   // (see the comment on the tag in root.html.heex). Such a page carries no
@@ -475,7 +496,12 @@ function createLiveSocket(extraHooks) {
   const csrfToken = document.querySelector("meta[name='csrf-token']")?.getAttribute("content")
 
   return new LiveSocket("/live", Socket, {
-    longPollFallbackMs: 2500,
+    // Opening a socket is four round trips and its first ping a fifth: on a
+    // weak mobile link (a second each way there and back) 2.5 s gave up on
+    // one that was fine. A network that refuses sockets says so at once
+    // (`onError`), and does not wait this long.
+    longPollFallbackMs: 8000,
+    sessionStorage: fallbackMemory,
     // How fast a dead network is noticed when the browser still thinks it is
     // online (Wi-Fi up, no internet): a heartbeat left unanswered at the next
     // one closes the socket. Phoenix's 30 s default meant up to a minute of

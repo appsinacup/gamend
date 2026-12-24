@@ -68,7 +68,7 @@ defmodule GamendWeb.HostLayoutShell do
       <:logo>
         <a
           href={GamendWeb.HostLayouts.localized_href(~p"/", @locale)}
-          class="mb-2 flex items-center justify-center gap-2 rounded-field py-1.5 @min-[8rem]/side:justify-start @min-[8rem]/side:px-2"
+          class="side-logo mb-2 flex items-center justify-center gap-2 rounded-field py-1.5 @min-[8rem]/side:justify-start @min-[8rem]/side:px-2"
         >
           <.site_mark theme={@theme} />
           <span class="text-lg font-bold leading-tight @max-[8rem]/side:sr-only">

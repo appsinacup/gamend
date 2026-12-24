@@ -418,7 +418,7 @@ msgstr "Hapus"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:893
 #, elixir-autogen, elixir-format
 msgid "Request"
-msgstr "Permintaan"
+msgstr "Minta gabung"
 
 #: lib/gamend_web/live/groups_live.ex:712
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:298
@@ -714,7 +714,7 @@ msgstr "Tidak ada hasil."
 #: lib/gamend_web/live/user_live/group_join.ex:96
 #, elixir-autogen, elixir-format
 msgid "Open"
-msgstr "Terbuka"
+msgstr "Buka"
 
 #: lib/gamend_web/controllers/auth_controller.ex:321
 #: lib/gamend_web/controllers/auth_controller.ex:364
@@ -3063,7 +3063,7 @@ msgstr "Kamu sudah berada di lobi."
 #: lib/gamend_web/live_helpers.ex:302
 #, elixir-autogen, elixir-format
 msgid "You are already in a party."
-msgstr "Kamu sudah berada di kru."
+msgstr "Kamu sudah berada di party."
 
 #: lib/gamend_web/live_helpers.ex:306
 #, elixir-autogen, elixir-format
@@ -3078,7 +3078,7 @@ msgstr "Kamu bukan anggota grup ini."
 #: lib/gamend_web/live_helpers.ex:303
 #, elixir-autogen, elixir-format
 msgid "You are not in a party."
-msgstr "Kamu tidak berada di kru."
+msgstr "Kamu tidak berada di party."
 
 #: lib/gamend_web/live_helpers.ex:297
 #, elixir-autogen, elixir-format
@@ -3174,7 +3174,7 @@ msgstr "Pilih apa yang kami kirim: %{url}"
 #: lib/gamend_web/live/user_live/settings/notifications_tab.ex:54
 #, elixir-autogen, elixir-format
 msgid "Choose what we tell you, and where."
-msgstr "Pilih apa yang kami beri tahu, dan di mana."
+msgstr "Pilih apa yang kami beritahukan, dan di mana."
 
 #: lib/gamend_web/controllers/notification_unsubscribe_html.ex:13
 #, elixir-autogen, elixir-format

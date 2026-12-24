@@ -51,28 +51,28 @@ msgid "should have %{count} item(s)"
 msgstr "ar trebui să aibă %{count} element(e)"
 
 msgid "should be %{count} character(s)"
-msgstr "ar trebui să fie %{count} caracter(e)"
+msgstr "ar trebui să aibă %{count} caracter(e)"
 
 msgid "should be %{count} byte(s)"
-msgstr "ar trebui să fie %{count} octet(ți)"
+msgstr "ar trebui să aibă %{count} octet(ți)"
 
 msgid "should have at least %{count} item(s)"
 msgstr "ar trebui să aibă cel puțin %{count} element(e)"
 
 msgid "should be at least %{count} character(s)"
-msgstr "ar trebui să fie cel puțin %{count} caracter(e)"
+msgstr "ar trebui să aibă cel puțin %{count} caracter(e)"
 
 msgid "should be at least %{count} byte(s)"
-msgstr "ar trebui să fie cel puțin %{count} octet(ți)"
+msgstr "ar trebui să aibă cel puțin %{count} octet(ți)"
 
 msgid "should have at most %{count} item(s)"
 msgstr "ar trebui să aibă cel mult %{count} element(e)"
 
 msgid "should be at most %{count} character(s)"
-msgstr "ar trebui să fie cel mult %{count} caracter(e)"
+msgstr "ar trebui să aibă cel mult %{count} caracter(e)"
 
 msgid "should be at most %{count} byte(s)"
-msgstr "ar trebui să fie cel mult %{count} octet(ți)"
+msgstr "ar trebui să aibă cel mult %{count} octet(ți)"
 
 msgid "must be less than %{number}"
 msgstr "trebuie să fie mai mic decât %{number}"

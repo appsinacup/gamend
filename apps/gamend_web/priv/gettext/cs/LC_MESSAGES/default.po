@@ -714,7 +714,7 @@ msgstr "Žádné výsledky."
 #: lib/gamend_web/live/user_live/group_join.ex:96
 #, elixir-autogen, elixir-format
 msgid "Open"
-msgstr "Otevřená"
+msgstr "Otevřít"
 
 #: lib/gamend_web/controllers/auth_controller.ex:321
 #: lib/gamend_web/controllers/auth_controller.ex:364
@@ -1893,7 +1893,7 @@ msgstr "Maskováno"
 #: lib/gamend_web/live/admin_live/chat_filter.ex:462
 #, elixir-autogen, elixir-format
 msgid "Masking left a match behind, so the message is rejected rather than sent half-masked."
-msgstr "Maskování nechalo jeden zásah nepokrytý, takže zpráva je odmítnuta místo odeslání napůl maskovaná."
+msgstr "Maskování nechalo jeden zásah nepokrytý, takže se zpráva odmítne, místo aby se odeslala napůl maskovaná."
 
 #: lib/gamend_web/live/admin_live/chat_filter.ex:596
 #, elixir-autogen, elixir-format
@@ -3151,7 +3151,7 @@ msgstr "Už jsi v lobby."
 #: lib/gamend_web/live_helpers.ex:302
 #, elixir-autogen, elixir-format
 msgid "You are already in a party."
-msgstr "Už jsi v partě."
+msgstr "Už jsi v party."
 
 #: lib/gamend_web/live_helpers.ex:306
 #, elixir-autogen, elixir-format
@@ -3166,7 +3166,7 @@ msgstr "Nejsi členem této skupiny."
 #: lib/gamend_web/live_helpers.ex:303
 #, elixir-autogen, elixir-format
 msgid "You are not in a party."
-msgstr "Nejsi v žádné partě."
+msgstr "Nejsi v žádné party."
 
 #: lib/gamend_web/live_helpers.ex:297
 #, elixir-autogen, elixir-format

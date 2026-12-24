@@ -40,7 +40,7 @@ msgstr "成就已解鎖：%{name}"
 #: lib/gamend_web/i18n/notification_types_catalog.ex:35
 #, elixir-autogen, elixir-format
 msgid "A chat report is waiting for a moderator"
-msgstr "有聊天回報等待管理員處理"
+msgstr "有聊天檢舉等待管理員處理"
 
 #: lib/gamend_web/i18n/notification_types_catalog.ex:14
 #, elixir-autogen, elixir-format

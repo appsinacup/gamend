@@ -99,7 +99,7 @@ msgstr "Admin"
 #: lib/gamend_web/live/user_live/registration.ex:75
 #, elixir-autogen, elixir-format
 msgid "Register"
-msgstr "Registrera"
+msgstr "Registrera dig"
 
 #: lib/gamend_web/live/user_live/settings/friends_tab.ex:69
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:950
@@ -1322,7 +1322,7 @@ msgstr "Turneringar"
 #: lib/gamend_web/live/tournaments_live.ex:913
 #, elixir-autogen, elixir-format
 msgid "bye"
-msgstr "walkover"
+msgstr "frilott"
 
 #: lib/gamend_web/live/tournaments_live.ex:610
 #, elixir-autogen, elixir-format
@@ -2425,7 +2425,7 @@ msgstr "Logga in med %{provider}"
 #: lib/gamend_web/components/core_components.ex:755
 #, elixir-autogen, elixir-format
 msgid "Register with %{provider}"
-msgstr "Registrera med %{provider}"
+msgstr "Registrera dig med %{provider}"
 
 #: lib/gamend_web/live/user_live/login.ex:118
 #, elixir-autogen, elixir-format
@@ -2980,7 +2980,7 @@ msgstr[1] "Gallringen påverkade %{count} rader."
 msgid "Revoke this user's %{count} session?"
 msgid_plural "Revoke all %{count} of this user's sessions?"
 msgstr[0] "Återkalla den här användarens %{count} session?"
-msgstr[1] "Återkalla alla %{count} av den här användarens sessioner?"
+msgstr[1] "Återkalla alla den här användarens %{count} sessioner?"
 
 #: lib/gamend_web/live_helpers.ex:340
 #, elixir-autogen, elixir-format
@@ -4094,7 +4094,7 @@ msgstr "Vad som hände"
 #: lib/gamend_web/live/admin_live/results.ex:307
 #, elixir-autogen, elixir-format
 msgid "What happened in each play, written by the game as it happens. Open: %{open}, ended: %{ended}."
-msgstr "Vad som hände i varje spel, skrivet av spelet medan det händer. Öppna: %{open}, avslutade: %{ended}."
+msgstr "Vad som hände i varje omgång, skrivet av spelet medan det händer. Öppna: %{open}, avslutade: %{ended}."
 
 #: lib/gamend_web/live/report_live.ex:420
 #, elixir-autogen, elixir-format

@@ -1540,7 +1540,7 @@ msgstr "완료"
 #: lib/gamend_web/live/quests_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Could not claim this quest."
-msgstr "이 퀘스트를 받을 수 없습니다."
+msgstr "이 퀘스트의 보상을 받을 수 없습니다."
 
 #: lib/gamend_web/live/quests_live.ex:428
 #, elixir-autogen, elixir-format
@@ -2374,7 +2374,7 @@ msgstr "문제가 발생했습니다"
 #: lib/gamend_web/live/user_live/settings/account_tab.ex:627
 #, elixir-autogen, elixir-format
 msgid "That account has its own sign-in method. Sign in to it and unlink the provider there."
-msgstr "이 계정에는 자체 로그인 방법이 있습니다. 해당 계정에 로그인한 뒤 거기에서 제공자 연결을 해제하세요."
+msgstr "해당 계정에는 자체 로그인 방법이 있습니다. 그 계정에 로그인한 뒤 거기에서 제공업체 연결을 해제하세요."
 
 #: lib/gamend_web/controllers/error_html.ex:120
 #, elixir-autogen, elixir-format
@@ -4187,27 +4187,27 @@ msgstr "이유를 골라 주세요"
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Not using it anymore"
-msgstr "더 이상 안 써"
+msgstr "더 이상 안 씀"
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Not what I expected"
-msgstr "기대와 달라"
+msgstr "기대와 다름"
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Switched to another app"
-msgstr "다른 앱으로 옮겼어"
+msgstr "다른 앱으로 옮김"
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Bugs or problems"
-msgstr "버그나 문제가 있어"
+msgstr "버그나 문제가 있음"
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Privacy concerns"
-msgstr "개인정보가 걱정돼"
+msgstr "개인정보가 걱정됨"
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format

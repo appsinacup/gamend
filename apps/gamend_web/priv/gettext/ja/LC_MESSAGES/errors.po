@@ -23,7 +23,7 @@ msgid "is invalid"
 msgstr "無効です"
 
 msgid "must be accepted"
-msgstr "承認が必要です"
+msgstr "同意が必要です"
 
 msgid "has invalid format"
 msgstr "形式が無効です"

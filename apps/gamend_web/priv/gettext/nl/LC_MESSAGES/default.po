@@ -418,7 +418,7 @@ msgstr "Verwijderen"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:893
 #, elixir-autogen, elixir-format
 msgid "Request"
-msgstr "Verzoek"
+msgstr "Aanvragen"
 
 #: lib/gamend_web/live/groups_live.ex:712
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:298
@@ -1044,7 +1044,7 @@ msgstr "Verloopt"
 #: lib/gamend_web/live/store_live/index.ex:382
 #, elixir-autogen, elixir-format
 msgid "Grant"
-msgstr "Toekennen"
+msgstr "Toekenning"
 
 #: lib/gamend_web/live/store_live/index.ex:168
 #: lib/gamend_web/live/user_live/settings/devices_tab.ex:67

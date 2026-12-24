@@ -310,7 +310,7 @@ msgstr "Liittyi"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:402
 #, elixir-autogen, elixir-format
 msgid "Kick"
-msgstr "Poista pelistä"
+msgstr "Poista"
 
 #: lib/gamend_web/live/groups_live.ex:779
 #: lib/gamend_web/live/lobby_live/index.ex:914
@@ -418,7 +418,7 @@ msgstr "Poista"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:893
 #, elixir-autogen, elixir-format
 msgid "Request"
-msgstr "Pyyntö"
+msgstr "Pyydä"
 
 #: lib/gamend_web/live/groups_live.ex:712
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:298
@@ -714,7 +714,7 @@ msgstr "Ei tuloksia."
 #: lib/gamend_web/live/user_live/group_join.ex:96
 #, elixir-autogen, elixir-format
 msgid "Open"
-msgstr "Avoin"
+msgstr "Avaa"
 
 #: lib/gamend_web/controllers/auth_controller.ex:321
 #: lib/gamend_web/controllers/auth_controller.ex:364
@@ -838,7 +838,7 @@ msgstr "Isäntä"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:400
 #, elixir-autogen, elixir-format
 msgid "Kick?"
-msgstr "Poistetaanko pelistä?"
+msgstr "Poistetaanko?"
 
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:318
 #, elixir-autogen, elixir-format
@@ -996,7 +996,7 @@ msgstr "Tälle tuotteelle on jo avoin ostotapahtuma. Viimeistele tai peruuta se 
 #: lib/gamend_web/live/store_live/index.ex:86
 #, elixir-autogen, elixir-format
 msgid "Checkout returned."
-msgstr "Palattiin ostoksesta."
+msgstr "Palattiin kassalta."
 
 #: lib/gamend_web/live/user_live/confirmation.ex:48
 #, elixir-autogen, elixir-format
@@ -1044,7 +1044,7 @@ msgstr "Vanhenee"
 #: lib/gamend_web/live/store_live/index.ex:382
 #, elixir-autogen, elixir-format
 msgid "Grant"
-msgstr "Myönnä"
+msgstr "Myönnetään"
 
 #: lib/gamend_web/live/store_live/index.ex:168
 #: lib/gamend_web/live/user_live/settings/devices_tab.ex:67
@@ -1121,7 +1121,7 @@ msgstr "Tilaus %{order_id} epäonnistui ennen maksun valmistumista."
 #: lib/gamend_web/live/store_live/index.ex:265
 #, elixir-autogen, elixir-format
 msgid "Order %{order_id} returned from checkout."
-msgstr "Tilaus %{order_id} palasi ostoksesta."
+msgstr "Tilaus %{order_id} palasi kassalta."
 
 #: lib/gamend_web/live/store_live/index.ex:182
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:138
@@ -1579,7 +1579,7 @@ msgstr "Viikoittaiset"
 #: lib/gamend_web/live/quests_live.ex:433
 #, elixir-autogen, elixir-format
 msgid "Every %{count}d"
-msgstr "%{count} pv välein"
+msgstr "%{count} pv:n välein"
 
 #: lib/gamend_web/live/quests_live.ex:430
 #, elixir-autogen, elixir-format

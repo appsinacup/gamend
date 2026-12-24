@@ -99,7 +99,7 @@ msgstr "Admin"
 #: lib/gamend_web/live/user_live/registration.ex:75
 #, elixir-autogen, elixir-format
 msgid "Register"
-msgstr "Registrer"
+msgstr "Registrer dig"
 
 #: lib/gamend_web/live/user_live/settings/friends_tab.ex:69
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:950
@@ -418,7 +418,7 @@ msgstr "Fjern"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:893
 #, elixir-autogen, elixir-format
 msgid "Request"
-msgstr "Anmodning"
+msgstr "Anmod"
 
 #: lib/gamend_web/live/groups_live.ex:712
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:298
@@ -714,7 +714,7 @@ msgstr "Ingen resultater."
 #: lib/gamend_web/live/user_live/group_join.ex:96
 #, elixir-autogen, elixir-format
 msgid "Open"
-msgstr "Åben"
+msgstr "Åbn"
 
 #: lib/gamend_web/controllers/auth_controller.ex:321
 #: lib/gamend_web/controllers/auth_controller.ex:364
@@ -1044,7 +1044,7 @@ msgstr "Udløber"
 #: lib/gamend_web/live/store_live/index.ex:382
 #, elixir-autogen, elixir-format
 msgid "Grant"
-msgstr "Tildel"
+msgstr "Tildeling"
 
 #: lib/gamend_web/live/store_live/index.ex:168
 #: lib/gamend_web/live/user_live/settings/devices_tab.ex:67
@@ -1822,7 +1822,7 @@ msgstr "Varighed"
 #: lib/gamend_web/live/admin_live/chat_filter.ex:352
 #, elixir-autogen, elixir-format
 msgid "Each hit becomes *** and the message is sent."
-msgstr "Hver forekomst bliver *** og beskeden sendes."
+msgstr "Hver forekomst bliver ***, og beskeden sendes."
 
 #: lib/gamend_web/live/admin_live/chat_reports.ex:320
 #, elixir-autogen, elixir-format
@@ -2379,7 +2379,7 @@ msgstr "Den konto har sin egen loginmetode. Log ind på den, og fjern tilknytnin
 #: lib/gamend_web/controllers/error_html.ex:120
 #, elixir-autogen, elixir-format
 msgid "The page you were looking for has moved or never existed. The rest of the site is fine."
-msgstr "Siden, du ledte efter, er flyttet eller har aldrig eksisteret. Resten af siden virker fint."
+msgstr "Siden, du ledte efter, er flyttet eller har aldrig eksisteret. Resten af webstedet virker fint."
 
 #: lib/gamend_web/controllers/error_html.ex:116
 #, elixir-autogen, elixir-format
@@ -2425,7 +2425,7 @@ msgstr "Log ind med %{provider}"
 #: lib/gamend_web/components/core_components.ex:755
 #, elixir-autogen, elixir-format
 msgid "Register with %{provider}"
-msgstr "Registrer med %{provider}"
+msgstr "Registrer dig med %{provider}"
 
 #: lib/gamend_web/live/user_live/login.ex:118
 #, elixir-autogen, elixir-format
@@ -3256,7 +3256,7 @@ msgstr "Telefon"
 #: lib/gamend_web/notification_email.ex:28
 #, elixir-autogen, elixir-format
 msgid "Your reports"
-msgstr "Dine anmeldelser"
+msgstr "Dine rapporter"
 
 #: lib/gamend_web/controllers/notification_unsubscribe_html.ex:67
 #: lib/gamend_web/live/notifications_live.ex:38
@@ -3563,7 +3563,7 @@ msgstr "Medlemmer: %{count}"
 #: lib/gamend_web/live/user_live/group_join.ex:72
 #, elixir-autogen, elixir-format
 msgid "It expired, or an admin made a new one. Ask them for the new link."
-msgstr "Det er udløbet, eller en administrator har lavet et nyt. Bed dem om det nye link."
+msgstr "Det er udløbet, eller en administrator har lavet et nyt. Bed om det nye link."
 
 #: lib/gamend_web/live/user_live/group_join.ex:100
 #, elixir-autogen, elixir-format

@@ -32,7 +32,7 @@ msgid "has an invalid entry"
 msgstr "berisi entri yang tidak valid"
 
 msgid "is reserved"
-msgstr "sudah dipesan"
+msgstr "dicadangkan"
 
 ## From the chat word filter on a name (`Gamend.Chat.Moderation`)
 msgid "is not allowed"

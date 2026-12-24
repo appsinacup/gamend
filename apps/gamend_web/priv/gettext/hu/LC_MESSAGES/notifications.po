@@ -35,7 +35,7 @@ msgstr "Küldetés teljesítve: %{name}"
 #: lib/gamend_web/live/notifications_live.ex:544
 #, elixir-autogen, elixir-format
 msgid "Achievement unlocked: %{name}"
-msgstr "Eredmény feloldva: %{name}"
+msgstr "Teljesítmény feloldva: %{name}"
 
 #: lib/gamend_web/i18n/notification_types_catalog.ex:35
 #, elixir-autogen, elixir-format

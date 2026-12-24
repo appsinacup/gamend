@@ -16,6 +16,8 @@ defmodule GamendWeb.UserAuth do
   alias Gamend.Accounts
   alias Gamend.Accounts.Scope
   alias Gamend.Accounts.UserToken
+  alias GamendWeb.Auth.GuestSession
+  alias GamendWeb.LiveHelpers
 
   require Gamend.Placeholder, as: Placeholder
   require Logger
@@ -28,11 +30,6 @@ defmodule GamendWeb.UserAuth do
   # The remember-me cookie lives exactly as long as the session token it holds:
   # both come from `auth.session_days` (`UserToken.session_validity_in_days/0`).
   @remember_me_cookie "_gamend_web_user_remember_me"
-
-  # The anonymous account a LiveView makes travels to the browser as this,
-  # encrypted, and comes back to `put_anonymous_session/2` within the age.
-  @anonymous_session_salt "anonymous session"
-  @anonymous_session_max_age 300
 
   @doc """
   The remember-me cookie that signs `token` in, as `{name, value}`: what a
@@ -159,7 +156,9 @@ defmodule GamendWeb.UserAuth do
   browser with the session token, encrypted. A LiveView cannot write the session
   cookie itself, so `app.js` posts that token to `/users/anonymous_session`
   (`put_anonymous_session/2`) and reconnects the socket, which then mounts every
-  page with the account.
+  page with the account. Until the browser holds it the server does too
+  (`GamendWeb.Auth.GuestSession`): a connection lost on the way costs nothing,
+  and a second tab gets the same account.
 
   Creating on demand rather than on every visit is deliberate: a crawler or a
   reader who only looks never gets an account row. When to call it is the
@@ -187,20 +186,37 @@ defmodule GamendWeb.UserAuth do
         log_guest_refused({:error, :not_connected}, inspect(socket.view))
 
       true ->
-        with :ok <- guest_rate_limit(socket.assigns[:client_ip]),
-             {:ok, user} <- Accounts.find_or_create_from_device(web_device_id()) do
-          token = Accounts.generate_user_session_token(user)
+        case waiting_or_new_guest(socket) do
+          {:ok, {_user, token} = guest} ->
+            {:ok, socket |> sign_guest_in(guest) |> GuestSession.tell_page(token)}
 
-          {:ok,
-           socket
-           |> Phoenix.Component.assign(:current_scope, Scope.for_user(user))
-           |> Phoenix.LiveView.push_event("gamend:anonymous_session", %{
-             token: encrypt_anonymous_session(token)
-           })}
-        else
-          error -> log_guest_refused(error, inspect(socket.view))
+          error ->
+            log_guest_refused(error, inspect(socket.view))
         end
     end
+  end
+
+  defp waiting_or_new_guest(socket) do
+    browser = socket.private[:guest_browser]
+
+    with nil <- GuestSession.waiting(browser),
+         :ok <- guest_rate_limit(socket.assigns[:client_ip]),
+         {:ok, user} <- Accounts.find_or_create_from_device(web_device_id()) do
+      token = Accounts.generate_user_session_token(user)
+      :ok = GuestSession.keep(browser, token)
+      {:ok, {user, token}}
+    else
+      {%Accounts.User{}, _token} = guest -> {:ok, guest}
+      error -> error
+    end
+  end
+
+  # The page is the guest's from here, and is sent their sign-in to post back.
+  defp sign_guest_in(socket, {user, token}) do
+    socket
+    |> Phoenix.Component.assign(:current_scope, Scope.for_user(user))
+    |> Phoenix.LiveView.put_private(:guest_token, token)
+    |> GuestSession.send_to_page(token)
   end
 
   @doc """
@@ -214,26 +230,23 @@ defmodule GamendWeb.UserAuth do
   """
   @spec put_anonymous_session(Plug.Conn.t(), String.t()) :: {:ok, Plug.Conn.t()} | :error
   def put_anonymous_session(%Plug.Conn{} = conn, encrypted) when is_binary(encrypted) do
-    with {:ok, token} <-
-           Phoenix.Token.decrypt(GamendWeb.endpoint(), @anonymous_session_salt, encrypted,
-             max_age: @anonymous_session_max_age
-           ),
-         true <- is_binary(token),
-         {%Accounts.User{} = user, _inserted_at} <- Accounts.get_user_by_session_token(token),
-         true <- Accounts.User.anonymous?(user) do
-      current = Scope.user(conn.assigns[:current_scope])
+    case GuestSession.open(encrypted) do
+      {_guest, token} ->
+        current = Scope.user(conn.assigns[:current_scope])
 
-      if current && not Accounts.User.anonymous?(current) do
-        {:ok, conn}
-      else
-        {:ok, conn |> put_token_in_session(token) |> write_remember_me_cookie(token)}
-      end
-    else
-      _ -> :error
+        if current && not Accounts.User.anonymous?(current),
+          do: {:ok, conn},
+          else: {:ok, write_guest_session(conn, token)}
+
+      nil ->
+        :error
     end
   end
 
   def put_anonymous_session(_conn, _encrypted), do: :error
+
+  defp write_guest_session(conn, token),
+    do: conn |> put_token_in_session(token) |> write_remember_me_cookie(token)
 
   # A new guest account counts in the normal per-IP bucket (`general_limit`
   # per `general_window_ms`, 240 a minute by default), the one page loads get.
@@ -242,7 +255,7 @@ defmodule GamendWeb.UserAuth do
   # sends. Not the registration bucket (10 a minute): a class or a mobile
   # carrier shares one address, and that one also gates the login form.
   defp guest_rate_limit(ip) do
-    case GamendWeb.LiveHelpers.check_rate_limit(ip || @unknown, :general) do
+    case LiveHelpers.check_rate_limit(ip || @unknown, :general) do
       :ok -> :ok
       {:error, _retry_after} -> {:error, :rate_limited}
     end
@@ -272,10 +285,6 @@ defmodule GamendWeb.UserAuth do
   defp web_device_id,
     do: "web:" <> Base.url_encode64(:crypto.strong_rand_bytes(24), padding: false)
 
-  @doc false
-  def encrypt_anonymous_session(token),
-    do: Phoenix.Token.encrypt(GamendWeb.endpoint(), @anonymous_session_salt, token)
-
   @doc """
   Logs the user out.
 
@@ -301,7 +310,9 @@ defmodule GamendWeb.UserAuth do
   @doc """
   Authenticates the user by looking into the session and remember me token.
 
-  Will reissue the session token if it is older than the configured age.
+  Will reissue the session token if it is older than the configured age. With
+  nobody signed in, a guest account a page made for this browser, and could not
+  tell it of (`GamendWeb.Auth.GuestSession`), is: this answer brings its cookie.
   """
   def fetch_current_scope_for_user(conn, _opts) do
     with {token, conn} <- ensure_user_token(conn),
@@ -314,7 +325,20 @@ defmodule GamendWeb.UserAuth do
       |> assign(:current_scope, Scope.for_user(user))
       |> maybe_reissue_user_session_token(user, token_inserted_at)
     else
-      nil -> assign(conn, :current_scope, Scope.for_user(nil))
+      nil -> fetch_waiting_guest(conn)
+    end
+  end
+
+  defp fetch_waiting_guest(conn) do
+    %{"client_ip" => ip} = LiveHelpers.client_ip_session(conn)
+    browser = conn |> get_session("_csrf_token") |> GuestSession.browser(ip)
+
+    case GuestSession.waiting(browser) do
+      {guest, token} ->
+        conn |> write_guest_session(token) |> assign(:current_scope, Scope.for_user(guest))
+
+      nil ->
+        assign(conn, :current_scope, Scope.for_user(nil))
     end
   end
 
@@ -583,7 +607,8 @@ defmodule GamendWeb.UserAuth do
 
         Scope.for_user(user)
       end)
-      |> assign_guest_ip(session)
+      |> GuestSession.follow()
+      |> mount_visitor(session)
 
     remember_reader(socket)
     record_reader_day(socket)
@@ -601,18 +626,30 @@ defmodule GamendWeb.UserAuth do
     end
   end
 
-  # Where `ensure_user/1` counts a signed-out visitor's new accounts. Read at
-  # mount, the only time a LiveView has its session and connect info: the IP
-  # the page was rendered for (`LiveHelpers.client_ip_session/1`, after
-  # `RealIp`), else the socket's peer. Connected only: `ensure_user/1` never
-  # makes an account on the static render.
-  defp assign_guest_ip(socket, session) do
+  # What `ensure_user/1` needs of a signed-out visitor, read at mount, the only
+  # time a LiveView has its session and connect info: where their new accounts
+  # are counted, the IP the page was rendered for
+  # (`LiveHelpers.client_ip_session/1`, after `RealIp`), else the socket's
+  # peer; and their browser (`GuestSession.browser/2`). A guest account that
+  # waits for it, from a page that lost its connection before the browser was
+  # told, is theirs from here. Connected only: the static render makes no
+  # account, and its request has looked for one (`fetch_current_scope_for_user/2`).
+  defp mount_visitor(socket, session) do
     if Scope.user(socket.assigns.current_scope) || not Phoenix.LiveView.connected?(socket) do
       socket
     else
-      Phoenix.Component.assign_new(socket, :client_ip, fn ->
-        GamendWeb.LiveHelpers.client_ip(socket, session)
-      end)
+      socket =
+        Phoenix.Component.assign_new(socket, :client_ip, fn ->
+          LiveHelpers.client_ip(socket, session)
+        end)
+
+      browser = GuestSession.browser(session["_csrf_token"], socket.assigns.client_ip)
+      socket = Phoenix.LiveView.put_private(socket, :guest_browser, browser)
+
+      case GuestSession.waiting(browser) do
+        nil -> socket
+        guest -> sign_guest_in(socket, guest)
+      end
     end
   end
 
@@ -622,7 +659,7 @@ defmodule GamendWeb.UserAuth do
   """
   @spec session_token(Phoenix.LiveView.Socket.t(), map()) :: binary() | nil
   def session_token(socket, session),
-    do: session["user_token"] || connect_session_token(socket)
+    do: socket.private[:guest_token] || session["user_token"] || connect_session_token(socket)
 
   # A page mounts with the session it was rendered with, which predates a guest
   # account made on it (`ensure_user/1`). That account is in the cookie the

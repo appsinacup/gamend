@@ -130,7 +130,7 @@ msgstr "โหลดเพิ่มเติม"
 #: lib/gamend_web/i18n/notification_types_catalog.ex:38
 #, elixir-autogen, elixir-format
 msgid "Muted in chat"
-msgstr "ถูกปิดเสียงในแชท"
+msgstr "ถูกระงับแชท"
 
 #: lib/gamend_web/i18n/notification_types_catalog.ex:31
 #, elixir-autogen, elixir-format

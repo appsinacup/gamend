@@ -110,7 +110,7 @@ msgstr "Laporan yang kamu kirim telah ditinjau"
 #: lib/gamend_web/i18n/notification_types_catalog.ex:25
 #, elixir-autogen, elixir-format
 msgid "Demoted within a group"
-msgstr "Diturunkan jabatan dalam grup"
+msgstr "Diturunkan jabatannya dalam grup"
 
 #: lib/gamend_web/i18n/notification_types_catalog.ex:16
 #, elixir-autogen, elixir-format

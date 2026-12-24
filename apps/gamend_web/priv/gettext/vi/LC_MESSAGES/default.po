@@ -2325,7 +2325,7 @@ msgstr "Thêm trong %{category}"
 #: lib/gamend_web/docs_live.ex:822
 #, elixir-autogen, elixir-format
 msgid "More pages"
-msgstr "Thêm trang khác"
+msgstr "Các trang khác"
 
 #: lib/gamend_web/controllers/error_html.ex:115
 #: lib/gamend_web/live/user_live/settings/account_tab.ex:398
@@ -3798,7 +3798,7 @@ msgstr "Đăng xuất"
 #: lib/gamend_web/live/admin_live/results.ex:283
 #, elixir-autogen, elixir-format
 msgid "More events"
-msgstr "Thêm sự kiện"
+msgstr "Xem thêm sự kiện"
 
 #: lib/gamend_web/live/admin_live/results.ex:235
 #: lib/gamend_web/live/admin_live/results.ex:256

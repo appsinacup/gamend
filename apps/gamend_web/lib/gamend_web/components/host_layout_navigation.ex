@@ -631,7 +631,7 @@ defmodule GamendWeb.HostLayoutNavigation do
   # hairline above them.
   defp side_nav_heading(assigns) do
     ~H"""
-    <hr :if={!@first?} class="mx-2 my-1 border-base-300 @min-[8rem]/side:hidden" />
+    <hr :if={!@first?} class="side-rule mx-2 my-1 border-base-300 @min-[8rem]/side:hidden" />
     <.eyebrow class="side-heading">{translate_label(@label)}</.eyebrow>
     """
   end
@@ -752,7 +752,12 @@ defmodule GamendWeb.HostLayoutNavigation do
         <.icon name="hero-chevron-down-solid" class="w-3 h-3" />
       </label>
 
-      <details class="dropdown dropdown-end hidden sm:block" data-navbar-dropdown>
+      <%!-- The menu hangs from the bar's end, not from the flag (`static`:
+            the bar is then what it is placed against): the flag is not the
+            last thing in the bar, and a menu 78% of the screen wide hung
+            from it started off the screen's edge, its first column cut
+            (84px at 768 wide, and under the rail to 1100, 2026-12-23). --%>
+      <details class="dropdown dropdown-end static hidden sm:block" data-navbar-dropdown>
         <summary title={@label} class="btn btn-ghost gap-1 ps-2 pe-1 list-none">
           <.locale_mark flag_code={@flag_code} label={@label} />
           <.icon name="hero-chevron-down-solid" class="w-3 h-3" />
@@ -766,7 +771,7 @@ defmodule GamendWeb.HostLayoutNavigation do
               its content, so long labels ("Portugu\u00eas do Brasil") burst out of
               their grid track and over the next column. `menu` is built for a
               vertical list; this is a grid, and it only needs the surface. --%>
-        <ul class="dropdown-content z-[100] mt-2 grid max-h-[70vh] w-[min(78vw,44rem)] grid-cols-3 gap-1 overflow-y-auto rounded-box bg-base-100 p-2 shadow-lg lg:grid-cols-4">
+        <ul class="dropdown-content z-[100] mt-2 grid max-h-[70vh] w-[min(78vw,44rem)] grid-cols-3 gap-1 overflow-y-auto rounded-box bg-base-100 p-2 shadow-lg end-2 lg:grid-cols-4">
           <.locale_option :for={link <- @locale_links} link={link} locale={@locale} />
         </ul>
       </details>
@@ -1458,26 +1463,44 @@ defmodule GamendWeb.HostLayoutNavigation do
   layout. In the config JSON:
 
       "layout": "auto",
-      "sizes": {"0": "rail", "1536": "sidebar"}
+      "sizes": {"0": "rail", "1536x820": "sidebar"}
 
-  A width that is not a whole number, or a mode that is not one of
+  A row may ask for a height too (`"1536x820"`, 2026-12-23): the mode from
+  that width on only in a window that tall, the row before it in a shorter
+  one. The open sidebar's links need the host's own height (its groups, a
+  card over them), and a short window cut the last of them.
+
+  A size that is not whole numbers, or a mode that is not one of
   `NavSize`'s, is left out.
   """
   def nav_sizes(%{"sizes" => sizes} = navigation) when is_map(sizes) do
     rows =
       for {from, mode} <- sizes,
           mode in NavSize.all(),
-          {width, ""} <- [Integer.parse(to_string(from))],
-          width >= 0 do
-        {width, mode}
+          {width, height} <- [nav_size(to_string(from))] do
+        {width, height, mode}
       end
 
     if auto_layout?(navigation) and rows != [] do
-      rows |> Enum.sort() |> Enum.map_join(" ", fn {width, mode} -> "#{width}:#{mode}" end)
+      rows
+      |> Enum.sort()
+      |> Enum.map_join(" ", fn
+        {width, 0, mode} -> "#{width}:#{mode}"
+        {width, height, mode} -> "#{width}x#{height}:#{mode}"
+      end)
     end
   end
 
   def nav_sizes(_navigation), do: nil
+
+  # A row's size: `"1536"`, or `"1536x820"` with the height it asks for.
+  defp nav_size(from) do
+    case Enum.map(String.split(from, "x"), &Integer.parse/1) do
+      [{width, ""}] when width >= 0 -> {width, 0}
+      [{width, ""}, {height, ""}] when width >= 0 and height >= 0 -> {width, height}
+      _other -> nil
+    end
+  end
 
   @doc """
   The icons of the sidebar's links (and the tab bar's, its phone form), as
@@ -2339,7 +2362,9 @@ defmodule GamendWeb.HostLayoutNavigation do
   # stage `navbar_fit.js` steps through: an icon alone reads as neither, and
   # the bar gives way to the menu before it would drop them. One is
   # `btn-primary` (2026-10-23, user): the page the reader is on, else
-  # Register, the one a new reader should press.
+  # Register, the one a new reader should press. Under `lg` Register alone
+  # (2026-12-23, user): a tablet's bar has no room for both, and Register's
+  # page links to Log in.
   defp auth_buttons(assigns) do
     primary =
       if here?(assigns.current_path, ~p"/users/log_in"),
@@ -2349,7 +2374,10 @@ defmodule GamendWeb.HostLayoutNavigation do
     assigns = assign(assigns, :primary, primary)
 
     ~H"""
-    <li :for={{path, icon, label} <- auth_entries()}>
+    <li
+      :for={{path, icon, label} <- auth_entries()}
+      class={path != ~p"/users/register" && "max-lg:hidden"}
+    >
       <.link
         href={lp(path)}
         class={["btn gap-1", if(path == @primary, do: "btn-primary", else: "btn-surface")]}

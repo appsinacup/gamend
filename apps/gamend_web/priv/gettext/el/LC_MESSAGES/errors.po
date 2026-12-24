@@ -107,14 +107,12 @@ msgstr "δεν υπάρχει"
 #: lib/gamend_web/i18n/errors_catalog.ex:24
 #, elixir-autogen, elixir-format
 msgid "does not match password"
-msgstr "δεν ταιριάζει ο κωδικός"
+msgstr "δεν ταιριάζει με το συνθηματικό"
 
 #: lib/gamend_web/i18n/errors_catalog.ex:22
 #, elixir-autogen, elixir-format
 msgid "must be lowercase alphanumeric with underscores"
-msgstr ""
-"πρέπει να περιέχει μη-κεφαλαία γράμματα και αριθμούς και χαρακτήρες "
-"υπογράμμισης"
+msgstr "πρέπει να περιέχει μόνο πεζά γράμματα, αριθμούς και χαρακτήρες υπογράμμισης"
 
 #: lib/gamend_web/i18n/errors_catalog.ex:23
 #, elixir-autogen, elixir-format

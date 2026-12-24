@@ -304,7 +304,7 @@ msgstr "Присъедини се"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:873
 #, elixir-autogen, elixir-format
 msgid "Joined"
-msgstr "Присъедини се"
+msgstr "Присъединен"
 
 #: lib/gamend_web/live/lobby_live/index.ex:925
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:402
@@ -1540,7 +1540,7 @@ msgstr "Завършено"
 #: lib/gamend_web/live/quests_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Could not claim this quest."
-msgstr "Задачата не можа да бъде взета."
+msgstr "Наградата не можа да бъде взета."
 
 #: lib/gamend_web/live/quests_live.ex:428
 #, elixir-autogen, elixir-format
@@ -2799,7 +2799,7 @@ msgstr[1] "Изтрити са %{count} потребители; неуспешн
 #: lib/gamend_web/live_helpers.ex:342
 #, elixir-autogen, elixir-format
 msgid "Expired"
-msgstr "Изтекла"
+msgstr "Изтекъл срок"
 
 #: lib/gamend_web/live/admin_live/chat_reports.ex:380
 #, elixir-autogen, elixir-format
@@ -3563,7 +3563,7 @@ msgstr "Членове: %{count}"
 #: lib/gamend_web/live/user_live/group_join.ex:72
 #, elixir-autogen, elixir-format
 msgid "It expired, or an admin made a new one. Ask them for the new link."
-msgstr "Изтекла е или администратор е направил нова. Поискай новата връзка от тях."
+msgstr "Изтекла е или администратор е направил нова. Поискай новата връзка от него."
 
 #: lib/gamend_web/live/user_live/group_join.ex:100
 #, elixir-autogen, elixir-format

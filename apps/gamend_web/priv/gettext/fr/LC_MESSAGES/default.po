@@ -1044,7 +1044,7 @@ msgstr "Expire"
 #: lib/gamend_web/live/store_live/index.ex:382
 #, elixir-autogen, elixir-format
 msgid "Grant"
-msgstr "Accorder"
+msgstr "Attribution"
 
 #: lib/gamend_web/live/store_live/index.ex:168
 #: lib/gamend_web/live/user_live/settings/devices_tab.ex:67
@@ -1067,7 +1067,7 @@ msgstr "État de paiement invalide"
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:164
 #, elixir-autogen, elixir-format
 msgid "Kind"
-msgstr "Genre"
+msgstr "Type"
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex:255
 #, elixir-autogen, elixir-format
@@ -1656,7 +1656,7 @@ msgstr "Non commencé"
 #: lib/gamend_web/live/quests_live.ex:735
 #, elixir-autogen, elixir-format
 msgid "Ready to claim"
-msgstr "Prêt à réclamer"
+msgstr "À récupérer"
 
 #: lib/gamend_web/live_helpers.ex:206
 #, elixir-autogen, elixir-format
@@ -2197,7 +2197,7 @@ msgstr "Le guide Chat indique des sources publiques et comment en installer une.
 #: lib/gamend_web/live/admin_live/chat_reports.ex:600
 #, elixir-autogen, elixir-format
 msgid "Blank sends the default notice"
-msgstr "Vide envoie l'avis par défaut"
+msgstr "Laisse vide pour envoyer l'avis par défaut"
 
 #: lib/gamend_web/live/admin_live/chat_reports.ex:112
 #, elixir-autogen, elixir-format
@@ -3686,7 +3686,7 @@ msgstr "Une page"
 #: lib/gamend_web/live/admin_live/results.ex:322
 #, elixir-autogen, elixir-format
 msgid "Any kind"
-msgstr "Tous les genres"
+msgstr "Tous les types"
 
 #: lib/gamend_web/live/admin_live/reports.ex:245
 #: lib/gamend_web/live/admin_live/results.ex:328
@@ -3810,7 +3810,7 @@ msgstr "GitHub n'a pas terminé la connexion."
 #: lib/gamend_web/controllers/github_controller.ex:105
 #, elixir-autogen, elixir-format
 msgid "GitHub is connected, but the App is not installed anywhere you can see."
-msgstr "GitHub est connecté, mais l'application n'est installée nulle part où tu peux la voir."
+msgstr "GitHub est connecté, mais l'application n'est installée nulle part où tu puisses la voir."
 
 #: lib/gamend_web/controllers/github_controller.ex:108
 #, elixir-autogen, elixir-format

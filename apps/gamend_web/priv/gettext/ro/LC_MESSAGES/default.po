@@ -667,7 +667,7 @@ msgstr "Succes"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:1052
 #, elixir-autogen, elixir-format
 msgid "Cancel?"
-msgstr "Anulează?"
+msgstr "Anulezi?"
 
 #: lib/gamend_web/live/chat_live.ex:458
 #, elixir-autogen, elixir-format
@@ -678,7 +678,7 @@ msgstr "Nu poate fi gol"
 #: lib/gamend_web/live/user_live/settings/devices_tab.ex:75
 #, elixir-autogen, elixir-format
 msgid "Delete?"
-msgstr "Șterge?"
+msgstr "Ștergi?"
 
 #: lib/gamend_web/components/content_pages.ex:139
 #: lib/gamend_web/components/content_pages.ex:170
@@ -838,19 +838,19 @@ msgstr "Gazdă"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:400
 #, elixir-autogen, elixir-format
 msgid "Kick?"
-msgstr "Elimină?"
+msgstr "Elimini?"
 
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:318
 #, elixir-autogen, elixir-format
 msgid "Leave?"
-msgstr "Părăsește?"
+msgstr "Părăsești?"
 
 #: lib/gamend_web/live/lobby_live/index.ex:46
 #: lib/gamend_web/live/lobby_live/index.ex:734
 #: lib/gamend_web/live/stats_live.ex:115
 #, elixir-autogen, elixir-format
 msgid "Lobbies"
-msgstr "Lobbies"
+msgstr "Lobby-uri"
 
 #: lib/gamend_web/controllers/page_controller.ex:32
 #, elixir-autogen, elixir-format
@@ -1121,7 +1121,7 @@ msgstr "Comanda %{order_id} a eșuat înainte de finalizarea plății."
 #: lib/gamend_web/live/store_live/index.ex:265
 #, elixir-autogen, elixir-format
 msgid "Order %{order_id} returned from checkout."
-msgstr "Comanda %{order_id} s-a întors de la achiziție."
+msgstr "Te-ai întors de la plata comenzii %{order_id}."
 
 #: lib/gamend_web/live/store_live/index.ex:182
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:138
@@ -1393,7 +1393,7 @@ msgstr "Victorii"
 #: lib/gamend_web/live/tournaments_live.ex:130
 #, elixir-autogen, elixir-format
 msgid "Left"
-msgstr "Părăsit"
+msgstr "Te-ai retras"
 
 #: lib/gamend_web/live/tournaments_live.ex:162
 #: lib/gamend_web/live_helpers.ex:312
@@ -1719,7 +1719,7 @@ msgstr "30 de zile"
 #: lib/gamend_web/live/admin_live/chat_reports.ex:178
 #, elixir-autogen, elixir-format
 msgid "A scoped mute needs the lobby, group or party id."
-msgstr "O amuțire limitată necesită id-ul de lobby, grup sau party."
+msgstr "O amuțire limitată necesită id-ul de lobby, grup sau echipă."
 
 #: lib/gamend_web/live/admin_live/chat_filter.ex:544
 #, elixir-autogen, elixir-format
@@ -1853,12 +1853,12 @@ msgstr "Importă lista inclusă"
 #: lib/gamend_web/live/stats_live.ex:89
 #, elixir-autogen, elixir-format
 msgid "In lobbies"
-msgstr "În lobbies"
+msgstr "În lobby-uri"
 
 #: lib/gamend_web/live/stats_live.ex:90
 #, elixir-autogen, elixir-format
 msgid "In parties"
-msgstr "În party-uri"
+msgstr "În echipe"
 
 #: lib/gamend_web/live/stats_live.ex:118
 #, elixir-autogen, elixir-format
@@ -1878,12 +1878,12 @@ msgstr "Leagă un e-mail sau un furnizor de conectare pentru a seta un avatar pe
 #: lib/gamend_web/live/stats_live.ex:113
 #, elixir-autogen, elixir-format
 msgid "Lobbies and parties"
-msgstr "Lobbies și party-uri"
+msgstr "Lobby-uri și echipe"
 
 #: lib/gamend_web/live/admin_live/chat_reports.ex:543
 #, elixir-autogen, elixir-format
 msgid "Lobby / group / party id"
-msgstr "Id lobby / grup / party"
+msgstr "Id lobby / grup / echipă"
 
 #: lib/gamend_web/live/admin_live/chat_filter.ex:347
 #, elixir-autogen, elixir-format
@@ -1964,7 +1964,7 @@ msgstr "Online"
 #: lib/gamend_web/live/stats_live.ex:117
 #, elixir-autogen, elixir-format
 msgid "Parties"
-msgstr "Party-uri"
+msgstr "Echipe"
 
 #: lib/gamend_web/live/stats_live.ex:132
 #, elixir-autogen, elixir-format
@@ -2036,7 +2036,7 @@ msgstr "Raportat"
 #: lib/gamend_web/live/admin_live/chat_reports.ex:391
 #, elixir-autogen, elixir-format
 msgid "Reporter"
-msgstr "Raportor"
+msgstr "Raportat de"
 
 #: lib/gamend_web/live/admin_live/chat_reports.ex:355
 #, elixir-autogen, elixir-format
@@ -2227,7 +2227,7 @@ msgstr "Notifică jucătorul"
 #: lib/gamend_web/live/admin_live/chat_reports.ex:595
 #, elixir-autogen, elixir-format
 msgid "Notify the reporter"
-msgstr "Notifică raportorul"
+msgstr "Notifică autorul raportării"
 
 #: lib/gamend_web/live/admin_live/chat_reports.ex:169
 #, elixir-autogen, elixir-format
@@ -2621,8 +2621,8 @@ msgstr[2] "Ștergi %{count} de clasamente selectate și toate înregistrările l
 msgid "Delete %{count} selected lobby?"
 msgid_plural "Delete %{count} selected lobbies?"
 msgstr[0] "Ștergi %{count} lobby selectat?"
-msgstr[1] "Ștergi %{count} lobbies selectate?"
-msgstr[2] "Ștergi %{count} de lobbies selectate?"
+msgstr[1] "Ștergi %{count} lobby-uri selectate?"
+msgstr[2] "Ștergi %{count} de lobby-uri selectate?"
 
 #: lib/gamend_web/live/admin_live/chat.ex:39
 #, elixir-autogen, elixir-format
@@ -2644,9 +2644,9 @@ msgstr[2] "Ștergi %{count} de notificări selectate?"
 #, elixir-autogen, elixir-format
 msgid "Delete %{count} selected party?"
 msgid_plural "Delete %{count} selected parties?"
-msgstr[0] "Ștergi %{count} party selectat?"
-msgstr[1] "Ștergi %{count} party-uri selectate?"
-msgstr[2] "Ștergi %{count} de party-uri selectate?"
+msgstr[0] "Ștergi %{count} echipă selectată?"
+msgstr[1] "Ștergi %{count} echipe selectate?"
+msgstr[2] "Ștergi %{count} de echipe selectate?"
 
 #: lib/gamend_web/live/admin_live/sessions.ex:29
 #, elixir-autogen, elixir-format
@@ -2742,16 +2742,16 @@ msgstr[2] "S-au șters %{count} de clasamente; eșuate: %{failed}"
 msgid "Deleted %{count} lobby"
 msgid_plural "Deleted %{count} lobbies"
 msgstr[0] "S-a șters %{count} lobby"
-msgstr[1] "S-au șters %{count} lobbies"
-msgstr[2] "S-au șters %{count} de lobbies"
+msgstr[1] "S-au șters %{count} lobby-uri"
+msgstr[2] "S-au șters %{count} de lobby-uri"
 
 #: lib/gamend_web/live/admin_live/lobbies.ex:768
 #, elixir-autogen, elixir-format
 msgid "Deleted %{count} lobby; %{failed} failed"
 msgid_plural "Deleted %{count} lobbies; %{failed} failed"
 msgstr[0] "S-a șters %{count} lobby; eșuate: %{failed}"
-msgstr[1] "S-au șters %{count} lobbies; eșuate: %{failed}"
-msgstr[2] "S-au șters %{count} de lobbies; eșuate: %{failed}"
+msgstr[1] "S-au șters %{count} lobby-uri; eșuate: %{failed}"
+msgstr[2] "S-au șters %{count} de lobby-uri; eșuate: %{failed}"
 
 #: lib/gamend_web/live/admin_live/chat.ex:272
 #, elixir-autogen, elixir-format
@@ -2789,17 +2789,17 @@ msgstr[2] "S-au șters %{count} de notificări; eșuate: %{failed}"
 #, elixir-autogen, elixir-format
 msgid "Deleted %{count} party"
 msgid_plural "Deleted %{count} parties"
-msgstr[0] "S-a șters %{count} party"
-msgstr[1] "S-au șters %{count} party-uri"
-msgstr[2] "S-au șters %{count} de party-uri"
+msgstr[0] "S-a șters %{count} echipă"
+msgstr[1] "S-au șters %{count} echipe"
+msgstr[2] "S-au șters %{count} de echipe"
 
 #: lib/gamend_web/live/admin_live/parties.ex:550
 #, elixir-autogen, elixir-format
 msgid "Deleted %{count} party; %{failed} failed"
 msgid_plural "Deleted %{count} parties; %{failed} failed"
-msgstr[0] "S-a șters %{count} party; eșuate: %{failed}"
-msgstr[1] "S-au șters %{count} party-uri; eșuate: %{failed}"
-msgstr[2] "S-au șters %{count} de party-uri; eșuate: %{failed}"
+msgstr[0] "S-a șters %{count} echipă; eșuate: %{failed}"
+msgstr[1] "S-au șters %{count} echipe; eșuate: %{failed}"
+msgstr[2] "S-au șters %{count} de echipe; eșuate: %{failed}"
 
 #: lib/gamend_web/live/admin_live/sessions.ex:226
 #, elixir-autogen, elixir-format
@@ -4144,7 +4144,7 @@ msgstr "Ce s-a întâmplat"
 #: lib/gamend_web/live/admin_live/results.ex:307
 #, elixir-autogen, elixir-format
 msgid "What happened in each play, written by the game as it happens. Open: %{open}, ended: %{ended}."
-msgstr "Ce s-a întâmplat în fiecare joc, scris de joc pe măsură ce se întâmplă. Deschise: %{open}, încheiate: %{ended}."
+msgstr "Ce s-a întâmplat în fiecare partidă, scris de joc pe măsură ce se întâmplă. Deschise: %{open}, încheiate: %{ended}."
 
 #: lib/gamend_web/live/report_live.ex:420
 #, elixir-autogen, elixir-format
@@ -4292,7 +4292,7 @@ msgstr "Nu-l mai folosesc"
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format
 msgid "Not what I expected"
-msgstr "Nu e ce mă așteptam"
+msgstr "Nu e la ce mă așteptam"
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex
 #, elixir-autogen, elixir-format

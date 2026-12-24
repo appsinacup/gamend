@@ -714,7 +714,7 @@ msgstr "結果がありません。"
 #: lib/gamend_web/live/user_live/group_join.ex:96
 #, elixir-autogen, elixir-format
 msgid "Open"
-msgstr "公開中"
+msgstr "開く"
 
 #: lib/gamend_web/controllers/auth_controller.ex:321
 #: lib/gamend_web/controllers/auth_controller.ex:364
@@ -918,7 +918,7 @@ msgstr "購入"
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:189
 #, elixir-autogen, elixir-format
 msgid "Cancel renewal"
-msgstr "更新を解約"
+msgstr "更新を停止"
 
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:121
 #, elixir-autogen, elixir-format
@@ -3284,7 +3284,7 @@ msgstr "スマホの通知を再びオン"
 #: lib/gamend_web/controllers/notification_unsubscribe_html.ex:46
 #, elixir-autogen, elixir-format
 msgid "You get none of these emails."
-msgstr "これらのメールは届いていません。"
+msgstr "これらのメールは届かない設定です。"
 
 #: lib/gamend_web/live/user_live/settings/notifications_tab.ex:105
 #, elixir-autogen, elixir-format

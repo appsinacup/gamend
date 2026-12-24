@@ -87,7 +87,7 @@ msgid "must be greater than or equal to %{number}"
 msgstr "%{number} 이상이어야 합니다"
 
 msgid "must be equal to %{number}"
-msgstr "%{number}와 같아야 합니다"
+msgstr "%{number}와(과) 같아야 합니다"
 
 #: lib/gamend_web/i18n/errors_catalog.ex:18
 #, elixir-autogen, elixir-format

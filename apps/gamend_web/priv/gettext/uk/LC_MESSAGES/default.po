@@ -1044,13 +1044,13 @@ msgstr "Спливає"
 #: lib/gamend_web/live/store_live/index.ex:382
 #, elixir-autogen, elixir-format
 msgid "Grant"
-msgstr "Надати"
+msgstr "Надається"
 
 #: lib/gamend_web/live/store_live/index.ex:168
 #: lib/gamend_web/live/user_live/settings/devices_tab.ex:67
 #, elixir-autogen, elixir-format
 msgid "Inactive"
-msgstr "Неактивна"
+msgstr "Неактивно"
 
 #: lib/gamend_web/live/user_live/settings/friends_tab.ex:50
 #, elixir-autogen, elixir-format
@@ -1209,7 +1209,7 @@ msgstr "Підписку буде скасовано наприкінці пер
 #: lib/gamend_web/live/store_live/index.ex:73
 #, elixir-autogen, elixir-format
 msgid "Subscriptions, one-time items, and consumables."
-msgstr "Підписки, разові товари та витратні матеріали."
+msgstr "Підписки, разові товари та витратні предмети."
 
 #: lib/gamend_web/live/store_live/index.ex:276
 #, elixir-autogen, elixir-format
@@ -1540,7 +1540,7 @@ msgstr "Завершено"
 #: lib/gamend_web/live/quests_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Could not claim this quest."
-msgstr "Не вдалося забрати завдання."
+msgstr "Не вдалося забрати нагороду."
 
 #: lib/gamend_web/live/quests_live.ex:428
 #, elixir-autogen, elixir-format
@@ -2837,7 +2837,7 @@ msgstr[2] "Видалено %{count} користувачів; не вдалос
 #: lib/gamend_web/live_helpers.ex:342
 #, elixir-autogen, elixir-format
 msgid "Expired"
-msgstr "Сплила"
+msgstr "Термін сплив"
 
 #: lib/gamend_web/live/admin_live/chat_reports.ex:380
 #, elixir-autogen, elixir-format

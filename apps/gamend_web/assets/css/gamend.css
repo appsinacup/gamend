@@ -192,6 +192,26 @@
   .side-link-label { @apply min-w-0 max-w-full @min-[8rem]/side:flex-1 @min-[8rem]/side:truncate; }
 }
 
+/* A short screen's rail (2026-12-23): at 60px a link, nine links need
+   708px (Polyglot Pirates'), more than a small laptop shows (1366 x 768
+   leaves about 657, 1080p at 150% about 585), so the last links sat under
+   the screen's edge with no sign of a scroll. Under 46rem a link is 50px
+   (its padding and its gap halved, the hairlines closer): 602px in all.
+   Under 39.375rem a link is 46px and the logo keeps no gap (`.side-logo`,
+   the shell's): 546px. Each step starts 28px early, the room of two labels
+   on two lines (Russian's). Whole pixels, as a lit link must be. Shorter
+   still, or with more such labels, the rail scrolls as before. The open
+   sidebar is the rail in a window too short for it (a host's `"sizes"`,
+   `side_nav.js`). */
+@media (height < 46rem) {
+  .side-link-rail { @apply @max-[8rem]/side:gap-0.5 @max-[8rem]/side:py-1; }
+  .side-rule { @apply my-0.5; }
+}
+@media (height < 39.375rem) {
+  .side-link-rail { @apply @max-[8rem]/side:py-0.5; }
+  .side-logo { @apply @max-[8rem]/side:mb-0 @max-[8rem]/side:py-0; }
+}
+
 /* A nav link's own page in its tone (`HostLayoutNavigation`): utilities, so
    they win over a button's colours as the bracketed classes did. `oklab`,
    not `oklch`: the light theme's base is a grey at hue 0, and an `oklch` mix

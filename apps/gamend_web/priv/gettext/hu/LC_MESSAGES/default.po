@@ -667,7 +667,7 @@ msgstr "Sikerült."
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:1052
 #, elixir-autogen, elixir-format
 msgid "Cancel?"
-msgstr "Mégse?"
+msgstr "Visszavonod?"
 
 #: lib/gamend_web/live/chat_live.ex:458
 #, elixir-autogen, elixir-format
@@ -714,7 +714,7 @@ msgstr "Nincs találat."
 #: lib/gamend_web/live/user_live/group_join.ex:96
 #, elixir-autogen, elixir-format
 msgid "Open"
-msgstr "Nyitott"
+msgstr "Megnyitás"
 
 #: lib/gamend_web/controllers/auth_controller.ex:321
 #: lib/gamend_web/controllers/auth_controller.ex:364
@@ -928,7 +928,7 @@ msgstr "Visszatérítés"
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:114
 #, elixir-autogen, elixir-format
 msgid "Refund %{product}? It ends now and the payment goes back to you."
-msgstr "Visszatéríted ezt: %{product}? Most véget ér, és a fizetés visszakerül hozzád."
+msgstr "Visszakéred ennek az árát: %{product}? Most véget ér, és a pénzt visszakapod."
 
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:105
 #, elixir-autogen, elixir-format
@@ -1873,7 +1873,7 @@ msgstr "Nyelv"
 #: lib/gamend_web/live/user_live/settings/account_tab.ex:65
 #, elixir-autogen, elixir-format
 msgid "Link an email or a sign-in provider to set a custom avatar."
-msgstr "Egyéni profilkép beállításához kapcsolj össze egy e-mail-címet vagy bejelentkezési szolgáltatót."
+msgstr "Egyéni profilkép beállításához kapcsolj a fiókodhoz egy e-mail-címet vagy bejelentkezési szolgáltatót."
 
 #: lib/gamend_web/live/stats_live.ex:113
 #, elixir-autogen, elixir-format
@@ -1883,7 +1883,7 @@ msgstr "Lobbik és csapatok"
 #: lib/gamend_web/live/admin_live/chat_reports.ex:543
 #, elixir-autogen, elixir-format
 msgid "Lobby / group / party id"
-msgstr "Lobbi / csoport / csapat azonosító"
+msgstr "Lobbi / csoport / csapat azonosítója"
 
 #: lib/gamend_web/live/admin_live/chat_filter.ex:347
 #, elixir-autogen, elixir-format
@@ -1980,7 +1980,7 @@ msgstr "Végleges"
 #: lib/gamend_web/live/admin_live/results.ex:341
 #, elixir-autogen, elixir-format
 msgid "Player id"
-msgstr "Játékos azonosító"
+msgstr "Játékosazonosító"
 
 #: lib/gamend_web/live/admin_live/chat_reports.ex:202
 #, elixir-autogen, elixir-format

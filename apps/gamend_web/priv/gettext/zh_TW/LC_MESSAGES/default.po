@@ -1163,7 +1163,7 @@ msgstr "供應商"
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:62
 #, elixir-autogen, elixir-format
 msgid "Purchases"
-msgstr "購買"
+msgstr "購買記錄"
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex:277
 #, elixir-autogen, elixir-format
@@ -1540,7 +1540,7 @@ msgstr "已完成"
 #: lib/gamend_web/live/quests_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Could not claim this quest."
-msgstr "無法領取該任務。"
+msgstr "無法領取任務獎勵。"
 
 #: lib/gamend_web/live/quests_live.ex:428
 #, elixir-autogen, elixir-format

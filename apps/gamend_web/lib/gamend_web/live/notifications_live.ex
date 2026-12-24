@@ -5,8 +5,10 @@ defmodule GamendWeb.NotificationsLive do
   use GamendWeb.UrlState,
     reload: :reload_notifications,
     keys: [
+      # literal-ok: the URL parameter's name
       notif_limit: [param: "limit", min: 50],
       collapsed_sections: [param: "folded"],
+      # literal-ok: the URL parameter's name
       open_stacks: [param: "open"]
     ]
 

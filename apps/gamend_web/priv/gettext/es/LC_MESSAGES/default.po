@@ -232,7 +232,7 @@ msgstr "Descripción"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:927
 #, elixir-autogen, elixir-format
 msgid "From"
-msgstr "Desde"
+msgstr "De"
 
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:926
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:978
@@ -2298,7 +2298,7 @@ msgstr "Registro de cambios"
 #: lib/gamend_web/live/store_live/index.ex:368
 #, elixir-autogen, elixir-format
 msgid "Closed"
-msgstr "Cerrada"
+msgstr "Cerrado"
 
 #: lib/gamend_web/live/store_live/index.ex:370
 #, elixir-autogen, elixir-format
@@ -2336,7 +2336,7 @@ msgstr "Página no encontrada"
 #: lib/gamend_web/components/presentation_page.ex:893
 #, elixir-autogen, elixir-format
 msgid "Play video"
-msgstr "Reproducir vídeo"
+msgstr "Reproducir video"
 
 #: lib/gamend_web/components/content_pages.ex:171
 #, elixir-autogen, elixir-format
@@ -3090,7 +3090,7 @@ msgstr "Ya enviaste una solicitud."
 #: lib/gamend_web/live_helpers.ex:267
 #, elixir-autogen, elixir-format
 msgid "You are already friends."
-msgstr "Ya sois amigos."
+msgstr "Ya son amigos."
 
 #: lib/gamend_web/live_helpers.ex:296
 #, elixir-autogen, elixir-format

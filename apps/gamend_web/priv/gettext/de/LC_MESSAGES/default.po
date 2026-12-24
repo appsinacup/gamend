@@ -418,7 +418,7 @@ msgstr "Entfernen"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:893
 #, elixir-autogen, elixir-format
 msgid "Request"
-msgstr "Anfrage"
+msgstr "Anfragen"
 
 #: lib/gamend_web/live/groups_live.ex:712
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:298
@@ -1564,7 +1564,7 @@ msgstr "Aufgaben"
 #: lib/gamend_web/live/quests_live.ex:957
 #, elixir-autogen, elixir-format
 msgid "Resets in %{time}"
-msgstr "Zurückgesetzt in %{time}"
+msgstr "Wird zurückgesetzt in %{time}"
 
 #: lib/gamend_web/live/quests_live.ex:182
 #, elixir-autogen, elixir-format
@@ -3278,7 +3278,7 @@ msgstr "Diese E-Mails abbestellen"
 #: lib/gamend_web/notification_email.ex:80
 #, elixir-autogen, elixir-format
 msgid "%{group}: what is new"
-msgstr "%{group}: was gibt es Neues"
+msgstr "%{group}: was es Neues gibt"
 
 #: lib/gamend_web/notification_email.ex:81
 #, elixir-autogen, elixir-format
@@ -4272,7 +4272,7 @@ msgstr "endet"
 #: lib/gamend_web/live/quests_live.ex
 #, elixir-autogen, elixir-format
 msgid "Resets"
-msgstr "Zurückgesetzt"
+msgstr "Wird zurückgesetzt"
 
 #: lib/gamend_web/live/user_live/settings/email_code_dialog.ex
 #, elixir-autogen, elixir-format

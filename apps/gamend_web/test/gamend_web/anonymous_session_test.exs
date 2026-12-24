@@ -64,6 +64,7 @@ defmodule GamendWeb.AnonymousSessionTest do
   defp connected_socket(scope \\ nil) do
     %Phoenix.LiveView.Socket{
       transport_pid: self(),
+      private: %{live_temp: %{}, lifecycle: %Phoenix.LiveView.Lifecycle{}},
       assigns: %{__changed__: %{}, current_scope: scope, flash: %{}}
     }
   end

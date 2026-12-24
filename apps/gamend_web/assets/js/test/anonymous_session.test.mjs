@@ -54,16 +54,22 @@ test("a refused token leaves the socket alone", async () => {
   assert.deepEqual(socketCalls, [])
 })
 
-test("a network failure is swallowed", async () => {
+test("a post with no answer, or from a server in trouble, is made again", async () => {
+  const waits = []
+  const answers = [new Error("offline"), {ok: false, status: 502}, {ok: true}]
   const ok = await stampAnonymousSession("tok", {
     getLiveSocket: () => liveSocket,
     fetchImpl: async () => {
-      throw new Error("offline")
+      const answer = answers.shift()
+      if (answer instanceof Error) throw answer
+      return answer
     },
+    wait: async (ms) => waits.push(ms),
   })
 
-  assert.equal(ok, false)
-  assert.deepEqual(socketCalls, [])
+  assert.equal(ok, true)
+  assert.deepEqual(waits, [1000, 3000])
+  assert.deepEqual(socketCalls, ["disconnect", "connect"])
 })
 
 test("the pushed event drives it, and an event with no token does nothing", async () => {

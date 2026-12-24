@@ -14,20 +14,27 @@ const OPEN_FROM = 1280
 // A host's fixed table instead (`<html data-nav-sizes="0:rail
 // 1536:sidebar">`, `HostLayoutNavigation.nav_sizes/1`, 2026-11-25): what the
 // navigation is from each window width on. `bar` the top bar's links,
-// `rail` the sidebar that never opens, `sidebar` the reader's choice.
-export function sizeMode(root = document.documentElement, width = windowWidth()) {
+// `rail` the sidebar that never opens, `sidebar` the reader's choice. A row
+// with a height (`1536x820:sidebar`, 2026-12-23) holds only in a window
+// that tall: the open sidebar's last links sat under a short window's edge.
+export function sizeMode(root = document.documentElement, width = windowWidth(), height = windowHeight()) {
   const table = root?.dataset?.navSizes
   if (!table) return null
   let mode = null
   for (const row of table.split(" ")) {
     const [from, name] = row.split(":")
-    if (width >= Number(from)) mode = name
+    const [fromWidth, fromHeight = 0] = from.split("x")
+    if (width >= Number(fromWidth) && height >= Number(fromHeight)) mode = name
   }
   return mode
 }
 
 function windowWidth() {
   return typeof window === "undefined" ? Infinity : window.innerWidth
+}
+
+function windowHeight() {
+  return typeof window === "undefined" ? Infinity : window.innerHeight
 }
 
 // Whether the reader's choice stands at this width: from `xl`, or where the

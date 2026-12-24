@@ -21,12 +21,14 @@
 - [changed] A slow connection keeps its WebSocket: a page waits 8 seconds for it before long polling, not 2.5, and the next page tries it again.
 - [changed] The theme switch offers System, Light and Dark, so a reader can go back to following their device. It is in the footer for a visitor, no longer in the navbar. **Hosts:** translate "Theme", "System theme", "Light theme" and "Dark theme"; a custom switch sends `phx:set-theme` with `{theme}` in place of `phx:toggle-theme`.
 - [changed] One backdrop under every overlay, and panels, cards, menus and links hold still in Safari.
+- [changed] The navbar fits small screens: the language menu opens from the bar's end, a visitor's bar shows Register alone under 1024px, and the side rail's links stand closer on a short screen. **Hosts:** a `navigation.sizes` row can ask for a height too (`"1536x820": "sidebar"`): a shorter window keeps the rail.
 - [changed] The navbar's quest count and a player's place in the matchmaking queue come from the cache: no query per page. `Matchmaking.queued_params/1` is the read to show a search with. A cached key-value read is a third faster. **Hosts:** `computed_rows` is read once; code that sets it while the node runs (a test) calls `Gamend.KV.Computed.reload/0` after.
 - [changed] The Balaur SDK says why a provider was not linked: `auth::link` answers "" once linked, else the server's code (`provider_already_linked` when another account holds it) or `cancelled`, `timed_out`, `failed`. **Games:** it answered a boolean; compare with "".
 - [fixed] An empty password clears a lobby's password instead of setting one, the quests admin refuses JSON it cannot read, and the admin connection totals count signaling channels.
 - [fixed] On several nodes, a page told of a change no longer reads the value from before it. A matchmaking ticket too old to keep is cancelled (`expired`) before it is deleted, so its player stops seeing a search.
 - [fixed] Lobbies hand over to the longest seated member, quick join finds the right lobby, and hidden lobbies stay hidden. **Hosts:** run the migration.
 - [fixed] A host's online view follows a guest account made on the page: it is drawn for a visitor on a LiveView's page too, and mounts again as the account's. **Hosts:** an online view mounts for visitors there; it should hold nothing for them.
+- [fixed] A visitor whose connection drops just as their first save makes them a guest account keeps both: the page is signed in when it is back, or after a reload. Two open tabs share one account.
 - [fixed] Holding the mouse on an open menu no longer lifts its dim on a deployed site.
 - [fixed] The notifications page keeps its folded sections, open stacks and loaded rows after a refresh.
 - [fixed] The narrow sidebar moves a word to the second line whole; only one too wide for it is split with a hyphen.
@@ -37,6 +39,7 @@
 - [fixed] A deploy restarts Caddy when its Caddyfile changed. Until now it kept the one it started with.
 - [fixed] A chat's unread count clears again after the last message read was deleted.
 - [fixed] A guest who sets a password on the website stays signed in, and one who registered with a mistyped email can correct it or delete the account. Until now they lost it. A banned account can sign in again to delete itself.
+- [fixed] Translations read again in all 28 languages: 174 strings corrected, such as buttons that read as a state ("Open", "Request") and mixed words for a party.
 - [security] An address that keeps sending through its 429s is banned by itself: 1000 in an hour, for a day. Search engine crawlers are never banned. **Hosts:** many people behind one address who stay over the limit are banned together; raise the number or exempt the address.
 - [security] A change of email or password, a linked provider or device and a new API token can take a code from the account's current email (`GAMEND_AUTH_REQUIRE_EMAIL_VERIFICATION`, off by default), in every SDK. **Hosts:** ship the updated SDK before turning it on. The generated `link_provider_request` call takes a body in C++, C#, Rust and Balaur.
 - [security] On the website, changing the email or password, linking or removing a provider, making an API token and deleting the account take the emailed code, or a recent sign-in where no code is asked for. With a code, signing in again is no longer needed too. **Hosts:** with codes off, players with an older session are asked to sign in again for these.

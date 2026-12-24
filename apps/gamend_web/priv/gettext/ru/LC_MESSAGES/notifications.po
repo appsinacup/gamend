@@ -40,7 +40,7 @@ msgstr "Достижение разблокировано: %{name}"
 #: lib/gamend_web/i18n/notification_types_catalog.ex:35
 #, elixir-autogen, elixir-format
 msgid "A chat report is waiting for a moderator"
-msgstr "Обращение из чата ждёт модератора"
+msgstr "Жалоба на сообщение в чате ждёт модератора"
 
 #: lib/gamend_web/i18n/notification_types_catalog.ex:14
 #, elixir-autogen, elixir-format

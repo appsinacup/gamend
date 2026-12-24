@@ -376,7 +376,7 @@ msgstr "Επόμενη"
 #: lib/gamend_web/components/core_components.ex:1562
 #, elixir-autogen, elixir-format
 msgid "Prev"
-msgstr "Προηγούμενο"
+msgstr "Προηγούμενη"
 
 #: lib/gamend_web/group_labels.ex:14
 #: lib/gamend_web/live/groups_live.ex:528
@@ -888,7 +888,7 @@ msgstr "Δεδομένα"
 #: lib/gamend_web/live/user_live/registration.ex:93
 #, elixir-autogen, elixir-format
 msgid "Too many attempts. Please try again later."
-msgstr "Πολλαπλές προσπάθειες. Προσπάθησε αργότερα."
+msgstr "Πάρα πολλές προσπάθειες. Προσπάθησε αργότερα."
 
 #: lib/gamend_web/live/store_live/index.ex:214
 #, elixir-autogen, elixir-format
@@ -1050,7 +1050,7 @@ msgstr "Παραχώρηση"
 #: lib/gamend_web/live/user_live/settings/devices_tab.ex:67
 #, elixir-autogen, elixir-format
 msgid "Inactive"
-msgstr "Ανενεργή"
+msgstr "Ανενεργό"
 
 #: lib/gamend_web/live/user_live/settings/friends_tab.ex:50
 #, elixir-autogen, elixir-format
@@ -1959,7 +1959,7 @@ msgstr "Κανονικοποιημένο"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:355
 #, elixir-autogen, elixir-format
 msgid "Online"
-msgstr "Συνδεδεμένοι"
+msgstr "Σε σύνδεση"
 
 #: lib/gamend_web/live/stats_live.ex:117
 #, elixir-autogen, elixir-format
@@ -2918,7 +2918,7 @@ msgstr "Μόνο ένας διαχειριστής της ομάδας μπορ�
 #: lib/gamend_web/live_helpers.ex:298
 #, elixir-autogen, elixir-format
 msgid "Only the host can do that."
-msgstr "Μόνο ο host μπορεί να το κάνει αυτό."
+msgstr "Μόνο ο οικοδεσπότης μπορεί να το κάνει αυτό."
 
 #: lib/gamend_web/live_helpers.ex:304
 #, elixir-autogen, elixir-format
@@ -3107,7 +3107,7 @@ msgstr "Είσαι ήδη σε αίθουσα αναμονής."
 #: lib/gamend_web/live_helpers.ex:302
 #, elixir-autogen, elixir-format
 msgid "You are already in a party."
-msgstr "Είσαι ήδη σε πλήρωμα."
+msgstr "Είσαι ήδη σε παρέα."
 
 #: lib/gamend_web/live_helpers.ex:306
 #, elixir-autogen, elixir-format
@@ -3122,7 +3122,7 @@ msgstr "Δεν είσαι μέλος αυτής της ομάδας."
 #: lib/gamend_web/live_helpers.ex:303
 #, elixir-autogen, elixir-format
 msgid "You are not in a party."
-msgstr "Δεν είσαι σε πλήρωμα."
+msgstr "Δεν είσαι σε παρέα."
 
 #: lib/gamend_web/live_helpers.ex:297
 #, elixir-autogen, elixir-format

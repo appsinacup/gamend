@@ -418,7 +418,7 @@ msgstr "Remover"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:893
 #, elixir-autogen, elixir-format
 msgid "Request"
-msgstr "Pedido"
+msgstr "Pedir"
 
 #: lib/gamend_web/live/groups_live.ex:712
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:298
@@ -1067,7 +1067,7 @@ msgstr "Estado de pagamento inválido"
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:164
 #, elixir-autogen, elixir-format
 msgid "Kind"
-msgstr "Género"
+msgstr "Tipo"
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex:255
 #, elixir-autogen, elixir-format
@@ -1279,7 +1279,7 @@ msgstr "Jogador"
 #: lib/gamend_web/live/tournaments_live.ex:941
 #, elixir-autogen, elixir-format
 msgid "Quarterfinal"
-msgstr "Quartas de final"
+msgstr "Quartos de final"
 
 #: lib/gamend_web/live/tournaments_live.ex:977
 #, elixir-autogen, elixir-format
@@ -1289,7 +1289,7 @@ msgstr "Inscrições abertas"
 #: lib/gamend_web/live/tournaments_live.ex:942
 #, elixir-autogen, elixir-format
 msgid "Round %{n}"
-msgstr "Rodada %{n}"
+msgstr "Ronda %{n}"
 
 #: lib/gamend_web/live/tournaments_live.ex:978
 #, elixir-autogen, elixir-format
@@ -3686,7 +3686,7 @@ msgstr "Uma página"
 #: lib/gamend_web/live/admin_live/results.ex:322
 #, elixir-autogen, elixir-format
 msgid "Any kind"
-msgstr "Qualquer género"
+msgstr "Qualquer tipo"
 
 #: lib/gamend_web/live/admin_live/reports.ex:245
 #: lib/gamend_web/live/admin_live/results.ex:328
@@ -3985,7 +3985,7 @@ msgstr "Mostrar os relatórios abertos sobre isto"
 #: lib/gamend_web/reports/page_kind.ex:15
 #, elixir-autogen, elixir-format
 msgid "Something broke or looks wrong"
-msgstr "Algo se partiu ou parece errado"
+msgstr "Algo falhou ou parece errado"
 
 #: lib/gamend_web/live/admin_live/results.ex:215
 #: lib/gamend_web/live/admin_live/results.ex:366
@@ -4094,7 +4094,7 @@ msgstr "O que aconteceu"
 #: lib/gamend_web/live/admin_live/results.ex:307
 #, elixir-autogen, elixir-format
 msgid "What happened in each play, written by the game as it happens. Open: %{open}, ended: %{ended}."
-msgstr "O que aconteceu em cada partida, escrito pelo jogo à medida que acontece. Abertos: %{open}, terminados: %{ended}."
+msgstr "O que aconteceu em cada partida, escrito pelo jogo à medida que acontece. Abertas: %{open}, terminadas: %{ended}."
 
 #: lib/gamend_web/live/report_live.ex:420
 #, elixir-autogen, elixir-format

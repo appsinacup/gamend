@@ -89,7 +89,7 @@ msgstr "或"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:1567
 #, elixir-autogen, elixir-format
 msgid "Admin"
-msgstr "管理"
+msgstr "管理员"
 
 #: lib/gamend_web/live/groups_live.ex:441
 #: lib/gamend_web/live/leaderboards_live.ex:366
@@ -1039,7 +1039,7 @@ msgstr "环境"
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:342
 #, elixir-autogen, elixir-format
 msgid "Expires"
-msgstr "过期"
+msgstr "到期"
 
 #: lib/gamend_web/live/store_live/index.ex:382
 #, elixir-autogen, elixir-format
@@ -1163,7 +1163,7 @@ msgstr "提供商"
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:62
 #, elixir-autogen, elixir-format
 msgid "Purchases"
-msgstr "购买"
+msgstr "购买记录"
 
 #: lib/gamend_web/live/user_live/settings/account_tab.ex:277
 #, elixir-autogen, elixir-format

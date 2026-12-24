@@ -32,6 +32,14 @@ defmodule GamendWeb.AuthController do
 
   @steam_session_key "steam_oauth_session_id"
 
+  # The player's side of a browser flow: a callback whose state is not the one
+  # this browser was given (a stale tab, the Back button, a second click), or a
+  # session that aged out. They are sent to sign in again; nothing is broken
+  # on the server, so these are warnings and the rest errors.
+  @oauth_csrf_failed "csrf_validation_failed"
+  @oauth_session_expired "oauth_session_expired"
+  @browser_oauth_player_side [@oauth_csrf_failed, @oauth_session_expired]
+
   @provider_atom %{
     "discord" => :discord,
     "google" => :google,
@@ -345,7 +353,7 @@ defmodule GamendWeb.AuthController do
         browser_oauth_replay_redirect(conn, AuthProvider.steam())
 
       _ ->
-        browser_oauth_error_redirect(conn, AuthProvider.steam(), "oauth_session_expired")
+        browser_oauth_error_redirect(conn, AuthProvider.steam(), @oauth_session_expired)
     end
   end
 
@@ -354,7 +362,10 @@ defmodule GamendWeb.AuthController do
     # Log the error at controller level as well
     require Logger
 
-    Logger.error(
+    level = if error in @browser_oauth_player_side, do: :warning, else: :error
+
+    Logger.log(
+      level,
       "#{String.capitalize(provider)} OAuth exchange failed (controller): #{inspect(error)}"
     )
 
@@ -704,7 +715,7 @@ defmodule GamendWeb.AuthController do
         browser_oauth_replay_redirect(conn, provider)
 
       {:csrf_error, conn} ->
-        browser_oauth_error_redirect(conn, provider, "csrf_validation_failed")
+        browser_oauth_error_redirect(conn, provider, @oauth_csrf_failed)
     end
   end
 

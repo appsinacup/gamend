@@ -1199,7 +1199,7 @@ msgstr "عنصر المتجر"
 #: lib/gamend_web/live/store_live/index.ex:277
 #, elixir-autogen, elixir-format
 msgid "Stripe is not configured."
-msgstr "لم يتم تهيئة Stripe."
+msgstr "لم تتم تهيئة Stripe."
 
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:243
 #, elixir-autogen, elixir-format
@@ -1579,7 +1579,7 @@ msgstr "أسبوعية"
 #: lib/gamend_web/live/quests_live.ex:433
 #, elixir-autogen, elixir-format
 msgid "Every %{count}d"
-msgstr "كل %{count} يوم"
+msgstr "كل %{count} ي"
 
 #: lib/gamend_web/live/quests_live.ex:430
 #, elixir-autogen, elixir-format
@@ -1677,19 +1677,19 @@ msgstr "يرجى إكمال اختبار كابتشا."
 #: lib/gamend_web/live/admin_live/reports.ex:199
 #, elixir-autogen, elixir-format
 msgid "%{count}d ago"
-msgstr "منذ %{count} يوم"
+msgstr "منذ %{count} ي"
 
 #: lib/gamend_web/live/admin_live/chat_reports.ex:332
 #: lib/gamend_web/live/admin_live/reports.ex:198
 #, elixir-autogen, elixir-format
 msgid "%{count}h ago"
-msgstr "منذ %{count} ساعة"
+msgstr "منذ %{count} س"
 
 #: lib/gamend_web/live/admin_live/chat_reports.ex:331
 #: lib/gamend_web/live/admin_live/reports.ex:197
 #, elixir-autogen, elixir-format
 msgid "%{count}m ago"
-msgstr "منذ %{count} دقيقة"
+msgstr "منذ %{count} د"
 
 #: lib/gamend_web/live/admin_live/shared.ex:32
 #, elixir-autogen, elixir-format
@@ -2951,7 +2951,7 @@ msgstr[5] "تم حذف %{count} مستخدم؛ وفشل %{failed}"
 #: lib/gamend_web/live_helpers.ex:342
 #, elixir-autogen, elixir-format
 msgid "Expired"
-msgstr "منتهية"
+msgstr "انتهت الصلاحية"
 
 #: lib/gamend_web/live/admin_live/chat_reports.ex:380
 #, elixir-autogen, elixir-format
@@ -4251,7 +4251,7 @@ msgid "Up to %{count} image"
 msgid_plural "Up to %{count} images"
 msgstr[0] "حتى %{count} صورة"
 msgstr[1] "حتى %{count} صورة"
-msgstr[2] "حتى %{count} صورة"
+msgstr[2] "حتى %{count} صورتين"
 msgstr[3] "حتى %{count} صور"
 msgstr[4] "حتى %{count} صورة"
 msgstr[5] "حتى %{count} صورة"

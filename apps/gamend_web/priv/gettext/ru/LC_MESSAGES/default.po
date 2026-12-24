@@ -1044,7 +1044,7 @@ msgstr "Истекает"
 #: lib/gamend_web/live/store_live/index.ex:382
 #, elixir-autogen, elixir-format
 msgid "Grant"
-msgstr "Выдать"
+msgstr "Выдача"
 
 #: lib/gamend_web/live/store_live/index.ex:168
 #: lib/gamend_web/live/user_live/settings/devices_tab.ex:67
@@ -1540,7 +1540,7 @@ msgstr "Завершено"
 #: lib/gamend_web/live/quests_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Could not claim this quest."
-msgstr "Не удалось забрать задание."
+msgstr "Не удалось забрать награду."
 
 #: lib/gamend_web/live/quests_live.ex:428
 #, elixir-autogen, elixir-format
@@ -2837,7 +2837,7 @@ msgstr[2] "Удалено %{count} пользователей; не удалос
 #: lib/gamend_web/live_helpers.ex:342
 #, elixir-autogen, elixir-format
 msgid "Expired"
-msgstr "Истекла"
+msgstr "Срок истёк"
 
 #: lib/gamend_web/live/admin_live/chat_reports.ex:380
 #, elixir-autogen, elixir-format
@@ -3267,7 +3267,7 @@ msgstr "Выбери, о чём и где мы тебе сообщаем."
 #: lib/gamend_web/controllers/notification_unsubscribe_html.ex:13
 #, elixir-autogen, elixir-format
 msgid "Done. No more emails about: %{group}."
-msgstr "Готово. Больше никаких писем о: %{group}."
+msgstr "Готово. Больше никаких писем на тему: %{group}."
 
 #: lib/gamend_web/controllers/notification_unsubscribe_html.ex:16
 #, elixir-autogen, elixir-format
@@ -3285,7 +3285,7 @@ msgstr "Настройки писем"
 #: lib/gamend_web/controllers/notification_unsubscribe_html.ex:20
 #, elixir-autogen, elixir-format
 msgid "Emails about: %{group}"
-msgstr "Письма о: %{group}"
+msgstr "Письма на тему: %{group}"
 
 #: lib/gamend_web/notification_email.ex:33
 #, elixir-autogen, elixir-format

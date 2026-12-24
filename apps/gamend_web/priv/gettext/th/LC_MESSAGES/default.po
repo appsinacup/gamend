@@ -418,7 +418,7 @@ msgstr "นำออก"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:893
 #, elixir-autogen, elixir-format
 msgid "Request"
-msgstr "คำขอ"
+msgstr "ส่งคำขอ"
 
 #: lib/gamend_web/live/groups_live.ex:712
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:298
@@ -473,7 +473,7 @@ msgstr "สถานะ"
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:824
 #, elixir-autogen, elixir-format
 msgid "Title"
-msgstr "ชื่อเรื่อง"
+msgstr "ชื่อ"
 
 #: lib/gamend_web/live/new_group_component.ex:148
 #: lib/gamend_web/live/user_live/settings/groups_tab.ex:186
@@ -933,12 +933,12 @@ msgstr "คืนเงิน %{product} ใช่ไหม สิทธิ์�
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:105
 #, elixir-autogen, elixir-format
 msgid "Refund sent"
-msgstr "ส่งคำขอคืนเงินแล้ว"
+msgstr "ส่งเงินคืนแล้ว"
 
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:275
 #, elixir-autogen, elixir-format
 msgid "Refund sent. The money is back in 5 to 10 days."
-msgstr "ส่งคำขอคืนเงินแล้ว เงินจะคืนภายใน 5 ถึง 10 วัน"
+msgstr "ส่งเงินคืนแล้ว เงินจะเข้าภายใน 5 ถึง 10 วัน"
 
 #: lib/gamend_web/live/user_live/settings/payments_tab.ex:309
 #, elixir-autogen, elixir-format
@@ -3355,7 +3355,7 @@ msgstr "รายการนี้ไม่มีอยู่แล้ว ถ�
 #: lib/gamend_web/live/user_live/settings/api_tokens_tab.ex:224
 #, elixir-autogen, elixir-format
 msgid "Never"
-msgstr "ไม่เคย"
+msgstr "ไม่มี"
 
 #: lib/gamend_web/live/user_live/settings/api_tokens_tab.ex:85
 #, elixir-autogen, elixir-format
@@ -3766,7 +3766,7 @@ msgstr "เชื่อมต่อ GitHub แล้ว แต่ไม่ได
 #: lib/gamend_web/controllers/github_controller.ex:108
 #, elixir-autogen, elixir-format
 msgid "GitHub is connected: %{count} installation(s)."
-msgstr "เชื่อมต่อ GitHub แล้ว: %{count} การติดตั้ง"
+msgstr "เชื่อมต่อ GitHub แล้ว: ติดตั้ง %{count} แห่ง"
 
 #: lib/gamend_web/controllers/github_controller.ex:47
 #, elixir-autogen, elixir-format

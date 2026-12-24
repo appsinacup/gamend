@@ -219,48 +219,62 @@ defmodule GamendWeb.NotificationsLive do
   attr :boxed, :boolean, default: false
 
   defp notification_row(assigns) do
-    assigns = assign(assigns, :path, notification_path(assigns.notification))
+    assigns =
+      assign(assigns,
+        path: notification_path(assigns.notification),
+        text: notification_text(assigns.notification)
+      )
 
     ~H"""
     <div
       id={"notif-" <> to_string(@notification.id)}
       class={[
-        "flex items-center gap-2 rounded-lg py-1.5 ps-2 pe-1",
+        "rounded-lg py-1.5 ps-2 pe-1 text-sm",
         @boxed && "border border-base-300 bg-base-100",
         @path && clickable_row()
       ]}
     >
-      <.entity_icon
-        icon_url={@notification.icon_url}
-        type={:notification}
-        class="w-4 h-4 shrink-0 text-muted"
-      />
-      <%!-- Wraps: on a phone the sender and the date go under the title. --%>
-      <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <div class="min-w-48 flex-1">
-          <%!-- `href`, not `navigate`: a notice leads anywhere
-                (`/admin/reports` is another live_session), and
-                `live_nav.js` makes a same-session link live. --%>
-          <.row_link :if={@path} href={@path}>
-            {translate_notification_title(@notification)}
-          </.row_link>
-          <span :if={!@path}>{translate_notification_title(@notification)}</span>
+      <div class="flex items-center gap-2">
+        <.entity_icon
+          icon_url={@notification.icon_url}
+          type={:notification}
+          class="w-4 h-4 shrink-0 text-muted"
+        />
+        <%!-- Wraps: on a phone the sender and the date go under the title. --%>
+        <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+          <div class="min-w-48 flex-1">
+            <%!-- `href`, not `navigate`: a notice leads anywhere
+                  (`/admin/reports` is another live_session), and
+                  `live_nav.js` makes a same-session link live. --%>
+            <.row_link :if={@path} href={@path}>
+              {translate_notification_title(@notification)}
+            </.row_link>
+            <span :if={!@path}>{translate_notification_title(@notification)}</span>
+          </div>
+          <.notification_sender notification={@notification} />
+          <.timestamp
+            at={@notification.inserted_at}
+            format="relative"
+            class="shrink-0 whitespace-nowrap text-muted"
+          />
         </div>
-        <.notification_sender notification={@notification} />
-        <.timestamp
-          at={@notification.inserted_at}
-          format="relative"
-          class="shrink-0 whitespace-nowrap text-muted"
-        />
+        <div class={row_control()}>
+          <.delete_button
+            id={"notif-delete-" <> to_string(@notification.id)}
+            label={gettext("Delete")}
+            phx-click="delete"
+            phx-value-id={@notification.id}
+          />
+        </div>
       </div>
-      <div class={row_control()}>
-        <.delete_button
-          id={"notif-delete-" <> to_string(@notification.id)}
-          label={gettext("Delete")}
-          phx-click="delete"
-          phx-value-id={@notification.id}
-        />
-      </div>
+      <%!-- What the notice says, whole, as it was written: plain text, under
+            the title (past the icon and its gap). --%>
+      <p
+        :if={@text}
+        id={"notif-text-" <> to_string(@notification.id)}
+        class="ms-6 mt-1 mb-1 max-w-prose whitespace-pre-line break-words pe-2 text-muted"
+        phx-no-format
+      >{@text}</p>
     </div>
     """
   end
@@ -272,6 +286,8 @@ defmodule GamendWeb.NotificationsLive do
     <%= cond do %>
       <% @notification.metadata["chat_type"] != nil -> %>
         <span class="badge badge-sm badge-outline badge-info">{gettext("Chat")}</span>
+      <% @notification.sender_id == @notification.recipient_id -> %>
+        <%!-- The server's own notice, stored with its reader as sender: no name. --%>
       <% Ecto.assoc_loaded?(@notification.sender) && @notification.sender -> %>
         <.player_card
           user={@notification.sender}
@@ -504,6 +520,16 @@ defmodule GamendWeb.NotificationsLive do
   defp path_for_metadata(%{"lobby_id" => _}), do: ~p"/play"
   defp path_for_metadata(%{"party_id" => _}), do: ~p"/play"
   defp path_for_metadata(_), do: nil
+
+  # The notice's text (`content`), or nil when it has none, as chat's have not.
+  defp notification_text(%{content: content}) when is_binary(content) do
+    case String.trim(content) do
+      "" -> nil
+      text -> text
+    end
+  end
+
+  defp notification_text(_notification), do: nil
 
   defp reload_notifications(socket) do
     user = Scope.user(socket.assigns.current_scope)

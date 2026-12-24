@@ -179,6 +179,7 @@ Each player gets it in the `announcements` group: on the site always, by phone u
 ## Behaviour notes
 
 - Notifications upsert on (sender_id, recipient_id, title): sending the same notification again updates the existing one.
+- `/notifications` shows the title and, under it, the `content` in full: plain text with its line breaks, no HTML or Markdown. Notifications of one type share a stack, whose texts show once it is opened. The sender's card is a player's: a notification the server sends is stored with its reader as sender, and shows none.
 - Cancelling a friend request, group invite, or party invite automatically retracts (deletes) the original notification.
 - Notifications are delivered in real time via PubSub on the "user:" topic and persisted to the database.
 - Custom notifications can be sent between friends via POST /api/v1/notifications with any title, content, and metadata. A `metadata.type`, if present, must be a registered code.

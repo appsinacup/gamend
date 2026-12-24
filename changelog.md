@@ -30,7 +30,7 @@
 - [fixed] A host's online view follows a guest account made on the page: it is drawn for a visitor on a LiveView's page too, and mounts again as the account's. **Hosts:** an online view mounts for visitors there; it should hold nothing for them.
 - [fixed] A visitor whose connection drops just as their first save makes them a guest account keeps both: the page is signed in when it is back, or after a reload. Two open tabs share one account.
 - [fixed] Holding the mouse on an open menu no longer lifts its dim on a deployed site.
-- [fixed] The notifications page keeps its folded sections, open stacks and loaded rows after a refresh.
+- [fixed] The notifications page shows a notification's text under its title, such as the reply to a report, no longer names the reader as the sender of the server's own, and keeps its folded sections, open stacks and loaded rows after a refresh.
 - [fixed] The narrow sidebar moves a word to the second line whole; only one too wide for it is split with a hyphen.
 - [fixed] Prices in currencies without cents, clearer error codes, emails that can really be sent (one the mail service refuses for good is not tried again), and Redis caches with TLS.
 - [fixed] The Balaur SDK's log sink goes on sending after the engine rebuilds its script: a held batch and the wait for the next are started again.

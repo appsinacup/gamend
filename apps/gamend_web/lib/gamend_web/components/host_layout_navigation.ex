@@ -693,7 +693,7 @@ defmodule GamendWeb.HostLayoutNavigation do
       <.count_pill
         count={@link["count"]}
         status={@link["status"]}
-        class="absolute top-0.5 end-1 @min-[8rem]/side:static"
+        class="side-link-count"
       />
     </a>
     """

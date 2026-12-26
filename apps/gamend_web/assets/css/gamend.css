@@ -189,6 +189,10 @@
   .side-link-label-tab { @apply truncate; }
   /* A group's name over its links (`"group"`), the open sidebar's only. */
   .side-heading { @apply hidden @min-[8rem]/side:block px-3 pt-2 text-[11px]! tracking-widest!; }
+  /* A count or a status on the icon's corner, in the rail and the tab bar
+     (at the box's far edge it stood between two tabs, 2026-12-25); at the
+     row's end in the open sidebar. */
+  .side-link-count { @apply absolute top-0.5 start-[calc(50%+0.25rem)] @min-[8rem]/side:static; }
   .side-link-label { @apply min-w-0 max-w-full @min-[8rem]/side:flex-1 @min-[8rem]/side:truncate; }
 }
 
@@ -215,12 +219,14 @@
 /* A nav link's own page in its tone (`HostLayoutNavigation`): utilities, so
    they win over a button's colours as the bracketed classes did. `oklab`,
    not `oklch`: the light theme's base is a grey at hue 0, and an `oklch` mix
-   turns the tone's hue towards it (a blue tint came out pink). */
+   turns the tone's hue towards it (a blue tint came out pink). A host that
+   wants another look sets `--nav-active-bg` and `--nav-active-edge` on
+   `:root`. */
 @utility nav-tone-active {
-  @apply bg-[color-mix(in_oklab,var(--nav-tone)_16%,var(--color-base-100))] border-[color-mix(in_oklab,var(--nav-tone)_45%,transparent)];
+  @apply bg-[var(--nav-active-bg,color-mix(in_oklab,var(--nav-tone)_16%,var(--color-base-100)))] border-[var(--nav-active-edge,color-mix(in_oklab,var(--nav-tone)_45%,transparent))];
 }
 @utility nav-tone-ring {
-  @apply ring-1 ring-[color-mix(in_oklab,var(--nav-tone)_45%,transparent)];
+  @apply ring-1 ring-[var(--nav-active-edge,color-mix(in_oklab,var(--nav-tone)_45%,transparent))];
 }
 /* A nav link's `"status"` (`HostLayoutNavigation.count_pill/1`), where its
    count would be. A host sets its colours on `:root`: `--nav-status-bg`,

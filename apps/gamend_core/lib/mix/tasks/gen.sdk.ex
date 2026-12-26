@@ -560,6 +560,11 @@ defmodule Mix.Tasks.Gen.Sdk do
 
   defp placeholder_expr_for_named_types(return_type) when is_binary(return_type) do
     rules = [
+      # `Lock.serialize/3` answers whatever the caller's function did, so its
+      # type is unknown: a `nil` here made every clause on the result "never
+      # match". A plugin's test can set the answer, as it can `:stub_error`.
+      {fn rt -> String.contains?(rt, "{:ok, result}") end,
+       "{:ok, Application.get_env(:gamend_sdk, :stub_result)}"},
       # Gamend.KV.get/* returns `{:ok, payload()} | :error` where payload is a map with
       # required `:value` and `:metadata` keys. Returning `{:ok, nil}` in the stub causes
       # downstream code that pattern-matches on the payload shape to trigger "clause will never match"
@@ -785,8 +790,11 @@ defmodule Mix.Tasks.Gen.Sdk do
   defp user_placeholder_expr do
     dt = dt_placeholder_expr()
 
-    "%Gamend.Accounts.User{id: 0, email: \"\", display_name: nil, metadata: %{}, is_admin: false, inserted_at: #{dt}, updated_at: #{dt}}"
+    "%Gamend.Accounts.User{id: 0, email: \"\", display_name: nil, metadata: %{}, is_admin: false, lobby_id: #{maybe_id_expr()}, party_id: #{maybe_id_expr()}, inserted_at: #{dt}, updated_at: #{dt}}"
   end
+
+  # Both branches, so neither "is in a lobby" nor "is in none" is unreachable.
+  defp maybe_id_expr, do: "Enum.random([nil, \"\"])"
 
   defp lobby_placeholder_expr do
     dt = dt_placeholder_expr()

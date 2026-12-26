@@ -102,7 +102,9 @@ removed, and the reason is the point.
   `gamend_polyglot` already does exactly this with `BoatGamend`.
   `Lock.serialize/3` covers the lost-update problem it opened with. Before
   reviving: check that a plugin genuinely *cannot* do it, and that more than one
-  game has written the duplicate.
+  game has written the duplicate. Asked for again in issue #119 (turn-based
+  matches); answered with a guide and `modules/plugins_examples/example_turn_based`,
+  which is the pattern to copy.
 - **Server time / state revision / action idempotency.** As specified (a `seq`
   on every action) it stays rejected: TCP de-duplicates within a connection, and
   Phoenix does not resend a push it has already sent. No client ever sent `seq`.

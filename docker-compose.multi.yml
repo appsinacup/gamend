@@ -38,6 +38,11 @@ services:
     # Enable this to set custom env values
     #env_file:
     #  - .env
+    # Each replica is an Erlang node named by its own address, so the replicas
+    # can connect to each other. Realtime events, presence and one-per-cluster
+    # processes travel over that connection, never over Redis: without it a
+    # player hears nothing from a player on another replica.
+    command: ["sh", "-c", "export GAMEND_ERLANG_NODE=gamend@$$(hostname -i) && exec gamend-start"]
     environment:
       # REQUIRED. There is deliberately no default: this key signs session
       # cookies AND, unless GAMEND_AUTH_GUARDIAN_SECRET_KEY is set separately,
@@ -49,6 +54,13 @@ services:
       #   echo "GAMEND_AUTH_SECRET_KEY_BASE=$(mix phx.gen.secret)" >> .env
       # (or `openssl rand -base64 48` if you have no Elixir toolchain locally).
       GAMEND_AUTH_SECRET_KEY_BASE: ${GAMEND_AUTH_SECRET_KEY_BASE:?set it in .env - see the comment above}
+      # REQUIRED: the password the replicas know each other by. Whoever has it
+      # and reaches a replica's Erlang ports can run code there, so it has no
+      # default either, and those ports are not published below.
+      #   echo "RELEASE_COOKIE=$(openssl rand -hex 32)" >> .env
+      RELEASE_COOKIE: ${RELEASE_COOKIE:?set it in .env - see the comment above}
+      # This service's name resolves to every replica's address.
+      GAMEND_CLUSTER_DNS_QUERY: app
       # Path to server module plugins
       GAMEND_CONTENT_PLUGINS_DIR: modules/plugins_examples
       GAMEND_AUTH_DEVICE_AUTH_ENABLED: true

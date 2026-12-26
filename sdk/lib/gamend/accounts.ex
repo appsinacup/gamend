@@ -65,6 +65,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -104,6 +106,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -239,6 +243,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -536,6 +542,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -624,6 +632,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -825,6 +835,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -1111,6 +1123,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -1142,6 +1156,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -1173,6 +1189,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -1207,6 +1225,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -1241,6 +1261,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -1275,6 +1297,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -1309,6 +1333,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -1343,6 +1369,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -1423,6 +1451,8 @@ defmodule Gamend.Accounts do
             display_name: nil,
             metadata: %{},
             is_admin: false,
+            lobby_id: Enum.random([nil, ""]),
+            party_id: Enum.random([nil, ""]),
             inserted_at: ~U[1970-01-01 00:00:00Z],
             updated_at: ~U[1970-01-01 00:00:00Z]
           }
@@ -1476,6 +1506,8 @@ defmodule Gamend.Accounts do
             display_name: nil,
             metadata: %{},
             is_admin: false,
+            lobby_id: Enum.random([nil, ""]),
+            party_id: Enum.random([nil, ""]),
             inserted_at: ~U[1970-01-01 00:00:00Z],
             updated_at: ~U[1970-01-01 00:00:00Z]
           }
@@ -1505,6 +1537,8 @@ defmodule Gamend.Accounts do
             display_name: nil,
             metadata: %{},
             is_admin: false,
+            lobby_id: Enum.random([nil, ""]),
+            party_id: Enum.random([nil, ""]),
             inserted_at: ~U[1970-01-01 00:00:00Z],
             updated_at: ~U[1970-01-01 00:00:00Z]
           }
@@ -1532,6 +1566,8 @@ defmodule Gamend.Accounts do
             display_name: nil,
             metadata: %{},
             is_admin: false,
+            lobby_id: Enum.random([nil, ""]),
+            party_id: Enum.random([nil, ""]),
             inserted_at: ~U[1970-01-01 00:00:00Z],
             updated_at: ~U[1970-01-01 00:00:00Z]
           }
@@ -1566,6 +1602,8 @@ defmodule Gamend.Accounts do
             display_name: nil,
             metadata: %{},
             is_admin: false,
+            lobby_id: Enum.random([nil, ""]),
+            party_id: Enum.random([nil, ""]),
             inserted_at: ~U[1970-01-01 00:00:00Z],
             updated_at: ~U[1970-01-01 00:00:00Z]
           }
@@ -1602,6 +1640,8 @@ defmodule Gamend.Accounts do
             display_name: nil,
             metadata: %{},
             is_admin: false,
+            lobby_id: Enum.random([nil, ""]),
+            party_id: Enum.random([nil, ""]),
             inserted_at: ~U[1970-01-01 00:00:00Z],
             updated_at: ~U[1970-01-01 00:00:00Z]
           }
@@ -1629,6 +1669,8 @@ defmodule Gamend.Accounts do
             display_name: nil,
             metadata: %{},
             is_admin: false,
+            lobby_id: Enum.random([nil, ""]),
+            party_id: Enum.random([nil, ""]),
             inserted_at: ~U[1970-01-01 00:00:00Z],
             updated_at: ~U[1970-01-01 00:00:00Z]
           }
@@ -1656,6 +1698,8 @@ defmodule Gamend.Accounts do
             display_name: nil,
             metadata: %{},
             is_admin: false,
+            lobby_id: Enum.random([nil, ""]),
+            party_id: Enum.random([nil, ""]),
             inserted_at: ~U[1970-01-01 00:00:00Z],
             updated_at: ~U[1970-01-01 00:00:00Z]
           }
@@ -1683,6 +1727,8 @@ defmodule Gamend.Accounts do
             display_name: nil,
             metadata: %{},
             is_admin: false,
+            lobby_id: Enum.random([nil, ""]),
+            party_id: Enum.random([nil, ""]),
             inserted_at: ~U[1970-01-01 00:00:00Z],
             updated_at: ~U[1970-01-01 00:00:00Z]
           }
@@ -1708,6 +1754,8 @@ defmodule Gamend.Accounts do
             display_name: nil,
             metadata: %{},
             is_admin: false,
+            lobby_id: Enum.random([nil, ""]),
+            party_id: Enum.random([nil, ""]),
             inserted_at: ~U[1970-01-01 00:00:00Z],
             updated_at: ~U[1970-01-01 00:00:00Z]
           }
@@ -1735,6 +1783,8 @@ defmodule Gamend.Accounts do
             display_name: nil,
             metadata: %{},
             is_admin: false,
+            lobby_id: Enum.random([nil, ""]),
+            party_id: Enum.random([nil, ""]),
             inserted_at: ~U[1970-01-01 00:00:00Z],
             updated_at: ~U[1970-01-01 00:00:00Z]
           }
@@ -1762,6 +1812,8 @@ defmodule Gamend.Accounts do
             display_name: nil,
             metadata: %{},
             is_admin: false,
+            lobby_id: Enum.random([nil, ""]),
+            party_id: Enum.random([nil, ""]),
             inserted_at: ~U[1970-01-01 00:00:00Z],
             updated_at: ~U[1970-01-01 00:00:00Z]
           }
@@ -1788,6 +1840,8 @@ defmodule Gamend.Accounts do
             display_name: nil,
             metadata: %{},
             is_admin: false,
+            lobby_id: Enum.random([nil, ""]),
+            party_id: Enum.random([nil, ""]),
             inserted_at: ~U[1970-01-01 00:00:00Z],
             updated_at: ~U[1970-01-01 00:00:00Z]
           }
@@ -1858,6 +1912,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -1891,6 +1947,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -2054,6 +2112,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -2114,6 +2174,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -2148,6 +2210,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -2228,6 +2292,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -2263,6 +2329,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -2304,6 +2372,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -2348,6 +2418,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -2394,6 +2466,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -2719,6 +2793,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -2762,6 +2838,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -2793,6 +2871,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -2827,6 +2907,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -2976,6 +3058,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -3013,6 +3097,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -3064,6 +3150,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -3099,6 +3187,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -3130,6 +3220,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -3160,6 +3252,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -3197,6 +3291,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -3242,6 +3338,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -3307,6 +3405,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}
@@ -3344,6 +3444,8 @@ defmodule Gamend.Accounts do
                display_name: nil,
                metadata: %{},
                is_admin: false,
+               lobby_id: Enum.random([nil, ""]),
+               party_id: Enum.random([nil, ""]),
                inserted_at: ~U[1970-01-01 00:00:00Z],
                updated_at: ~U[1970-01-01 00:00:00Z]
              }}

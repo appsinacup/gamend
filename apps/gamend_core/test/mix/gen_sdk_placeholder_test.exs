@@ -39,6 +39,22 @@ defmodule Mix.Tasks.Gen.SdkPlaceholderTest do
     end
   end
 
+  test "a function's own result has no type of its own" do
+    expr =
+      placeholder_expr_for_return_type("{:ok, result} | {:error, term()} when result: term()")
+
+    assert {{:ok, nil}, _} = Code.eval_string(expr)
+
+    Application.put_env(:gamend_sdk, :stub_result, :mine)
+    on_exit(fn -> Application.delete_env(:gamend_sdk, :stub_result) end)
+    assert {{:ok, :mine}, _} = Code.eval_string(expr)
+  end
+
+  test "a user is in a lobby or in none" do
+    expr = placeholder_expr_for_return_type("Gamend.Accounts.User.t() | nil")
+    assert expr =~ ~s(lobby_id: Enum.random([nil, ""]\))
+  end
+
   test "a default naming a module only the engine has becomes nil" do
     assert default_expr_for_arg(~S|reason \\ CheckReason.cancelled()|) == "nil"
     assert default_expr_for_arg(~S|kind \\ Gamend.Quests.QuestStatus.active()|) == "nil"

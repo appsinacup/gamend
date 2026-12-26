@@ -47,7 +47,9 @@ defmodule Gamend.Modules.ExampleHook do
   @band_key "band"
   @casual_mode "casual"
   @ranked_mode "ranked"
-  @modes [@casual_mode, @ranked_mode]
+  # Played by the example_turn_based plugin, which this server loads beside it.
+  @duel_mode "duel"
+  @modes [@casual_mode, @ranked_mode, @duel_mode]
   @winner_key "winner"
   @ended_state "ended"
   @ranked_accept_ms 15_000

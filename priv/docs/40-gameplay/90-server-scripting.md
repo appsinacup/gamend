@@ -391,6 +391,18 @@ end
 
 Hours and cron fields are read on the server's clock: UTC unless `GAMEND_CLOCK_TIME_ZONE` names a zone. See [Background jobs](/docs/background-jobs).
 
+### Long-lived processes
+
+A plugin is an OTP application, so it can run processes of its own: a match, a queue, a cache. Name a supervision tree with `mod:` in `mix.exs`; the server starts it with the plugin and stops it before a reload.
+
+```elixir
+def application do
+  [mod: {MyGame.Application, []}, env: [hooks_module: MyGame.Hooks]]
+end
+```
+
+A `:global` name makes a process one per cluster, when the instances are [connected](/docs/scaling#connecting-the-instances). [Turn-based matches](/docs/turn-based-matches) is a worked example: one process per match, with a clock and a checkpoint.
+
 ### Virtual economy (wallets)
 
 Grant and spend virtual currency from hooks. Currencies are free-form codes; every change is atomic and recorded in a ledger, so two concurrent spends can never overspend:

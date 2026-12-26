@@ -80,4 +80,4 @@ RELEASE_COOKIE="a_shared_secret_cookie"
 GAMEND_CLUSTER_DNS_QUERY="a DNS name that resolves to all peer nodes"
 ```
 
-**Notes:** All nodes must share the same `RELEASE_COOKIE`, and each node must have a unique `RELEASE_NODE`. If you use `GAMEND_CACHE_L2=redis`, you typically do not need Erlang clustering.
+**Notes:** All nodes must share the same `RELEASE_COOKIE`, and each node must have a unique `RELEASE_NODE`. `GAMEND_CACHE_L2=redis` itself needs no Erlang cluster, but several instances do, whatever the cache: realtime events and cache invalidations travel over it ([Connecting the instances](/docs/scaling#connecting-the-instances)).

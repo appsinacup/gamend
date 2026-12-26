@@ -112,7 +112,8 @@ Visit [localhost:4000](http://localhost:4000).
 # Single instance
 docker compose up
 
-# Multi-instance (2 apps + nginx + PostgreSQL + Redis)
+# Multi-instance (2 apps + nginx + PostgreSQL + Redis). Once, first, put
+# GAMEND_AUTH_SECRET_KEY_BASE and RELEASE_COOKIE in .env (docs: Scaling)
 docker compose -f docker-compose.multi.yml up --scale app=2
 ```
 

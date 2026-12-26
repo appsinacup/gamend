@@ -115,7 +115,7 @@ defmodule Gamend.Lock do
       :placeholder ->
         if reason = Application.get_env(:gamend_sdk, :stub_error),
           do: {:error, reason},
-          else: {:ok, nil}
+          else: {:ok, Application.get_env(:gamend_sdk, :stub_result)}
 
       _ ->
         raise "Gamend.Lock.exclusive/3 is a stub - only available at runtime on Gamend"
@@ -145,7 +145,7 @@ defmodule Gamend.Lock do
       :placeholder ->
         if reason = Application.get_env(:gamend_sdk, :stub_error),
           do: {:error, reason},
-          else: {:ok, nil}
+          else: {:ok, Application.get_env(:gamend_sdk, :stub_result)}
 
       _ ->
         raise "Gamend.Lock.serialize/3 is a stub - only available at runtime on Gamend"

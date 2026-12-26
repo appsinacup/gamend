@@ -526,7 +526,7 @@ defmodule Gamend.Chat do
     
   """
   @spec mute_user(Ecto.UUID.t(), String.t(), Ecto.UUID.t() | nil, map()) ::
-          {:ok, Gamend.Bans.Ban.t()} | {:error, Ecto.Changeset.t()}
+          {:ok, Gamend.Bans.Ban.t()} | {:error, Ecto.Changeset.t() | {:hook_rejected, term()}}
   def mute_user(_user_id, _scope, _scope_ref_id, _attrs \\ %{}) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
@@ -788,11 +788,13 @@ defmodule Gamend.Chat do
     Lift a mute. Returns `{:ok, count}` — 0 when the user was not muted.
   """
   @spec unmute_user(Ecto.UUID.t(), String.t(), Ecto.UUID.t() | nil, Ecto.UUID.t() | nil) ::
-          {:ok, non_neg_integer()}
+          {:ok, non_neg_integer()} | {:error, {:hook_rejected, term()}}
   def unmute_user(_user_id, _scope, _scope_ref_id \\ nil, _by \\ nil) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
-        {:ok, nil}
+        if reason = Application.get_env(:gamend_sdk, :stub_error),
+          do: {:error, reason},
+          else: {:ok, nil}
 
       _ ->
         raise "Gamend.Chat.unmute_user/4 is a stub - only available at runtime on Gamend"

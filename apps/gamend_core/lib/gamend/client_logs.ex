@@ -184,7 +184,7 @@ defmodule Gamend.ClientLogs do
     if event_name(name) do
       off = switched_off()
       names = if on?, do: List.delete(off, name), else: Enum.uniq([name | off])
-      {:ok, _} = Gamend.KV.put(@events_key, %{@off => Enum.sort(names)})
+      {:ok, _} = Gamend.KV.put(@events_key, %{@off => Enum.sort(names)}, %{}, skip_hooks: true)
       :ok
     else
       {:error, :invalid}

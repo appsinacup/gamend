@@ -216,7 +216,8 @@ defmodule Gamend.Friends do
   A target who turned friend requests off (`Gamend.Accounts.Preferences.friend_requests?/1`)
   gets no new one: `:friend_requests_off`. Their own request is still accepted by this.
   Fails with `:cannot_friend_self`, `:blocked`, `:friend_requests_off`,
-  `:too_many_pending_requests` or the changeset.
+  `:too_many_pending_requests`, `{:hook_rejected, reason}` when the
+  `before_friend_request` hook refuses, or the changeset.
   "
   @spec create_request(User.t() | user_id(), user_id()) ::
           {:ok, Friendship.t()}
@@ -226,6 +227,7 @@ defmodule Gamend.Friends do
              | :blocked
              | :friend_requests_off
              | :too_many_pending_requests
+             | {:hook_rejected, term()}
              | accept_error()
              | Ecto.Changeset.t()}
   def create_request(%User{id: requester_id}, target_id),
@@ -242,7 +244,9 @@ defmodule Gamend.Friends do
         {:error, :not_found}
 
       true ->
-        do_create_request(requester_id, target_id)
+        # Before the pair's lock, which is held for database work only.
+        with {:ok, _} <- Gamend.Hooks.gate(:before_friend_request, [requester_id, target_id]),
+             do: do_create_request(requester_id, target_id)
     end
   end
 
@@ -608,6 +612,7 @@ defmodule Gamend.Friends do
           {:ok, Friendship.t()} | {:error, :not_found | :not_authorized | :not_pending}
   def block_friend_request(friendship_id, %User{id: user_id}) when is_binary(friendship_id) do
     with {:ok, f} <- fetch_request(friendship_id, :target_id, user_id),
+         _ = run_before_block(user_id, f.requester_id),
          {:ok, blocked} <-
            with_pair_lock(f.requester_id, f.target_id, fn ->
              transition(
@@ -643,11 +648,23 @@ defmodule Gamend.Friends do
           {:ok, Friendship.t()} | {:error, :cannot_block_self | :not_found | Ecto.Changeset.t()}
   def block_user(%User{id: blocker_id}, blocked_id) when is_binary(blocked_id) do
     cond do
-      blocker_id == blocked_id -> {:error, :cannot_block_self}
+      blocker_id == blocked_id ->
+        {:error, :cannot_block_self}
+
       # Nobody by that id (deleted, or never there): the insert's foreign key raised.
-      not player?(blocked_id) -> {:error, :not_found}
-      true -> do_block_user(blocker_id, blocked_id)
+      not player?(blocked_id) ->
+        {:error, :not_found}
+
+      true ->
+        run_before_block(blocker_id, blocked_id)
+        do_block_user(blocker_id, blocked_id)
     end
+  end
+
+  # Runs first and cannot refuse: a player may always block another.
+  defp run_before_block(blocker_id, blocked_id) do
+    _ = Gamend.Hooks.internal_call(:before_friend_block, [blocker_id, blocked_id])
+    :ok
   end
 
   defp player?(id) do

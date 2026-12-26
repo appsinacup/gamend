@@ -102,12 +102,18 @@ defmodule GamendWeb.AdminLive.Bans do
     socket =
       case Enum.find(socket.assigns.bans, &(&1.id == id)) do
         %Bans.Ban{} = ban ->
-          if Bans.active?(ban) do
-            {:ok, _lifted} =
-              Bans.lift_ban(ban, by: Scope.user_id(socket.assigns.current_scope))
-          end
+          lifted =
+            if Bans.active?(ban),
+              do: Bans.lift_ban(ban, by: Scope.user_id(socket.assigns.current_scope)),
+              else: {:ok, []}
 
-          put_flash(socket, :info, "Lifted the ban on #{ban.subject}")
+          case lifted do
+            {:ok, _bans} ->
+              put_flash(socket, :info, "Lifted the ban on #{ban.subject}")
+
+            {:error, reason} ->
+              put_flash(socket, :error, LiveHelpers.failure_message("Lift failed", reason))
+          end
 
         nil ->
           put_flash(socket, :error, "Ban not found")

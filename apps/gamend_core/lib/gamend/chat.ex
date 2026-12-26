@@ -1230,18 +1230,21 @@ defmodule Gamend.Chat do
   `expires_at` (nil means permanent), `reason`, `muted_by` and `source`
   (`:plugin` by default). A mute is a chat ban (`Gamend.Bans`, kind `:chat`):
   it is kept as history when it ends, and fires `after_ban_created` and
-  `after_ban_lifted`.
+  `after_ban_lifted`. The `before_ban_create/1` hook may refuse it:
+  `{:error, {:hook_rejected, reason}}`.
   """
   @spec mute_user(Ecto.UUID.t(), String.t(), Ecto.UUID.t() | nil, map()) ::
-          {:ok, Gamend.Bans.Ban.t()} | {:error, Ecto.Changeset.t()}
+          {:ok, Gamend.Bans.Ban.t()}
+          | {:error, Ecto.Changeset.t() | {:hook_rejected, term()}}
   defdelegate mute_user(user_id, scope, scope_ref_id, attrs \\ %{}), to: Moderation
 
   @doc """
   Lift a mute; `by` is who lifted it. Returns `{:ok, count}` — 0 when the user
-  was not muted.
+  was not muted, or `{:error, {:hook_rejected, reason}}` when the
+  `before_ban_lift/1` hook refuses.
   """
   @spec unmute_user(Ecto.UUID.t(), String.t(), Ecto.UUID.t() | nil, Ecto.UUID.t() | nil) ::
-          {:ok, non_neg_integer()}
+          {:ok, non_neg_integer()} | {:error, {:hook_rejected, term()}}
   defdelegate unmute_user(user_id, scope, scope_ref_id \\ nil, by \\ nil), to: Moderation
 
   @doc "Whether `user_id` is currently muted for the given chat."

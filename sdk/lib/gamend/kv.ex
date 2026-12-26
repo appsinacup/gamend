@@ -21,6 +21,12 @@ defmodule Gamend.KV do
   The actual implementation runs on the Gamend.
   """
 
+  @type write_error() :: Ecto.Changeset.t() | {:hook_rejected, term()}
+  @type write_opts() :: [
+          user_id: Ecto.UUID.t() | nil,
+          lobby_id: Ecto.UUID.t() | nil,
+          skip_hooks: boolean()
+        ]
   @type list_opts() :: [
           page: pos_integer(),
           page_size: pos_integer(),
@@ -98,11 +104,12 @@ defmodule Gamend.KV do
     An entry for a user who already holds `max_kv_entries_per_user` is refused
     with `{:error, :too_many_entries}`. `put/4` does not check that cap.
     
-    Returns `{:ok, entry}` or `{:error, changeset}`.
+    Returns `{:ok, entry}`, `{:error, changeset}`, or `{:error, {:hook_rejected,
+    reason}}` when the `before_kv_put/2` hook refuses.
     
   """
   @spec create_entry(attrs()) ::
-          {:ok, Gamend.KV.Entry.t()} | {:error, Ecto.Changeset.t() | :too_many_entries}
+          {:ok, Gamend.KV.Entry.t()} | {:error, write_error() | :too_many_entries}
   def create_entry(_attrs) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
@@ -118,14 +125,16 @@ defmodule Gamend.KV do
   @doc ~S"""
     Delete the entry at `key`.
     
-    Pass `user_id: id` or `lobby_id: id` in `opts` to delete a scoped key. Returns `:ok`.
+    Pass `user_id: id` or `lobby_id: id` in `opts` to delete a scoped key. Returns `:ok`,
+    or `{:error, {:hook_rejected, reason}}` when the `before_kv_delete/2` hook
+    refuses. `skip_hooks: true` does not ask it.
     
   """
-  @spec delete(String.t()) :: :ok
+  @spec delete(String.t()) :: :ok | {:error, {:hook_rejected, term()}}
   def delete(_key) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
-        :ok
+        if reason = Application.get_env(:gamend_sdk, :stub_error), do: {:error, reason}, else: :ok
 
       _ ->
         raise "Gamend.KV.delete/1 is a stub - only available at runtime on Gamend"
@@ -135,17 +144,16 @@ defmodule Gamend.KV do
   @doc ~S"""
     Delete the entry at `key`.
     
-    Pass `user_id: id` or `lobby_id: id` in `opts` to delete a scoped key. Returns `:ok`.
+    Pass `user_id: id` or `lobby_id: id` in `opts` to delete a scoped key. Returns `:ok`,
+    or `{:error, {:hook_rejected, reason}}` when the `before_kv_delete/2` hook
+    refuses. `skip_hooks: true` does not ask it.
     
   """
-  @spec delete(
-          String.t(),
-          keyword()
-        ) :: :ok
+  @spec delete(String.t(), write_opts()) :: :ok | {:error, {:hook_rejected, term()}}
   def delete(_key, _opts) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
-        :ok
+        if reason = Application.get_env(:gamend_sdk, :stub_error), do: {:error, reason}, else: :ok
 
       _ ->
         raise "Gamend.KV.delete/2 is a stub - only available at runtime on Gamend"
@@ -155,14 +163,15 @@ defmodule Gamend.KV do
   @doc ~S"""
     Delete an entry by its `id`.
     
-    Returns `:ok` whether or not the entry existed.
+    Returns `:ok` whether or not the entry existed, or `{:error, {:hook_rejected,
+    reason}}` when the `before_kv_delete/2` hook refuses.
     
   """
-  @spec delete_entry(Ecto.UUID.t()) :: :ok
+  @spec delete_entry(Ecto.UUID.t()) :: :ok | {:error, {:hook_rejected, term()}}
   def delete_entry(_id) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
-        :ok
+        if reason = Application.get_env(:gamend_sdk, :stub_error), do: {:error, reason}, else: :ok
 
       _ ->
         raise "Gamend.KV.delete_entry/1 is a stub - only available at runtime on Gamend"
@@ -347,8 +356,12 @@ defmodule Gamend.KV do
     the entry.
     Returns `{:ok, entry}` on success or `{:error, changeset}` on validation failure.
     
+    The `before_kv_put/2` hook may change the value and metadata, or refuse:
+    `{:error, {:hook_rejected, reason}}`. `skip_hooks: true` does not ask it, for a
+    hook that writes keys itself.
+    
   """
-  @spec put(String.t(), value()) :: {:ok, Gamend.KV.Entry.t()} | {:error, Ecto.Changeset.t()}
+  @spec put(String.t(), value()) :: {:ok, Gamend.KV.Entry.t()} | {:error, write_error()}
   def put(_key, _value) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
@@ -363,7 +376,7 @@ defmodule Gamend.KV do
 
   @doc false
   @spec put(String.t(), value(), metadata()) ::
-          {:ok, Gamend.KV.Entry.t()} | {:error, Ecto.Changeset.t()}
+          {:ok, Gamend.KV.Entry.t()} | {:error, write_error()}
   def put(_key, _value, _metadata) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
@@ -383,9 +396,13 @@ defmodule Gamend.KV do
     the entry.
     Returns `{:ok, entry}` on success or `{:error, changeset}` on validation failure.
     
+    The `before_kv_put/2` hook may change the value and metadata, or refuse:
+    `{:error, {:hook_rejected, reason}}`. `skip_hooks: true` does not ask it, for a
+    hook that writes keys itself.
+    
   """
-  @spec put(String.t(), value(), metadata(), list_opts()) ::
-          {:ok, Gamend.KV.Entry.t()} | {:error, Ecto.Changeset.t()}
+  @spec put(String.t(), value(), metadata(), write_opts()) ::
+          {:ok, Gamend.KV.Entry.t()} | {:error, write_error()}
   def put(_key, _value, _metadata, _opts) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
@@ -560,11 +577,13 @@ defmodule Gamend.KV do
 
   @doc ~S"""
     Update an existing entry by `id` with `attrs`.
-    Returns `{:ok, entry}`, `{:error, :not_found}` if missing, or `{:error, changeset}` on validation error.
+    Returns `{:ok, entry}`, `{:error, :not_found}` if missing, `{:error, changeset}` on validation
+    error, or `{:error, {:hook_rejected, reason}}` when the `before_kv_put/2` hook
+    refuses.
     
   """
   @spec update_entry(Ecto.UUID.t(), attrs()) ::
-          {:ok, Gamend.KV.Entry.t()} | {:error, :not_found} | {:error, Ecto.Changeset.t()}
+          {:ok, Gamend.KV.Entry.t()} | {:error, :not_found | write_error()}
   def update_entry(_id, _attrs) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->

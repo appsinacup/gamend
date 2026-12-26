@@ -367,6 +367,106 @@ defmodule Gamend.Hooks do
   @optional_callbacks after_wallet_changed: 1,
                       after_inventory_changed: 1
 
+  # ── Gates on the server's own writes ─────────────────────────────────────
+  #
+  # Synchronous: the write waits for the answer, and `{:error, reason}` refuses
+  # it (`{:error, {:hook_rejected, reason}}` to the caller). A hook that calls
+  # the function it gates runs itself again: pass `skip_hooks: true` there.
+
+  @doc """
+  Before a wallet changes: every `Gamend.Economy.grant/4` and `spend/4`.
+
+  `change` has string keys: `"currency"`, `"delta"` (negative for a spend),
+  `"reason"` and `"metadata"`. Return it with another `"delta"` of the same sign
+  (0 changes nothing), `"reason"` or `"metadata"`, or `{:error, reason}` to
+  refuse. Not run for a replayed idempotency key or a guest merge. Inside the
+  caller's transaction it has 5 seconds and must not query: on SQLite the
+  caller holds the only connection.
+  """
+  @callback before_wallet_change(user_id :: String.t(), change :: map()) :: hook_result(map())
+
+  @doc """
+  Before an item stack changes: `Gamend.Inventory.grant_item/4` and
+  `consume_item/4`. As `before_wallet_change/2`, with `"item"` in place of
+  `"currency"`.
+  """
+  @callback before_inventory_change(user_id :: String.t(), change :: map()) :: hook_result(map())
+
+  @doc """
+  Before a score is written to a board that is open. `attrs` has string keys:
+  `"user_id"` or `"label"`, `"key"`, `"score"` and `"metadata"`. Return it with
+  another `"score"` or `"metadata"`, or `{:error, reason}` to refuse.
+  """
+  @callback before_score_submit(Gamend.Leaderboards.Leaderboard.t(), attrs :: map()) ::
+              hook_result(map())
+
+  @doc """
+  Before `Gamend.KV` writes a key (`put`, `create_entry`, `update_entry`), for
+  server code and the admin alike. `entry` has string keys: `"value"`,
+  `"metadata"`, `"user_id"` and `"lobby_id"`. Return it with another `"value"`
+  or `"metadata"`, or `{:error, reason}` to refuse. The transaction rule of
+  `before_wallet_change/2` applies.
+  """
+  @callback before_kv_put(key :: String.t(), entry :: map()) :: hook_result(map())
+
+  @doc """
+  Before `Gamend.KV` deletes one key; `scope` has `"user_id"` and `"lobby_id"`.
+  Veto-only. Core's own cleanups (a closed lobby, retention) do not ask.
+  """
+  @callback before_kv_delete(key :: String.t(), scope :: map()) :: veto_result()
+
+  @doc """
+  Before a friend request is made. Veto-only. Asked on every call, one that
+  repeats a request or accepts the other player's included.
+  """
+  @callback before_friend_request(requester_id :: String.t(), target_id :: String.t()) ::
+              veto_result()
+
+  @doc """
+  Before a ban or a chat mute is placed, by anyone: an admin, a room, a plugin,
+  the rate limiter. `attrs` has string keys: `"kind"`, `"subject"`, `"scope"`,
+  `"scope_ref_id"`, `"expires_at"`, `"reason"`, `"source"` and `"by"`. Return it
+  with another `"expires_at"` or `"reason"`, or `{:error, reason}` to refuse.
+  """
+  @callback before_ban_create(attrs :: map()) :: hook_result(map())
+
+  @doc """
+  Before a ban in force is lifted. Veto-only. Not asked when a ban runs out or
+  a new one replaces it.
+  """
+  @callback before_ban_lift(Gamend.Bans.Ban.t()) :: veto_result()
+
+  # These run first and cannot refuse: a player may always block and leave.
+  @callback before_friend_block(blocker_id :: String.t(), blocked_id :: String.t()) :: any()
+  @callback before_group_leave(user_id :: String.t(), group_id :: String.t()) :: any()
+  @callback before_party_leave(User.t(), Party.t()) :: any()
+
+  @doc """
+  A match is seated and its players cannot queue again yet: the place to record
+  who played with whom. The match waits for it, up to 5 seconds, then
+  `match_found` is sent. Cannot refuse (`matchmaking_seat_match/1` can); a
+  failure is logged and the match goes on. A lobby deleted meanwhile ends the
+  match after this ran: its players go back to the queue.
+  """
+  @callback before_matchmaking_matched(
+              tickets :: [Gamend.Matchmaking.Ticket.t()],
+              lobby_id :: String.t()
+            ) ::
+              any()
+
+  @optional_callbacks before_wallet_change: 2,
+                      before_inventory_change: 2,
+                      before_score_submit: 2,
+                      before_kv_put: 2,
+                      before_kv_delete: 2,
+                      before_friend_request: 2,
+                      before_ban_create: 1,
+                      before_ban_lift: 1,
+                      before_friend_block: 2,
+                      before_group_leave: 2,
+                      before_party_leave: 2,
+                      before_matchmaking_matched: 2
+
   @callback before_chat_message(User.t(), map()) :: hook_result(map())
   @callback after_chat_message(Message.t()) :: any()
 
@@ -623,6 +723,17 @@ defmodule Gamend.Hooks do
   end
 
   @doc """
+  Asks a `before_*` hook whether an action may go ahead: `internal_call/3`, with
+  a refusal as the `{:error, {:hook_rejected, reason}}` a context answers.
+  """
+  @spec gate(atom(), [term()], keyword()) ::
+          {:ok, term()} | {:error, {:hook_rejected, term()}}
+  def gate(name, args, opts \\ []) when is_atom(name) and is_list(args) do
+    with {:error, reason} <- internal_call(name, args, opts),
+         do: {:error, {:hook_rejected, reason}}
+  end
+
+  @doc """
   Invoke a dynamic hook function by name.
 
   This is used by `Gamend.Schedule` to call scheduled job callbacks.
@@ -824,6 +935,18 @@ defmodule Gamend.Hooks do
       :before_entitlement_notice,
       :on_custom_hook,
       :before_kv_get,
+      :before_wallet_change,
+      :before_inventory_change,
+      :before_score_submit,
+      :before_kv_put,
+      :before_kv_delete,
+      :before_friend_request,
+      :before_ban_create,
+      :before_ban_lift,
+      :before_friend_block,
+      :before_group_leave,
+      :before_party_leave,
+      :before_matchmaking_matched,
       # Plugin declaration/metadata functions. The host calls these to discover a
       # plugin's env vars, notification types, realtime events and wire schemas;
       # they are not a client-facing API, so they must not be RPC-callable (or
@@ -936,7 +1059,15 @@ defmodule Gamend.Hooks do
       :before_tournament_result,
       :before_quest_claim,
       :before_lobby_state_change,
-      :before_ready_check_open
+      :before_ready_check_open,
+      :before_wallet_change,
+      :before_inventory_change,
+      :before_score_submit,
+      :before_kv_put,
+      :before_kv_delete,
+      :before_friend_request,
+      :before_ban_create,
+      :before_ban_lift
     ]
   end
 
@@ -967,6 +1098,13 @@ defmodule Gamend.Hooks do
       defaults_for_missing_callback(name, args)
     end
   end
+
+  # Core's own `before_*` defaults allow whatever they are given, so they run
+  # here. A plugin's hook runs in a task, which costs a process and a copy of
+  # the arguments each way: too much to spend on a no-op for every write.
+  defp pipeline_step(Default, name, current_args, _opts, _timeout, _arity),
+    do:
+      handle_pipeline_apply_result({:ok, apply(Default, name, current_args)}, name, current_args)
 
   defp pipeline_step(mod, name, current_args, opts, timeout, arity)
        when is_atom(mod) and is_atom(name) and is_list(current_args) and is_list(opts) and
@@ -1012,8 +1150,24 @@ defmodule Gamend.Hooks do
     :before_lobby_update,
     :before_user_update,
     :before_user_register,
-    :before_group_update
+    :before_group_update,
+    :before_wallet_change,
+    :before_inventory_change,
+    :before_score_submit,
+    :before_kv_put
   ]
+
+  # A bare `:ok` from these allows the write as it was proposed.
+  @ok_keeps_pipelines [
+    :before_wallet_change,
+    :before_inventory_change,
+    :before_score_submit,
+    :before_kv_put,
+    :before_ban_create
+  ]
+
+  defp normalize_pipeline_args(name, :ok, current_args) when name in @ok_keeps_pipelines,
+    do: {:ok, current_args}
 
   defp normalize_pipeline_args(name, value, [first, _second])
        when name in @second_arg_pipelines do
@@ -1033,7 +1187,10 @@ defmodule Gamend.Hooks do
               :before_tournament_result,
               :before_quest_claim,
               :before_lobby_state_change,
-              :before_ready_check_open
+              :before_ready_check_open,
+              :before_kv_delete,
+              :before_friend_request,
+              :before_ban_lift
             ] and is_list(current_args) do
     {:ok, current_args}
   end

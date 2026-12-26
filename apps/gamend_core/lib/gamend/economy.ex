@@ -86,8 +86,10 @@ defmodule Gamend.Economy do
   @doc """
   Add `amount` of `currency` to a user's wallet.
 
-  Options: `:reason` (ledger label), `:idempotency_key`, `:metadata`.
-  Returns `{:ok, new_balance}`.
+  Options: `:reason` (ledger label), `:idempotency_key`, `:metadata`, and
+  `:skip_hooks` (true: `before_wallet_change/2` is not asked).
+  Returns `{:ok, new_balance}`, or `{:error, {:hook_rejected, reason}}` when that
+  hook refuses. The hook may change the amount.
   """
   @spec grant(user_id(), currency(), non_neg_integer(), keyword()) ::
           {:ok, non_neg_integer()} | {:error, term()}
@@ -108,7 +110,7 @@ defmodule Gamend.Economy do
   Remove `amount` of `currency` from a user's wallet, atomically.
 
   Returns `{:ok, new_balance}` or `{:error, :insufficient_funds}` — the balance
-  is never left negative.
+  is never left negative. Options and the hook are `grant/4`'s.
   """
   @spec spend(user_id(), currency(), non_neg_integer(), keyword()) ::
           {:ok, non_neg_integer()} | {:error, :insufficient_funds | term()}
@@ -145,31 +147,46 @@ defmodule Gamend.Economy do
         {:ok, balance(user_id, currency)}
 
       true ->
-        case run_change(user_id, currency, delta, reason, idem, metadata) do
-          {:ok, new_balance} = ok ->
-            # Post-commit: drop the cached balances, push to the user's socket
-            # and fire the plugin hook. Inside a caller's transaction
-            # `Gamend.Cache.invalidate/1` evicts once more after it commits.
-            _ = Gamend.Cache.invalidate(balances_key(user_id))
-            broadcast_wallet(user_id, currency, new_balance, delta)
+        proposed = %{currency: currency, delta: delta, reason: reason, metadata: metadata}
 
-            change = %{
-              user_id: user_id,
-              currency: currency,
-              balance: new_balance,
-              delta: delta,
-              reason: reason
-            }
-
-            Gamend.Async.run(fn ->
-              Gamend.Hooks.internal_call(:after_wallet_changed, [change])
-            end)
-
-            ok
-
-          other ->
-            other
+        with {:ok, change} <-
+               Gamend.Ledger.gate(:before_wallet_change, user_id, proposed, opts) do
+          write_change(user_id, currency, change, idem)
         end
+    end
+  end
+
+  # The hook made it nothing: no write, as for an amount of 0.
+  defp write_change(user_id, currency, %{delta: 0}, _idem),
+    do: {:ok, balance(user_id, currency)}
+
+  defp write_change(user_id, currency, change, idem) do
+    %{delta: delta, reason: reason, metadata: metadata} = change
+
+    case run_change(user_id, currency, delta, reason, idem, metadata) do
+      {:ok, new_balance} = ok ->
+        # Post-commit: drop the cached balances, push to the user's socket
+        # and fire the plugin hook. Inside a caller's transaction
+        # `Gamend.Cache.invalidate/1` evicts once more after it commits.
+        _ = Gamend.Cache.invalidate(balances_key(user_id))
+        broadcast_wallet(user_id, currency, new_balance, delta)
+
+        change = %{
+          user_id: user_id,
+          currency: currency,
+          balance: new_balance,
+          delta: delta,
+          reason: reason
+        }
+
+        Gamend.Async.run(fn ->
+          Gamend.Hooks.internal_call(:after_wallet_changed, [change])
+        end)
+
+        ok
+
+      other ->
+        other
     end
   end
 

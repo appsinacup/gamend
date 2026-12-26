@@ -508,9 +508,45 @@ nothing checks it until it runs.
 A complete, runnable example is in
 [`modules/plugins_examples/example_gleam`](https://github.com/appsinacup/gamend/tree/main/modules/plugins_examples/example_gleam).
 
+## Gating the server's own writes
+
+Every `before_*` hook is synchronous: the action waits for it, and `{:error, reason}` refuses the action where the hook may veto. Work that need not hold the action up goes in a task of your own: `Task.start(fn -> ... end)`, or a [background job](/docs/background-jobs) when it must not be lost.
+
+These run for every caller, your own plugin and the admin console included, not only for a player's request:
+
+| Hook | Receives | May change |
+|---|---|---|
+| `before_wallet_change/2` | the user's id, `%{"currency", "delta", "reason", "metadata"}` | `"delta"` (same sign, or 0 for nothing), `"reason"`, `"metadata"` |
+| `before_inventory_change/2` | the user's id, the same with `"item"` | the same |
+| `before_score_submit/2` | the leaderboard, `%{"user_id" or "label", "key", "score", "metadata"}` | `"score"`, `"metadata"` |
+| `before_kv_put/2` | the key, `%{"value", "metadata", "user_id", "lobby_id"}` | `"value"`, `"metadata"` |
+| `before_kv_delete/2` | the key, `%{"user_id", "lobby_id"}` | nothing: veto only |
+| `before_friend_request/2` | both ids | nothing: veto only |
+| `before_ban_create/1` | `%{"kind", "subject", "scope", "scope_ref_id", "expires_at", "reason", "source", "by"}` | `"expires_at"`, `"reason"` |
+| `before_ban_lift/1` | the ban | nothing: veto only |
+
+```elixir
+# Double coins at the weekend, and nobody buys while under review.
+@impl true
+def before_wallet_change(user_id, %{"delta" => delta} = change) do
+  cond do
+    delta < 0 and MyGame.under_review?(user_id) -> {:error, "Your account is under review."}
+    delta > 0 and MyGame.weekend?() -> {:ok, %{change | "delta" => delta * 2}}
+    true -> {:ok, change}
+  end
+end
+```
+
+The caller gets `{:error, {:hook_rejected, reason}}`, the API answers 403 `rejected` with the reason as its message. A hook that raises or runs out of time refuses too.
+
+- A hook that calls the function it gates runs itself again. Pass `skip_hooks: true` to `Economy.grant/4`, `spend/4`, `Inventory.grant_item/4`, `consume_item/4`, `KV.put/4` or `KV.delete/2` there.
+- A write made inside a transaction or `Gamend.Lock.serialize/3` runs its hook there too, with 5 seconds. Do not query the database from it: on SQLite the caller holds the only connection.
+- A quest reward refused here stays owed and is tried again. To refuse the claim itself, use `before_quest_claim/3`.
+- Core's own cleanups (a closed lobby's keys, retention, a ban running out) and a guest's merge into an account do not ask.
+
 ## Every hook
 
-91 callbacks, all optional; implement only what you need. A `before_*`
+103 callbacks, all optional; implement only what you need. A `before_*`
 hook returns `{:ok, value}` to continue (optionally rewriting the value) or
 `{:error, reason}` to reject the operation. An `after_*` hook runs once the
 change is committed and its return value is ignored.
@@ -520,19 +556,20 @@ change is committed and its return value is ignored.
 | Lifecycle | `before_stop` | `after_startup` |
 | Users | `before_user_delete` `before_user_register` `before_user_update` | `after_socket_connected` `after_user_deleted` `after_user_logged_in` `after_user_offline` `after_user_online` `after_user_register` `after_user_updated` `merge_user_data` |
 | Lobbies | `before_lobby_create` `before_lobby_delete` `before_lobby_join` `before_lobby_kick` `before_lobby_leave` `before_lobby_state_change` `before_lobby_update` | `after_lobby_create` `after_lobby_deleted` `after_lobby_host_change` `after_lobby_join` `after_lobby_kick` `after_lobby_leave` `after_lobby_state_changed` `after_lobby_updated` |
-| Parties | `before_party_create` `before_party_join` `before_party_kick` `before_party_update` | `after_party_create` `after_party_disband` `after_party_join` `after_party_kick` `after_party_leave` `after_party_updated` |
-| Groups | `before_group_create` `before_group_delete` `before_group_join` `before_group_kick` `before_group_update` | `after_group_create` `after_group_deleted` `after_group_join` `after_group_kick` `after_group_leave` `after_group_updated` |
+| Parties | `before_party_create` `before_party_join` `before_party_kick` `before_party_leave` `before_party_update` | `after_party_create` `after_party_disband` `after_party_join` `after_party_kick` `after_party_leave` `after_party_updated` |
+| Groups | `before_group_create` `before_group_delete` `before_group_join` `before_group_kick` `before_group_leave` `before_group_update` | `after_group_create` `after_group_deleted` `after_group_join` `after_group_kick` `after_group_leave` `after_group_updated` |
 | Chat | `before_chat_message` | `after_chat_message` `after_chat_message_reported` |
 | Reports | `before_report_create` | `after_report_created` `after_report_resolved` |
-| Bans | — | `after_ban_created` `after_ban_lifted` |
+| Friends | `before_friend_block` `before_friend_request` | — |
+| Bans | `before_ban_create` `before_ban_lift` | `after_ban_created` `after_ban_lifted` |
 | Quests | `before_quest_claim` | `after_quest_claimed` `after_quest_completed` |
-| Matchmaking | `before_matchmaking_join` | `after_matchmaking_cancel` `after_matchmaking_join` `after_matchmaking_matched` |
+| Matchmaking | `before_matchmaking_join` `before_matchmaking_matched` | `after_matchmaking_cancel` `after_matchmaking_join` `after_matchmaking_matched` |
 | Ready checks | `before_ready_check_open` | `after_ready_check_failed` `after_ready_check_passed` |
 | Tournaments | `before_tournament_leave` `before_tournament_register` `before_tournament_result` | `after_tournament_finished` `after_tournament_match_resolved` `after_tournament_register` |
-| Leaderboards | — | `after_score_submitted` |
-| Key-value | `before_kv_get` | — |
-| Wallets | — | `after_wallet_changed` |
-| Inventory | — | `after_inventory_changed` |
+| Leaderboards | `before_score_submit` | `after_score_submitted` |
+| Key-value | `before_kv_delete` `before_kv_get` `before_kv_put` | — |
+| Wallets | `before_wallet_change` | `after_wallet_changed` |
+| Inventory | `before_inventory_change` | `after_inventory_changed` |
 | Purchases | `before_purchase` | `after_purchase_fulfilled` `after_purchase_revoked` |
 | Entitlements | `before_entitlement_notice` | `after_entitlement_changed` |
 | Push | `before_push_send` | `after_push_sent` |
@@ -544,7 +581,7 @@ Seven more neither gate nor observe: `matchmaking_form_matches`,
 `tournament_match_expired` hand a match to the game, and `on_custom_hook`
 answers RPC names registered at runtime.
 
-`before_lobby_leave` and `before_user_delete` cannot veto: they run first so a plugin can read what is about to go, and their answer is ignored. `after_user_deleted` runs once the account's rows have cascaded, so what it needs to find, `before_user_delete` has to read.
+`before_lobby_leave`, `before_group_leave`, `before_party_leave`, `before_friend_block`, `before_user_delete` and `before_matchmaking_matched` cannot veto: they run first, so a plugin can read or record what it needs, and their answer is ignored. A player may always leave and block. `after_user_deleted` runs once the account's rows have cascaded, so what it needs to find, `before_user_delete` has to read.
 
 Each callback's exact signature, arguments and return contract is in the
 [`Gamend.Hooks` docs](https://docs.gamend.org/Gamend.Hooks.html). The

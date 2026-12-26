@@ -67,6 +67,34 @@ defmodule Gamend.Ledger do
   end
 
   @doc """
+  Asks a game's gate (`before_wallet_change/2`, `before_inventory_change/2`)
+  about a change before it is written: `{:ok, change}` with the `:delta`,
+  `:reason` and `:metadata` to write, or `{:error, {:hook_rejected, reason}}`.
+
+  A delta may shrink, grow or become 0, never change sign: the caller asked for
+  a grant or a spend and is told it happened. `skip_hooks: true` asks nobody.
+  """
+  @spec gate(atom(), Ecto.UUID.t(), map(), keyword()) ::
+          {:ok, %{delta: integer(), reason: String.t(), metadata: map() | nil}}
+          | {:error, {:hook_rejected, term()}}
+  def gate(hook, user_id, proposed, opts) do
+    if Keyword.get(opts, :skip_hooks, false) do
+      {:ok, Map.take(proposed, [:delta, :reason, :metadata])}
+    else
+      with {:ok, changed} <- Gamend.Hooks.gate(hook, [user_id, proposed]),
+           do: check_change(changed, proposed)
+    end
+  end
+
+  # Metadata the hook left alone is written as the caller sent it, nil included.
+  defp check_change(%{"delta" => delta, "reason" => reason, "metadata" => metadata}, proposed)
+       when is_integer(delta) and delta * proposed.delta >= 0 and is_binary(reason) and
+              (is_map(metadata) or metadata == proposed.metadata),
+       do: {:ok, %{delta: delta, reason: reason, metadata: metadata}}
+
+  defp check_change(_changed, _proposed), do: {:error, {:hook_rejected, :invalid_change}}
+
+  @doc """
   A page of ledger entries from `query`, newest first, with the user loaded —
   the admin listing both ledgers expose.
   """

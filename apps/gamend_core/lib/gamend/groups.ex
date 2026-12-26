@@ -994,6 +994,8 @@ defmodule Gamend.Groups do
       from(m in GroupMember, where: m.user_id == ^user_id)
       |> Repo.all()
 
+    Enum.each(memberships, &run_before_leave(user_id, &1.group_id))
+
     Gamend.AfterCommit.transaction(fn ->
       Enum.each(memberships, fn member ->
         group_id = member.group_id
@@ -1061,6 +1063,8 @@ defmodule Gamend.Groups do
     # `group_deleted` and the cache-version bump wait for the commit: a
     # subscriber that re-read on the event could otherwise see the pre-commit
     # state, or cache rows about to be rolled back under the new version.
+    _ = if get_membership(group_id, user_id), do: run_before_leave(user_id, group_id)
+
     Lock.serialize(:group, group_id, fn ->
       case get_membership(group_id, user_id) do
         nil ->
@@ -1081,6 +1085,13 @@ defmodule Gamend.Groups do
           end
       end
     end)
+  end
+
+  # Runs first, before the group's lock, and cannot refuse: a player may always
+  # leave.
+  defp run_before_leave(user_id, group_id) do
+    _ = Gamend.Hooks.internal_call(:before_group_leave, [user_id, group_id])
+    :ok
   end
 
   # Once the enclosing transaction commits (`Gamend.AfterCommit`): leaving a

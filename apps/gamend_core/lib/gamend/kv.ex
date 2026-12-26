@@ -76,6 +76,16 @@ defmodule Gamend.KV do
           key: String.t()
         ]
 
+  @typedoc "Options of `put/4` and `delete/2`: the key's scope, and `:skip_hooks`."
+  @type write_opts :: [
+          user_id: Ecto.UUID.t() | nil,
+          lobby_id: Ecto.UUID.t() | nil,
+          skip_hooks: boolean()
+        ]
+
+  @typedoc "Why a write failed: an invalid entry, or the game's hook refused it."
+  @type write_error :: Ecto.Changeset.t() | {:hook_rejected, term()}
+
   @pubsub Gamend.PubSub
 
   # What `get/2` caches for a key with no row.
@@ -272,8 +282,8 @@ defmodule Gamend.KV do
     end
   end
 
-  @spec put(String.t(), value()) :: {:ok, Entry.t()} | {:error, Ecto.Changeset.t()}
-  @spec put(String.t(), value(), metadata()) :: {:ok, Entry.t()} | {:error, Ecto.Changeset.t()}
+  @spec put(String.t(), value()) :: {:ok, Entry.t()} | {:error, write_error()}
+  @spec put(String.t(), value(), metadata()) :: {:ok, Entry.t()} | {:error, write_error()}
   def put(key, value, metadata \\ %{})
       when is_binary(key) and is_map(value) and is_map(metadata) do
     put(key, value, metadata, [])
@@ -285,13 +295,77 @@ defmodule Gamend.KV do
   When using the 4-arity, supported options include `user_id: id` or `lobby_id: id` to scope
   the entry.
   Returns `{:ok, entry}` on success or `{:error, changeset}` on validation failure.
+
+  The `before_kv_put/2` hook may change the value and metadata, or refuse:
+  `{:error, {:hook_rejected, reason}}`. `skip_hooks: true` does not ask it, for a
+  hook that writes keys itself.
   """
-  @spec put(String.t(), value(), metadata(), list_opts()) ::
-          {:ok, Entry.t()} | {:error, Ecto.Changeset.t()}
+  @spec put(String.t(), value(), metadata(), write_opts()) ::
+          {:ok, Entry.t()} | {:error, write_error()}
   def put(key, value, metadata, opts)
       when is_binary(key) and is_map(value) and is_map(metadata) and is_list(opts) do
     user_id = Keyword.get(opts, :user_id)
     lobby_id = Keyword.get(opts, :lobby_id)
+
+    with {:ok, value, metadata} <-
+           run_before_put(key, value, metadata, {user_id, lobby_id}, opts),
+         do: write(key, value, metadata, user_id, lobby_id)
+  end
+
+  defp run_before_put(key, value, metadata, {user_id, lobby_id}, opts) do
+    entry = %{value: value, metadata: metadata, user_id: user_id, lobby_id: lobby_id}
+
+    if Keyword.get(opts, :skip_hooks, false) do
+      {:ok, value, metadata}
+    else
+      case Gamend.Hooks.gate(:before_kv_put, [key, entry]) do
+        {:ok, %{"value" => value, "metadata" => metadata}}
+        when is_map(value) and is_map(metadata) ->
+          {:ok, value, metadata}
+
+        {:ok, _invalid} ->
+          {:error, {:hook_rejected, :invalid_entry}}
+
+        {:error, _reason} = refused ->
+          refused
+      end
+    end
+  end
+
+  # `create_entry/1` and `update_entry/2`: `changeset` holds the entry as it
+  # would be written. An invalid one is not worth asking about.
+  defp gate_changeset(%Ecto.Changeset{valid?: false} = changeset), do: {:error, changeset}
+
+  defp gate_changeset(%Ecto.Changeset{} = changeset) do
+    %Entry{} = entry = Ecto.Changeset.apply_changes(changeset)
+    value = entry.value || %{}
+    metadata = entry.metadata || %{}
+    scope = {entry.user_id, entry.lobby_id}
+
+    case run_before_put(entry.key, value, metadata, scope, []) do
+      # Unchanged: written as the caller sent it.
+      {:ok, ^value, ^metadata} ->
+        {:ok, changeset}
+
+      {:ok, value, metadata} ->
+        {:ok, Entry.changeset(changeset, %{value: value, metadata: metadata})}
+
+      {:error, _reason} = refused ->
+        refused
+    end
+  end
+
+  defp run_before_delete(key, user_id, lobby_id, opts) do
+    if Keyword.get(opts, :skip_hooks, false) do
+      :ok
+    else
+      scope = %{user_id: user_id, lobby_id: lobby_id}
+
+      with {:ok, _} <- Gamend.Hooks.gate(:before_kv_delete, [key, scope]), do: :ok
+    end
+  end
+
+  defp write(key, value, metadata, user_id, lobby_id) do
     now = DateTime.utc_now(:second)
 
     changeset =
@@ -353,14 +427,21 @@ defmodule Gamend.KV do
   @doc """
   Delete the entry at `key`.
 
-  Pass `user_id: id` or `lobby_id: id` in `opts` to delete a scoped key. Returns `:ok`.
+  Pass `user_id: id` or `lobby_id: id` in `opts` to delete a scoped key. Returns `:ok`,
+  or `{:error, {:hook_rejected, reason}}` when the `before_kv_delete/2` hook
+  refuses. `skip_hooks: true` does not ask it.
   """
-  @spec delete(String.t()) :: :ok
-  @spec delete(String.t(), keyword()) :: :ok
+  @spec delete(String.t()) :: :ok | {:error, {:hook_rejected, term()}}
+  @spec delete(String.t(), write_opts()) :: :ok | {:error, {:hook_rejected, term()}}
   def delete(key, opts \\ []) when is_binary(key) and is_list(opts) do
     user_id = Keyword.get(opts, :user_id)
     lobby_id = Keyword.get(opts, :lobby_id)
 
+    with :ok <- run_before_delete(key, user_id, lobby_id, opts),
+         do: remove(key, user_id, lobby_id)
+  end
+
+  defp remove(key, user_id, lobby_id) do
     # Evicted after the row is gone, never before: a read landing between an
     # eviction and the delete found the row still there and cached it back,
     # and it was served (and rebuilt from, by a locked read-modify-write) until
@@ -554,15 +635,17 @@ defmodule Gamend.KV do
   An entry for a user who already holds `max_kv_entries_per_user` is refused
   with `{:error, :too_many_entries}`. `put/4` does not check that cap.
 
-  Returns `{:ok, entry}` or `{:error, changeset}`.
+  Returns `{:ok, entry}`, `{:error, changeset}`, or `{:error, {:hook_rejected,
+  reason}}` when the `before_kv_put/2` hook refuses.
   """
   @spec create_entry(attrs()) ::
-          {:ok, Entry.t()} | {:error, Ecto.Changeset.t() | :too_many_entries}
+          {:ok, Entry.t()} | {:error, write_error() | :too_many_entries}
   def create_entry(attrs) when is_map(attrs) do
     user_id = attrs[:user_id] || attrs["user_id"]
     changeset = Entry.changeset(%Entry{}, attrs)
 
-    with {:ok, entry} <- insert_within_cap(changeset, user_id) do
+    with {:ok, changeset} <- gate_changeset(changeset),
+         {:ok, entry} <- insert_within_cap(changeset, user_id) do
       _ = invalidate_entries_cache(entry.user_id, entry.lobby_id)
       _ = evict(entry.key, entry.user_id, entry.lobby_id)
       _ = broadcast_kv_updated(entry)
@@ -615,58 +698,63 @@ defmodule Gamend.KV do
 
   @doc """
   Update an existing entry by `id` with `attrs`.
-  Returns `{:ok, entry}`, `{:error, :not_found}` if missing, or `{:error, changeset}` on validation error.
+  Returns `{:ok, entry}`, `{:error, :not_found}` if missing, `{:error, changeset}` on validation
+  error, or `{:error, {:hook_rejected, reason}}` when the `before_kv_put/2` hook
+  refuses.
   """
   @spec update_entry(Ecto.UUID.t(), attrs()) ::
-          {:ok, Entry.t()} | {:error, :not_found} | {:error, Ecto.Changeset.t()}
+          {:ok, Entry.t()} | {:error, :not_found | write_error()}
   def update_entry(id, attrs) when is_map(attrs) do
     case Repo.get_uuid(Entry, id) do
       nil ->
         {:error, :not_found}
 
       %Entry{} = entry ->
-        old_cache_key = cache_key(entry.key, entry.user_id, entry.lobby_id)
+        with {:ok, changeset} <- entry |> Entry.changeset(attrs) |> gate_changeset(),
+             do: write_update(entry, changeset)
+    end
+  end
 
-        changeset = Entry.changeset(entry, attrs)
+  defp write_update(%Entry{} = entry, changeset) do
+    old_cache_key = cache_key(entry.key, entry.user_id, entry.lobby_id)
 
-        try do
-          case Repo.update(changeset) do
-            {:ok, updated} ->
-              if cache_key(updated.key, updated.user_id, updated.lobby_id) != old_cache_key do
-                _ = Gamend.Cache.invalidate(old_cache_key)
-              end
-
-              _ = invalidate_entries_cache(entry.user_id, entry.lobby_id)
-              _ = invalidate_entries_cache(updated.user_id, updated.lobby_id)
-              _ = evict(updated.key, updated.user_id, updated.lobby_id)
-
-              if cache_key(updated.key, updated.user_id, updated.lobby_id) != old_cache_key do
-                _ = broadcast_kv_deleted(entry.key, entry.user_id, entry.lobby_id)
-              end
-
-              _ = broadcast_kv_updated(updated)
-              {:ok, updated}
-
-            {:error, %Ecto.Changeset{} = changeset} ->
-              {:error, changeset}
+    try do
+      case Repo.update(changeset) do
+        {:ok, updated} ->
+          if cache_key(updated.key, updated.user_id, updated.lobby_id) != old_cache_key do
+            _ = Gamend.Cache.invalidate(old_cache_key)
           end
-        rescue
-          e in Ecto.ConstraintError ->
-            cond do
-              Map.get(e, :type) == :foreign_key ->
-                changeset =
-                  changeset
-                  |> maybe_add_fk_error(:user_id)
-                  |> maybe_add_fk_error(:lobby_id)
 
-                {:error, changeset}
+          _ = invalidate_entries_cache(entry.user_id, entry.lobby_id)
+          _ = invalidate_entries_cache(updated.user_id, updated.lobby_id)
+          _ = evict(updated.key, updated.user_id, updated.lobby_id)
 
-              Map.get(e, :type) in [:unique, :unique_constraint] ->
-                {:error, Ecto.Changeset.add_error(changeset, :key, "has already been taken")}
+          if cache_key(updated.key, updated.user_id, updated.lobby_id) != old_cache_key do
+            _ = broadcast_kv_deleted(entry.key, entry.user_id, entry.lobby_id)
+          end
 
-              true ->
-                reraise(e, __STACKTRACE__)
-            end
+          _ = broadcast_kv_updated(updated)
+          {:ok, updated}
+
+        {:error, %Ecto.Changeset{} = changeset} ->
+          {:error, changeset}
+      end
+    rescue
+      e in Ecto.ConstraintError ->
+        cond do
+          Map.get(e, :type) == :foreign_key ->
+            changeset =
+              changeset
+              |> maybe_add_fk_error(:user_id)
+              |> maybe_add_fk_error(:lobby_id)
+
+            {:error, changeset}
+
+          Map.get(e, :type) in [:unique, :unique_constraint] ->
+            {:error, Ecto.Changeset.add_error(changeset, :key, "has already been taken")}
+
+          true ->
+            reraise(e, __STACKTRACE__)
         end
     end
   end
@@ -674,22 +762,28 @@ defmodule Gamend.KV do
   @doc """
   Delete an entry by its `id`.
 
-  Returns `:ok` whether or not the entry existed.
+  Returns `:ok` whether or not the entry existed, or `{:error, {:hook_rejected,
+  reason}}` when the `before_kv_delete/2` hook refuses.
   """
-  @spec delete_entry(Ecto.UUID.t()) :: :ok
+  @spec delete_entry(Ecto.UUID.t()) :: :ok | {:error, {:hook_rejected, term()}}
   def delete_entry(id) do
     case Repo.get_uuid(Entry, id) do
       nil ->
         :ok
 
       %Entry{} = entry ->
-        # After the delete, as `delete/2` does.
-        _ = Repo.delete(entry)
-        _ = evict(entry.key, entry.user_id, entry.lobby_id)
-        _ = invalidate_entries_cache(entry.user_id, entry.lobby_id)
-        _ = broadcast_kv_deleted(entry.key, entry.user_id, entry.lobby_id)
-        :ok
+        with :ok <- run_before_delete(entry.key, entry.user_id, entry.lobby_id, []),
+             do: remove_entry(entry)
     end
+  end
+
+  defp remove_entry(%Entry{} = entry) do
+    # After the delete, as `delete/2` does.
+    _ = Repo.delete(entry)
+    _ = evict(entry.key, entry.user_id, entry.lobby_id)
+    _ = invalidate_entries_cache(entry.user_id, entry.lobby_id)
+    _ = broadcast_kv_deleted(entry.key, entry.user_id, entry.lobby_id)
+    :ok
   end
 
   @doc """

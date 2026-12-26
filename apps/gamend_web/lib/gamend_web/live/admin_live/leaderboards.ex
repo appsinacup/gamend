@@ -843,6 +843,10 @@ defmodule GamendWeb.AdminLive.Leaderboards do
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, assign(socket, :record_form, to_form(changeset, as: FormName.record()))}
 
+      {:error, {:hook_rejected, _} = reason} ->
+        {:noreply,
+         put_flash(socket, :error, LiveHelpers.failure_message("Could not save record", reason))}
+
       # `submit_score/4` also answers with atoms (`:leaderboard_ended`,
       # `:user_not_found`), which this passed to `to_form/2` as if they were
       # changesets — a crash, not a message.

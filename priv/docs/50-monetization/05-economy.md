@@ -79,7 +79,7 @@ Gamend.Inventory.inventory(user_id)       #=> %{"health_potion" => 2}
 Gamend.Inventory.set_metadata(user_id, "sword", %{"enchant" => "fire"})
 ```
 
-After every change the `after_wallet_changed/1` / `after_inventory_changed/1` hooks fire asynchronously with the user, code, new balance and delta, the place for analytics or reacting to a balance crossing a threshold.
+Before every change `before_wallet_change/2` / `before_inventory_change/2` may refuse it or change the amount ([Server scripting](/docs/server-scripting)). After it the `after_wallet_changed/1` / `after_inventory_changed/1` hooks fire asynchronously with the user, code, new balance and delta, the place for analytics or reacting to a balance crossing a threshold.
 
 **Quest rewards** pay in through these same functions: a reward of type `"currency"` calls `Economy.grant`, type `"item"` calls `Inventory.grant_item`, with reason `quest_reward:<quest key>` and a per-reward idempotency key. The exactly-once guarantee comes from the quest's completed → claimed transition being a single conditional update, and a partially failed grant is retried safely under the same keys (see the [Quests](/docs/quests) guide).
 

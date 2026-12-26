@@ -39,7 +39,8 @@ defmodule Gamend.Inventory do
 
   @doc ~S"""
     Remove `qty` of `item`, atomically. `{:error, :insufficient_items}` if the user
-    doesn't hold enough — the stack never goes negative.
+    doesn't hold enough — the stack never goes negative. Options and the hook are
+    `grant_item/4`'s.
     
   """
   @spec consume_item(user_id(), item(), pos_integer(), keyword()) ::
@@ -73,8 +74,10 @@ defmodule Gamend.Inventory do
   @doc ~S"""
     Add `qty` of `item` to a user's inventory.
     
-    Options: `:reason` (ledger label), `:idempotency_key`, `:metadata`.
-    Returns `{:ok, new_quantity}`.
+    Options: `:reason` (ledger label), `:idempotency_key`, `:metadata`, and
+    `:skip_hooks` (true: `before_inventory_change/2` is not asked).
+    Returns `{:ok, new_quantity}`, or `{:error, {:hook_rejected, reason}}` when that
+    hook refuses. The hook may change the quantity.
     
   """
   @spec grant_item(user_id(), item(), pos_integer(), keyword()) ::

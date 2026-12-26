@@ -345,8 +345,10 @@ defmodule GamendWeb.AdminLive.KV do
     {deleted, failed} =
       Enum.reduce(ids, {0, 0}, fn id, {d, f} ->
         try do
-          :ok = KV.delete_entry(id)
-          {d + 1, f}
+          case KV.delete_entry(id) do
+            :ok -> {d + 1, f}
+            {:error, _refused} -> {d, f + 1}
+          end
         rescue
           _ -> {d, f + 1}
         end
@@ -476,11 +478,14 @@ defmodule GamendWeb.AdminLive.KV do
   def handle_event("delete_entry", %{"id" => id}, socket) do
     id = parse_id(id)
 
-    if id do
-      :ok = KV.delete_entry(id)
-    end
+    case if(id, do: KV.delete_entry(id), else: :ok) do
+      :ok ->
+        {:noreply, socket |> put_flash(:info, "Entry deleted") |> reload_entries()}
 
-    {:noreply, socket |> put_flash(:info, "Entry deleted") |> reload_entries()}
+      {:error, reason} ->
+        {:noreply,
+         put_flash(socket, :error, LiveHelpers.failure_message("Delete failed", reason))}
+    end
   end
 
   event("save_entry",
@@ -522,6 +527,10 @@ defmodule GamendWeb.AdminLive.KV do
                :error,
                "Create failed: #{changeset_error_summary(changeset)}"
              )}
+
+          {:error, reason} ->
+            {:noreply,
+             put_flash(socket, :error, LiveHelpers.failure_message("Create failed", reason))}
         end
 
       {:ok, %{id: id, attrs: attrs}} ->
@@ -544,6 +553,10 @@ defmodule GamendWeb.AdminLive.KV do
                :error,
                "Update failed: #{changeset_error_summary(changeset)}"
              )}
+
+          {:error, reason} ->
+            {:noreply,
+             put_flash(socket, :error, LiveHelpers.failure_message("Update failed", reason))}
         end
     end
   end

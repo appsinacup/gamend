@@ -468,7 +468,7 @@ defmodule Gamend.Chat.Moderation do
   can extend or shorten one without unmuting first.
   """
   @spec mute_user(Ecto.UUID.t(), String.t(), Ecto.UUID.t() | nil, map()) ::
-          {:ok, Ban.t()} | {:error, Ecto.Changeset.t()}
+          {:ok, Ban.t()} | {:error, Ecto.Changeset.t() | {:hook_rejected, term()}}
   def mute_user(user_id, scope, scope_ref_id, attrs \\ %{}) do
     attrs = normalize_attrs(attrs)
 
@@ -487,12 +487,12 @@ defmodule Gamend.Chat.Moderation do
 
   @doc "Lift a mute. Returns `{:ok, count}` — 0 when the user was not muted."
   @spec unmute_user(Ecto.UUID.t(), String.t(), Ecto.UUID.t() | nil, Ecto.UUID.t() | nil) ::
-          {:ok, non_neg_integer()}
+          {:ok, non_neg_integer()} | {:error, {:hook_rejected, term()}}
   def unmute_user(user_id, scope, scope_ref_id \\ nil, by \\ nil) do
-    {:ok, lifted} =
-      Bans.lift(:chat, to_string(user_id), scope: scope, scope_ref_id: scope_ref_id, by: by)
+    opts = [scope: scope, scope_ref_id: scope_ref_id, by: by]
 
-    {:ok, length(lifted)}
+    with {:ok, lifted} <- Bans.lift(:chat, to_string(user_id), opts),
+         do: {:ok, length(lifted)}
   end
 
   @doc """

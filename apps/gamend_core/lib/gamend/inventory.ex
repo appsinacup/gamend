@@ -86,8 +86,10 @@ defmodule Gamend.Inventory do
   @doc """
   Add `qty` of `item` to a user's inventory.
 
-  Options: `:reason` (ledger label), `:idempotency_key`, `:metadata`.
-  Returns `{:ok, new_quantity}`.
+  Options: `:reason` (ledger label), `:idempotency_key`, `:metadata`, and
+  `:skip_hooks` (true: `before_inventory_change/2` is not asked).
+  Returns `{:ok, new_quantity}`, or `{:error, {:hook_rejected, reason}}` when that
+  hook refuses. The hook may change the quantity.
   """
   @spec grant_item(user_id(), item(), pos_integer(), keyword()) ::
           {:ok, non_neg_integer()} | {:error, term()}
@@ -97,7 +99,8 @@ defmodule Gamend.Inventory do
 
   @doc """
   Remove `qty` of `item`, atomically. `{:error, :insufficient_items}` if the user
-  doesn't hold enough — the stack never goes negative.
+  doesn't hold enough — the stack never goes negative. Options and the hook are
+  `grant_item/4`'s.
   """
   @spec consume_item(user_id(), item(), pos_integer(), keyword()) ::
           {:ok, non_neg_integer()} | {:error, :insufficient_items | term()}
@@ -125,23 +128,37 @@ defmodule Gamend.Inventory do
         {:ok, quantity(user_id, item)}
 
       true ->
-        case run_change(user_id, item, delta, reason, idem, metadata) do
-          {:ok, new_qty} = ok ->
-            # Post-commit: drop the cached items, push to the user's socket
-            # and fire the plugin hook.
-            _ = Gamend.Cache.invalidate(inventory_key(user_id))
-            broadcast(user_id, item, new_qty, delta)
-            change = %{user_id: user_id, item: item, quantity: new_qty, delta: delta}
+        proposed = %{item: item, delta: delta, reason: reason, metadata: metadata}
 
-            Gamend.Async.run(fn ->
-              Gamend.Hooks.internal_call(:after_inventory_changed, [change])
-            end)
-
-            ok
-
-          other ->
-            other
+        with {:ok, change} <-
+               Gamend.Ledger.gate(:before_inventory_change, user_id, proposed, opts) do
+          write_change(user_id, item, change, idem)
         end
+    end
+  end
+
+  # The hook made it nothing: no write.
+  defp write_change(user_id, item, %{delta: 0}, _idem), do: {:ok, quantity(user_id, item)}
+
+  defp write_change(user_id, item, change, idem) do
+    %{delta: delta, reason: reason, metadata: metadata} = change
+
+    case run_change(user_id, item, delta, reason, idem, metadata) do
+      {:ok, new_qty} = ok ->
+        # Post-commit: drop the cached items, push to the user's socket
+        # and fire the plugin hook.
+        _ = Gamend.Cache.invalidate(inventory_key(user_id))
+        broadcast(user_id, item, new_qty, delta)
+        change = %{user_id: user_id, item: item, quantity: new_qty, delta: delta}
+
+        Gamend.Async.run(fn ->
+          Gamend.Hooks.internal_call(:after_inventory_changed, [change])
+        end)
+
+        ok
+
+      other ->
+        other
     end
   end
 

@@ -313,7 +313,10 @@ defmodule GamendWeb.Plugs.RateLimiter do
               "#{denials} 429s in #{div(window_ms, 1000)} s"
           )
 
-        {:error, changeset} ->
+        {:error, {:hook_rejected, reason}} ->
+          Logger.info("rate limiter: a hook refused the ban of #{ip}: #{inspect(reason)}")
+
+        {:error, %Ecto.Changeset{} = changeset} ->
           Logger.error("rate limiter could not ban #{ip}: #{inspect(changeset.errors)}")
       end
     end)

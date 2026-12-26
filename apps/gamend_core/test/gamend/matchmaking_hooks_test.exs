@@ -93,7 +93,7 @@ defmodule Gamend.MatchmakingHooksTest do
     end
 
     @impl true
-    def after_matchmaking_matched(tickets, _lobby_id) do
+    def before_matchmaking_matched(tickets, _lobby_id) do
       now = System.os_time(:second)
       ids = Enum.map(tickets, & &1.user_id)
 
@@ -218,15 +218,6 @@ defmodule Gamend.MatchmakingHooksTest do
     end
   end
 
-  # The after hook runs async, so what it wrote is waited for.
-  defp recorded?(id, other, tries \\ 50) do
-    case Gamend.KV.get("recent_opponents", user_id: id) do
-      {:ok, %{value: %{^other => _}}} -> true
-      _ when tries == 0 -> false
-      _ -> Process.sleep(20) && recorded?(id, other, tries - 1)
-    end
-  end
-
   describe "form_matches/2" do
     defp queued(user, params \\ %{"mode" => "duel"}) do
       {:ok, ticket} = Matchmaking.join(user, params, 2, 2)
@@ -280,8 +271,6 @@ defmodule Gamend.MatchmakingHooksTest do
       [alice, bob] = players = [player(1000), player(1000)]
       Enum.each(players, &queued/1)
       assert Worker.sweep() == 1
-
-      assert recorded?(alice.id, bob.id) and recorded?(bob.id, alice.id)
 
       for player <- players, do: {:ok, _} = player |> Repo.reload!() |> Lobbies.leave_lobby()
       %{alice: Repo.reload!(alice), bob: Repo.reload!(bob)}

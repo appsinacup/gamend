@@ -114,9 +114,12 @@ defmodule Gamend.Bans do
     An account ban needs an existing user that is not an admin: banning an admin
     would let one admin lock another (or themselves) out of the console.
     
+    The `before_ban_create/1` hook may change `:expires_at` and `:reason`, or
+    refuse: `{:error, {:hook_rejected, reason}}`.
+    
   """
   @spec ban(Gamend.Bans.Ban.kind(), String.t(), keyword()) ::
-          {:ok, Gamend.Bans.Ban.t()} | {:error, Ecto.Changeset.t()}
+          {:ok, Gamend.Bans.Ban.t()} | {:error, Ecto.Changeset.t() | {:hook_rejected, term()}}
   def ban(_kind, _subject, _opts \\ []) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
@@ -238,14 +241,18 @@ defmodule Gamend.Bans do
   @doc ~S"""
     Ends the active ban on `subject`, if it has one. `:by` is the person's user
     id; a chat ban names its reach with `:scope` and `:scope_ref_id`. Answers the
-    bans it ended (none, or one).
+    bans it ended (none, or one), or `{:error, {:hook_rejected, reason}}` when the
+    `before_ban_lift/1` hook refuses.
     
   """
-  @spec lift(Gamend.Bans.Ban.kind(), String.t(), keyword()) :: {:ok, [Gamend.Bans.Ban.t()]}
+  @spec lift(Gamend.Bans.Ban.kind(), String.t(), keyword()) ::
+          {:ok, [Gamend.Bans.Ban.t()]} | {:error, {:hook_rejected, term()}}
   def lift(_kind, _subject, _opts \\ []) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
-        {:ok, nil}
+        if reason = Application.get_env(:gamend_sdk, :stub_error),
+          do: {:error, reason},
+          else: {:ok, nil}
 
       _ ->
         raise "Gamend.Bans.lift/3 is a stub - only available at runtime on Gamend"
@@ -261,11 +268,13 @@ defmodule Gamend.Bans do
   @spec lift_ban(
           Gamend.Bans.Ban.t(),
           keyword()
-        ) :: {:ok, [Gamend.Bans.Ban.t()]}
+        ) :: {:ok, [Gamend.Bans.Ban.t()]} | {:error, {:hook_rejected, term()}}
   def lift_ban(_ban, _opts \\ []) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
-        {:ok, nil}
+        if reason = Application.get_env(:gamend_sdk, :stub_error),
+          do: {:error, reason},
+          else: {:ok, nil}
 
       _ ->
         raise "Gamend.Bans.lift_ban/2 is a stub - only available at runtime on Gamend"

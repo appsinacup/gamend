@@ -209,6 +209,16 @@ defmodule Gamend.Hooks do
   - `matchmaking_form_matches/2` - Replaces the matcher for one bucket, receives `(params, tickets)`. Return ticket groups or `:default`
   - `matchmaking_seat_match/1` - Once per formed match, receives its tickets. Return a `Gamend.MatchSeating`, `:default` for core's seat, or `{:error, reason}` to put the tickets back
   - `after_matchmaking_matched/2` - After a match is seated (fire-and-forget), receives `(tickets, lobby_id)`
+  - `before_matchmaking_matched/2` - A match is seated and its players cannot queue again yet, receives `(tickets, lobby_id)`. The match waits for it, up to 5 seconds; it cannot refuse
+  - `before_wallet_change/2` - Before a grant or a spend, receives `(user_id, change)`. Return `{:ok, change}` to allow (another `"delta"` of the same sign included) or `{:error, reason}` to refuse
+  - `before_inventory_change/2` - The same for an item stack
+  - `before_score_submit/2` - Before a score is written, receives `(leaderboard, attrs)`. Return `{:ok, attrs}` or `{:error, reason}`
+  - `before_kv_put/2` - Before a key is written, receives `(key, entry)`. Return `{:ok, entry}` or `{:error, reason}`
+  - `before_kv_delete/2` - Before a key is deleted, receives `(key, scope)`. Veto-only
+  - `before_friend_request/2` - Before a friend request, receives `(requester_id, target_id)`. Veto-only
+  - `before_ban_create/1` - Before a ban or a mute, receives its attrs. Return `{:ok, attrs}` or `{:error, reason}`
+  - `before_ban_lift/1` - Before a ban is lifted. Veto-only
+  - `before_friend_block/2`, `before_group_leave/2`, `before_party_leave/2` - Run first; cannot refuse
   - `before_kv_get/2` - Called before a client KV `get` to return a KV access decision such as `:public`, `:owner_only`, or `:server_only`
 
     ## Custom RPC Functions
@@ -532,6 +542,104 @@ defmodule Gamend.Hooks do
                       before_tournament_result: 2,
                       after_tournament_match_resolved: 1,
                       after_tournament_finished: 2
+
+  # ── Gates on the server's own writes ─────────────────────────────────────
+  #
+  # Synchronous: the write waits for the answer, and `{:error, reason}` refuses
+  # it (`{:error, {:hook_rejected, reason}}` to the caller). A hook that calls
+  # the function it gates runs itself again: pass `skip_hooks: true` there.
+
+  @doc """
+  Before a wallet changes: every `Gamend.Economy.grant/4` and `spend/4`.
+
+  `change` has string keys: `"currency"`, `"delta"` (negative for a spend),
+  `"reason"` and `"metadata"`. Return it with another `"delta"` of the same sign
+  (0 changes nothing), `"reason"` or `"metadata"`, or `{:error, reason}` to
+  refuse. Not run for a replayed idempotency key or a guest merge. Inside the
+  caller's transaction it has 5 seconds and must not query: on SQLite the
+  caller holds the only connection.
+  """
+  @callback before_wallet_change(user_id :: String.t(), change :: map()) :: hook_result(map())
+
+  @doc """
+  Before an item stack changes: `Gamend.Inventory.grant_item/4` and
+  `consume_item/4`. As `before_wallet_change/2`, with `"item"` in place of
+  `"currency"`.
+  """
+  @callback before_inventory_change(user_id :: String.t(), change :: map()) :: hook_result(map())
+
+  @doc """
+  Before a score is written to a board that is open. `attrs` has string keys:
+  `"user_id"` or `"label"`, `"key"`, `"score"` and `"metadata"`. Return it with
+  another `"score"` or `"metadata"`, or `{:error, reason}` to refuse.
+  """
+  @callback before_score_submit(Gamend.Leaderboards.Leaderboard.t(), attrs :: map()) ::
+              hook_result(map())
+
+  @doc """
+  Before `Gamend.KV` writes a key (`put`, `create_entry`, `update_entry`), for
+  server code and the admin alike. `entry` has string keys: `"value"`,
+  `"metadata"`, `"user_id"` and `"lobby_id"`. Return it with another `"value"`
+  or `"metadata"`, or `{:error, reason}` to refuse. The transaction rule of
+  `before_wallet_change/2` applies.
+  """
+  @callback before_kv_put(key :: String.t(), entry :: map()) :: hook_result(map())
+
+  @doc """
+  Before `Gamend.KV` deletes one key; `scope` has `"user_id"` and `"lobby_id"`.
+  Veto-only. Core's own cleanups (a closed lobby, retention) do not ask.
+  """
+  @callback before_kv_delete(key :: String.t(), scope :: map()) ::
+              {:ok, term()} | {:error, term()} | any()
+
+  @doc """
+  Before a friend request is made. Veto-only. Asked on every call, one that
+  repeats a request or accepts the other player's included.
+  """
+  @callback before_friend_request(requester_id :: String.t(), target_id :: String.t()) ::
+              {:ok, term()} | {:error, term()} | any()
+
+  @doc """
+  Before a ban or a chat mute is placed, by anyone: an admin, a room, a plugin,
+  the rate limiter. `attrs` has string keys: `"kind"`, `"subject"`, `"scope"`,
+  `"scope_ref_id"`, `"expires_at"`, `"reason"`, `"source"` and `"by"`. Return it
+  with another `"expires_at"` or `"reason"`, or `{:error, reason}` to refuse.
+  """
+  @callback before_ban_create(attrs :: map()) :: hook_result(map())
+
+  @doc """
+  Before a ban in force is lifted. Veto-only. Not asked when a ban runs out or
+  a new one replaces it.
+  """
+  @callback before_ban_lift(ban()) :: {:ok, term()} | {:error, term()} | any()
+
+  # These run first and cannot refuse: a player may always block and leave.
+  @callback before_friend_block(blocker_id :: String.t(), blocked_id :: String.t()) :: any()
+  @callback before_group_leave(user_id :: String.t(), group_id :: String.t()) :: any()
+  @callback before_party_leave(user(), party()) :: any()
+
+  @doc """
+  A match is seated and its players cannot queue again yet: the place to record
+  who played with whom. The match waits for it, up to 5 seconds, then
+  `match_found` is sent. Cannot refuse (`matchmaking_seat_match/1` can); a
+  failure is logged and the match goes on. A lobby deleted meanwhile ends the
+  match after this ran: its players go back to the queue.
+  """
+  @callback before_matchmaking_matched(tickets :: [struct()], lobby_id :: String.t()) ::
+              any()
+
+  @optional_callbacks before_wallet_change: 2,
+                      before_inventory_change: 2,
+                      before_score_submit: 2,
+                      before_kv_put: 2,
+                      before_kv_delete: 2,
+                      before_friend_request: 2,
+                      before_ban_create: 1,
+                      before_ban_lift: 1,
+                      before_friend_block: 2,
+                      before_group_leave: 2,
+                      before_party_leave: 2,
+                      before_matchmaking_matched: 2
 
   @callback before_chat_message(user(), attrs :: map()) :: hook_result(map())
   @callback after_chat_message(message()) :: any()

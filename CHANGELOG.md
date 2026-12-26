@@ -2,6 +2,7 @@
 
 - [added] Every SDK signs in with emailed codes, password resets, email changes, Google and Apple, and a guest's progress joins the account. A host can limit new passwords to ASCII characters, and a plugin can add its own password rules.
 - [added] A game can keep recent opponents apart in matchmaking and leave the rest to the built-in matcher; the guide has a ready recipe.
+- [added] A plugin can refuse or change more: wallet and item changes, scores, key-value writes, friend requests and bans. It hears of a block and of leaving a group or party first, and records a match before its players can queue again. **Hosts:** granting, spending, scoring, banning, lifting a ban and deleting a key can now answer `{:error, {:hook_rejected, reason}}`.
 - [added] One time zone for the whole server: quest resets, schedules and tournaments follow it.
 - [added] Names go through the chat word filter, with a game's own word lists. A host can offer its own avatar pictures.
 - [added] Lobbies, parties, ready checks and tickets can be replaced in one step. Many key-value rows at once, typed Balaur replies and private CAs in the C++ SDK.

@@ -1142,6 +1142,9 @@ defmodule Gamend.Parties do
         # Stale reference, just clear it
         with {:ok, _user} <- clear_party_id(user), do: {:ok, :left}
       else
+        # Runs first, before the party's lock, and cannot refuse: a player may
+        # always leave.
+        _ = Gamend.Hooks.internal_call(:before_party_leave, [user, party])
         do_leave_party(user, party)
       end
     end

@@ -76,8 +76,12 @@ defmodule Gamend.Bans do
 
   An account ban needs an existing user that is not an admin: banning an admin
   would let one admin lock another (or themselves) out of the console.
+
+  The `before_ban_create/1` hook may change `:expires_at` and `:reason`, or
+  refuse: `{:error, {:hook_rejected, reason}}`.
   """
-  @spec ban(Ban.kind(), String.t(), keyword()) :: {:ok, Ban.t()} | {:error, Ecto.Changeset.t()}
+  @spec ban(Ban.kind(), String.t(), keyword()) ::
+          {:ok, Ban.t()} | {:error, Ecto.Changeset.t() | {:hook_rejected, term()}}
   def ban(kind, subject, opts \\ []) when is_binary(subject) do
     now = DateTime.utc_now(:second)
 
@@ -93,10 +97,37 @@ defmodule Gamend.Bans do
       banned_by: Keyword.get(opts, :by)
     }
 
+    with {:ok, attrs} <- run_before_create(attrs), do: place(attrs, now)
+  end
+
+  # The hook sees `"by"`, `ban/3`'s own word; who is banned and by whom stay the
+  # caller's.
+  defp run_before_create(attrs) do
+    {by, proposed} = Map.pop(attrs, :banned_by)
+    proposed = proposed |> Map.delete(:user_id) |> Map.put(:by, by)
+
+    case Gamend.Hooks.gate(:before_ban_create, [proposed]) do
+      {:ok, %{} = changed} ->
+        {:ok,
+         %{
+           attrs
+           | expires_at: changed |> Map.get("expires_at", attrs.expires_at) |> truncate(),
+             reason: Map.get(changed, "reason", attrs.reason)
+         }}
+
+      {:ok, _other} ->
+        {:ok, attrs}
+
+      {:error, _reason} = refused ->
+        refused
+    end
+  end
+
+  defp place(%{kind: kind, subject: subject, banned_by: by} = attrs, now) do
     target = Ban.target(kind, subject, attrs.scope, attrs.scope_ref_id)
 
     AfterCommit.transact(fn ->
-      replaced = lift_rows(target, now, Keyword.get(opts, :by))
+      replaced = lift_rows(target, now, by)
 
       changeset =
         %Ban{}
@@ -123,17 +154,31 @@ defmodule Gamend.Bans do
   target banned again since has a newer one, which this lifts). `opts` as for
   `lift/3`: `:by`.
   """
-  @spec lift_ban(Ban.t(), keyword()) :: {:ok, [Ban.t()]}
+  @spec lift_ban(Ban.t(), keyword()) :: {:ok, [Ban.t()]} | {:error, {:hook_rejected, term()}}
   def lift_ban(%Ban{} = ban, opts \\ []),
     do: lift(ban.kind, ban.subject, [scope: ban.scope, scope_ref_id: ban.scope_ref_id] ++ opts)
 
   @doc """
   Ends the active ban on `subject`, if it has one. `:by` is the person's user
   id; a chat ban names its reach with `:scope` and `:scope_ref_id`. Answers the
-  bans it ended (none, or one).
+  bans it ended (none, or one), or `{:error, {:hook_rejected, reason}}` when the
+  `before_ban_lift/1` hook refuses.
   """
-  @spec lift(Ban.kind(), String.t(), keyword()) :: {:ok, [Ban.t()]}
+  @spec lift(Ban.kind(), String.t(), keyword()) ::
+          {:ok, [Ban.t()]} | {:error, {:hook_rejected, term()}}
   def lift(kind, subject, opts \\ []) when is_atom(kind) and is_binary(subject) do
+    with :ok <- run_before_lift(active(kind, subject, opts)),
+         do: end_active(kind, subject, opts)
+  end
+
+  # Nothing in force is nothing to ask about.
+  defp run_before_lift(nil), do: :ok
+
+  defp run_before_lift(%Ban{} = ban) do
+    with {:ok, _} <- Gamend.Hooks.gate(:before_ban_lift, [ban]), do: :ok
+  end
+
+  defp end_active(kind, subject, opts) do
     target =
       Ban.target(kind, subject, Keyword.get(opts, :scope), Keyword.get(opts, :scope_ref_id))
 

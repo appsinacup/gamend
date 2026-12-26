@@ -89,6 +89,9 @@ defmodule GamendWeb.Api.V1.Admin.KvController do
 
         {:error, %Ecto.Changeset{} = cs} ->
           unprocessable(conn, cs)
+
+        {:error, reason} ->
+          reply_reason(conn, reason)
       end
     end
   end
@@ -146,7 +149,9 @@ defmodule GamendWeb.Api.V1.Admin.KvController do
           nil
       end
 
-    :ok = KV.delete(key, user_id: user_id, lobby_id: lobby_id)
-    reply_ok(conn)
+    case KV.delete(key, user_id: user_id, lobby_id: lobby_id) do
+      :ok -> reply_ok(conn)
+      {:error, reason} -> reply_reason(conn, reason)
+    end
   end
 end

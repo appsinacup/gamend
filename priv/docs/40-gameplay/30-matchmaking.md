@@ -160,7 +160,7 @@ queued ────► matched      lobby created; match_id points at it
 
 ## Server hooks
 
-Six hooks cover the queue. Four are the usual gate-and-notify pattern; matchmaking_form_matches/2 replaces the matcher for one bucket, and matchmaking_seat_match/1 decides where a formed match sits.
+Seven hooks cover the queue. Four are the usual gate-and-notify pattern; matchmaking_form_matches/2 replaces the matcher for one bucket, and matchmaking_seat_match/1 decides where a formed match sits.
 
 | Hook | When | Returns |
 |---|---|---|
@@ -169,6 +169,7 @@ Six hooks cover the queue. Four are the usual gate-and-notify pattern; matchmaki
 | `after_matchmaking_cancel/2` | After a user's tickets are cancelled, async; not fired when none were queued | Ignored |
 | `matchmaking_form_matches/2` | Once per bucket per sweep | A list of ticket groups, or :default to use the built-in matcher |
 | `matchmaking_seat_match/1` | Once per formed match, its tickets claimed | A `Gamend.MatchSeating`, :default for core's seat, or {:error, reason} to put the tickets back |
+| `before_matchmaking_matched/2` | The players are seated but cannot queue again yet, and `match_found` waits for it (5 seconds at most): record who played with whom here, and it is there before their next match forms. If the lobby is deleted meanwhile, the players go back to the queue and no match is announced | Ignored |
 | `after_matchmaking_matched/2` | After the lobby exists and players are seated, async. A ticket's `lobby_id` is the lobby it filled; the match's lobby is the second argument | Ignored |
 
 ## Server-authoritative queue parameters
@@ -235,7 +236,7 @@ def matchmaking_form_matches(_params, tickets) do
 end
 
 @impl true
-def after_matchmaking_matched(tickets, _lobby_id) do
+def before_matchmaking_matched(tickets, _lobby_id) do
   now = System.os_time(:second)
   ids = Enum.map(tickets, & &1.user_id)
 

@@ -171,8 +171,11 @@ defmodule GamendWeb.Api.V1.Admin.BanController do
       {:ok, ban} ->
         reply_data(conn, ban.id |> Bans.get() |> serialize())
 
-      {:error, changeset} ->
+      {:error, %Ecto.Changeset{} = changeset} ->
         unprocessable(conn, changeset)
+
+      {:error, reason} ->
+        reply_reason(conn, reason)
 
       :invalid ->
         reply_error(
@@ -197,6 +200,7 @@ defmodule GamendWeb.Api.V1.Admin.BanController do
     responses: [
       ok: {"The ban, as it is now", "application/json", AdminBanResponse},
       bad_request: Schemas.error("Invalid id"),
+      forbidden: Schemas.error("Admin required, or a game hook refused (rejected)"),
       not_found: Schemas.error("Not found")
     ]
   )
@@ -206,12 +210,15 @@ defmodule GamendWeb.Api.V1.Admin.BanController do
          %Bans.Ban{} = ban <- Bans.get(ban_id) do
       # Only this ban: a target banned again since has a newer one, which an
       # old row's id must not lift.
-      if Bans.active?(ban) do
-        {:ok, _lifted} =
-          Bans.lift_ban(ban, by: Scope.user_id(conn.assigns[:current_scope]))
-      end
+      lifted =
+        if Bans.active?(ban),
+          do: Bans.lift_ban(ban, by: Scope.user_id(conn.assigns[:current_scope])),
+          else: {:ok, []}
 
-      reply_data(conn, ban.id |> Bans.get() |> serialize())
+      case lifted do
+        {:ok, _bans} -> reply_data(conn, ban.id |> Bans.get() |> serialize())
+        {:error, reason} -> reply_reason(conn, reason)
+      end
     else
       :invalid -> invalid_id(conn)
       nil -> reply_error(conn, :not_found, "not_found")

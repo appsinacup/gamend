@@ -430,6 +430,7 @@ defmodule Gamend.GDScript.API do
       "caller_pid" => [0],
       "caller_user" => [0],
       "exported_functions" => [0, 1],
+      "gate" => [2, 3],
       "idempotency_key" => [0],
       "internal_call" => [1, 2, 3],
       "internal_hooks" => [0],

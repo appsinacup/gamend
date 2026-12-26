@@ -98,7 +98,7 @@ defmodule GamendWeb.AdminLive.Economy do
           "#{done_label(op)} #{qty} #{f["item"]}; quantity now #{quantity}"
         )
       else
-        {:error, reason} -> put_flash(socket, :error, "Failed: #{reason}")
+        {:error, reason} -> put_flash(socket, :error, failure(reason))
         _ -> put_flash(socket, :error, "Enter a user ID, an item and a positive quantity")
       end
 
@@ -142,7 +142,7 @@ defmodule GamendWeb.AdminLive.Economy do
           "#{done_label(op)} #{amount} #{f["currency"]}; balance now #{balance}"
         )
       else
-        {:error, reason} -> put_flash(socket, :error, "Failed: #{reason}")
+        {:error, reason} -> put_flash(socket, :error, failure(reason))
         _ -> put_flash(socket, :error, "Enter a user ID, a currency and a positive amount")
       end
 
@@ -416,4 +416,8 @@ defmodule GamendWeb.AdminLive.Economy do
     </Layouts.app>
     """
   end
+
+  defp failure({:hook_rejected, _} = reason), do: LiveHelpers.failure_message("Failed", reason)
+  defp failure(reason) when is_atom(reason), do: "Failed: #{reason}"
+  defp failure({_tag, %Ecto.Changeset{} = cs}), do: "Failed: #{Shared.error_summary(cs)}"
 end

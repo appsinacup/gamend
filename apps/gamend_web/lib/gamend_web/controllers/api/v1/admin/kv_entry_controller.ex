@@ -101,6 +101,9 @@ defmodule GamendWeb.Api.V1.Admin.KvEntryController do
 
       {:error, %Ecto.Changeset{} = cs} ->
         unprocessable(conn, cs)
+
+      {:error, reason} ->
+        reply_reason(conn, reason)
     end
   end
 
@@ -146,6 +149,9 @@ defmodule GamendWeb.Api.V1.Admin.KvEntryController do
 
       {:error, %Ecto.Changeset{} = cs} ->
         unprocessable(conn, cs)
+
+      {:error, reason} ->
+        reply_reason(conn, reason)
     end
   end
 
@@ -164,8 +170,10 @@ defmodule GamendWeb.Api.V1.Admin.KvEntryController do
   )
 
   def delete(conn, %{"id" => id}) do
-    :ok = KV.delete_entry(id)
-    reply_ok(conn)
+    case KV.delete_entry(id) do
+      :ok -> reply_ok(conn)
+      {:error, reason} -> reply_reason(conn, reason)
+    end
   end
 
   defp normalize_entry_attrs(params) when is_map(params) do

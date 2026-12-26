@@ -12,6 +12,7 @@ defmodule GamendWeb.AdminLive.BanForm do
   alias Gamend.Bans.Ban
   alias Gamend.Chat.Moderation.Notices
   alias GamendWeb.AdminLive.Shared
+  alias GamendWeb.LiveHelpers
   alias GamendWeb.Plugs.IpBan
 
   require Gamend.Bans.BanScope, as: BanScope
@@ -144,7 +145,8 @@ defmodule GamendWeb.AdminLive.BanForm do
 
       case result do
         {:ok, ban} -> notify(ban, form)
-        {:error, changeset} -> {:error, Shared.error_summary(changeset)}
+        {:error, %Ecto.Changeset{} = cs} -> {:error, Shared.error_summary(cs)}
+        {:error, reason} -> {:error, LiveHelpers.failure_message("Failed", reason)}
       end
     end
   end

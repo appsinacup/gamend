@@ -714,6 +714,9 @@ defmodule Gamend.Leaderboards do
 
       iex> submit_score(123, user_id, 23, %{"game" => "match"}, key: "match|60")
       {:ok, %Record{key: "match|60", score: 23}}
+
+  The `before_score_submit/2` hook may change the score or refuse it, answered
+  as `{:error, {:hook_rejected, reason}}`.
   """
   @spec submit_score(String.t(), Ecto.UUID.t(), integer()) :: {:ok, Record.t()} | {:error, term()}
   @spec submit_score(String.t(), Ecto.UUID.t(), integer(), map()) ::
@@ -730,9 +733,13 @@ defmodule Gamend.Leaderboards do
          # 500 rather than an answer.
          {:user, true} <- {:user, Accounts.user_exists?(user_id)},
          {:ended, false} <- {:ended, Leaderboard.ended?(leaderboard)} do
-      leaderboard
-      |> do_submit_score(user_id, score, metadata, key_opt(opts))
-      |> run_after_score_submitted()
+      proposed = %{user_id: user_id, key: key_opt(opts), score: score, metadata: metadata}
+
+      with {:ok, score, metadata} <- run_before_score_submit(leaderboard, proposed) do
+        leaderboard
+        |> do_submit_score(user_id, score, metadata, proposed.key)
+        |> run_after_score_submitted()
+      end
     else
       {:board, nil} -> {:error, :leaderboard_not_found}
       {:user, false} -> {:error, :user_not_found}
@@ -763,9 +770,31 @@ defmodule Gamend.Leaderboards do
         if Leaderboard.ended?(leaderboard) do
           {:error, :leaderboard_ended}
         else
-          do_submit_label_score(leaderboard, label, score, metadata, key_opt(opts))
-          |> run_after_score_submitted()
+          proposed = %{label: label, key: key_opt(opts), score: score, metadata: metadata}
+
+          with {:ok, score, metadata} <- run_before_score_submit(leaderboard, proposed) do
+            leaderboard
+            |> do_submit_label_score(label, score, metadata, proposed.key)
+            |> run_after_score_submitted()
+          end
         end
+    end
+  end
+
+  # The game may refuse a score or change it and its metadata; whose it is, and
+  # on which key, stay the caller's.
+  defp run_before_score_submit(leaderboard, %{metadata: sent} = proposed) do
+    case Gamend.Hooks.gate(:before_score_submit, [leaderboard, proposed]) do
+      # Metadata the hook left alone is the record's own changeset to judge.
+      {:ok, %{"score" => score, "metadata" => metadata}}
+      when is_integer(score) and (is_map(metadata) or metadata == sent) ->
+        {:ok, score, metadata}
+
+      {:ok, _invalid} ->
+        {:error, {:hook_rejected, :invalid_score}}
+
+      {:error, _reason} = refused ->
+        refused
     end
   end
 

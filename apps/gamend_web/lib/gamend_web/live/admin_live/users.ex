@@ -873,12 +873,17 @@ defmodule GamendWeb.AdminLive.Users do
 
   def handle_event("lift_user_ban", _params, socket) do
     user = socket.assigns.selected_user
-    {:ok, _lifted} = Bans.lift(:account, user.id, by: Scope.user_id(socket.assigns.current_scope))
 
-    {:noreply,
-     socket
-     |> assign(:selected_ban, nil)
-     |> put_flash(:info, "The ban on #{user_display(user)} is lifted")}
+    case Bans.lift(:account, user.id, by: Scope.user_id(socket.assigns.current_scope)) do
+      {:ok, _lifted} ->
+        {:noreply,
+         socket
+         |> assign(:selected_ban, nil)
+         |> put_flash(:info, "The ban on #{user_display(user)} is lifted")}
+
+      {:error, reason} ->
+        {:noreply, put_flash(socket, :error, LiveHelpers.failure_message("Lift failed", reason))}
+    end
   end
 
   event("cancel_user_deletion", id: :uuid)

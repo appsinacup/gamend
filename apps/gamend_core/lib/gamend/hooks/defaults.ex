@@ -9,7 +9,7 @@ defmodule Gamend.Hooks.Defaults do
   # so a plugin behaves the same whether Mix builds it against the SDK or the
   # engine builds it in-process (`Gamend.Hooks.PluginBuilder.InProcess`).
   #
-  # Quoted code split across three attributes: one quote block this long is
+  # Quoted code split across four attributes: one quote block this long is
   # past credo's LongQuoteBlocks, and a function holding one counts every
   # branch of the code it quotes.
 
@@ -304,6 +304,47 @@ defmodule Gamend.Hooks.Defaults do
 
   @more_default_callbacks more_default_callbacks
 
+  gate_callbacks =
+    quote do
+      @impl true
+      def before_wallet_change(_user_id, change), do: {:ok, change}
+
+      @impl true
+      def before_inventory_change(_user_id, change), do: {:ok, change}
+
+      @impl true
+      def before_score_submit(_leaderboard, attrs), do: {:ok, attrs}
+
+      @impl true
+      def before_kv_put(_key, entry), do: {:ok, entry}
+
+      @impl true
+      def before_kv_delete(_key, _scope), do: :ok
+
+      @impl true
+      def before_friend_request(_requester_id, _target_id), do: :ok
+
+      @impl true
+      def before_ban_create(attrs), do: {:ok, attrs}
+
+      @impl true
+      def before_ban_lift(_ban), do: :ok
+
+      @impl true
+      def before_friend_block(_blocker_id, _blocked_id), do: :ok
+
+      @impl true
+      def before_group_leave(_user_id, _group_id), do: :ok
+
+      @impl true
+      def before_party_leave(_user, _party), do: :ok
+
+      @impl true
+      def before_matchmaking_matched(_tickets, _lobby_id), do: :ok
+    end
+
+  @gate_callbacks gate_callbacks
+
   overridable_callbacks =
     quote do
       defoverridable after_startup: 0,
@@ -396,7 +437,19 @@ defmodule Gamend.Hooks.Defaults do
                      tournament_match_expired: 1,
                      before_tournament_result: 2,
                      after_tournament_match_resolved: 1,
-                     after_tournament_finished: 2
+                     after_tournament_finished: 2,
+                     before_wallet_change: 2,
+                     before_inventory_change: 2,
+                     before_score_submit: 2,
+                     before_kv_put: 2,
+                     before_kv_delete: 2,
+                     before_friend_request: 2,
+                     before_ban_create: 1,
+                     before_ban_lift: 1,
+                     before_friend_block: 2,
+                     before_group_leave: 2,
+                     before_party_leave: 2,
+                     before_matchmaking_matched: 2
     end
 
   @overridable_callbacks overridable_callbacks
@@ -421,6 +474,7 @@ defmodule Gamend.Hooks.Defaults do
 
       unquote(@default_callbacks)
       unquote(@more_default_callbacks)
+      unquote(@gate_callbacks)
       unquote(@overridable_callbacks)
     end
   end

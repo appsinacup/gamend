@@ -311,7 +311,19 @@ defmodule Gamend.Matchmaking.Match do
 
   # The lobby was deleted after its players were seated (an admin, retention):
   # there is no match to announce, so the tickets wait for the next sweep.
+  #
+  # `before_matchmaking_matched` comes first, while the tickets are still held:
+  # `assign_lobby/2` is what frees the players to queue again, so what the hook
+  # records is there before the next match of any of them is formed.
   defp announce_match(tickets, lobby) do
+    _ =
+      with {:error, reason} <-
+             Gamend.Hooks.internal_call(:before_matchmaking_matched, [tickets, lobby.id],
+               timeout_ms: @seat_hook_timeout_ms
+             ) do
+        Logger.warning("matchmaking: before_matchmaking_matched failed: #{inspect(reason)}")
+      end
+
     case Matchmaking.assign_lobby(tickets, lobby.id) do
       :ok ->
         Broadcast.match_found(tickets, lobby.id)

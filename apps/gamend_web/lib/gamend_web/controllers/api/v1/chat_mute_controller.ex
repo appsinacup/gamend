@@ -316,6 +316,9 @@ defmodule GamendWeb.Api.V1.ChatMuteController do
 
           {:error, %Ecto.Changeset{} = changeset} ->
             unprocessable(conn, changeset)
+
+          {:error, reason} ->
+            reply_reason(conn, reason)
         end
     end
   end
@@ -326,8 +329,10 @@ defmodule GamendWeb.Api.V1.ChatMuteController do
         reply_error(conn, :bad_request, "invalid_target_user_id")
 
       target_user_id ->
-        {:ok, count} = Chat.unmute_user(target_user_id, scope, scope_ref_id, actor.id)
-        reply_data(conn, %{deleted: count})
+        case Chat.unmute_user(target_user_id, scope, scope_ref_id, actor.id) do
+          {:ok, count} -> reply_data(conn, %{deleted: count})
+          {:error, reason} -> reply_reason(conn, reason)
+        end
     end
   end
 

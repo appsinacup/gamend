@@ -338,7 +338,8 @@ defmodule Gamend.Friends do
       A target who turned friend requests off (`Gamend.Accounts.Preferences.friend_requests?/1`)
       gets no new one: `:friend_requests_off`. Their own request is still accepted by this.
       Fails with `:cannot_friend_self`, `:blocked`, `:friend_requests_off`,
-      `:too_many_pending_requests` or the changeset.
+      `:too_many_pending_requests`, `{:hook_rejected, reason}` when the
+      `before_friend_request` hook refuses, or the changeset.
       
   """
   @spec create_request(Gamend.Accounts.User.t() | user_id(), user_id()) ::
@@ -349,6 +350,7 @@ defmodule Gamend.Friends do
              | :blocked
              | :friend_requests_off
              | :too_many_pending_requests
+             | {:hook_rejected, term()}
              | accept_error()
              | Ecto.Changeset.t()}
   def create_request(_requester_id, _target_id) do

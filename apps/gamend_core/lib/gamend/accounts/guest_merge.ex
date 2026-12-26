@@ -133,8 +133,13 @@ defmodule Gamend.Accounts.GuestMerge do
           :kept
 
         :error ->
-          {:ok, _} = Gamend.KV.put(entry.key, entry.value, entry.metadata, user_id: user_id)
-          :ok = Gamend.KV.delete(entry.key, user_id: guest_id)
+          {:ok, _} =
+            Gamend.KV.put(entry.key, entry.value, entry.metadata,
+              user_id: user_id,
+              skip_hooks: true
+            )
+
+          :ok = Gamend.KV.delete(entry.key, user_id: guest_id, skip_hooks: true)
       end
     end
   end
@@ -157,6 +162,9 @@ defmodule Gamend.Accounts.GuestMerge do
     end
   end
 
+  # The move asks no hook (`skip_hooks`): a refusal, or a changed amount, between
+  # the two halves would lose what the player owns.
+  #
   # Moved, not copied. The balances were read (through the cache) and granted
   # to the account while the guest kept them until its deletion, which runs
   # after the sign-in and asynchronously; the guest's still-valid token or
@@ -182,11 +190,16 @@ defmodule Gamend.Accounts.GuestMerge do
           fn ->
             Economy.spend(guest_id, currency, amount,
               reason: "guest_merge",
-              idempotency_key: key <> ":out"
+              idempotency_key: key <> ":out",
+              skip_hooks: true
             )
           end,
           fn ->
-            Economy.grant(user_id, currency, amount, reason: "guest_merge", idempotency_key: key)
+            Economy.grant(user_id, currency, amount,
+              reason: "guest_merge",
+              idempotency_key: key,
+              skip_hooks: true
+            )
           end
         )
         |> case do
@@ -217,13 +230,15 @@ defmodule Gamend.Accounts.GuestMerge do
           fn ->
             Inventory.consume_item(guest_id, item, quantity,
               reason: "guest_merge",
-              idempotency_key: key <> ":out"
+              idempotency_key: key <> ":out",
+              skip_hooks: true
             )
           end,
           fn ->
             Inventory.grant_item(user_id, item, quantity,
               reason: "guest_merge",
-              idempotency_key: key
+              idempotency_key: key,
+              skip_hooks: true
             )
           end
         )

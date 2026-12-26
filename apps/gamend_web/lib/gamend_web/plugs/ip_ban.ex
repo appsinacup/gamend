@@ -41,19 +41,26 @@ defmodule GamendWeb.Plugs.IpBan do
   The ban takes effect locally right away, is persisted to the database,
   and is broadcast to the other app instances.
   """
-  @spec ban(String.t(), keyword()) :: {:ok, Bans.Ban.t()} | {:error, Ecto.Changeset.t()}
+  @spec ban(String.t(), keyword()) ::
+          {:ok, Bans.Ban.t()} | {:error, Ecto.Changeset.t() | {:hook_rejected, term()}}
   def ban(ip, opts \\ []), do: Bans.ban(:ip, GamendWeb.RateLimit.ip_key(ip), opts)
 
   @doc """
   Lift the ban on the given IP (locally, persisted, and cluster-wide): the
   ban on its /64 for IPv6, and any on the exact address, which is how IPv6
-  bans were stored before they covered the /64.
+  bans were stored before they covered the /64. `{:error, {:hook_rejected,
+  reason}}` when the `before_ban_lift/1` hook refuses.
   """
-  @spec unban(String.t(), keyword()) :: :ok
+  @spec unban(String.t(), keyword()) :: :ok | {:error, {:hook_rejected, term()}}
   def unban(ip, opts \\ []) do
     [GamendWeb.RateLimit.ip_key(ip), ip]
     |> Enum.uniq()
-    |> Enum.each(&Bans.lift(:ip, &1, opts))
+    |> Enum.reduce(:ok, fn subject, result ->
+      case Bans.lift(:ip, subject, opts) do
+        {:ok, _lifted} -> result
+        {:error, _reason} = refused -> refused
+      end
+    end)
   end
 
   @doc "Check if an IP is currently banned: itself, or its /64 for IPv6."

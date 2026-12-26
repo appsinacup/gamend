@@ -13,6 +13,10 @@ defmodule Gamend.Matchmaking.Ticket do
   (backfill): a match seats the other players there instead of in a new
   lobby. `size` and `capacity` are what the sweep read for it, the lobby's
   members and seats (1 and nil for any other ticket).
+
+  `match_id` is the lobby a matched ticket was seated in, until that lobby is
+  deleted; `seated_at` says it was seated whether or not the lobby is still
+  there. Only `Gamend.Matchmaking.assign_lobby/2` writes them.
   """
 
   use Gamend.Schema
@@ -39,6 +43,7 @@ defmodule Gamend.Matchmaking.Ticket do
     field :queued_at, :utc_datetime_usec
     field :matched_at, :utc_datetime_usec
     field :match_id, :binary_id
+    field :seated_at, :utc_datetime_usec
     field :size, :integer, virtual: true, default: 1
     field :capacity, :integer, virtual: true
 

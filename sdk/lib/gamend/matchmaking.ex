@@ -214,6 +214,40 @@ defmodule Gamend.Matchmaking do
   end
 
   @doc ~S"""
+    The matches core's own matcher forms from `tickets`, as a list of ticket
+    groups: what a game's `matchmaking_form_matches/2` answers when it wants the
+    built-in rules (oldest first, sizes and timeouts, whole parties, backfill)
+    with something of its own added. A ticket in no group stays queued.
+    
+    Players who blocked each other are always kept apart. Opts:
+    
+      * `:avoid` - more pairs of user ids never to put in one match, each a
+        `{user_id, user_id}` in either order. They hold for as long as the
+        caller passes them: leave a pair out once its players have waited long
+        enough. Members of one party stay together whatever is said here.
+    
+    ## Examples
+    
+        def matchmaking_form_matches(_params, tickets) do
+          Gamend.Matchmaking.form_matches(tickets, avoid: recent_pairs(tickets))
+        end
+    
+  """
+  @spec form_matches(
+          [Gamend.Matchmaking.Ticket.t()],
+          keyword()
+        ) :: [[Gamend.Matchmaking.Ticket.t()]]
+  def form_matches(_tickets, _opts \\ []) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        []
+
+      _ ->
+        raise "Gamend.Matchmaking.form_matches/2 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Fetches a ticket by id, or nil when the id is unknown or malformed.
   """
   @spec get_ticket(Ecto.UUID.t()) :: Gamend.Matchmaking.Ticket.t() | nil

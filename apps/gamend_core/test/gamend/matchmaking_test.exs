@@ -393,6 +393,45 @@ defmodule Gamend.MatchmakingTest do
     end
   end
 
+  describe "queueing again once the match's lobby is gone" do
+    defp gone_and_queue_again(player, ticket, lobby_id) do
+      # The deletion took `match_id` with it: the ticket was seated all the
+      # same, and holds nobody.
+      assert Lobbies.get_lobby(lobby_id) == nil
+      assert %Ticket{status: "matched", match_id: nil} = Repo.get!(Ticket, ticket.id)
+
+      assert {:ok, %Ticket{status: "queued"}} =
+               player |> Repo.reload!() |> Matchmaking.join(%{"mode" => "duel"}, 2, 2)
+    end
+
+    test "a hosted lobby its last player left" do
+      host = user()
+      {:ok, lobby} = Lobbies.create_lobby(%{host_id: host.id, max_users: 2})
+      other = user()
+      host |> Repo.reload!() |> ticket!()
+      ticket = ticket!(other)
+      assert Worker.sweep() == 1
+      assert Repo.get!(Ticket, ticket.id).match_id == lobby.id
+
+      for player <- [host, other],
+          do: {:ok, _} = player |> Repo.reload!() |> Lobbies.leave_lobby()
+
+      gone_and_queue_again(other, ticket, lobby.id)
+    end
+
+    test "a match's own lobby the game deleted" do
+      alice = user()
+      ticket = ticket!(alice)
+      ticket!(user())
+      assert Worker.sweep() == 1
+
+      lobby = Lobbies.get_lobby!(Repo.get!(Ticket, ticket.id).match_id)
+      {:ok, _} = Lobbies.delete_lobby(lobby)
+
+      gone_and_queue_again(alice, ticket, lobby.id)
+    end
+  end
+
   describe "Worker.sweep/0 end to end" do
     test "matches two compatible tickets into a hidden locked lobby" do
       alice = user()

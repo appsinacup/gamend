@@ -584,6 +584,7 @@ defmodule Gamend.GDScript.API do
       "current_ticket" => [1],
       "discard" => [1, 2],
       "expire_queued" => [1],
+      "form_matches" => [1, 2],
       "get_ticket" => [1],
       "join" => [2, 3, 4],
       "list_queued_by_params" => [0],

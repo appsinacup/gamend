@@ -8,6 +8,7 @@ defmodule Gamend.MatchmakingHooksTest do
 
   alias Gamend.AccountsFixtures
   alias Gamend.Friends
+  alias Gamend.Lobbies
   alias Gamend.Matchmaking
   alias Gamend.Matchmaking.Ticket
   alias Gamend.Matchmaking.Worker
@@ -72,6 +73,60 @@ defmodule Gamend.MatchmakingHooksTest do
     def matchmaking_form_matches(_params, tickets) do
       ghost = %{hd(tickets) | id: Ecto.UUID.generate()}
       [[hd(tickets), ghost]]
+    end
+  end
+
+  # The guide's recipe (30-matchmaking.md, *Avoid recent opponents*), word for
+  # word: change both.
+  defmodule RecentOpponentsHook do
+    use Gamend.Hooks
+
+    @recent "recent_opponents"
+    # How long two players are kept apart after a match, and how long either
+    # waits for someone new before they may meet again.
+    @remember_s 30 * 60
+    @give_up_ms 30_000
+
+    @impl true
+    def matchmaking_form_matches(_params, tickets) do
+      Gamend.Matchmaking.form_matches(tickets, avoid: recent_pairs(tickets))
+    end
+
+    @impl true
+    def after_matchmaking_matched(tickets, _lobby_id) do
+      now = System.os_time(:second)
+      ids = Enum.map(tickets, & &1.user_id)
+
+      for id <- ids do
+        met = Map.new(ids -- [id], &{&1, now})
+        Gamend.KV.put(@recent, Map.merge(recent(id), met), %{}, user_id: id)
+      end
+    end
+
+    # The history is the server's: no client reads who a player met.
+    @impl true
+    def before_kv_get(@recent, _opts), do: :server_only
+    def before_kv_get(key, opts), do: super(key, opts)
+
+    defp recent_pairs(tickets) do
+      now = DateTime.utc_now()
+
+      waiting =
+        for ticket <- tickets,
+            DateTime.diff(now, ticket.queued_at, :millisecond) < @give_up_ms,
+            into: MapSet.new(),
+            do: ticket.user_id
+
+      for id <- waiting, {other, _met_at} <- recent(id), other in waiting, do: {id, other}
+    end
+
+    defp recent(user_id) do
+      since = System.os_time(:second) - @remember_s
+
+      case Gamend.KV.get(@recent, user_id: user_id) do
+        {:ok, %{value: met}} -> Map.filter(met, fn {_id, at} -> at > since end)
+        :error -> %{}
+      end
     end
   end
 
@@ -160,6 +215,105 @@ defmodule Gamend.MatchmakingHooksTest do
       {:ok, _} = Matchmaking.join(player(1200), %{"mode" => "ranked"})
       assert Worker.sweep() == 0
       assert Matchmaking.stats().queued == 1
+    end
+  end
+
+  # The after hook runs async, so what it wrote is waited for.
+  defp recorded?(id, other, tries \\ 50) do
+    case Gamend.KV.get("recent_opponents", user_id: id) do
+      {:ok, %{value: %{^other => _}}} -> true
+      _ when tries == 0 -> false
+      _ -> Process.sleep(20) && recorded?(id, other, tries - 1)
+    end
+  end
+
+  describe "form_matches/2" do
+    defp queued(user, params \\ %{"mode" => "duel"}) do
+      {:ok, ticket} = Matchmaking.join(user, params, 2, 2)
+      ticket
+    end
+
+    defp user_ids(matches), do: Enum.map(matches, &Enum.map(&1, fn t -> t.user_id end))
+
+    test "with no pairs to avoid, matches as core does" do
+      [a, b, c] = tickets = for _ <- 1..3, do: queued(player(1000))
+
+      assert Matchmaking.form_matches(tickets) == [[a, b]]
+      assert Matchmaking.form_matches([c]) == []
+    end
+
+    test "keeps a pair apart in either order, and matches each with someone else" do
+      [a, b, c] = tickets = for _ <- 1..3, do: queued(player(1000))
+
+      for pair <- [{a.user_id, b.user_id}, {b.user_id, a.user_id}] do
+        assert user_ids(Matchmaking.form_matches(tickets, avoid: [pair])) ==
+                 [[a.user_id, c.user_id]]
+      end
+
+      assert Matchmaking.form_matches([a, b], avoid: [{b.user_id, a.user_id}]) == []
+    end
+
+    test "keeps blocked players apart whatever it is told to avoid" do
+      alice = player(1000)
+      bob = player(1000)
+      {:ok, _} = Friends.block_user(alice, bob.id)
+      tickets = [queued(alice), queued(bob)]
+
+      assert Matchmaking.form_matches(tickets) == []
+      assert Matchmaking.form_matches(tickets, avoid: [{Ecto.UUID.generate(), alice.id}]) == []
+    end
+
+    test "never splits a party over a pair in it" do
+      leader = player(1000)
+      {:ok, party} = Gamend.Parties.create_party(leader)
+      mate = player(1000) |> Ecto.Changeset.change(party_id: party.id) |> Repo.update!()
+      leader |> Repo.reload!() |> queued()
+      tickets = Matchmaking.list_tickets(status: "queued")
+
+      assert [[_, _]] = Matchmaking.form_matches(tickets, avoid: [{leader.id, mate.id}])
+    end
+  end
+
+  describe "the guide's recent-opponents recipe" do
+    setup do
+      install(RecentOpponentsHook)
+      [alice, bob] = players = [player(1000), player(1000)]
+      Enum.each(players, &queued/1)
+      assert Worker.sweep() == 1
+
+      assert recorded?(alice.id, bob.id) and recorded?(bob.id, alice.id)
+
+      for player <- players, do: {:ok, _} = player |> Repo.reload!() |> Lobbies.leave_lobby()
+      %{alice: Repo.reload!(alice), bob: Repo.reload!(bob)}
+    end
+
+    test "two who met wait for someone new, in any queue", %{alice: alice, bob: bob} do
+      ranked = %{"mode" => "ranked"}
+      queued(alice, ranked)
+      queued(bob, ranked)
+      assert Worker.sweep() == 0
+
+      carol = player(1000)
+      queued(carol, ranked)
+      assert Worker.sweep() == 1
+      assert Matchmaking.current_ticket(alice.id) == nil
+      assert Matchmaking.current_ticket(carol.id) == nil
+      assert Matchmaking.current_ticket(bob.id)
+    end
+
+    test "with nobody else they meet again once one waited long enough", ctx do
+      ticket = queued(ctx.alice)
+      queued(ctx.bob)
+      assert Worker.sweep() == 0
+
+      waited = DateTime.add(DateTime.utc_now(), -31, :second)
+      Repo.update_all(from(t in Ticket, where: t.id == ^ticket.id), set: [queued_at: waited])
+      assert Worker.sweep() == 1
+    end
+
+    test "no client reads the history" do
+      assert RecentOpponentsHook.before_kv_get("recent_opponents", []) == :server_only
+      assert RecentOpponentsHook.before_kv_get("motd", []) == :public
     end
   end
 

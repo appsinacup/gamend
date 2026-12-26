@@ -218,6 +218,62 @@ The server re-checks whatever you return: groups containing a ticket from outsid
 
 A worked example combining both (a string mode validated on join and an integer rating used in the matcher) ships in modules/plugins_examples/example_hook. To compute the rating itself, see [Ratings](/docs/ratings).
 
+### Avoid recent opponents
+
+In a small queue, two players who finish together and queue again meet again. To keep them apart for a while, remember who met whom and pass those pairs to `Gamend.Matchmaking.form_matches/2`. It is the built-in matcher, with `avoid:` pairs it never puts in one match; blocks, parties, sizes, timeouts and backfill work as before.
+
+```elixir
+@recent "recent_opponents"
+# How long two players are kept apart after a match, and how long either
+# waits for someone new before they may meet again.
+@remember_s 30 * 60
+@give_up_ms 30_000
+
+@impl true
+def matchmaking_form_matches(_params, tickets) do
+  Gamend.Matchmaking.form_matches(tickets, avoid: recent_pairs(tickets))
+end
+
+@impl true
+def after_matchmaking_matched(tickets, _lobby_id) do
+  now = System.os_time(:second)
+  ids = Enum.map(tickets, & &1.user_id)
+
+  for id <- ids do
+    met = Map.new(ids -- [id], &{&1, now})
+    Gamend.KV.put(@recent, Map.merge(recent(id), met), %{}, user_id: id)
+  end
+end
+
+# The history is the server's: no client reads who a player met.
+@impl true
+def before_kv_get(@recent, _opts), do: :server_only
+def before_kv_get(key, opts), do: super(key, opts)
+
+defp recent_pairs(tickets) do
+  now = DateTime.utc_now()
+
+  waiting =
+    for ticket <- tickets,
+        DateTime.diff(now, ticket.queued_at, :millisecond) < @give_up_ms,
+        into: MapSet.new(),
+        do: ticket.user_id
+
+  for id <- waiting, {other, _met_at} <- recent(id), other in waiting, do: {id, other}
+end
+
+defp recent(user_id) do
+  since = System.os_time(:second) - @remember_s
+
+  case Gamend.KV.get(@recent, user_id: user_id) do
+    {:ok, %{value: met}} -> Map.filter(met, fn {_id, at} -> at > since end)
+    :error -> %{}
+  end
+end
+```
+
+The history is the player's, so it holds across queues; match on the params to apply it to one mode only. It counts everyone in the match, teammates too. Do not read it from old tickets: a ticket's `match_id` goes when its lobby is deleted, and the ticket itself after a day.
+
 ## Parties
 
 A party queues as one. The leader calls join for everybody: the server writes one ticket per member, all sharing the party's id, and the matcher treats them as an indivisible unit: the whole party is seated in the same lobby or none of them are. A party is never split.

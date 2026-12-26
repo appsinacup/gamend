@@ -127,7 +127,8 @@ defmodule Gamend.Matchmaking.Match do
     held =
       from(t in Ticket,
         where: t.id in ^Map.keys(answers),
-        where: t.status == ^Constants.status_matched() and is_nil(t.match_id),
+        where: t.status == ^Constants.status_matched(),
+        where: is_nil(t.match_id) and is_nil(t.seated_at),
         preload: :user
       )
       |> Repo.all()

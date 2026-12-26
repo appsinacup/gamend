@@ -260,6 +260,19 @@ defmodule Gamend.MatchmakingSeatHookTest do
       refute Jason.encode!(check) =~ lobby.id
     end
 
+    test "whoever accepted may queue again once the lobby is gone" do
+      answer(fn _ -> MatchSeating.default(accept_timeout_ms: 5_000) end)
+
+      player = user()
+      ticket = ticket!(player)
+      Worker.sweep()
+      {:ok, _} = ReadyChecks.respond(player, true)
+      {:ok, _} = player |> seat_of() |> Lobbies.get_lobby!() |> Lobbies.delete_lobby()
+
+      assert %Ticket{status: "matched", match_id: nil} = Repo.get!(Ticket, ticket.id)
+      assert {:ok, _} = player |> Repo.reload!() |> Matchmaking.join(@params, 1, 4)
+    end
+
     test "default keeps core's seat and only adds the question" do
       answer(fn _ -> MatchSeating.default(accept_timeout_ms: 5_000) end)
 

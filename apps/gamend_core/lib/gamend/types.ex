@@ -341,7 +341,8 @@ defmodule Gamend.Types do
     * `:timeout_ms` - Maximum wait time before forcing a match
     * `:queued_at` - When the ticket was created
     * `:matched_at` - When the ticket was matched
-    * `:match_id` - ID of the lobby the ticket was matched to
+    * `:match_id` - ID of the lobby the ticket was matched to, while it exists
+    * `:seated_at` - When the ticket was given that lobby
   """
   @type matchmaking_ticket :: %{
           required(:id) => Ecto.UUID.t(),
@@ -353,6 +354,7 @@ defmodule Gamend.Types do
           required(:timeout_ms) => pos_integer(),
           required(:queued_at) => DateTime.t(),
           optional(:matched_at) => DateTime.t() | nil,
-          optional(:match_id) => Ecto.UUID.t() | nil
+          optional(:match_id) => Ecto.UUID.t() | nil,
+          optional(:seated_at) => DateTime.t() | nil
         }
 end

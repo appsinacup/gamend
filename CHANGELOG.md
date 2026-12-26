@@ -1,6 +1,7 @@
 # December 2026
 
 - [added] Every SDK signs in with emailed codes, password resets, email changes, Google and Apple, and a guest's progress joins the account. A host can limit new passwords to ASCII characters, and a plugin can add its own password rules.
+- [added] A game can keep recent opponents apart in matchmaking and leave the rest to the built-in matcher; the guide has a ready recipe.
 - [added] One time zone for the whole server: quest resets, schedules and tournaments follow it.
 - [added] Names go through the chat word filter, with a game's own word lists. A host can offer its own avatar pictures.
 - [added] Lobbies, parties, ready checks and tickets can be replaced in one step. Many key-value rows at once, typed Balaur replies and private CAs in the C++ SDK.
@@ -26,6 +27,7 @@
 - [changed] The Balaur SDK says why a provider was not linked: `auth::link` answers "" once linked, else the server's code (`provider_already_linked` when another account holds it) or `cancelled`, `timed_out`, `failed`. **Games:** it answered a boolean; compare with "".
 - [fixed] An empty password clears a lobby's password instead of setting one, the quests admin refuses JSON it cannot read, and the admin connection totals count signaling channels.
 - [fixed] On several nodes, a page told of a change no longer reads the value from before it. A matchmaking ticket too old to keep is cancelled (`expired`) before it is deleted, so its player stops seeing a search.
+- [fixed] Players whose match ended and closed its lobby within a minute can queue again at once. **Hosts:** run the migration.
 - [fixed] Lobbies hand over to the longest seated member, quick join finds the right lobby, and hidden lobbies stay hidden. **Hosts:** run the migration.
 - [fixed] A host's online view follows a guest account made on the page: it is drawn for a visitor on a LiveView's page too, and mounts again as the account's. **Hosts:** an online view mounts for visitors there; it should hold nothing for them.
 - [fixed] A visitor whose connection drops just as their first save makes them a guest account keeps both: the page is signed in when it is back, or after a reload. Two open tabs share one account.

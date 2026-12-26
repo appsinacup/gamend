@@ -64,9 +64,11 @@ defmodule Gamend.Matchmaking do
   import Ecto.Query
 
   alias Gamend.Accounts.User
+  alias Gamend.Friends
   alias Gamend.Limits
   alias Gamend.Matchmaking.Broadcast
   alias Gamend.Matchmaking.Constants
+  alias Gamend.Matchmaking.Matcher
   alias Gamend.Matchmaking.Ticket
   alias Gamend.Matchmaking.Worker
   alias Gamend.ReadyChecks.Check
@@ -292,7 +294,7 @@ defmodule Gamend.Matchmaking do
   defp party_has_blocked_pair?(members) do
     members
     |> Enum.map(& &1.id)
-    |> Gamend.Friends.blocked_pairs()
+    |> Friends.blocked_pairs()
     |> Enum.any?()
   end
 
@@ -305,9 +307,9 @@ defmodule Gamend.Matchmaking do
 
     # A matched ticket with no match yet is held: being seated, or in an
     # accept still asking, or one that just settled with its holder still in
-    # (seated next, or put back in the queue). Never an old one: a seated
-    # ticket loses its `match_id` when its lobby is deleted (`nilify_all`),
-    # and a holder who declined or let it run out is free (*Accept*).
+    # (seated next, or put back in the queue). Never one already seated
+    # (`seated_at`): deleting its lobby takes its `match_id` (`nilify_all`).
+    # A holder who declined or let it run out is free (*Accept*).
     now = DateTime.utc_now()
     settled_since = now |> DateTime.add(-@held_ms, :millisecond) |> DateTime.truncate(:second)
     claimed_since = DateTime.add(now, -@held_ms, :millisecond)
@@ -332,6 +334,7 @@ defmodule Gamend.Matchmaking do
         where:
           t.status == ^Constants.status_queued() or
             (t.status == ^Constants.status_matched() and is_nil(t.match_id) and
+               is_nil(t.seated_at) and
                (exists(asked) or (not exists(any_check) and t.matched_at > ^claimed_since)))
       )
 
@@ -564,6 +567,38 @@ defmodule Gamend.Matchmaking do
   end
 
   @doc """
+  The matches core's own matcher forms from `tickets`, as a list of ticket
+  groups: what a game's `matchmaking_form_matches/2` answers when it wants the
+  built-in rules (oldest first, sizes and timeouts, whole parties, backfill)
+  with something of its own added. A ticket in no group stays queued.
+
+  Players who blocked each other are always kept apart. Opts:
+
+    * `:avoid` - more pairs of user ids never to put in one match, each a
+      `{user_id, user_id}` in either order. They hold for as long as the
+      caller passes them: leave a pair out once its players have waited long
+      enough. Members of one party stay together whatever is said here.
+
+  ## Examples
+
+      def matchmaking_form_matches(_params, tickets) do
+        Gamend.Matchmaking.form_matches(tickets, avoid: recent_pairs(tickets))
+      end
+  """
+  @spec form_matches([Ticket.t()], keyword()) :: [[Ticket.t()]]
+  def form_matches(tickets, opts \\ []) do
+    avoid =
+      opts
+      |> Keyword.get(:avoid, [])
+      |> MapSet.new(fn {a, b} -> Friends.pair_key(a, b) end)
+
+    blocked = tickets |> Enum.map(& &1.user_id) |> Friends.blocked_pairs()
+
+    {matches, _remaining} = Matcher.form_matches(tickets, MapSet.union(blocked, avoid))
+    matches
+  end
+
+  @doc """
   `tickets` with each backfill ticket's lobby read: `size` its members,
   `capacity` its seats. A ticket whose holder no longer sits in the lobby it
   named fills nothing (`lobby_id` nil): it is seated as any other.
@@ -763,6 +798,8 @@ defmodule Gamend.Matchmaking do
   """
   @spec assign_lobby([Ticket.t()], Ecto.UUID.t()) :: :ok | {:error, :not_found}
   def assign_lobby(tickets, lobby_id) do
+    now = DateTime.utc_now()
+
     # Only while the lobby is there, decided in the same statement: one deleted
     # since would break the foreign key, and the raise stopped every other match
     # in the sweep. And only tickets this match's claim still holds: a ticket
@@ -773,7 +810,7 @@ defmodule Gamend.Matchmaking do
         tickets
         |> held_by_claim()
         |> where(exists(from(l in Gamend.Lobbies.Lobby, where: l.id == ^lobby_id, select: 1)))
-        |> Repo.update_all(set: [match_id: lobby_id, updated_at: DateTime.utc_now()])
+        |> Repo.update_all(set: [match_id: lobby_id, seated_at: now, updated_at: now])
 
       if assigned != length(tickets), do: Repo.rollback(:not_found)
     end)
@@ -784,7 +821,7 @@ defmodule Gamend.Matchmaking do
   end
 
   # The tickets still held by the claim that answered them: matched at its
-  # mark, with no lobby named yet. A ticket never claimed (no mark) is no one's.
+  # mark, and never seated. A ticket never claimed (no mark) is no one's.
   defp held_by_claim(tickets) do
     held =
       tickets
@@ -796,7 +833,8 @@ defmodule Gamend.Matchmaking do
 
     from(t in Ticket,
       where: ^held,
-      where: t.status == ^Constants.status_matched() and is_nil(t.match_id)
+      where: t.status == ^Constants.status_matched(),
+      where: is_nil(t.match_id) and is_nil(t.seated_at)
     )
   end
 

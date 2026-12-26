@@ -15,6 +15,10 @@ A ticket queued by a lobby's host carries that lobby's `lobby_id`
 lobby. `size` and `capacity` are what the sweep read for it, the lobby's
 members and seats (1 and nil for any other ticket).
 
+`match_id` is the lobby a matched ticket was seated in, until that lobby is
+deleted; `seated_at` says it was seated whether or not the lobby is still
+there. Only `Gamend.Matchmaking.assign_lobby/2` writes them.
+
 # `t`
 
 ```elixir
@@ -33,6 +37,7 @@ members and seats (1 and nil for any other ticket).
   party: term(),
   party_id: term(),
   queued_at: term(),
+  seated_at: term(),
   size: term(),
   status: term(),
   timeout_ms: term(),

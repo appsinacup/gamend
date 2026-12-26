@@ -154,6 +154,32 @@ their players (`"expired"`): `Gamend.Retention` deletes old tickets, and a
 queued one deleted as it stood left its player shown as searching. Returns
 how many.
 
+# `form_matches`
+
+```elixir
+@spec form_matches([Gamend.Matchmaking.Ticket.t()], keyword()) :: [
+  [Gamend.Matchmaking.Ticket.t()]
+]
+```
+
+The matches core's own matcher forms from `tickets`, as a list of ticket
+groups: what a game's `matchmaking_form_matches/2` answers when it wants the
+built-in rules (oldest first, sizes and timeouts, whole parties, backfill)
+with something of its own added. A ticket in no group stays queued.
+
+Players who blocked each other are always kept apart. Opts:
+
+  * `:avoid` - more pairs of user ids never to put in one match, each a
+    `{user_id, user_id}` in either order. They hold for as long as the
+    caller passes them: leave a pair out once its players have waited long
+    enough. Members of one party stay together whatever is said here.
+
+## Examples
+
+    def matchmaking_form_matches(_params, tickets) do
+      Gamend.Matchmaking.form_matches(tickets, avoid: recent_pairs(tickets))
+    end
+
 # `get_ticket`
 
 ```elixir

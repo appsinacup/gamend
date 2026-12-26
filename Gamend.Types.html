@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1661">
+    <meta name="project" content="gamend_core v1.1.1662">
 
 
-    <title>Gamend.Types — gamend_core v1.1.1661</title>
+    <title>Gamend.Types — gamend_core v1.1.1662</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-0D3120C6.js"></script>
+    <script defer src="dist/sidebar_items-98EB7031.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1661
+          v1.1.1662
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Types</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1661)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1662)</small>
 
     </h1>
 
@@ -550,7 +550,7 @@ carry: top-level keys or dotted paths (<code class="inline">&quot;player.pass_le
       <h1 class="signature" translate="no">matchmaking_ticket()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/types.ex#L346" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/types.ex#L347" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -571,12 +571,13 @@ carry: top-level keys or dotted paths (<code class="inline">&quot;player.pass_le
   :timeout_ms =&gt; <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">pos_integer</a>(),
   :queued_at =&gt; <a href="https://elixir.hexdocs.pm/DateTime.html#t:t/0">DateTime.t</a>(),
   optional(:matched_at) =&gt; <a href="https://elixir.hexdocs.pm/DateTime.html#t:t/0">DateTime.t</a>() | nil,
-  optional(:match_id) =&gt; <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>() | nil
+  optional(:match_id) =&gt; <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>() | nil,
+  optional(:seated_at) =&gt; <a href="https://elixir.hexdocs.pm/DateTime.html#t:t/0">DateTime.t</a>() | nil
 }</pre>
 
       </div>
 
-<p>A matchmaking ticket as returned by the database.</p><h2 id="t:matchmaking_ticket/0-fields" class="section-heading"><a href="#t:matchmaking_ticket/0-fields" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Fields</span></h2><ul><li><code class="inline">:id</code> - Ticket ID</li><li><code class="inline">:user_id</code> - ID of the queued user</li><li><code class="inline">:status</code> - Current status (<code class="inline">&quot;queued&quot;</code>, <code class="inline">&quot;matched&quot;</code> or <code class="inline">&quot;cancelled&quot;</code>)</li><li><code class="inline">:match_params</code> - Arbitrary parameters used for grouping tickets</li><li><code class="inline">:min_players</code> - Minimum players required for a match</li><li><code class="inline">:max_players</code> - Maximum players allowed for a match</li><li><code class="inline">:timeout_ms</code> - Maximum wait time before forcing a match</li><li><code class="inline">:queued_at</code> - When the ticket was created</li><li><code class="inline">:matched_at</code> - When the ticket was matched</li><li><code class="inline">:match_id</code> - ID of the lobby the ticket was matched to</li></ul>
+<p>A matchmaking ticket as returned by the database.</p><h2 id="t:matchmaking_ticket/0-fields" class="section-heading"><a href="#t:matchmaking_ticket/0-fields" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Fields</span></h2><ul><li><code class="inline">:id</code> - Ticket ID</li><li><code class="inline">:user_id</code> - ID of the queued user</li><li><code class="inline">:status</code> - Current status (<code class="inline">&quot;queued&quot;</code>, <code class="inline">&quot;matched&quot;</code> or <code class="inline">&quot;cancelled&quot;</code>)</li><li><code class="inline">:match_params</code> - Arbitrary parameters used for grouping tickets</li><li><code class="inline">:min_players</code> - Minimum players required for a match</li><li><code class="inline">:max_players</code> - Maximum players allowed for a match</li><li><code class="inline">:timeout_ms</code> - Maximum wait time before forcing a match</li><li><code class="inline">:queued_at</code> - When the ticket was created</li><li><code class="inline">:matched_at</code> - When the ticket was matched</li><li><code class="inline">:match_id</code> - ID of the lobby the ticket was matched to, while it exists</li><li><code class="inline">:seated_at</code> - When the ticket was given that lobby</li></ul>
   </section>
 </section>
 <section class="detail" id="t:pagination_opts/0">
@@ -720,9 +721,9 @@ fields such as <code class="inline">&quot;google_id&quot;</code> or <code class=
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1661">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1662">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1661">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1662">Hex Preview</a>
 
             </span>
 

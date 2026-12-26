@@ -254,7 +254,8 @@ Attributes for updating an existing lobby.
   :timeout_ms =&gt; pos_integer(),
   :queued_at =&gt; DateTime.t(),
   optional(:matched_at) =&gt; DateTime.t() | nil,
-  optional(:match_id) =&gt; Ecto.UUID.t() | nil
+  optional(:match_id) =&gt; Ecto.UUID.t() | nil,
+  optional(:seated_at) =&gt; DateTime.t() | nil
 }
 ```
 
@@ -271,7 +272,8 @@ A matchmaking ticket as returned by the database.
   * `:timeout_ms` - Maximum wait time before forcing a match
   * `:queued_at` - When the ticket was created
   * `:matched_at` - When the ticket was matched
-  * `:match_id` - ID of the lobby the ticket was matched to
+  * `:match_id` - ID of the lobby the ticket was matched to, while it exists
+  * `:seated_at` - When the ticket was given that lobby
 
 # `pagination_opts`
 

@@ -130,7 +130,8 @@ defmodule Gamend.Economy do
   defp change_balance(user_id, currency, delta, opts) do
     reason = opts |> Keyword.get(:reason, LedgerReason.unspecified()) |> to_string()
     idem = Keyword.get(opts, :idempotency_key)
-    metadata = Keyword.get(opts, :metadata, %{})
+    # nil is no metadata; Postgres refuses it in the ledger.
+    metadata = Keyword.get(opts, :metadata) || %{}
 
     cond do
       not valid_currency?(currency) ->

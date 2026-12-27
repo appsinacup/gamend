@@ -75,7 +75,7 @@ defmodule Gamend.Ledger do
   a grant or a spend and is told it happened. `skip_hooks: true` asks nobody.
   """
   @spec gate(atom(), Ecto.UUID.t(), map(), keyword()) ::
-          {:ok, %{delta: integer(), reason: String.t(), metadata: map() | nil}}
+          {:ok, %{delta: integer(), reason: String.t(), metadata: map()}}
           | {:error, {:hook_rejected, term()}}
   def gate(hook, user_id, proposed, opts) do
     if Keyword.get(opts, :skip_hooks, false) do
@@ -86,7 +86,7 @@ defmodule Gamend.Ledger do
     end
   end
 
-  # Metadata the hook left alone is written as the caller sent it, nil included.
+  # Metadata the hook left alone is the caller's: the changeset judges it, not this.
   defp check_change(%{"delta" => delta, "reason" => reason, "metadata" => metadata}, proposed)
        when is_integer(delta) and delta * proposed.delta >= 0 and is_binary(reason) and
               (is_map(metadata) or metadata == proposed.metadata),

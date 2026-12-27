@@ -131,9 +131,18 @@ defmodule Gamend.Hooks.BeforeWriteHooksTest do
       assert Economy.balance(user.id, "gold") == 20
     end
 
-    test "leaves what the caller sent as it was", %{user: user} do
-      assert {:ok, 5} = Economy.grant(user.id, "gold", 5, metadata: nil, reason: :gift)
-      assert {:ok, 1} = Inventory.grant_item(user.id, "potion", 1, metadata: nil)
+    test "takes nil metadata as none, asked or not", %{user: user} do
+      for opts <- [[], [skip_hooks: true]] do
+        opts = [metadata: nil, reason: :gift] ++ opts
+        assert {:ok, _} = Economy.grant(user.id, "gold", 5, opts)
+        assert {:ok, _} = Inventory.grant_item(user.id, "potion", 1, opts)
+      end
+
+      assert [%{metadata: wallet}, %{metadata: wallet}] = Economy.list_ledger(user_id: user.id)
+      assert [%{metadata: item}, %{metadata: item}] = Inventory.list_ledger(user_id: user.id)
+      assert {wallet, item} == {%{}, %{}}
+      assert_received {:before_wallet_change, [_, %{"metadata" => metadata}]}
+      assert metadata == %{}
     end
 
     test "is not asked for a replay or with skip_hooks", %{user: user} do

@@ -264,6 +264,7 @@ Gamend.Payments.StripeSweeper.md
 Gamend.Payments.Upgrades.md
 Gamend.Payments.md
 Gamend.Periodic.md
+Gamend.PersistentTerm.md
 Gamend.Placeholder.md
 Gamend.Policy.md
 Gamend.Presence.md

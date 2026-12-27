@@ -84,6 +84,7 @@ written under it keep their owner, and an `idmap` volume is refused
   optional(:ports) =&gt; [port_map()],
   optional(:volumes) =&gt; [mount()],
   optional(:tmpfs) =&gt; [String.t()],
+  optional(:devices) =&gt; [String.t()],
   optional(:labels) =&gt; %{required(String.t()) =&gt; String.t()},
   optional(:memory_mb) =&gt; pos_integer(),
   optional(:cpus) =&gt; number(),
@@ -118,6 +119,13 @@ when it starts as that user. A name is looked up in the image's own
 `/etc/passwd`, which can map it to 0, so an image someone else built gets
 `"uid:gid"` (a uid alone that its passwd lacks runs in group 0). It is the
 host's to choose, never an owner's (see Users above).
+
+`:devices` are the machine's devices it may use, as podman's `--device`
+takes them: a path, or a CDI name such as `"nvidia.com/gpu=all"`, every
+NVIDIA card with the driver's files (the NVIDIA Container Toolkit writes
+what the name means, `nvidia-ctk cdi list`). A name the machine does not
+know fails `start/1`. Only for the host's own code: a device is this
+machine's kernel driver, past any sandbox.
 
 # `state`
 

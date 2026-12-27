@@ -23,7 +23,8 @@ And from `gamend_dockerfile:` in the project, all optional:
     gamend_dockerfile: [
       db_adapter: "postgres",                  # default "sqlite"
       plugins_dir: "modules/plugins_examples", # default "modules/plugins"
-      build_args: ["ENGINE_TAG=nightly"]       # ARGs the asset step reads
+      build_args: ["ENGINE_TAG=nightly"],      # ARGs the asset step reads
+      runtime_packages: ["ffmpeg"]             # Debian packages the release runs
     ]
 
 A build step of the app's own (fetching an engine build, the docs) goes in

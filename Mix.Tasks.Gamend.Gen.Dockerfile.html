@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1664">
+    <meta name="project" content="gamend_core v1.1.1665">
 
 
-    <title>mix gamend.gen.dockerfile — gamend_core v1.1.1664</title>
+    <title>mix gamend.gen.dockerfile — gamend_core v1.1.1665</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-96CC99E2.js"></script>
+    <script defer src="dist/sidebar_items-848FF39C.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1664
+          v1.1.1665
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">mix gamend.<wbr />gen.<wbr />dockerfile</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1664)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1665)</small>
 
     </h1>
 
@@ -124,7 +124,8 @@ dependency layer needs before the rest of the source;</li><li>the config read at
 does not compile every dependency again;</li><li>the release: the one <code class="inline">releases:</code> names, or the app's own.</li></ul><p>And from <code class="inline">gamend_dockerfile:</code> in the project, all optional:</p><pre><code class="makeup elixir" translate="no"><span class="ss">gamend_dockerfile</span><span class="p">:</span><span class="w"> </span><span class="p" data-group-id="group-1">[</span><span class="w">
   </span><span class="ss">db_adapter</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;postgres&quot;</span><span class="p">,</span><span class="w">                  </span><span class="c1"># default &quot;sqlite&quot;</span><span class="w">
   </span><span class="ss">plugins_dir</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;modules/plugins_examples&quot;</span><span class="p">,</span><span class="w"> </span><span class="c1"># default &quot;modules/plugins&quot;</span><span class="w">
-  </span><span class="ss">build_args</span><span class="p">:</span><span class="w"> </span><span class="p" data-group-id="group-2">[</span><span class="s">&quot;ENGINE_TAG=nightly&quot;</span><span class="p" data-group-id="group-2">]</span><span class="w">       </span><span class="c1"># ARGs the asset step reads</span><span class="w">
+  </span><span class="ss">build_args</span><span class="p">:</span><span class="w"> </span><span class="p" data-group-id="group-2">[</span><span class="s">&quot;ENGINE_TAG=nightly&quot;</span><span class="p" data-group-id="group-2">]</span><span class="p">,</span><span class="w">      </span><span class="c1"># ARGs the asset step reads</span><span class="w">
+  </span><span class="ss">runtime_packages</span><span class="p">:</span><span class="w"> </span><span class="p" data-group-id="group-3">[</span><span class="s">&quot;ffmpeg&quot;</span><span class="p" data-group-id="group-3">]</span><span class="w">             </span><span class="c1"># Debian packages the release runs</span><span class="w">
 </span><span class="p" data-group-id="group-1">]</span></code></pre><p>A build step of the app's own (fetching an engine build, the docs) goes in
 its <code class="inline">assets.deploy</code> alias. A new <code class="inline">SYNC</code> build arg runs that step again
 (<code class="inline">deploy.conf</code>'s <code class="inline">BUILD_ARGS</code>), so whatever it fetches is fresh on every
@@ -139,9 +140,9 @@ deploy without rebuilding the dependencies.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1664">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1665">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1664">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1665">Hex Preview</a>
 
             </span>
 

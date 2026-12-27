@@ -1,4 +1,4 @@
-# gamend_core v1.1.1664 - Table of Contents
+# gamend_core v1.1.1665 - Table of Contents
 
 > Core functionality for Gamend, including user management, authentication, friends, matchmaking, and more.
 
@@ -146,6 +146,7 @@ guard can name one, and `all/0` for `validate_inclusion/3`.
 params, hook arguments, JSON.
 - [Gamend.Periodic](Gamend.Periodic.md): A supervised job run on a timer: `use Gamend.Periodic, first: ms, what: "..."`
 and define `run/0` (the job) and `every_ms/0` (the wait after each run).
+- [Gamend.PersistentTerm](Gamend.PersistentTerm.md): A `:persistent_term` filled on first use by one caller, whatever the crowd.
 - [Gamend.Placeholder](Gamend.Placeholder.md): The words a field holds when it has no real value to show.
 
 - [Gamend.Policy](Gamend.Policy.md): One question — "may this user do this to this thing?" — asked the same way

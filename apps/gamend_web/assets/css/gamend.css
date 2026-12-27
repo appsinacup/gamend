@@ -197,20 +197,22 @@
 }
 
 /* A short screen's rail (2026-12-23): at 60px a link, nine links need
-   708px (Polyglot Pirates'), more than a small laptop shows (1366 x 768
-   leaves about 657, 1080p at 150% about 585), so the last links sat under
-   the screen's edge with no sign of a scroll. Under 46rem a link is 50px
-   (its padding and its gap halved, the hairlines closer): 602px in all.
-   Under 39.375rem a link is 46px and the logo keeps no gap (`.side-logo`,
-   the shell's): 546px. Each step starts 28px early, the room of two labels
-   on two lines (Russian's). Whole pixels, as a lit link must be. Shorter
-   still, or with more such labels, the rail scrolls as before. The open
-   sidebar is the rail in a window too short for it (a host's `"sizes"`,
-   `side_nav.js`). */
-@media (height < 46rem) {
+   656px (Polyglot Pirates'), all that one small laptop shows (1366 x 768
+   leaves about 657) and more than another (1080p at 150%, about 585),
+   where the last links sat under the screen's edge with no sign of a
+   scroll. Under 42.75rem a link is 50px (its padding and its gap halved):
+   566px in all. Under 37.125rem a link is 46px and the logo keeps no gap
+   (`.side-logo`, the shell's): 510px. Each step starts 28px early, the room
+   of two labels on two lines (Russian's). Whole pixels, as a lit link must
+   be. Shorter still, or with more such labels, the rail scrolls as before.
+   The open sidebar is the rail in a window too short for it (a host's
+   `"sizes"`, `side_nav.js`). Measured with nothing between the rail's
+   groups (2026-12-27: the hairline that stood there is gone, and each step
+   starts 52px later). */
+@media (height < 42.75rem) {
   .side-link-rail { @apply @max-[8rem]/side:gap-0.5 @max-[8rem]/side:py-1; }
 }
-@media (height < 39.375rem) {
+@media (height < 37.125rem) {
   .side-link-rail { @apply @max-[8rem]/side:py-0.5; }
   .side-logo { @apply @max-[8rem]/side:mb-0 @max-[8rem]/side:py-0; }
 }

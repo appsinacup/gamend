@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1662">
+    <meta name="project" content="gamend_core v1.1.1664">
 
 
-    <title>Gamend.Bans — gamend_core v1.1.1662</title>
+    <title>Gamend.Bans — gamend_core v1.1.1664</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-98EB7031.js"></script>
+    <script defer src="dist/sidebar_items-96CC99E2.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1662
+          v1.1.1664
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Bans</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1662)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1664)</small>
 
     </h1>
 
@@ -274,7 +274,8 @@ force.</p></div>
 
         <div class="summary-synopsis"><p>Ends the active ban on <code class="inline">subject</code>, if it has one. <code class="inline">:by</code> is the person's user
 id; a chat ban names its reach with <code class="inline">:scope</code> and <code class="inline">:scope_ref_id</code>. Answers the
-bans it ended (none, or one).</p></div>
+bans it ended (none, or one), or <code class="inline">{:error, {:hook_rejected, reason}}</code> when the
+<code class="inline">before_ban_lift/1</code> hook refuses.</p></div>
 
     </div>
 
@@ -361,7 +362,7 @@ Run by <a href="Gamend.Retention.html"><code class="inline">Gamend.Retention</co
       <h1 class="signature" translate="no">account_ban(user_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L215" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L260" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -392,7 +393,7 @@ so it is cheap to ask on every request.</p>
       <h1 class="signature" translate="no">active(kind, subject, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L198" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L243" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -422,7 +423,7 @@ ban names its reach with <code class="inline">:scope</code> and <code class="inl
       <h1 class="signature" translate="no">active?(ban)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L265" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L310" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -452,7 +453,7 @@ ban names its reach with <code class="inline">:scope</code> and <code class="inl
       <h1 class="signature" translate="no">ban(kind, subject, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L81" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L85" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -464,7 +465,8 @@ ban names its reach with <code class="inline">:scope</code> and <code class="inl
       <div class="specs">
 
           <pre translate="no"><span class="attribute">@spec</span> ban(<a href="Gamend.Bans.Ban.html#t:kind/0">Gamend.Bans.Ban.kind</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">keyword</a>()) ::
-  {:ok, <a href="Gamend.Bans.Ban.html#t:t/0">Gamend.Bans.Ban.t</a>()} | {:error, <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
+  {:ok, <a href="Gamend.Bans.Ban.html#t:t/0">Gamend.Bans.Ban.t</a>()}
+  | {:error, <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>() | {:hook_rejected, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}}</pre>
 
       </div>
 
@@ -473,7 +475,8 @@ ban names its reach with <code class="inline">:scope</code> and <code class="inl
 <a href="Gamend.Bans.Ban.html"><code class="inline">Gamend.Bans.Ban</code></a>), <code class="inline">:by</code> (the person's user id), and for a chat ban
 <code class="inline">:scope</code> and <code class="inline">:scope_ref_id</code>. The ban applies on this instance at once and on
 the others within moments.</p><p>An account ban needs an existing user that is not an admin: banning an admin
-would let one admin lock another (or themselves) out of the console.</p>
+would let one admin lock another (or themselves) out of the console.</p><p>The <code class="inline">before_ban_create/1</code> hook may change <code class="inline">:expires_at</code> and <code class="inline">:reason</code>, or
+refuse: <code class="inline">{:error, {:hook_rejected, reason}}</code>.</p>
   </section>
 </section>
 <section class="detail" id="banned?/2">
@@ -486,7 +489,7 @@ would let one admin lock another (or themselves) out of the console.</p>
       <h1 class="signature" translate="no">banned?(kind, subject)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L178" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L223" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -514,7 +517,7 @@ would let one admin lock another (or themselves) out of the console.</p>
       <h1 class="signature" translate="no">banned_user_ids()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L256" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L301" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -544,7 +547,7 @@ would let one admin lock another (or themselves) out of the console.</p>
       <h1 class="signature" translate="no">count(filters \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L248" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L293" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -572,7 +575,7 @@ would let one admin lock another (or themselves) out of the console.</p>
       <h1 class="signature" translate="no">expire(ban)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L161" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L206" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -604,7 +607,7 @@ force.</p>
       <h1 class="signature" translate="no">expires_after(ttl_ms)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L274" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L319" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -632,7 +635,7 @@ force.</p>
       <h1 class="signature" translate="no">get(id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L252" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L297" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -662,7 +665,7 @@ force.</p>
       <h1 class="signature" translate="no">lift(kind, subject, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L136" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L169" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -674,13 +677,14 @@ force.</p>
       <div class="specs">
 
           <pre translate="no"><span class="attribute">@spec</span> lift(<a href="Gamend.Bans.Ban.html#t:kind/0">Gamend.Bans.Ban.kind</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">keyword</a>()) ::
-  {:ok, [<a href="Gamend.Bans.Ban.html#t:t/0">Gamend.Bans.Ban.t</a>()]}</pre>
+  {:ok, [<a href="Gamend.Bans.Ban.html#t:t/0">Gamend.Bans.Ban.t</a>()]} | {:error, {:hook_rejected, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}}</pre>
 
       </div>
 
 <p>Ends the active ban on <code class="inline">subject</code>, if it has one. <code class="inline">:by</code> is the person's user
 id; a chat ban names its reach with <code class="inline">:scope</code> and <code class="inline">:scope_ref_id</code>. Answers the
-bans it ended (none, or one).</p>
+bans it ended (none, or one), or <code class="inline">{:error, {:hook_rejected, reason}}</code> when the
+<code class="inline">before_ban_lift/1</code> hook refuses.</p>
   </section>
 </section>
 <section class="detail" id="lift_ban/2">
@@ -695,7 +699,7 @@ bans it ended (none, or one).</p>
       <h1 class="signature" translate="no">lift_ban(ban, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L127" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L158" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -706,7 +710,8 @@ bans it ended (none, or one).</p>
 
       <div class="specs">
 
-          <pre translate="no"><span class="attribute">@spec</span> lift_ban(<a href="Gamend.Bans.Ban.html#t:t/0">Gamend.Bans.Ban.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">keyword</a>()) :: {:ok, [<a href="Gamend.Bans.Ban.html#t:t/0">Gamend.Bans.Ban.t</a>()]}</pre>
+          <pre translate="no"><span class="attribute">@spec</span> lift_ban(<a href="Gamend.Bans.Ban.html#t:t/0">Gamend.Bans.Ban.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">keyword</a>()) ::
+  {:ok, [<a href="Gamend.Bans.Ban.html#t:t/0">Gamend.Bans.Ban.t</a>()]} | {:error, {:hook_rejected, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}}</pre>
 
       </div>
 
@@ -729,7 +734,7 @@ target banned again since has a newer one, which this lifts). <code class="inlin
       <h1 class="signature" translate="no">list(filters \\ %{}, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L237" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L282" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -763,7 +768,7 @@ placed and lifted them. Filters (string or atom keys): <code class="inline">kind
       <h1 class="signature" translate="no">list_active(kind \\ nil)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L221" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L266" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -791,7 +796,7 @@ placed and lifted them. Filters (string or atom keys): <code class="inline">kind
       <h1 class="signature" translate="no">muted?(user_id, chat_type, chat_ref_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L186" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L231" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -820,7 +825,7 @@ lobby, group or party. An ETS read, run on every outgoing message.</p>
       <h1 class="signature" translate="no">prune(days)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L285" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/bans.ex#L330" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -849,9 +854,9 @@ Run by <a href="Gamend.Retention.html"><code class="inline">Gamend.Retention</co
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1662">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1664">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1662">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1664">Hex Preview</a>
 
             </span>
 

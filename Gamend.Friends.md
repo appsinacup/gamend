@@ -214,6 +214,7 @@ Count outgoing pending friend requests for a user.
      | :blocked
      | :friend_requests_off
      | :too_many_pending_requests
+     | {:hook_rejected, term()}
      | accept_error()
      | Ecto.Changeset.t()}
 ```
@@ -225,7 +226,8 @@ Create a friend request from requester -> target.
   A target who turned friend requests off (`Gamend.Accounts.Preferences.friend_requests?/1`)
   gets no new one: `:friend_requests_off`. Their own request is still accepted by this.
   Fails with `:cannot_friend_self`, `:blocked`, `:friend_requests_off`,
-  `:too_many_pending_requests` or the changeset.
+  `:too_many_pending_requests`, `{:hook_rejected, reason}` when the
+  `before_friend_request` hook refuses, or the changeset.
   
 
 # `delete_block`

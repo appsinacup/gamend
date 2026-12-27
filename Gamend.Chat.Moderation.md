@@ -168,7 +168,8 @@ List mutes, newest first. Filters: `:user_id`, `:scope`, `:scope_ref_id`,
 
 ```elixir
 @spec mute_user(Ecto.UUID.t(), String.t(), Ecto.UUID.t() | nil, map()) ::
-  {:ok, Gamend.Bans.Ban.t()} | {:error, Ecto.Changeset.t()}
+  {:ok, Gamend.Bans.Ban.t()}
+  | {:error, Ecto.Changeset.t() | {:hook_rejected, term()}}
 ```
 
 Mute `user_id`.
@@ -217,7 +218,7 @@ to nil when `name_allowed?/1` refuses it, so the login still goes through.
 
 ```elixir
 @spec unmute_user(Ecto.UUID.t(), String.t(), Ecto.UUID.t() | nil, Ecto.UUID.t() | nil) ::
-  {:ok, non_neg_integer()}
+  {:ok, non_neg_integer()} | {:error, {:hook_rejected, term()}}
 ```
 
 Lift a mute. Returns `{:ok, count}` — 0 when the user was not muted.

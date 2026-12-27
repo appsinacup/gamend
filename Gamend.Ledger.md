@@ -43,6 +43,21 @@ receives the new total and writes the ledger row; it is expected to
 `replay_fun` is called only on that replay, to read back the total the
 winning request produced.
 
+# `gate`
+
+```elixir
+@spec gate(atom(), Ecto.UUID.t(), map(), keyword()) ::
+  {:ok, %{delta: integer(), reason: String.t(), metadata: map() | nil}}
+  | {:error, {:hook_rejected, term()}}
+```
+
+Asks a game's gate (`before_wallet_change/2`, `before_inventory_change/2`)
+about a change before it is written: `{:ok, change}` with the `:delta`,
+`:reason` and `:metadata` to write, or `{:error, {:hook_rejected, reason}}`.
+
+A delta may shrink, grow or become 0, never change sign: the caller asked for
+a grant or a spend and is told it happened. `skip_hooks: true` asks nobody.
+
 # `list_entries`
 
 ```elixir

@@ -85,6 +85,26 @@ Payload returned by `get/1` and `get/2`.
 
 Value stored for a key. This is an arbitrary map and should contain JSON-serializable data.
 
+# `write_error`
+
+```elixir
+@type write_error() :: Ecto.Changeset.t() | {:hook_rejected, term()}
+```
+
+Why a write failed: an invalid entry, or the game's hook refused it.
+
+# `write_opts`
+
+```elixir
+@type write_opts() :: [
+  user_id: Ecto.UUID.t() | nil,
+  lobby_id: Ecto.UUID.t() | nil,
+  skip_hooks: boolean()
+]
+```
+
+Options of `put/4` and `delete/2`: the key's scope, and `:skip_hooks`.
+
 # `announce`
 
 ```elixir
@@ -109,7 +129,7 @@ Accepts the same options as `list_entries/1` (see `t:list_opts/0`). Returns a no
 
 ```elixir
 @spec create_entry(attrs()) ::
-  {:ok, Gamend.KV.Entry.t()} | {:error, Ecto.Changeset.t() | :too_many_entries}
+  {:ok, Gamend.KV.Entry.t()} | {:error, write_error() | :too_many_entries}
 ```
 
 Create a new `Entry` from `attrs` (expecting `key`, optional `user_id`/`lobby_id`,
@@ -118,27 +138,31 @@ Create a new `Entry` from `attrs` (expecting `key`, optional `user_id`/`lobby_id
 An entry for a user who already holds `max_kv_entries_per_user` is refused
 with `{:error, :too_many_entries}`. `put/4` does not check that cap.
 
-Returns `{:ok, entry}` or `{:error, changeset}`.
+Returns `{:ok, entry}`, `{:error, changeset}`, or `{:error, {:hook_rejected,
+reason}}` when the `before_kv_put/2` hook refuses.
 
 # `delete`
 
 ```elixir
-@spec delete(String.t(), keyword()) :: :ok
+@spec delete(String.t(), write_opts()) :: :ok | {:error, {:hook_rejected, term()}}
 ```
 
 Delete the entry at `key`.
 
-Pass `user_id: id` or `lobby_id: id` in `opts` to delete a scoped key. Returns `:ok`.
+Pass `user_id: id` or `lobby_id: id` in `opts` to delete a scoped key. Returns `:ok`,
+or `{:error, {:hook_rejected, reason}}` when the `before_kv_delete/2` hook
+refuses. `skip_hooks: true` does not ask it.
 
 # `delete_entry`
 
 ```elixir
-@spec delete_entry(Ecto.UUID.t()) :: :ok
+@spec delete_entry(Ecto.UUID.t()) :: :ok | {:error, {:hook_rejected, term()}}
 ```
 
 Delete an entry by its `id`.
 
-Returns `:ok` whether or not the entry existed.
+Returns `:ok` whether or not the entry existed, or `{:error, {:hook_rejected,
+reason}}` when the `before_kv_delete/2` hook refuses.
 
 # `delete_lobby_entries`
 
@@ -224,14 +248,14 @@ cache and its scope's listing are invalidated, as `delete/2` does.
 
 ```elixir
 @spec put(String.t(), value(), metadata()) ::
-  {:ok, Gamend.KV.Entry.t()} | {:error, Ecto.Changeset.t()}
+  {:ok, Gamend.KV.Entry.t()} | {:error, write_error()}
 ```
 
 # `put`
 
 ```elixir
-@spec put(String.t(), value(), metadata(), list_opts()) ::
-  {:ok, Gamend.KV.Entry.t()} | {:error, Ecto.Changeset.t()}
+@spec put(String.t(), value(), metadata(), write_opts()) ::
+  {:ok, Gamend.KV.Entry.t()} | {:error, write_error()}
 ```
 
 Store `value` with optional `metadata` at `key`.
@@ -239,6 +263,10 @@ Store `value` with optional `metadata` at `key`.
 When using the 4-arity, supported options include `user_id: id` or `lobby_id: id` to scope
 the entry.
 Returns `{:ok, entry}` on success or `{:error, changeset}` on validation failure.
+
+The `before_kv_put/2` hook may change the value and metadata, or refuse:
+`{:error, {:hook_rejected, reason}}`. `skip_hooks: true` does not ask it, for a
+hook that writes keys itself.
 
 # `read_allowed?`
 
@@ -343,13 +371,13 @@ Undo `subscribe_family/2`.
 
 ```elixir
 @spec update_entry(Ecto.UUID.t(), attrs()) ::
-  {:ok, Gamend.KV.Entry.t()}
-  | {:error, :not_found}
-  | {:error, Ecto.Changeset.t()}
+  {:ok, Gamend.KV.Entry.t()} | {:error, :not_found | write_error()}
 ```
 
 Update an existing entry by `id` with `attrs`.
-Returns `{:ok, entry}`, `{:error, :not_found}` if missing, or `{:error, changeset}` on validation error.
+Returns `{:ok, entry}`, `{:error, :not_found}` if missing, `{:error, changeset}` on validation
+error, or `{:error, {:hook_rejected, reason}}` when the `before_kv_put/2` hook
+refuses.
 
 ---
 

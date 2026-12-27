@@ -83,7 +83,8 @@ Whether `ban` is in force now.
 
 ```elixir
 @spec ban(Gamend.Bans.Ban.kind(), String.t(), keyword()) ::
-  {:ok, Gamend.Bans.Ban.t()} | {:error, Ecto.Changeset.t()}
+  {:ok, Gamend.Bans.Ban.t()}
+  | {:error, Ecto.Changeset.t() | {:hook_rejected, term()}}
 ```
 
 Bans `subject` until `:expires_at` (a `DateTime`, `nil` for permanent).
@@ -96,6 +97,9 @@ the others within moments.
 
 An account ban needs an existing user that is not an admin: banning an admin
 would let one admin lock another (or themselves) out of the console.
+
+The `before_ban_create/1` hook may change `:expires_at` and `:reason`, or
+refuse: `{:error, {:hook_rejected, reason}}`.
 
 # `banned?`
 
@@ -153,17 +157,19 @@ One ban, with its users, or nil.
 
 ```elixir
 @spec lift(Gamend.Bans.Ban.kind(), String.t(), keyword()) ::
-  {:ok, [Gamend.Bans.Ban.t()]}
+  {:ok, [Gamend.Bans.Ban.t()]} | {:error, {:hook_rejected, term()}}
 ```
 
 Ends the active ban on `subject`, if it has one. `:by` is the person's user
 id; a chat ban names its reach with `:scope` and `:scope_ref_id`. Answers the
-bans it ended (none, or one).
+bans it ended (none, or one), or `{:error, {:hook_rejected, reason}}` when the
+`before_ban_lift/1` hook refuses.
 
 # `lift_ban`
 
 ```elixir
-@spec lift_ban(Gamend.Bans.Ban.t(), keyword()) :: {:ok, [Gamend.Bans.Ban.t()]}
+@spec lift_ban(Gamend.Bans.Ban.t(), keyword()) ::
+  {:ok, [Gamend.Bans.Ban.t()]} | {:error, {:hook_rejected, term()}}
 ```
 
 Ends this ban's target's active ban: the ban itself while it is in force (a

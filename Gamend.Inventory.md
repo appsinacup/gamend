@@ -50,7 +50,8 @@ admin tools, never as a raw client "give me items" endpoint.
 ```
 
 Remove `qty` of `item`, atomically. `{:error, :insufficient_items}` if the user
-doesn't hold enough — the stack never goes negative.
+doesn't hold enough — the stack never goes negative. Options and the hook are
+`grant_item/4`'s.
 
 # `count_items`
 
@@ -69,8 +70,10 @@ How many stacks `list_items/1`'s filters hold, every page.
 
 Add `qty` of `item` to a user's inventory.
 
-Options: `:reason` (ledger label), `:idempotency_key`, `:metadata`.
-Returns `{:ok, new_quantity}`.
+Options: `:reason` (ledger label), `:idempotency_key`, `:metadata`, and
+`:skip_hooks` (true: `before_inventory_change/2` is not asked).
+Returns `{:ok, new_quantity}`, or `{:error, {:hook_rejected, reason}}` when that
+hook refuses. The hook may change the quantity.
 
 # `inventory`
 

@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1662">
+    <meta name="project" content="gamend_core v1.1.1664">
 
 
-    <title>Gamend.Chat — gamend_core v1.1.1662</title>
+    <title>Gamend.Chat — gamend_core v1.1.1664</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-98EB7031.js"></script>
+    <script defer src="dist/sidebar_items-96CC99E2.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1662
+          v1.1.1664
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Chat</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1662)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1664)</small>
 
     </h1>
 
@@ -538,7 +538,8 @@ reason wrapped), or the changeset.</p></div>
       </div>
 
         <div class="summary-synopsis"><p>Lift a mute; <code class="inline">by</code> is who lifted it. Returns <code class="inline">{:ok, count}</code> — 0 when the user
-was not muted.</p></div>
+was not muted, or <code class="inline">{:error, {:hook_rejected, reason}}</code> when the
+<code class="inline">before_ban_lift/1</code> hook refuses.</p></div>
 
     </div>
 
@@ -932,7 +933,7 @@ the other's id as chat_ref_id), so both directions must be cleaned up.</p>
       <h1 class="signature" translate="no">count_mutes(filters \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1257" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1260" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -962,7 +963,7 @@ the other's id as chat_ref_id), so both directions must be cleaned up.</p>
       <h1 class="signature" translate="no">count_reports(filters \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1270" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1273" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1223,7 +1224,7 @@ at least one unread message.</p>
       <h1 class="signature" translate="no">filter_hits(content)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1287" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1290" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1407,7 +1408,7 @@ at least one unread message.</p>
       <h1 class="signature" translate="no">list_mutes(filters \\ %{}, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1253" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1256" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1439,7 +1440,7 @@ at least one unread message.</p>
       <h1 class="signature" translate="no">list_reports(filters \\ %{}, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1266" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1269" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1509,7 +1510,7 @@ devices, and to no one else, as <code class="inline">{:chat_read, payload}</code
       <h1 class="signature" translate="no">mute_user(user_id, scope, scope_ref_id, attrs \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1237" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1239" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1521,7 +1522,8 @@ devices, and to no one else, as <code class="inline">{:chat_read, payload}</code
       <div class="specs">
 
           <pre translate="no"><span class="attribute">@spec</span> mute_user(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>() | nil, <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()) ::
-  {:ok, <a href="Gamend.Bans.Ban.html#t:t/0">Gamend.Bans.Ban.t</a>()} | {:error, <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}</pre>
+  {:ok, <a href="Gamend.Bans.Ban.html#t:t/0">Gamend.Bans.Ban.t</a>()}
+  | {:error, <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>() | {:hook_rejected, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}}</pre>
 
       </div>
 
@@ -1529,7 +1531,8 @@ devices, and to no one else, as <code class="inline">{:chat_read, payload}</code
 <code class="inline">expires_at</code> (nil means permanent), <code class="inline">reason</code>, <code class="inline">muted_by</code> and <code class="inline">source</code>
 (<code class="inline">:plugin</code> by default). A mute is a chat ban (<a href="Gamend.Bans.html"><code class="inline">Gamend.Bans</code></a>, kind <code class="inline">:chat</code>):
 it is kept as history when it ends, and fires <code class="inline">after_ban_created</code> and
-<code class="inline">after_ban_lifted</code>.</p>
+<code class="inline">after_ban_lifted</code>. The <code class="inline">before_ban_create/1</code> hook may refuse it:
+<code class="inline">{:error, {:hook_rejected, reason}}</code>.</p>
   </section>
 </section>
 <section class="detail" id="muted?/3">
@@ -1542,7 +1545,7 @@ it is kept as history when it ends, and fires <code class="inline">after_ban_cre
       <h1 class="signature" translate="no">muted?(user_id, chat_type, chat_ref_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1249" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1252" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1572,7 +1575,7 @@ it is kept as history when it ends, and fires <code class="inline">after_ban_cre
       <h1 class="signature" translate="no">report_message(reporter_id, message_id, reason \\ nil)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1262" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1265" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1603,7 +1606,7 @@ it is kept as history when it ends, and fires <code class="inline">after_ban_cre
       <h1 class="signature" translate="no">resolve_report(report, status, attrs \\ %{})</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1281" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1284" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1633,7 +1636,7 @@ it is kept as history when it ends, and fires <code class="inline">after_ban_cre
       <h1 class="signature" translate="no">review_report(report)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1275" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1278" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1812,7 +1815,7 @@ fires asynchronously after the message is persisted.</p>
       <h1 class="signature" translate="no">unmute_user(user_id, scope, scope_ref_id \\ nil, by \\ nil)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1245" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/chat.ex#L1248" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1824,12 +1827,13 @@ fires asynchronously after the message is persisted.</p>
       <div class="specs">
 
           <pre translate="no"><span class="attribute">@spec</span> unmute_user(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>() | nil, <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>() | nil) ::
-  {:ok, <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">non_neg_integer</a>()}</pre>
+  {:ok, <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">non_neg_integer</a>()} | {:error, {:hook_rejected, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}}</pre>
 
       </div>
 
 <p>Lift a mute; <code class="inline">by</code> is who lifted it. Returns <code class="inline">{:ok, count}</code> — 0 when the user
-was not muted.</p>
+was not muted, or <code class="inline">{:error, {:hook_rejected, reason}}</code> when the
+<code class="inline">before_ban_lift/1</code> hook refuses.</p>
   </section>
 </section>
 <section class="detail" id="unsubscribe_friend_chat/2">
@@ -2007,9 +2011,9 @@ an edit.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1662">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1664">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1662">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1664">Hex Preview</a>
 
             </span>
 

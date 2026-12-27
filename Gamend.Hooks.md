@@ -396,6 +396,13 @@ player out.
   hook_result({String.t(), String.t(), String.t()})
 ```
 
+# `before_group_leave`
+*optional* 
+
+```elixir
+@callback before_group_leave(user_id :: String.t(), group_id :: String.t()) :: any()
+```
+
 # `before_group_update`
 *optional* 
 
@@ -480,6 +487,13 @@ player out.
   )
 ```
 
+# `before_party_leave`
+*optional* 
+
+```elixir
+@callback before_party_leave(Gamend.Accounts.User.t(), Gamend.Parties.Party.t()) :: any()
+```
+
 # `before_party_update`
 *optional* 
 
@@ -522,6 +536,17 @@ player out.
 @callback after_quest_completed(Gamend.Quests.QuestProgress.t()) :: any()
 ```
 
+# `before_friend_request`
+*optional* 
+
+```elixir
+@callback before_friend_request(requester_id :: String.t(), target_id :: String.t()) ::
+  veto_result()
+```
+
+Before a friend request is made. Veto-only. Asked on every call, one that
+repeats a request or accepts the other player's included.
+
 # `before_quest_claim`
 *optional* 
 
@@ -539,6 +564,18 @@ player out.
 ```elixir
 @callback after_score_submitted(Gamend.Leaderboards.Record.t()) :: any()
 ```
+
+# `before_score_submit`
+*optional* 
+
+```elixir
+@callback before_score_submit(Gamend.Leaderboards.Leaderboard.t(), attrs :: map()) ::
+  hook_result(map())
+```
+
+Before a score is written to a board that is open. `attrs` has string keys:
+`"user_id"` or `"label"`, `"key"`, `"score"` and `"metadata"`. Return it with
+another `"score"` or `"metadata"`, or `{:error, reason}` to refuse.
 
 # `after_tournament_finished`
 *optional* 
@@ -637,6 +674,23 @@ player out.
 ```elixir
 @callback before_matchmaking_join(Gamend.Accounts.User.t(), map()) :: hook_result(map())
 ```
+
+# `before_matchmaking_matched`
+*optional* 
+
+```elixir
+@callback before_matchmaking_matched(
+  tickets :: [Gamend.Matchmaking.Ticket.t()],
+  lobby_id :: String.t()
+) ::
+  any()
+```
+
+A match is seated and its players cannot queue again yet: the place to record
+who played with whom. The match waits for it, up to 5 seconds, then
+`match_found` is sent. Cannot refuse (`matchmaking_seat_match/1` can); a
+failure is logged and the match goes on. A lobby deleted meanwhile ends the
+match after this ran: its players go back to the queue.
 
 # `matchmaking_form_matches`
 *optional* 
@@ -747,6 +801,35 @@ on one device, a region it does not ship to, a player it has banned. Return
 @callback after_wallet_changed(map()) :: any()
 ```
 
+# `before_inventory_change`
+*optional* 
+
+```elixir
+@callback before_inventory_change(user_id :: String.t(), change :: map()) ::
+  hook_result(map())
+```
+
+Before an item stack changes: `Gamend.Inventory.grant_item/4` and
+`consume_item/4`. As `before_wallet_change/2`, with `"item"` in place of
+`"currency"`.
+
+# `before_wallet_change`
+*optional* 
+
+```elixir
+@callback before_wallet_change(user_id :: String.t(), change :: map()) ::
+  hook_result(map())
+```
+
+Before a wallet changes: every `Gamend.Economy.grant/4` and `spend/4`.
+
+`change` has string keys: `"currency"`, `"delta"` (negative for a spend),
+`"reason"` and `"metadata"`. Return it with another `"delta"` of the same sign
+(0 changes nothing), `"reason"` or `"metadata"`, or `{:error, reason}` to
+refuse. Not run for a replayed idempotency key or a guest merge. Inside the
+caller's transaction it has 5 seconds and must not query: on SQLite the
+caller holds the only connection.
+
 # `after_push_sent`
 *optional* 
 
@@ -760,6 +843,16 @@ on one device, a region it does not ship to, a player it has banned. Return
 ```elixir
 @callback before_push_send(String.t(), map()) :: hook_result(map())
 ```
+
+# `before_kv_delete`
+*optional* 
+
+```elixir
+@callback before_kv_delete(key :: String.t(), scope :: map()) :: veto_result()
+```
+
+Before `Gamend.KV` deletes one key; `scope` has `"user_id"` and `"lobby_id"`.
+Veto-only. Core's own cleanups (a closed lobby, retention) do not ask.
 
 # `before_kv_get`
 *optional* 
@@ -783,6 +876,19 @@ Server-side `Gamend.KV.get/2` calls are unaffected.
 Receives the `key` and an `opts` map/keyword (see `t:kv_opts/0`). Return
 either the bare atom (e.g. `:public`) or `{:ok, :public}`; return `{:error, reason}`
 to block the read.
+
+# `before_kv_put`
+*optional* 
+
+```elixir
+@callback before_kv_put(key :: String.t(), entry :: map()) :: hook_result(map())
+```
+
+Before `Gamend.KV` writes a key (`put`, `create_entry`, `update_entry`), for
+server code and the admin alike. `entry` has string keys: `"value"`,
+`"metadata"`, `"user_id"` and `"lobby_id"`. Return it with another `"value"`
+or `"metadata"`, or `{:error, reason}` to refuse. The transaction rule of
+`before_wallet_change/2` applies.
 
 # `hook_result`
 
@@ -868,6 +974,35 @@ client's user channel) or `"page"` (a host's page, `Gamend.Accounts.Online`).
 Every socket, where `after_user_online/1` is once a session: a game
 registers the socket where it needs (a presence on `pid`, which ends with
 it) instead of the client calling to say it is there. Fire-and-forget.
+
+# `before_ban_create`
+*optional* 
+
+```elixir
+@callback before_ban_create(attrs :: map()) :: hook_result(map())
+```
+
+Before a ban or a chat mute is placed, by anyone: an admin, a room, a plugin,
+the rate limiter. `attrs` has string keys: `"kind"`, `"subject"`, `"scope"`,
+`"scope_ref_id"`, `"expires_at"`, `"reason"`, `"source"` and `"by"`. Return it
+with another `"expires_at"` or `"reason"`, or `{:error, reason}` to refuse.
+
+# `before_ban_lift`
+*optional* 
+
+```elixir
+@callback before_ban_lift(Gamend.Bans.Ban.t()) :: veto_result()
+```
+
+Before a ban in force is lifted. Veto-only. Not asked when a ban runs out or
+a new one replaces it.
+
+# `before_friend_block`
+*optional* 
+
+```elixir
+@callback before_friend_block(blocker_id :: String.t(), blocked_id :: String.t()) :: any()
+```
 
 # `before_report_create`
 *optional* 
@@ -979,6 +1114,16 @@ Return a list of exported functions on the currently registered hooks module.
 
 The result is a list of maps like: [%{name: "start_game", arities: [2,3]}, ...]
 This is useful for tooling and admin UI to display what RPCs are available.
+
+# `gate`
+
+```elixir
+@spec gate(atom(), [term()], keyword()) ::
+  {:ok, term()} | {:error, {:hook_rejected, term()}}
+```
+
+Asks a `before_*` hook whether an action may go ahead: `internal_call/3`, with
+a refusal as the `{:error, {:hook_rejected, reason}}` a context answers.
 
 # `idempotency_key`
 

@@ -611,6 +611,9 @@ the operator applies per key.
     iex> submit_score(123, user_id, 23, %{"game" => "match"}, key: "match|60")
     {:ok, %Record{key: "match|60", score: 23}}
 
+The `before_score_submit/2` hook may change the score or refuse it, answered
+as `{:error, {:hook_rejected, reason}}`.
+
 # `subscribe_leaderboard`
 
 ```elixir

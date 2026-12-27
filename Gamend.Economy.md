@@ -69,8 +69,10 @@ All of a user's balances, as a `%{currency => balance}` map.
 
 Add `amount` of `currency` to a user's wallet.
 
-Options: `:reason` (ledger label), `:idempotency_key`, `:metadata`.
-Returns `{:ok, new_balance}`.
+Options: `:reason` (ledger label), `:idempotency_key`, `:metadata`, and
+`:skip_hooks` (true: `before_wallet_change/2` is not asked).
+Returns `{:ok, new_balance}`, or `{:error, {:hook_rejected, reason}}` when that
+hook refuses. The hook may change the amount.
 
 # `row`
 
@@ -93,7 +95,7 @@ and each change after, with no read of its own.
 Remove `amount` of `currency` from a user's wallet, atomically.
 
 Returns `{:ok, new_balance}` or `{:error, :insufficient_funds}` — the balance
-is never left negative.
+is never left negative. Options and the hook are `grant/4`'s.
 
 # `subscribe`
 

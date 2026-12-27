@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1662">
+    <meta name="project" content="gamend_core v1.1.1664">
 
 
-    <title>Gamend.Hooks — gamend_core v1.1.1662</title>
+    <title>Gamend.Hooks — gamend_core v1.1.1664</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-98EB7031.js"></script>
+    <script defer src="dist/sidebar_items-96CC99E2.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1662
+          v1.1.1664
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Hooks</span> <small>behaviour</small>
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1662)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1664)</small>
 
     </h1>
 
@@ -481,6 +481,14 @@ or <code class="inline">{:error, reason}</code> to refuse; the player is shown a
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#c:before_group_leave/2" data-no-tooltip="" translate="no">before_group_leave(user_id, group_id)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#c:before_group_update/2" data-no-tooltip="" translate="no">before_group_update(t, map)</a>
 
       </div>
@@ -567,6 +575,14 @@ or <code class="inline">{:error, reason}</code> to refuse; the player is shown a
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#c:before_party_leave/2" data-no-tooltip="" translate="no">before_party_leave(t, t)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#c:before_party_update/2" data-no-tooltip="" translate="no">before_party_update(t, map)</a>
 
       </div>
@@ -627,6 +643,17 @@ or <code class="inline">{:error, reason}</code> to refuse; the player is shown a
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#c:before_friend_request/2" data-no-tooltip="" translate="no">before_friend_request(requester_id, target_id)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Before a friend request is made. Veto-only. Asked on every call, one that
+repeats a request or accepts the other player's included.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#c:before_quest_claim/3" data-no-tooltip="" translate="no">before_quest_claim(t, t, t)</a>
 
       </div>
@@ -644,6 +671,18 @@ or <code class="inline">{:error, reason}</code> to refuse; the player is shown a
         <a href="#c:after_score_submitted/1" data-no-tooltip="" translate="no">after_score_submitted(t)</a>
 
       </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#c:before_score_submit/2" data-no-tooltip="" translate="no">before_score_submit(t, attrs)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Before a score is written to a board that is open. <code class="inline">attrs</code> has string keys:
+<code class="inline">&quot;user_id&quot;</code> or <code class="inline">&quot;label&quot;</code>, <code class="inline">&quot;key&quot;</code>, <code class="inline">&quot;score&quot;</code> and <code class="inline">&quot;metadata&quot;</code>. Return it with
+another <code class="inline">&quot;score&quot;</code> or <code class="inline">&quot;metadata&quot;</code>, or <code class="inline">{:error, reason}</code> to refuse.</p></div>
 
     </div>
 
@@ -752,6 +791,20 @@ or <code class="inline">{:error, reason}</code> to refuse; the player is shown a
         <a href="#c:before_matchmaking_join/2" data-no-tooltip="" translate="no">before_matchmaking_join(t, map)</a>
 
       </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#c:before_matchmaking_matched/2" data-no-tooltip="" translate="no">before_matchmaking_matched(tickets, lobby_id)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>A match is seated and its players cannot queue again yet: the place to record
+who played with whom. The match waits for it, up to 5 seconds, then
+<code class="inline">match_found</code> is sent. Cannot refuse (<code class="inline">matchmaking_seat_match/1</code> can); a
+failure is logged and the match goes on. A lobby deleted meanwhile ends the
+match after this ran: its players go back to the queue.</p></div>
 
     </div>
 
@@ -875,6 +928,28 @@ write of the row.</p></div>
 
     </div>
 
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#c:before_inventory_change/2" data-no-tooltip="" translate="no">before_inventory_change(user_id, change)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Before an item stack changes: <a href="Gamend.Inventory.html#grant_item/4"><code class="inline">Gamend.Inventory.grant_item/4</code></a> and
+<code class="inline">consume_item/4</code>. As <code class="inline">before_wallet_change/2</code>, with <code class="inline">&quot;item&quot;</code> in place of
+<code class="inline">&quot;currency&quot;</code>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#c:before_wallet_change/2" data-no-tooltip="" translate="no">before_wallet_change(user_id, change)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Before a wallet changes: every <a href="Gamend.Economy.html#grant/4"><code class="inline">Gamend.Economy.grant/4</code></a> and <code class="inline">spend/4</code>.</p></div>
+
+    </div>
+
 </div>
 <div class="summary-push-hooks summary">
   <h3>
@@ -905,12 +980,37 @@ write of the row.</p></div>
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#c:before_kv_delete/2" data-no-tooltip="" translate="no">before_kv_delete(key, scope)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Before <a href="Gamend.KV.html"><code class="inline">Gamend.KV</code></a> deletes one key; <code class="inline">scope</code> has <code class="inline">&quot;user_id&quot;</code> and <code class="inline">&quot;lobby_id&quot;</code>.
+Veto-only. Core's own cleanups (a closed lobby, retention) do not ask.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#c:before_kv_get/2" data-no-tooltip="" translate="no">before_kv_get(t, kv_opts)</a>
 
       </div>
 
         <div class="summary-synopsis"><p>Called before a KV <code class="inline">get/2</code> is performed. Implementations should return
 one of these client KV API access decisions</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#c:before_kv_put/2" data-no-tooltip="" translate="no">before_kv_put(key, entry)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Before <a href="Gamend.KV.html"><code class="inline">Gamend.KV</code></a> writes a key (<code class="inline">put</code>, <code class="inline">create_entry</code>, <code class="inline">update_entry</code>), for
+server code and the admin alike. <code class="inline">entry</code> has string keys: <code class="inline">&quot;value&quot;</code>,
+<code class="inline">&quot;metadata&quot;</code>, <code class="inline">&quot;user_id&quot;</code> and <code class="inline">&quot;lobby_id&quot;</code>. Return it with another <code class="inline">&quot;value&quot;</code>
+or <code class="inline">&quot;metadata&quot;</code>, or <code class="inline">{:error, reason}</code> to refuse. The transaction rule of
+<code class="inline">before_wallet_change/2</code> applies.</p></div>
 
     </div>
 
@@ -1019,6 +1119,38 @@ it) instead of the client calling to say it is there. Fire-and-forget.</p></div>
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#c:before_ban_create/1" data-no-tooltip="" translate="no">before_ban_create(attrs)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Before a ban or a chat mute is placed, by anyone: an admin, a room, a plugin,
+the rate limiter. <code class="inline">attrs</code> has string keys: <code class="inline">&quot;kind&quot;</code>, <code class="inline">&quot;subject&quot;</code>, <code class="inline">&quot;scope&quot;</code>,
+<code class="inline">&quot;scope_ref_id&quot;</code>, <code class="inline">&quot;expires_at&quot;</code>, <code class="inline">&quot;reason&quot;</code>, <code class="inline">&quot;source&quot;</code> and <code class="inline">&quot;by&quot;</code>. Return it
+with another <code class="inline">&quot;expires_at&quot;</code> or <code class="inline">&quot;reason&quot;</code>, or <code class="inline">{:error, reason}</code> to refuse.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#c:before_ban_lift/1" data-no-tooltip="" translate="no">before_ban_lift(t)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Before a ban in force is lifted. Veto-only. Not asked when a ban runs out or
+a new one replaces it.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#c:before_friend_block/2" data-no-tooltip="" translate="no">before_friend_block(blocker_id, blocked_id)</a>
+
+      </div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#c:before_report_create/1" data-no-tooltip="" translate="no">before_report_create(map)</a>
 
       </div>
@@ -1117,6 +1249,17 @@ this process, so it ends when the socket does, as the socket's own does.</p></di
       </div>
 
         <div class="summary-synopsis"><p>Return a list of exported functions on the currently registered hooks module.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#gate/3" data-no-tooltip="" translate="no">gate(name, args, opts \\ [])</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Asks a <code class="inline">before_*</code> hook whether an action may go ahead: <a href="#internal_call/3"><code class="inline">internal_call/3</code></a>, with
+a refusal as the <code class="inline">{:error, {:hook_rejected, reason}}</code> a context answers.</p></div>
 
     </div>
 
@@ -1674,7 +1817,7 @@ change.</p><pre><code class="makeup elixir" translate="no"><span class="kd">def<
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L395" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L495" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1789,7 +1932,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L433" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L533" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1819,7 +1962,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L482" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L582" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1879,7 +2022,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L445" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L545" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1914,7 +2057,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L427" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L527" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1944,7 +2087,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L440" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L540" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1975,7 +2118,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L430" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L530" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2035,7 +2178,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L432" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L532" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2097,7 +2240,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L443" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L543" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2135,7 +2278,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L424" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L524" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2165,7 +2308,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L439" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L539" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2196,7 +2339,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L429" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L529" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2530,6 +2673,36 @@ player out.</p>
 
   </section>
 </section>
+<section class="detail" id="c:before_group_leave/2">
+
+  <div class="detail-header">
+    <a href="#c:before_group_leave/2" class="detail-link" data-no-tooltip="" aria-label="Link to this callback">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">before_group_leave(user_id, group_id)</h1>
+
+        <span class="note">(optional)</span>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L441" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@callback</span> before_group_leave(user_id :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), group_id :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) :: <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">any</a>()</pre>
+
+      </div>
+
+
+  </section>
+</section>
 <section class="detail" id="c:before_group_update/2">
 
   <div class="detail-header">
@@ -2857,6 +3030,36 @@ player out.</p>
 
   </section>
 </section>
+<section class="detail" id="c:before_party_leave/2">
+
+  <div class="detail-header">
+    <a href="#c:before_party_leave/2" class="detail-link" data-no-tooltip="" aria-label="Link to this callback">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">before_party_leave(t, t)</h1>
+
+        <span class="note">(optional)</span>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L442" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@callback</span> before_party_leave(<a href="Gamend.Accounts.User.html#t:t/0">Gamend.Accounts.User.t</a>(), <a href="Gamend.Parties.Party.html#t:t/0">Gamend.Parties.Party.t</a>()) :: <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">any</a>()</pre>
+
+      </div>
+
+
+  </section>
+</section>
 <section class="detail" id="c:before_party_update/2">
 
   <div class="detail-header">
@@ -2912,7 +3115,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L371" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L471" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2942,7 +3145,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L377" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L477" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2972,7 +3175,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L370" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L470" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -3063,6 +3266,38 @@ player out.</p>
 
   </section>
 </section>
+<section class="detail" id="c:before_friend_request/2">
+
+  <div class="detail-header">
+    <a href="#c:before_friend_request/2" class="detail-link" data-no-tooltip="" aria-label="Link to this callback">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">before_friend_request(requester_id, target_id)</h1>
+
+        <span class="note">(optional)</span>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L422" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@callback</span> before_friend_request(requester_id :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), target_id :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) ::
+  <a href="#t:veto_result/0">veto_result</a>()</pre>
+
+      </div>
+
+<p>Before a friend request is made. Veto-only. Asked on every call, one that
+repeats a request or accepts the other player's included.</p>
+  </section>
+</section>
 <section class="detail" id="c:before_quest_claim/3">
 
   <div class="detail-header">
@@ -3138,6 +3373,39 @@ player out.</p>
       </div>
 
 
+  </section>
+</section>
+<section class="detail" id="c:before_score_submit/2">
+
+  <div class="detail-header">
+    <a href="#c:before_score_submit/2" class="detail-link" data-no-tooltip="" aria-label="Link to this callback">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">before_score_submit(t, attrs)</h1>
+
+        <span class="note">(optional)</span>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L400" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@callback</span> before_score_submit(<a href="Gamend.Leaderboards.Leaderboard.html#t:t/0">Gamend.Leaderboards.Leaderboard.t</a>(), attrs :: <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()) ::
+  <a href="#t:hook_result/1">hook_result</a>(<a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>())</pre>
+
+      </div>
+
+<p>Before a score is written to a board that is open. <code class="inline">attrs</code> has string keys:
+<code class="inline">&quot;user_id&quot;</code> or <code class="inline">&quot;label&quot;</code>, <code class="inline">&quot;key&quot;</code>, <code class="inline">&quot;score&quot;</code> and <code class="inline">&quot;metadata&quot;</code>. Return it with
+another <code class="inline">&quot;score&quot;</code> or <code class="inline">&quot;metadata&quot;</code>, or <code class="inline">{:error, reason}</code> to refuse.</p>
   </section>
 </section>
 
@@ -3540,6 +3808,44 @@ player out.</p>
 
   </section>
 </section>
+<section class="detail" id="c:before_matchmaking_matched/2">
+
+  <div class="detail-header">
+    <a href="#c:before_matchmaking_matched/2" class="detail-link" data-no-tooltip="" aria-label="Link to this callback">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">before_matchmaking_matched(tickets, lobby_id)</h1>
+
+        <span class="note">(optional)</span>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L451" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@callback</span> before_matchmaking_matched(
+  tickets :: [<a href="Gamend.Matchmaking.Ticket.html#t:t/0">Gamend.Matchmaking.Ticket.t</a>()],
+  lobby_id :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()
+) ::
+  <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">any</a>()</pre>
+
+      </div>
+
+<p>A match is seated and its players cannot queue again yet: the place to record
+who played with whom. The match waits for it, up to 5 seconds, then
+<code class="inline">match_found</code> is sent. Cannot refuse (<code class="inline">matchmaking_seat_match/1</code> can); a
+failure is logged and the match goes on. A lobby deleted meanwhile ends the
+match after this ran: its players go back to the queue.</p>
+  </section>
+</section>
 <section class="detail" id="c:matchmaking_form_matches/2">
 
   <div class="detail-header">
@@ -3627,7 +3933,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L457" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L557" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -3658,7 +3964,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L456" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L556" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -3688,7 +3994,7 @@ player out.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L451" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L551" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -3956,6 +4262,75 @@ on one device, a region it does not ship to, a player it has banned. Return
 
   </section>
 </section>
+<section class="detail" id="c:before_inventory_change/2">
+
+  <div class="detail-header">
+    <a href="#c:before_inventory_change/2" class="detail-link" data-no-tooltip="" aria-label="Link to this callback">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">before_inventory_change(user_id, change)</h1>
+
+        <span class="note">(optional)</span>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L393" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@callback</span> before_inventory_change(user_id :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), change :: <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()) ::
+  <a href="#t:hook_result/1">hook_result</a>(<a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>())</pre>
+
+      </div>
+
+<p>Before an item stack changes: <a href="Gamend.Inventory.html#grant_item/4"><code class="inline">Gamend.Inventory.grant_item/4</code></a> and
+<code class="inline">consume_item/4</code>. As <code class="inline">before_wallet_change/2</code>, with <code class="inline">&quot;item&quot;</code> in place of
+<code class="inline">&quot;currency&quot;</code>.</p>
+  </section>
+</section>
+<section class="detail" id="c:before_wallet_change/2">
+
+  <div class="detail-header">
+    <a href="#c:before_wallet_change/2" class="detail-link" data-no-tooltip="" aria-label="Link to this callback">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">before_wallet_change(user_id, change)</h1>
+
+        <span class="note">(optional)</span>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L386" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@callback</span> before_wallet_change(user_id :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), change :: <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()) ::
+  <a href="#t:hook_result/1">hook_result</a>(<a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>())</pre>
+
+      </div>
+
+<p>Before a wallet changes: every <a href="Gamend.Economy.html#grant/4"><code class="inline">Gamend.Economy.grant/4</code></a> and <code class="inline">spend/4</code>.</p><p><code class="inline">change</code> has string keys: <code class="inline">&quot;currency&quot;</code>, <code class="inline">&quot;delta&quot;</code> (negative for a spend),
+<code class="inline">&quot;reason&quot;</code> and <code class="inline">&quot;metadata&quot;</code>. Return it with another <code class="inline">&quot;delta&quot;</code> of the same sign
+(0 changes nothing), <code class="inline">&quot;reason&quot;</code> or <code class="inline">&quot;metadata&quot;</code>, or <code class="inline">{:error, reason}</code> to
+refuse. Not run for a replayed idempotency key or a guest merge. Inside the
+caller's transaction it has 5 seconds and must not query: on SQLite the
+caller holds the only connection.</p>
+  </section>
+</section>
 
     </div>
   </section>
@@ -3981,7 +4356,7 @@ on one device, a region it does not ship to, a player it has banned. Return
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L415" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L515" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4011,7 +4386,7 @@ on one device, a region it does not ship to, a player it has banned. Return
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L414" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L514" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4042,6 +4417,37 @@ on one device, a region it does not ship to, a player it has banned. Return
     </h2>
 
     <div class="kv-hooks-list">
+<section class="detail" id="c:before_kv_delete/2">
+
+  <div class="detail-header">
+    <a href="#c:before_kv_delete/2" class="detail-link" data-no-tooltip="" aria-label="Link to this callback">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">before_kv_delete(key, scope)</h1>
+
+        <span class="note">(optional)</span>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L416" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@callback</span> before_kv_delete(key :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), scope :: <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()) :: <a href="#t:veto_result/0">veto_result</a>()</pre>
+
+      </div>
+
+<p>Before <a href="Gamend.KV.html"><code class="inline">Gamend.KV</code></a> deletes one key; <code class="inline">scope</code> has <code class="inline">&quot;user_id&quot;</code> and <code class="inline">&quot;lobby_id&quot;</code>.
+Veto-only. Core's own cleanups (a closed lobby, retention) do not ask.</p>
+  </section>
+</section>
 <section class="detail" id="c:before_kv_get/2">
 
   <div class="detail-header">
@@ -4054,7 +4460,7 @@ on one device, a region it does not ship to, a player it has banned. Return
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L480" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L580" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4073,6 +4479,40 @@ on one device, a region it does not ship to, a player it has banned. Return
 one of these client KV API access decisions:</p><ul><li><code class="inline">:public</code> — any authenticated client can read.</li><li><code class="inline">:owner_only</code> — only the caller matching the requested <code class="inline">user_id</code> can read.</li><li><code class="inline">:lobby_members_only</code> — only callers in the requested <code class="inline">lobby_id</code> can read.</li><li><code class="inline">:owner_or_lobby_member</code> — caller may match either requested <code class="inline">user_id</code> or <code class="inline">lobby_id</code>.</li><li><code class="inline">:admin_only</code> — only admins can read through the client KV API.</li><li><code class="inline">:server_only</code> — no client KV reads.</li></ul><p>Server-side <a href="Gamend.KV.html#get/2"><code class="inline">Gamend.KV.get/2</code></a> calls are unaffected.</p><p>Receives the <code class="inline">key</code> and an <code class="inline">opts</code> map/keyword (see <a href="#t:kv_opts/0"><code class="inline">kv_opts/0</code></a>). Return
 either the bare atom (e.g. <code class="inline">:public</code>) or <code class="inline">{:ok, :public}</code>; return <code class="inline">{:error, reason}</code>
 to block the read.</p>
+  </section>
+</section>
+<section class="detail" id="c:before_kv_put/2">
+
+  <div class="detail-header">
+    <a href="#c:before_kv_put/2" class="detail-link" data-no-tooltip="" aria-label="Link to this callback">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">before_kv_put(key, entry)</h1>
+
+        <span class="note">(optional)</span>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L410" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@callback</span> before_kv_put(key :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), entry :: <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()) :: <a href="#t:hook_result/1">hook_result</a>(<a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>())</pre>
+
+      </div>
+
+<p>Before <a href="Gamend.KV.html"><code class="inline">Gamend.KV</code></a> writes a key (<code class="inline">put</code>, <code class="inline">create_entry</code>, <code class="inline">update_entry</code>), for
+server code and the admin alike. <code class="inline">entry</code> has string keys: <code class="inline">&quot;value&quot;</code>,
+<code class="inline">&quot;metadata&quot;</code>, <code class="inline">&quot;user_id&quot;</code> and <code class="inline">&quot;lobby_id&quot;</code>. Return it with another <code class="inline">&quot;value&quot;</code>
+or <code class="inline">&quot;metadata&quot;</code>, or <code class="inline">{:error, reason}</code> to refuse. The transaction rule of
+<code class="inline">before_wallet_change/2</code> applies.</p>
   </section>
 </section>
 
@@ -4261,7 +4701,7 @@ return never rewrites the args, so a bare <code class="inline">:ok</code> is the
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L386" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L486" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4291,7 +4731,7 @@ return never rewrites the args, so a bare <code class="inline">:ok</code> is the
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L387" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L487" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4321,7 +4761,7 @@ return never rewrites the args, so a bare <code class="inline">:ok</code> is the
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L405" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L505" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4351,7 +4791,7 @@ return never rewrites the args, so a bare <code class="inline">:ok</code> is the
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L406" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L506" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4403,6 +4843,100 @@ registers the socket where it needs (a presence on <code class="inline">pid</cod
 it) instead of the client calling to say it is there. Fire-and-forget.</p>
   </section>
 </section>
+<section class="detail" id="c:before_ban_create/1">
+
+  <div class="detail-header">
+    <a href="#c:before_ban_create/1" class="detail-link" data-no-tooltip="" aria-label="Link to this callback">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">before_ban_create(attrs)</h1>
+
+        <span class="note">(optional)</span>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L431" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@callback</span> before_ban_create(attrs :: <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()) :: <a href="#t:hook_result/1">hook_result</a>(<a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>())</pre>
+
+      </div>
+
+<p>Before a ban or a chat mute is placed, by anyone: an admin, a room, a plugin,
+the rate limiter. <code class="inline">attrs</code> has string keys: <code class="inline">&quot;kind&quot;</code>, <code class="inline">&quot;subject&quot;</code>, <code class="inline">&quot;scope&quot;</code>,
+<code class="inline">&quot;scope_ref_id&quot;</code>, <code class="inline">&quot;expires_at&quot;</code>, <code class="inline">&quot;reason&quot;</code>, <code class="inline">&quot;source&quot;</code> and <code class="inline">&quot;by&quot;</code>. Return it
+with another <code class="inline">&quot;expires_at&quot;</code> or <code class="inline">&quot;reason&quot;</code>, or <code class="inline">{:error, reason}</code> to refuse.</p>
+  </section>
+</section>
+<section class="detail" id="c:before_ban_lift/1">
+
+  <div class="detail-header">
+    <a href="#c:before_ban_lift/1" class="detail-link" data-no-tooltip="" aria-label="Link to this callback">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">before_ban_lift(t)</h1>
+
+        <span class="note">(optional)</span>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L437" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@callback</span> before_ban_lift(<a href="Gamend.Bans.Ban.html#t:t/0">Gamend.Bans.Ban.t</a>()) :: <a href="#t:veto_result/0">veto_result</a>()</pre>
+
+      </div>
+
+<p>Before a ban in force is lifted. Veto-only. Not asked when a ban runs out or
+a new one replaces it.</p>
+  </section>
+</section>
+<section class="detail" id="c:before_friend_block/2">
+
+  <div class="detail-header">
+    <a href="#c:before_friend_block/2" class="detail-link" data-no-tooltip="" aria-label="Link to this callback">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">before_friend_block(blocker_id, blocked_id)</h1>
+
+        <span class="note">(optional)</span>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L440" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@callback</span> before_friend_block(blocker_id :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), blocked_id :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) :: <a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">any</a>()</pre>
+
+      </div>
+
+
+  </section>
+</section>
 <section class="detail" id="c:before_report_create/1">
 
   <div class="detail-header">
@@ -4415,7 +4949,7 @@ it) instead of the client calling to say it is there. Fire-and-forget.</p>
         <span class="note">(optional)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L404" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L504" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4497,7 +5031,7 @@ password.</p><p>Never log, store or send the password.</p><pre><code class="make
         <span class="note">(macro)</span>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L504" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L604" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4534,7 +5068,7 @@ against the SDK (a Mix build) and against the engine (an in-process build,
       <h1 class="signature" translate="no">call(name, args \\ [], opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L527" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L627" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4558,7 +5092,7 @@ timeout to avoid long-running user code.</p><p>Returns {:ok, result} | {:error, 
       <h1 class="signature" translate="no">caller()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1626" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1783" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4590,7 +5124,7 @@ when the value is a user struct or map containing <code class="inline">:id</code
       <h1 class="signature" translate="no">caller_id()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1698" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1855" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4618,7 +5152,7 @@ when the value is a user struct or map containing <code class="inline">:id</code
       <h1 class="signature" translate="no">caller_pid()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1638" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1795" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4650,7 +5184,7 @@ this process, so it ends when the socket does, as the socket's own does.</p>
       <h1 class="signature" translate="no">caller_user()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1712" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1869" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4683,7 +5217,7 @@ this process, so it ends when the socket does, as the socket's own does.</p>
       <h1 class="signature" translate="no">exported_functions(mod \\ module())</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1535" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1692" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4696,6 +5230,38 @@ this process, so it ends when the socket does, as the socket's own does.</p>
 This is useful for tooling and admin UI to display what RPCs are available.</p>
   </section>
 </section>
+<section class="detail" id="gate/3">
+
+    <span id="gate/2"></span>
+
+  <div class="detail-header">
+    <a href="#gate/3" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">gate(name, args, opts \\ [])</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L731" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> gate(<a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">atom</a>(), [<a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()], <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">keyword</a>()) ::
+  {:ok, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()} | {:error, {:hook_rejected, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}}</pre>
+
+      </div>
+
+<p>Asks a <code class="inline">before_*</code> hook whether an action may go ahead: <a href="#internal_call/3"><code class="inline">internal_call/3</code></a>, with
+a refusal as the <code class="inline">{:error, {:hook_rejected, reason}}</code> a context answers.</p>
+  </section>
+</section>
 <section class="detail" id="idempotency_key/0">
 
   <div class="detail-header">
@@ -4706,7 +5272,7 @@ This is useful for tooling and admin UI to display what RPCs are available.</p>
       <h1 class="signature" translate="no">idempotency_key()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1660" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1817" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4746,7 +5312,7 @@ different values here, so one can never take another's.</p>
       <h1 class="signature" translate="no">internal_call(name, args \\ [], opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L604" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L704" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4770,7 +5336,7 @@ different values here, so one can never take another's.</p>
       <h1 class="signature" translate="no">internal_hooks()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L734" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L845" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4801,7 +5367,7 @@ different values here, so one can never take another's.</p>
       <h1 class="signature" translate="no">invoke(name, args \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L635" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L746" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4826,7 +5392,7 @@ function doesn't exist.</p>
       <h1 class="signature" translate="no">module()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L507" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L607" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4848,7 +5414,7 @@ function doesn't exist.</p>
       <h1 class="signature" translate="no">pipeline_hook?(name, arity)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L861" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L984" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4871,7 +5437,7 @@ than fanning out notifications. Exposed for the admin runtime page.</p>
       <h1 class="signature" translate="no">pipeline_hooks()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L906" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1029" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4899,7 +5465,7 @@ than fanning out notifications. Exposed for the admin runtime page.</p>
       <h1 class="signature" translate="no">register_pipeline_hook(name)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L884" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1007" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4934,7 +5500,7 @@ effects happen even after the first blocked the operation.</p><pre><code class="
       <h1 class="signature" translate="no">unregister_pipeline_hook(name)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L897" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1020" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4962,7 +5528,7 @@ effects happen even after the first blocked the operation.</p><pre><code class="
       <h1 class="signature" translate="no">with_caller(caller, fun)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1684" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks.ex#L1841" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -4991,9 +5557,9 @@ For a host that calls a hooks function itself on a user's behalf.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1662">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1664">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1662">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1664">Hex Preview</a>
 
             </span>
 

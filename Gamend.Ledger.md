@@ -47,7 +47,7 @@ winning request produced.
 
 ```elixir
 @spec gate(atom(), Ecto.UUID.t(), map(), keyword()) ::
-  {:ok, %{delta: integer(), reason: String.t(), metadata: map() | nil}}
+  {:ok, %{delta: integer(), reason: String.t(), metadata: map()}}
   | {:error, {:hook_rejected, term()}}
 ```
 

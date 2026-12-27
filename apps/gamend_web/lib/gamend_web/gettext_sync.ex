@@ -42,21 +42,11 @@ defmodule GamendWeb.GettextSync do
   # loaded, and caching that would make every locale unrecognized for the life
   # of the node.
   defp locale_index do
-    case :persistent_term.get(@locale_index_key, nil) do
-      %{} = index ->
-        index
-
-      nil ->
-        case known_locales() do
-          [] ->
-            %{}
-
-          locales ->
-            index = Map.new(locales, &{String.downcase(&1), &1})
-            :persistent_term.put(@locale_index_key, index)
-            index
-        end
-    end
+    Gamend.PersistentTerm.fill(
+      @locale_index_key,
+      fn -> Map.new(known_locales(), &{String.downcase(&1), &1}) end,
+      skip: &(&1 == %{})
+    )
   end
 
   @spec put_locale(String.t()) :: :ok

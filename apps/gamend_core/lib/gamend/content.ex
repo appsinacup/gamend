@@ -32,6 +32,7 @@ defmodule Gamend.Content do
   @default_category_color "text-primary"
 
   @cache_key {__MODULE__, :cache}
+  @generation_key {__MODULE__, :generation}
   @registered_paths_key {__MODULE__, :registered_paths}
   @default_content_config [
     changelog_candidates: ["CHANGELOG.md"],
@@ -44,7 +45,7 @@ defmodule Gamend.Content do
   """
   @spec reload() :: :ok
   def reload do
-    :persistent_term.put(@cache_key, %{})
+    :persistent_term.put(@generation_key, make_ref())
     :ok
   end
 
@@ -169,27 +170,20 @@ defmodule Gamend.Content do
     end
   end
 
-  defp get_cache, do: :persistent_term.get(@cache_key, %{})
-
   # Cache helper that only stores non-nil, non-empty results.
   # Transient file-read failures therefore cause a cache miss on
   # the current request but don't poison subsequent ones.
+  #
+  # A term a key, kept for the generation `reload/0` moves, and built by one
+  # caller (`Gamend.PersistentTerm`). It was one map for every key, rewritten
+  # whole on each miss with no lock: a write lost when two missed together,
+  # and a rewrite of a shared term a page read for the first time.
   defp cached(key, fun) do
-    cache = get_cache()
+    generation = :persistent_term.get(@generation_key, :initial)
 
-    case Map.fetch(cache, key) do
-      {:ok, value} ->
-        value
-
-      :error ->
-        value = fun.()
-
-        if cacheable?(value) do
-          :persistent_term.put(@cache_key, Map.put(get_cache(), key, value))
-        end
-
-        value
-    end
+    Gamend.PersistentTerm.fill_tagged({@cache_key, key}, generation, fun,
+      skip: &(not cacheable?(&1))
+    )
   end
 
   defp cacheable?(nil), do: false

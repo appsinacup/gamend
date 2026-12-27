@@ -113,15 +113,7 @@ defmodule GamendWeb.Sitemap.Source do
     path = manifest_path()
     mtime = mtime(path)
 
-    case :persistent_term.get({__MODULE__, :manifest}, nil) do
-      {^mtime, manifest} ->
-        manifest
-
-      _ ->
-        manifest = Lastmod.load(path)
-        :persistent_term.put({__MODULE__, :manifest}, {mtime, manifest})
-        manifest
-    end
+    Gamend.PersistentTerm.fill_tagged({__MODULE__, :manifest}, mtime, fn -> Lastmod.load(path) end)
   end
 
   defp mtime(path) do

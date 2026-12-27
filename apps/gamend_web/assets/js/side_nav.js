@@ -79,11 +79,97 @@ export function toggleSide(root = document.documentElement) {
   return rail
 }
 
+// How far down the sidebar is scrolled, kept from one page to the next
+// (2026-12-27: a link picked from a scrolled rail left the next page's rail
+// back at its top, the link just picked out of sight). The next page draws
+// the sidebar anew, a page that is loaded and one opened over the socket
+// alike. Kept for this tab only, and read before the next page paints
+// (`theme-init.js`), as the sidebar's state is.
+const SCROLL_KEY = "gamend:side-scroll"
+
+function sideNav() {
+  return document.getElementById("side-nav")
+}
+
+function savedScroll() {
+  try {
+    return Number(sessionStorage.getItem(SCROLL_KEY)) || 0
+  } catch (_) {
+    // A browser that keeps nothing: the top, on every loaded page.
+    return 0
+  }
+}
+
+function saveScroll(top) {
+  try {
+    if (top > 0) sessionStorage.setItem(SCROLL_KEY, String(top))
+    else sessionStorage.removeItem(SCROLL_KEY)
+  } catch (_) {
+    // Kept for this page only.
+  }
+}
+
+// A loaded page's sidebar where the page before left it: set once it is
+// parsed whole and the stylesheets are in (it scrolls only when styled),
+// whichever comes last, so it is never painted at its top first. Watched
+// from the head, as the navbar's fit is (`navbar_fit.js` `fitWhenStyled/0`).
+export function restoreSideScroll() {
+  const top = savedScroll()
+  if (!(top > 0) || typeof MutationObserver !== "function") return
+
+  const check = () => {
+    const nav = sideNav()
+    // The sidebar is whole once anything after it is parsed.
+    if (!nav?.nextElementSibling || !styled()) return
+    stop()
+    nav.scrollTop = top
+  }
+  // A page with no sidebar: nothing to scroll.
+  const done = () => sideNav() || stop()
+  const observer = new MutationObserver(check)
+  const stop = () => {
+    observer.disconnect()
+    document.removeEventListener("load", check, true)
+    document.removeEventListener("DOMContentLoaded", done)
+  }
+  observer.observe(document.documentElement, {childList: true, subtree: true})
+  // A stylesheet's `load` reaches a capturing listener on the document.
+  document.addEventListener("load", check, true)
+  document.addEventListener("DOMContentLoaded", done)
+}
+
+function styled() {
+  return Array.from(document.querySelectorAll('link[rel="stylesheet"]')).every((link) => link.sheet)
+}
+
 // On `document`, not on the button: the sidebar is drawn again with the
 // page, and a listener bound to its button would go with it.
 export function startSideNav() {
   document.addEventListener("click", (event) => {
     if (event.target.closest?.("[data-side-toggle]")) toggleSide()
+  })
+  // A page opened over the socket (`live_nav.js`) draws a new sidebar in
+  // the old one's place: read from the old one as the move starts, set on
+  // the new one as it is put in, before it paints. LiveView says a move is
+  // over more than once (the link's, the join's), the first before the new
+  // page is in, so the new sidebar is told by not being the old one; a page
+  // patched in place keeps its own.
+  let from = null
+  let top = 0
+  window.addEventListener("phx:page-loading-start", () => {
+    from = sideNav()
+    top = from?.scrollTop ?? 0
+  })
+  window.addEventListener("phx:page-loading-stop", () => {
+    const nav = sideNav()
+    if (!nav || nav === from) return
+    if (top > 0) nav.scrollTop = top
+    from = null
+  })
+  // A page that is loaded keeps it for the next (`restoreSideScroll/0`).
+  window.addEventListener("pagehide", () => {
+    const nav = sideNav()
+    if (nav) saveScroll(nav.scrollTop)
   })
   // A window resized across `xl`, or into another row of the host's table:
   // the rail, or the reader's choice again.

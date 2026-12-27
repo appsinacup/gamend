@@ -131,20 +131,14 @@ defmodule GamendWeb.Plugs.RealIp do
   end
 
   defp configured_cidrs do
-    case :persistent_term.get({__MODULE__, :cidrs}, :not_set) do
-      :not_set ->
-        extra =
-          Application.get_env(:gamend_web, __MODULE__, [])
-          |> Keyword.get(:trusted_proxies, [])
-          |> Enum.flat_map(&parse_cidr/1)
+    Gamend.PersistentTerm.fill({__MODULE__, :cidrs}, fn ->
+      extra =
+        Application.get_env(:gamend_web, __MODULE__, [])
+        |> Keyword.get(:trusted_proxies, [])
+        |> Enum.flat_map(&parse_cidr/1)
 
-        cidrs = @default_trusted_cidrs ++ extra
-        :persistent_term.put({__MODULE__, :cidrs}, cidrs)
-        cidrs
-
-      cached ->
-        cached
-    end
+      @default_trusted_cidrs ++ extra
+    end)
   end
 
   defp parse_cidr(str) do

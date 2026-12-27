@@ -59,16 +59,7 @@ defmodule GamendWeb.LiveNav do
   @spec table(module()) :: table()
   defp table(router) do
     key = {__MODULE__, router, router.module_info(:md5)}
-
-    case :persistent_term.get(key, nil) do
-      nil ->
-        table = build(router)
-        :persistent_term.put(key, table)
-        table
-
-      table ->
-        table
-    end
+    Gamend.PersistentTerm.fill(key, fn -> build(router) end)
   end
 
   @doc false

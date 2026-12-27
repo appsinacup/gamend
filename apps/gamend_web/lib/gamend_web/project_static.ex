@@ -51,17 +51,7 @@ defmodule GamendWeb.ProjectStatic do
   directory, the setting, or a directory appearing.
   """
   @spec dirs() :: [String.t()]
-  def dirs do
-    case :persistent_term.get(@dirs_key, :miss) do
-      :miss ->
-        dirs = resolve_dirs()
-        :persistent_term.put(@dirs_key, dirs)
-        dirs
-
-      dirs ->
-        dirs
-    end
-  end
+  def dirs, do: Gamend.PersistentTerm.fill(@dirs_key, &resolve_dirs/0)
 
   @doc "Forgets the resolved directories, so the next call resolves them again."
   @spec reset() :: :ok
@@ -216,15 +206,7 @@ defmodule GamendWeb.ProjectStatic do
     config = {GamendWeb.host_app(), GamendWeb.asset_app()}
 
     roots =
-      case :persistent_term.get(@roots_key, :miss) do
-        {^config, roots} ->
-          roots
-
-        _ ->
-          roots = build_app_roots(config)
-          :persistent_term.put(@roots_key, {config, roots})
-          roots
-      end
+      Gamend.PersistentTerm.fill_tagged(@roots_key, config, fn -> build_app_roots(config) end)
 
     if first == @assets, do: roots.assets, else: roots.other
   end

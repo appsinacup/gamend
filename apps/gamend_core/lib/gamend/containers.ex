@@ -105,6 +105,13 @@ defmodule Gamend.Containers do
   `/etc/passwd`, which can map it to 0, so an image someone else built gets
   `"uid:gid"` (a uid alone that its passwd lacks runs in group 0). It is the
   host's to choose, never an owner's (see Users above).
+
+  `:devices` are the machine's devices it may use, as podman's `--device`
+  takes them: a path, or a CDI name such as `"nvidia.com/gpu=all"`, every
+  NVIDIA card with the driver's files (the NVIDIA Container Toolkit writes
+  what the name means, `nvidia-ctk cdi list`). A name the machine does not
+  know fails `start/1`. Only for the host's own code: a device is this
+  machine's kernel driver, past any sandbox.
   """
   @type spec :: %{
           required(:name) => String.t(),
@@ -116,6 +123,7 @@ defmodule Gamend.Containers do
           optional(:ports) => [port_map()],
           optional(:volumes) => [mount()],
           optional(:tmpfs) => [String.t()],
+          optional(:devices) => [String.t()],
           optional(:labels) => %{String.t() => String.t()},
           optional(:memory_mb) => pos_integer(),
           optional(:cpus) => number(),
@@ -890,6 +898,7 @@ defmodule Gamend.Containers do
         else: []
       ),
       Enum.flat_map(Map.get(spec, :tmpfs, []), &["--tmpfs", &1]),
+      Enum.flat_map(Map.get(spec, :devices, []), &["--device", &1]),
       Enum.flat_map(Map.get(spec, :ports, []), fn {ip, host, port} ->
         ["--publish", "#{ip}:#{host}:#{port}"]
       end),

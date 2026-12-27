@@ -109,27 +109,19 @@ defmodule GamendWeb.PresentationPage do
     key = {__MODULE__, :body, locale, path}
 
     html =
-      case :persistent_term.get(key, :miss) do
-        {^fingerprint, html} ->
-          html
-
-        _ ->
-          html =
-            with_csrf_placeholder(fn ->
-              %{
-                __changed__: nil,
-                page: page_map,
-                background_icons: background_icons,
-                full_bleed_hero: true
-              }
-              |> page()
-              |> Safe.to_iodata()
-              |> IO.iodata_to_binary()
-            end)
-
-          :persistent_term.put(key, {fingerprint, html})
-          html
-      end
+      Gamend.PersistentTerm.fill_tagged(key, fingerprint, fn ->
+        with_csrf_placeholder(fn ->
+          %{
+            __changed__: nil,
+            page: page_map,
+            background_icons: background_icons,
+            full_bleed_hero: true
+          }
+          |> page()
+          |> Safe.to_iodata()
+          |> IO.iodata_to_binary()
+        end)
+      end)
 
     put_csrf_token(html)
   end

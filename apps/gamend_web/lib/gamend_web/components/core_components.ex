@@ -189,15 +189,7 @@ defmodule GamendWeb.CoreComponents do
   end
 
   defp raster_flags do
-    case :persistent_term.get({__MODULE__, :raster_flags}, nil) do
-      nil ->
-        flags = load_raster_flags()
-        :persistent_term.put({__MODULE__, :raster_flags}, flags)
-        flags
-
-      flags ->
-        flags
-    end
+    Gamend.PersistentTerm.fill({__MODULE__, :raster_flags}, &load_raster_flags/0)
   end
 
   # The WebP a host wrote beside a flag's SVG where it is the smaller file

@@ -127,15 +127,7 @@ defmodule Gamend.Accounts.TimeZone do
   """
   @spec names() :: [String.t()]
   def names do
-    case :persistent_term.get(@names_key, nil) do
-      nil ->
-        names = read_names()
-        :persistent_term.put(@names_key, names)
-        names
-
-      names ->
-        names
-    end
+    Gamend.PersistentTerm.fill(@names_key, &read_names/0)
   end
 
   defp read_names do

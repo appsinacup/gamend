@@ -273,15 +273,9 @@ defmodule GamendWeb.HostLayouts do
     fingerprint = :erlang.phash2({base, settings})
     key = {__MODULE__, :resolved_theme, resolved_theme_locale(locale)}
 
-    case :persistent_term.get(key, :miss) do
-      {^fingerprint, theme} ->
-        theme
-
-      _ ->
-        theme = build_theme(base, settings, assigned_theme, locale)
-        :persistent_term.put(key, {fingerprint, theme})
-        theme
-    end
+    Gamend.PersistentTerm.fill_tagged(key, fingerprint, fn ->
+      build_theme(base, settings, assigned_theme, locale)
+    end)
   end
 
   # The common "overlay" is no overlay at all: `OnMount.Theme` assigns the
@@ -752,15 +746,7 @@ defmodule GamendWeb.HostLayouts do
     key = {__MODULE__, :host_theme_css_path}
     generation = GamendWeb.ProjectStatic.generation()
 
-    case :persistent_term.get(key, :miss) do
-      {^generation, path} ->
-        path
-
-      _ ->
-        path = compute_host_theme_css_path()
-        :persistent_term.put(key, {generation, path})
-        path
-    end
+    Gamend.PersistentTerm.fill_tagged(key, generation, &compute_host_theme_css_path/0)
   end
 
   # Through the resolver, so a project's own `theme.css` in its static overlay

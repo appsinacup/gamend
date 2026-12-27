@@ -162,18 +162,11 @@ defmodule GamendWeb.Endpoint do
     check_origin = Application.get_env(:gamend_web, :game_socket_check_origin)
     key = {__MODULE__, :game_socket, timeout, max_frame, check_origin}
 
-    case :persistent_term.get(key, nil) do
-      nil ->
-        base = [log: false, compress: true, max_frame_size: max_frame, timeout: timeout]
-        given = if is_nil(check_origin), do: base, else: [{:check_origin, check_origin} | base]
-        opts = Transport.load_config(given, WebSocket)
-
-        :persistent_term.put(key, opts)
-        opts
-
-      opts ->
-        opts
-    end
+    Gamend.PersistentTerm.fill(key, fn ->
+      base = [log: false, compress: true, max_frame_size: max_frame, timeout: timeout]
+      given = if is_nil(check_origin), do: base, else: [{:check_origin, check_origin} | base]
+      Transport.load_config(given, WebSocket)
+    end)
   end
 
   @parsers_opts [
@@ -194,15 +187,9 @@ defmodule GamendWeb.Endpoint do
     length = GamendWeb.Http.max_body_bytes()
     key = {__MODULE__, :parsers, length}
 
-    case :persistent_term.get(key, nil) do
-      nil ->
-        opts = Plug.Parsers.init(Keyword.put(@parsers_opts, :length, length))
-        :persistent_term.put(key, opts)
-        opts
-
-      opts ->
-        opts
-    end
+    Gamend.PersistentTerm.fill(key, fn ->
+      Plug.Parsers.init(Keyword.put(@parsers_opts, :length, length))
+    end)
   end
 
   @compiled_session_opts Plug.Session.init(@session_options)
@@ -223,21 +210,13 @@ defmodule GamendWeb.Endpoint do
   @access_log_pt_key {__MODULE__, :access_log_level}
 
   def access_log_level(_conn) do
-    case :persistent_term.get(@access_log_pt_key, :not_set) do
-      :not_set ->
-        level =
-          case Application.get_env(:gamend_web, __MODULE__)[:access_log] do
-            level when level in [:debug, :info, :warning, :error] -> level
-            false -> false
-            _ -> :debug
-          end
-
-        :persistent_term.put(@access_log_pt_key, level)
-        level
-
-      cached ->
-        cached
-    end
+    Gamend.PersistentTerm.fill(@access_log_pt_key, fn ->
+      case Application.get_env(:gamend_web, __MODULE__)[:access_log] do
+        level when level in [:debug, :info, :warning, :error] -> level
+        false -> false
+        _ -> :debug
+      end
+    end)
   end
 
   # Files third parties fetch at a bare, un-fingerprinted path. They must stay
@@ -346,20 +325,12 @@ defmodule GamendWeb.Endpoint do
   defp compiled_host_plugs do
     configured = Application.get_env(:gamend_web, :host_plugs, [])
 
-    case :persistent_term.get({__MODULE__, :host_plugs}, nil) do
-      {^configured, compiled} ->
-        compiled
-
-      _ ->
-        compiled =
-          Enum.map(configured, fn
-            {plug, opts} -> {plug, plug.init(opts)}
-            plug -> {plug, plug.init([])}
-          end)
-
-        :persistent_term.put({__MODULE__, :host_plugs}, {configured, compiled})
-        compiled
-    end
+    Gamend.PersistentTerm.fill_tagged({__MODULE__, :host_plugs}, configured, fn ->
+      Enum.map(configured, fn
+        {plug, opts} -> {plug, plug.init(opts)}
+        plug -> {plug, plug.init([])}
+      end)
+    end)
   end
 
   defp dispatch_router(conn, _opts) do
@@ -370,26 +341,18 @@ defmodule GamendWeb.Endpoint do
   defp configurable_static_opts(kind, from, only) do
     key = {__MODULE__, kind, from, only, gzip_static?(), brotli_static?()}
 
-    case :persistent_term.get(key, :not_set) do
-      :not_set ->
-        opts =
-          Plug.Static.init(
-            at: "/",
-            from: from,
-            brotli: brotli_static?(),
-            gzip: gzip_static?(),
-            only: only,
-            cache_control_for_etags: static_cache_control(kind),
-            cache_control_for_vsn_requests: static_vsn_cache_control(kind),
-            headers: static_headers(kind)
-          )
-
-        :persistent_term.put(key, opts)
-        opts
-
-      opts ->
-        opts
-    end
+    Gamend.PersistentTerm.fill(key, fn ->
+      Plug.Static.init(
+        at: "/",
+        from: from,
+        brotli: brotli_static?(),
+        gzip: gzip_static?(),
+        only: only,
+        cache_control_for_etags: static_cache_control(kind),
+        cache_control_for_vsn_requests: static_vsn_cache_control(kind),
+        headers: static_headers(kind)
+      )
+    end)
   end
 
   # Extra response headers per static kind. The game build needs

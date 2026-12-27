@@ -386,16 +386,10 @@ defmodule Gamend.Payments.Providers.Apple.JWS do
   end
 
   defp apple_root_der do
-    case :persistent_term.get({__MODULE__, :root_der}, :undefined) do
-      :undefined ->
-        with {:ok, der} <- load_root_der() do
-          :persistent_term.put({__MODULE__, :root_der}, der)
-          {:ok, der}
-        end
-
-      der ->
-        {:ok, der}
-    end
+    # An error is not kept: the next verification reads the file again.
+    Gamend.PersistentTerm.fill({__MODULE__, :root_der}, &load_root_der/0,
+      skip: &match?({:error, _}, &1)
+    )
   end
 
   defp load_root_der do

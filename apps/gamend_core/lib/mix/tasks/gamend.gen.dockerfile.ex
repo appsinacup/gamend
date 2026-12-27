@@ -24,7 +24,8 @@ defmodule Mix.Tasks.Gamend.Gen.Dockerfile do
       gamend_dockerfile: [
         db_adapter: "postgres",                  # default "sqlite"
         plugins_dir: "modules/plugins_examples", # default "modules/plugins"
-        build_args: ["ENGINE_TAG=nightly"]       # ARGs the asset step reads
+        build_args: ["ENGINE_TAG=nightly"],      # ARGs the asset step reads
+        runtime_packages: ["ffmpeg"]             # Debian packages the release runs
       ]
 
   A build step of the app's own (fetching an engine build, the docs) goes in
@@ -81,6 +82,7 @@ defmodule Mix.Tasks.Gamend.Gen.Dockerfile do
       db_adapter: Keyword.get(opts, :db_adapter, "sqlite"),
       plugins_dir: Keyword.get(opts, :plugins_dir, "modules/plugins"),
       build_args: Keyword.get(opts, :build_args, []),
+      runtime_packages: Keyword.get(opts, :runtime_packages, []),
       path_deps: local_path_deps(Keyword.get(config, :deps, [])),
       config_files: compile_time_config()
     }
@@ -204,6 +206,7 @@ defmodule Mix.Tasks.Gamend.Gen.Dockerfile do
     RUN #{release_command(inputs)} && gamend-stage-release "${RELEASE}"
 
     FROM ${RUNNER_IMAGE} AS release
+    #{runtime_packages(inputs.runtime_packages)}\
     ARG MIX_ENV
     ARG RELEASE
     ARG GAMEND_DB_ADAPTER
@@ -231,6 +234,15 @@ defmodule Mix.Tasks.Gamend.Gen.Dockerfile do
   defp config_copy(files), do: "COPY #{Enum.join(files, " ")} config/\n"
 
   defp build_arg_lines(args), do: Enum.map_join(args, &"ARG #{&1}\n")
+
+  # Before the ARGs and the release, so the layer is kept from build to build.
+  defp runtime_packages([]), do: ""
+
+  defp runtime_packages(packages) do
+    "RUN apt-get update && " <>
+      "apt-get install -y --no-install-recommends #{Enum.join(packages, " ")} && " <>
+      "rm -rf /var/lib/apt/lists/*\n"
+  end
 
   # `mix release NAME` finds only a release `releases:` names; with none, the
   # bare form assembles the one named after the app.

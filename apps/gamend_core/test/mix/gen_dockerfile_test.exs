@@ -13,6 +13,7 @@ defmodule Mix.Tasks.Gamend.Gen.DockerfileTest do
     db_adapter: "sqlite",
     plugins_dir: "modules/plugins",
     build_args: [],
+    runtime_packages: [],
     path_deps: [],
     config_files: ["config/config.exs", "config/prod.exs"]
   }

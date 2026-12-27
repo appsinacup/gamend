@@ -54,13 +54,13 @@ defmodule GamendWeb.SRI do
   # the key set stays bounded by the paths pages link.
   defp hash(path) do
     if cache_enabled?() do
-      key = {@pt_namespace, path}
-      generation = ProjectStatic.generation()
-
-      case :persistent_term.get(key, :miss) do
-        {^generation, result} -> result
-        _ -> compute_and_cache(key, generation, path)
-      end
+      # One caller hashes a file, however many pages link it at once
+      # (`Gamend.PersistentTerm`): 162 assets a page crowd, after a restart.
+      Gamend.PersistentTerm.fill_tagged(
+        {@pt_namespace, path},
+        ProjectStatic.generation(),
+        fn -> compute(path) end
+      )
     else
       dev_hash(path)
     end
@@ -95,13 +95,6 @@ defmodule GamendWeb.SRI do
   end
 
   def versioned_path(_), do: nil
-
-  defp compute_and_cache(key, generation, path) do
-    hash = compute(path)
-
-    :persistent_term.put(key, {generation, hash})
-    hash
-  end
 
   # `path_for/1` drops the query and fragment, and answers nil for an absolute
   # URL: a logo on a CDN is not the local file that happens to share its path.

@@ -76,19 +76,12 @@ defmodule GamendWeb.Components.DynamicIcon do
   # cores it was given. The fallback markup was always what rendered; only
   # the lookup was repeated.
   defp cached_svg_for(name) do
-    case :persistent_term.get(cache_key(name), :missing) do
-      :missing ->
-        # Writes trigger a global GC scan, which is why this is only ever
-        # reached once per icon per boot.
-        svg = read_svg_from_priv(name)
-        :persistent_term.put(cache_key(name), svg || :absent)
-        svg
-
-      :absent ->
-        nil
-
-      svg ->
-        svg
+    # Written once an icon a boot, by one caller: a page has 139 of them, and
+    # the first crowd after a restart all missed and all wrote
+    # (`Gamend.PersistentTerm`).
+    case Gamend.PersistentTerm.fill(cache_key(name), fn -> read_svg_from_priv(name) || :absent end) do
+      :absent -> nil
+      svg -> svg
     end
   end
 

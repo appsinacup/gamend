@@ -70,22 +70,15 @@ defmodule Gamend.Theme.JSONConfig do
   defp cached_theme do
     generation = :persistent_term.get(@generation_key, :initial)
 
-    case :persistent_term.get(@theme_key, :not_cached) do
-      {^generation, _config} = cached ->
-        cached
+    # Only a non-empty result is kept, or an empty one when nothing is
+    # configured at all: at startup the file may not be readable yet, and
+    # keeping empty would keep it empty forever.
+    result =
+      Gamend.PersistentTerm.fill_tagged(@theme_key, generation, &do_get_theme/0,
+        skip: &(&1 == %{} and config_path() != nil)
+      )
 
-      _missing_or_stale ->
-        result = do_get_theme()
-
-        # Only cache a non-empty result, or an empty one when nothing is
-        # configured at all: at startup the file may not be readable yet, and
-        # caching empty would keep it empty forever.
-        if result != %{} or config_path() == nil do
-          :persistent_term.put(@theme_key, {generation, result})
-        end
-
-        {generation, result}
-    end
+    {generation, result}
   end
 
   # Memoised per locale, because the walk is not cheap and its result cannot
@@ -113,15 +106,9 @@ defmodule Gamend.Theme.JSONConfig do
     resolved = locale || Gettext.get_locale(backend)
     key = {__MODULE__, :translated, backend, resolved}
 
-    case :persistent_term.get(key, :not_cached) do
-      {^generation, result} ->
-        result
-
-      _missing_or_stale ->
-        result = do_translate(config, backend, resolved)
-        :persistent_term.put(key, {generation, result})
-        result
-    end
+    Gamend.PersistentTerm.fill_tagged(key, generation, fn ->
+      do_translate(config, backend, resolved)
+    end)
   end
 
   defp do_translate(config, backend, locale) do

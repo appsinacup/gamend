@@ -489,8 +489,9 @@ defmodule GamendWeb.HostLayoutNavigation do
   Three keys are the sidebar's own (2026-12-21):
 
     * `"group"`, on a link: the heading over it and the links after it with
-      the same one, translated as a label is. In the rail a hairline stands
-      for it, but over the first.
+      the same one, translated as a label is. The open sidebar's only: the
+      rail has no room for one, and draws nothing in its place (2026-12-27:
+      a hairline there made the links' gaps uneven).
     * `"place": "side"`, on an entry the host draws (`"render"`): drawn
       here, in its place among the links, and nowhere else; `variant` is
       `:side`. It lays itself out by the sidebar's width
@@ -524,7 +525,7 @@ defmodule GamendWeb.HostLayoutNavigation do
     >
       {render_slot(@logo)}
       <%= for {link, active?, heading} <- @links do %>
-        <.side_nav_heading :if={heading} label={heading.label} first?={heading.first?} />
+        <.eyebrow :if={heading} class="side-heading">{translate_label(heading)}</.eyebrow>
         <%= if rendered?(link) do %>
           {link["render_fun"].(:side)}
         <% else %>
@@ -610,30 +611,18 @@ defmodule GamendWeb.HostLayoutNavigation do
     """
   end
 
-  # The links as `{link, active?, heading}`: `heading` (`%{label, first?}`)
-  # on the first link of each run with the same `"group"`, nil on the rest.
-  # `first?`: nothing above it, so the rail draws no hairline there.
+  # The links as `{link, active?, heading}`: `heading`, the group's name
+  # (`.side-heading`, the open sidebar's only), on the first link of each run
+  # with the same `"group"`, nil on the rest.
   defp with_headings(marked) do
     {links, _group} =
-      Enum.map_reduce(marked, {nil, true}, fn {link, active?}, {group, first?} ->
+      Enum.map_reduce(marked, nil, fn {link, active?}, group ->
         own = link["group"]
-        heading = if is_binary(own) and own != group, do: %{label: own, first?: first?}
-        {{link, active?, heading}, {own, first? and rendered?(link)}}
+        heading = if is_binary(own) and own != group, do: own
+        {{link, active?, heading}, own}
       end)
 
     links
-  end
-
-  attr :label, :string, required: true
-  attr :first?, :boolean, required: true
-
-  # A group's name over its links; in the rail, which has no room for one, a
-  # hairline above them.
-  defp side_nav_heading(assigns) do
-    ~H"""
-    <hr :if={!@first?} class="side-rule mx-2 my-1 border-base-300 @min-[8rem]/side:hidden" />
-    <.eyebrow class="side-heading">{translate_label(@label)}</.eyebrow>
-    """
   end
 
   attr :link, :map, required: true

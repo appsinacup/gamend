@@ -31,15 +31,7 @@ defmodule GamendWeb.Plugs.DynamicCors do
   end
 
   defp cached_corsica_opts do
-    case :persistent_term.get(@pt_key, nil) do
-      nil ->
-        compiled = compile_corsica_opts()
-        :persistent_term.put(@pt_key, compiled)
-        compiled
-
-      cached ->
-        cached
-    end
+    Gamend.PersistentTerm.fill(@pt_key, &compile_corsica_opts/0)
   end
 
   defp compile_corsica_opts do

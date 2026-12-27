@@ -1,7 +1,7 @@
 // Theme initializer — runs synchronously before CSS to prevent FOUC.
 // This file is a separate esbuild entry point loaded without `defer`.
 import {applySaved, fitWhenStyled} from "./navbar_fit.js"
-import {applySavedSide} from "./side_nav.js"
+import {applySavedSide, restoreSideScroll} from "./side_nav.js"
 
 // The sidebar as the reader left it, open or collapsed: first, since the
 // auto layout's stage depends on its width.
@@ -10,6 +10,9 @@ applySavedSide();
 applySaved();
 // None measured yet: measured once the header is parsed and styled.
 fitWhenStyled();
+// The sidebar scrolled as the page before left it. After the fit, which
+// may be what shows it.
+restoreSideScroll();
 
 (function () {
   // A signed-in reader's saved theme (`GamendWeb.Plugs.ColorMode`) is the

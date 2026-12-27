@@ -209,7 +209,6 @@
    `side_nav.js`). */
 @media (height < 46rem) {
   .side-link-rail { @apply @max-[8rem]/side:gap-0.5 @max-[8rem]/side:py-1; }
-  .side-rule { @apply my-0.5; }
 }
 @media (height < 39.375rem) {
   .side-link-rail { @apply @max-[8rem]/side:py-0.5; }

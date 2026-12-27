@@ -18,7 +18,8 @@ Each also has `latest`. Core's own `Dockerfile` is built on the first two.
 Every app has the same one, core's included, written by
 `mix gamend.gen.dockerfile` from the app's `mix.exs`: its path dependencies,
 its compile-time config, its release, and `gamend_dockerfile:` for the rest
-(`db_adapter:`, `plugins_dir:`, `build_args:`). `--check` fails when the file
+(`db_adapter:`, `plugins_dir:`, `build_args:`, `runtime_packages:` for Debian
+packages the running app needs, such as `ffmpeg`). `--check` fails when the file
 drifted from them; nothing in it is edited by hand. A precompiled NIF GitHub
 will not serve (a 504, an outage) does not fail the build: `mix deps.compile`
 runs again with `RUSTLER_PRECOMPILED_FORCE_BUILD_ALL=1` and builds it from

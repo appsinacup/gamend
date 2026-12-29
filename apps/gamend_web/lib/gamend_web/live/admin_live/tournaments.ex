@@ -295,7 +295,7 @@ defmodule GamendWeb.AdminLive.Tournaments do
             />
 
             <div :if={@detail.brackets != []} class="flex items-center gap-2 flex-wrap">
-              <span class="text-sm font-semibold">Brackets:</span>
+              <span class="text-sm font-semibold">Brackets ({@detail.bracket_count}):</span>
               <button
                 :for={b <- @detail.brackets}
                 phx-click="select_bracket"
@@ -317,6 +317,14 @@ defmodule GamendWeb.AdminLive.Tournaments do
                 <.icon name="hero-eye-solid" class="size-4" /> View bracket tree →
               </.link>
             </div>
+
+            <.pagination
+              page={@detail.bracket_page}
+              total_pages={@detail.bracket_pages}
+              total_count={@detail.bracket_count}
+              on_prev="brackets_prev"
+              on_next="brackets_next"
+            />
 
             <div :if={@detail.matches != []}>
               <h4 class="font-semibold text-sm mb-1">
@@ -477,7 +485,8 @@ defmodule GamendWeb.AdminLive.Tournaments do
   event("open_detail", id: :uuid)
 
   def handle_event("open_detail", %{"id" => id}, socket) do
-    {:noreply, load_detail(socket, id)}
+    # A bracket the URL named is one of the tournament it opened, not of this one.
+    {:noreply, socket |> assign(:detail_bracket, nil) |> load_detail(id)}
   end
 
   event("close_detail")
@@ -528,7 +537,7 @@ defmodule GamendWeb.AdminLive.Tournaments do
   # No tournament open (a stale tab, an event sent by hand): nothing to page.
   def handle_event(event, _params, %{assigns: %{detail: nil}} = socket)
       # literal-ok: event names, as in the handle_event/3 heads they guard
-      when event in ~w(detail_prev detail_next select_bracket),
+      when event in ~w(detail_prev detail_next brackets_prev brackets_next select_bracket),
       do: {:noreply, socket}
 
   def handle_event("detail_prev", _params, socket) do
@@ -542,6 +551,18 @@ defmodule GamendWeb.AdminLive.Tournaments do
     d = socket.assigns.detail
     # Floored at 1: a tournament with no entries has 0 pages.
     {:noreply, load_detail(socket, d.tournament.id, min(d.entry_page + 1, max(d.entry_pages, 1)))}
+  end
+
+  event("brackets_prev")
+
+  def handle_event("brackets_prev", _params, socket) do
+    {:noreply, turn_brackets(socket, -1)}
+  end
+
+  event("brackets_next")
+
+  def handle_event("brackets_next", _params, socket) do
+    {:noreply, turn_brackets(socket, 1)}
   end
 
   event("select_bracket", index: :string)
@@ -604,6 +625,7 @@ defmodule GamendWeb.AdminLive.Tournaments do
   end
 
   @detail_page_size 25
+  @bracket_page_size 25
 
   # From the URL: the list, and the tournament it has open.
   defp reload_view(socket) do
@@ -627,13 +649,33 @@ defmodule GamendWeb.AdminLive.Tournaments do
         entries =
           Tournaments.list_entries(tournament.id, page: page, page_size: @detail_page_size)
 
-        brackets = Tournaments.list_brackets(tournament.id)
+        # What the panel had, while it is still this tournament's.
+        shown =
+          case socket.assigns.detail do
+            %{tournament: %{id: ^id}} = detail -> detail
+            _ -> %{}
+          end
+
+        selected_bracket = shown[:selected_bracket] || socket.assigns.detail_bracket
+        bracket_count = Tournaments.count_brackets(tournament.id)
+        bracket_pages = LiveHelpers.total_pages(bracket_count, @bracket_page_size)
+
+        bracket_page =
+          LiveHelpers.clamp_page(
+            shown[:bracket_page] || page_of_bracket(selected_bracket),
+            bracket_pages
+          )
+
+        brackets =
+          Tournaments.list_brackets(tournament.id,
+            page: bracket_page,
+            page_size: @bracket_page_size
+          )
 
         # Matches are shown per bracket so a large field stays readable; the
         # bracket tree itself lives on the public page.
         selected_bracket =
-          socket.assigns[:detail][:selected_bracket] || socket.assigns[:detail_bracket] ||
-            (List.first(brackets) && List.first(brackets).index)
+          selected_bracket || (List.first(brackets) && List.first(brackets).index)
 
         matches =
           if selected_bracket,
@@ -654,6 +696,9 @@ defmodule GamendWeb.AdminLive.Tournaments do
           entry_page: page,
           entry_pages: LiveHelpers.total_pages(entry_count, @detail_page_size),
           brackets: brackets,
+          bracket_count: bracket_count,
+          bracket_page: bracket_page,
+          bracket_pages: bracket_pages,
           selected_bracket: selected_bracket,
           matches: matches,
           names: names,
@@ -661,6 +706,19 @@ defmodule GamendWeb.AdminLive.Tournaments do
         })
     end
   end
+
+  # Only the buttons move: the matches stay those of the selected bracket.
+  defp turn_brackets(socket, step) do
+    d = socket.assigns.detail
+
+    socket
+    |> assign(:detail, %{d | bracket_page: d.bracket_page + step})
+    |> load_detail(d.tournament.id, d.entry_page)
+  end
+
+  # Brackets are numbered from 0 with no gaps, so an index says its page.
+  defp page_of_bracket(nil), do: 1
+  defp page_of_bracket(index), do: div(index, @bracket_page_size) + 1
 
   # Maps both entry ids and user ids to a display label, so match rows and
   # entry rows can share one lookup.

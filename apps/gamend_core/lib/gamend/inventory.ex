@@ -267,7 +267,7 @@ defmodule Gamend.Inventory do
   """
   @spec list_items(keyword()) :: [Item.t()]
   def list_items(opts \\ []) do
-    query = item_query(opts) |> order_by([i], asc: i.item) |> paginate(opts)
+    query = item_query(opts) |> order_by([i], asc: i.item, asc: i.id) |> paginate(opts)
     query = if Keyword.get(opts, :preload, true), do: preload(query, :user), else: query
     Repo.all(query)
   end

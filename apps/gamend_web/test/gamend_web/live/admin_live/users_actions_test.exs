@@ -118,4 +118,21 @@ defmodule GamendWeb.AdminLive.UsersActionsTest do
     render_click(view, "unlock_login", %{"id" => player.id})
     refute assigns(view).login_locked
   end
+
+  test "a user's tokens are paged; every one still counts", %{
+    conn: conn,
+    admin: admin,
+    player: player
+  } do
+    for _ <- 1..26, do: Accounts.generate_user_session_token(player)
+
+    view = page(conn, admin)
+    render_click(view, "edit_user", %{"id" => player.id})
+    total = assigns(view).tokens_count
+    assert total >= 26
+    assert length(assigns(view).shown_tokens) == 25
+
+    view |> element("button[phx-click='tokens_next_page']") |> render_click()
+    assert length(assigns(view).shown_tokens) == total - 25
+  end
 end

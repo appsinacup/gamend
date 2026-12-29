@@ -3347,8 +3347,8 @@ msgstr "لا يزال دفعك قيد المعالجة. حدّث هذه الصف
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "الأعداد: آخر 24 ساعة · القائمة: أحدث 10"
+msgid "counts: last 24h"
+msgstr "الأعداد: آخر 24 ساعة"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

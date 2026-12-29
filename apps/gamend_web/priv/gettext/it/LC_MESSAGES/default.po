@@ -3172,8 +3172,8 @@ msgstr "Il pagamento è ancora in elaborazione. Aggiorna questa pagina tra un mo
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "conteggi: ultime 24 h · lista: 10 più recenti"
+msgid "counts: last 24h"
+msgstr "conteggi: ultime 24 h"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

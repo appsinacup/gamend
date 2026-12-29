@@ -18,9 +18,13 @@ defmodule GamendWeb.AdminLive.Economy do
     keys: [
       :page,
       :page_size,
+      :items_page,
+      :ledger_page,
       user_filter: [param: UrlParam.user()],
       currency_filter: [param: UrlParam.currency()]
     ]
+
+  @side_page_size 20
 
   @impl true
   def mount(params, _session, socket) do
@@ -29,6 +33,8 @@ defmodule GamendWeb.AdminLive.Economy do
       |> assign(:page_title, "Admin · Economy")
       |> assign(:page, 1)
       |> assign(:page_size, 25)
+      |> assign(:items_page, 1)
+      |> assign(:ledger_page, 1)
       |> assign(:user_filter, "")
       |> assign(:currency_filter, "")
       |> assign(:form, %{"user_id" => "", "currency" => "", "amount" => "", "reason" => ""})
@@ -51,7 +57,7 @@ defmodule GamendWeb.AdminLive.Economy do
       {:noreply,
        socket
        |> assign(:user_filter, trimmed)
-       |> assign(:page, 1)
+       |> first_pages()
        |> assign(:form, Map.put(socket.assigns.form, "user_id", trimmed))
        |> assign(:item_form, Map.put(socket.assigns.item_form, "user_id", trimmed))
        |> reload()}
@@ -69,6 +75,7 @@ defmodule GamendWeb.AdminLive.Economy do
        user_filter: UrlParam.user_id(),
        currency_filter: UrlParam.currency()
      )
+     |> first_pages()
      |> reload()}
   end
 
@@ -120,6 +127,26 @@ defmodule GamendWeb.AdminLive.Economy do
   def handle_event("page_size", %{"size" => size}, socket),
     do: {:noreply, socket |> LiveHelpers.put_page_size(size) |> reload()}
 
+  event("items_prev_page")
+
+  def handle_event("items_prev_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.prev_page(:items_page) |> reload()}
+
+  event("items_next_page")
+
+  def handle_event("items_next_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.next_page(:items_page) |> reload()}
+
+  event("ledger_prev_page")
+
+  def handle_event("ledger_prev_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.prev_page(:ledger_page) |> reload()}
+
+  event("ledger_next_page")
+
+  def handle_event("ledger_next_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.next_page(:ledger_page) |> reload()}
+
   event("refresh")
   def handle_event("refresh", _params, socket), do: {:noreply, reload(socket)}
 
@@ -151,6 +178,8 @@ defmodule GamendWeb.AdminLive.Economy do
 
   # ── data ──────────────────────────────────────────────────────────────────
 
+  defp first_pages(socket), do: assign(socket, page: 1, items_page: 1, ledger_page: 1)
+
   defp reload(socket) do
     filters = [
       user_id: blank(socket.assigns.user_filter),
@@ -163,16 +192,36 @@ defmodule GamendWeb.AdminLive.Economy do
 
     socket
     |> assign(:wallets, Economy.list_wallets(filters))
-    |> assign(
-      :ledger,
-      Economy.list_ledger(Keyword.put(filters, :page_size, 20) |> Keyword.put(:page, 1))
-    )
-    |> assign(
-      :items,
-      Inventory.list_items(user_id: blank(socket.assigns.user_filter), page: 1, page_size: 20)
-    )
     |> assign(:count, total)
     |> assign(:total_pages, LiveHelpers.total_pages(total, socket.assigns.page_size))
+    |> load_ledger(Keyword.take(filters, [:user_id, :currency]))
+    |> load_items(Keyword.take(filters, [:user_id]))
+  end
+
+  defp load_ledger(socket, filters) do
+    count = Economy.count_ledger(filters)
+    total_pages = LiveHelpers.total_pages(count, @side_page_size)
+    page = LiveHelpers.clamp_page(socket.assigns.ledger_page, total_pages)
+
+    assign(socket,
+      ledger: Economy.list_ledger(filters ++ [page: page, page_size: @side_page_size]),
+      ledger_count: count,
+      ledger_total_pages: total_pages,
+      ledger_page: page
+    )
+  end
+
+  defp load_items(socket, filters) do
+    count = Inventory.count_items(filters)
+    total_pages = LiveHelpers.total_pages(count, @side_page_size)
+    page = LiveHelpers.clamp_page(socket.assigns.items_page, total_pages)
+
+    assign(socket,
+      items: Inventory.list_items(filters ++ [page: page, page_size: @side_page_size]),
+      items_count: count,
+      items_total_pages: total_pages,
+      items_page: page
+    )
   end
 
   defp blank(nil), do: nil
@@ -368,12 +417,20 @@ defmodule GamendWeb.AdminLive.Economy do
             </table>
           </div>
           <div :if={@items == []} class="text-center py-6 text-muted">No items.</div>
+          <.pagination
+            page={@items_page}
+            total_pages={@items_total_pages}
+            total_count={@items_count}
+            on_prev="items_prev_page"
+            on_next="items_next_page"
+            class="mt-4 justify-center"
+          />
         </div>
       </div>
 
       <div class="card bg-base-200">
         <div class="card-body">
-          <h2 class="card-title">Recent ledger</h2>
+          <h2 class="card-title">Ledger ({@ledger_count})</h2>
           <div class="overflow-x-auto">
             <table class="table table-sm">
               <thead>
@@ -411,6 +468,14 @@ defmodule GamendWeb.AdminLive.Economy do
           <div :if={@ledger == []} class="text-center py-6 text-muted">
             No ledger entries.
           </div>
+          <.pagination
+            page={@ledger_page}
+            total_pages={@ledger_total_pages}
+            total_count={@ledger_count}
+            on_prev="ledger_prev_page"
+            on_next="ledger_next_page"
+            class="mt-4 justify-center"
+          />
         </div>
       </div>
     </Layouts.app>

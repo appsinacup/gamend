@@ -35,4 +35,29 @@ defmodule GamendWeb.AdminLive.EconomyTest do
     assert html =~ "mine_potion"
     refute html =~ "their_sword"
   end
+
+  test "items and the ledger each have their own pages", %{conn: conn} do
+    conn = admin_conn(conn)
+    user = AccountsFixtures.user_fixture()
+
+    for n <- 1..21 do
+      {:ok, _} = Inventory.grant_item(user.id, "item_#{String.pad_leading("#{n}", 2, "0")}", 1)
+      {:ok, _} = Economy.grant(user.id, "gold", n, reason: "t")
+    end
+
+    {:ok, view, _html} = live(conn, ~p"/admin/economy?user_id=#{user.id}")
+    assigns = fn -> :sys.get_state(view.pid).socket.assigns end
+    assert {length(assigns.().items), length(assigns.().ledger)} == {20, 20}
+
+    view |> element("button[phx-click='items_next_page']") |> render_click()
+    assert [%{item: "item_21"}] = assigns.().items
+    assert length(assigns.().ledger) == 20
+
+    view |> element("button[phx-click='ledger_next_page']") |> render_click()
+    assert [%{delta: 1}] = assigns.().ledger
+    assert [%{item: "item_21"}] = assigns.().items
+
+    {:ok, view, _html} = live(conn, ~p"/admin/analytics/people?user=#{user.id}&ledger-page=9")
+    assert :sys.get_state(view.pid).socket.assigns.ledger_page == 1
+  end
 end

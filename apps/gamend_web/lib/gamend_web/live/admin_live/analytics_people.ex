@@ -17,6 +17,7 @@ defmodule GamendWeb.AdminLive.AnalyticsPeople do
   alias Gamend.Analytics.Catalog
   alias Gamend.Analytics.Explore
   alias Gamend.Economy
+  alias GamendWeb.LiveHelpers
 
   require Gamend.Analytics.SegmentName, as: SegmentName
   require GamendWeb.UrlParam, as: UrlParam
@@ -45,6 +46,7 @@ defmodule GamendWeb.AdminLive.AnalyticsPeople do
      |> assign(:user, user)
      |> assign(:event, blank(params["event"]))
      |> assign(:page, max(int_param(params, UrlParam.page(), Enum.to_list(1..10_000), 1), 1))
+     |> assign(:ledger_page, int_param(params, "ledger-page", Enum.to_list(1..10_000), 1))
      |> load()}
   end
 
@@ -76,8 +78,21 @@ defmodule GamendWeb.AdminLive.AnalyticsPeople do
     |> assign(:person, Explore.person(user.id, today))
     |> assign(:weeks, weeks(first, today, Explore.active_days(user.id, first, today)))
     |> assign(:rows, Explore.rows(filter, page: socket.assigns.page, page_size: @page_size))
-    |> assign(:ledger, Economy.list_ledger(user_id: user.id, page: 1, page_size: @ledger_rows))
     |> assign(:labels, Map.new(Catalog.events(), &{&1.name, &1.label}))
+    |> load_ledger(user.id)
+  end
+
+  defp load_ledger(socket, user_id) do
+    count = Economy.count_ledger(user_id: user_id)
+    total_pages = LiveHelpers.total_pages(count, @ledger_rows)
+    page = LiveHelpers.clamp_page(socket.assigns.ledger_page, total_pages)
+
+    assign(socket,
+      ledger: Economy.list_ledger(user_id: user_id, page: page, page_size: @ledger_rows),
+      ledger_count: count,
+      ledger_page: page,
+      ledger_total_pages: total_pages
+    )
   end
 
   # The strip: one column per week (Monday first), one cell per day,
@@ -94,7 +109,23 @@ defmodule GamendWeb.AdminLive.AnalyticsPeople do
     end)
   end
 
-  defp here(params), do: link_to("/admin/analytics/people", params, %{"page" => "1"})
+  defp here(params),
+    do: link_to("/admin/analytics/people", params, %{"page" => "1", "ledger-page" => "1"})
+
+  # Turning the page of one list leaves the other where it is.
+  defp turn(assigns, change) do
+    here(
+      Map.merge(
+        %{
+          "user" => assigns.user.id,
+          "event" => assigns.event,
+          "page" => assigns.page,
+          "ledger-page" => assigns.ledger_page
+        },
+        change
+      )
+    )
+  end
 
   defp uuid(nil), do: nil
 
@@ -251,14 +282,14 @@ defmodule GamendWeb.AdminLive.AnalyticsPeople do
                   <span>{num(@rows.total)} rows</span>
                   <.link
                     :if={@page > 1}
-                    patch={here(%{"user" => @user.id, "event" => @event, "page" => @page - 1})}
+                    patch={turn(assigns, %{"page" => @page - 1})}
                     class="btn btn-xs"
                   >
                     Newer
                   </.link>
                   <.link
                     :if={@page * 50 < @rows.total}
-                    patch={here(%{"user" => @user.id, "event" => @event, "page" => @page + 1})}
+                    patch={turn(assigns, %{"page" => @page + 1})}
                     class="btn btn-xs"
                   >
                     Older
@@ -318,6 +349,29 @@ defmodule GamendWeb.AdminLive.AnalyticsPeople do
                   </tr>
                 </tbody>
               </table>
+            </div>
+            <div
+              :if={@ledger_total_pages > 1}
+              id="person-ledger-pages"
+              class="mt-2 flex items-center gap-2 text-xs text-muted"
+            >
+              <span>
+                {num(@ledger_count)} rows · page {@ledger_page} of {@ledger_total_pages}
+              </span>
+              <.link
+                :if={@ledger_page > 1}
+                patch={turn(assigns, %{"ledger-page" => @ledger_page - 1})}
+                class="btn btn-xs"
+              >
+                Newer
+              </.link>
+              <.link
+                :if={@ledger_page < @ledger_total_pages}
+                patch={turn(assigns, %{"ledger-page" => @ledger_page + 1})}
+                class="btn btn-xs"
+              >
+                Older
+              </.link>
             </div>
           </.panel>
         <% end %>

@@ -19,6 +19,7 @@ defmodule GamendWeb.AdminLive.Matchmaking do
     keys: [
       :page,
       :page_size,
+      :checks_page,
       status_filter: [param: UrlParam.status()],
       user_filter: [param: UrlParam.user()]
     ]
@@ -27,6 +28,8 @@ defmodule GamendWeb.AdminLive.Matchmaking do
   require Gamend.ReadyChecks.ParticipantState, as: ParticipantState
   require Gamend.Matchmaking.TicketStatus, as: TicketStatus
 
+  @checks_page_size 10
+
   @impl true
   def mount(params, _session, socket) do
     socket =
@@ -34,6 +37,7 @@ defmodule GamendWeb.AdminLive.Matchmaking do
       |> assign(:page_title, "Admin · Matchmaking")
       |> assign(:page, 1)
       |> assign(:page_size, 25)
+      |> assign(:checks_page, 1)
       |> assign(:status_filter, FilterValue.everything())
       |> assign(:user_filter, "")
       |> GamendWeb.UrlState.from_url(params)
@@ -68,6 +72,16 @@ defmodule GamendWeb.AdminLive.Matchmaking do
 
   def handle_event("page_size", %{"size" => size}, socket),
     do: {:noreply, socket |> LiveHelpers.put_page_size(size) |> reload()}
+
+  event("checks_prev_page")
+
+  def handle_event("checks_prev_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.prev_page(:checks_page) |> reload()}
+
+  event("checks_next_page")
+
+  def handle_event("checks_next_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.next_page(:checks_page) |> reload()}
 
   event("cancel_ticket", id: :uuid)
 
@@ -116,13 +130,23 @@ defmodule GamendWeb.AdminLive.Matchmaking do
     tickets = Matchmaking.list_tickets(filters)
     total = Matchmaking.count_tickets(filters)
 
+    checks_count = ReadyChecks.count_checks()
+    checks_pages = LiveHelpers.total_pages(checks_count, @checks_page_size)
+    checks_page = LiveHelpers.clamp_page(socket.assigns.checks_page, checks_pages)
+
     socket
     |> assign(:tickets, tickets)
     |> assign(:count, total)
     |> assign(:total_pages, LiveHelpers.total_pages(total, socket.assigns.page_size))
     |> assign(:stats, Matchmaking.stats())
     |> assign(:ready_stats, ReadyChecks.stats())
-    |> assign(:ready_checks, ReadyChecks.list_checks(page: 1, page_size: 10))
+    |> assign(:checks_count, checks_count)
+    |> assign(:checks_total_pages, checks_pages)
+    |> assign(:checks_page, checks_page)
+    |> assign(
+      :ready_checks,
+      ReadyChecks.list_checks(page: checks_page, page_size: @checks_page_size)
+    )
   end
 
   defp user_label(%{user: %{} = user}), do: user_name(user)
@@ -213,7 +237,7 @@ defmodule GamendWeb.AdminLive.Matchmaking do
           <h2 class="card-title">
             {gettext("Ready checks")}
             <span class="text-sm font-normal text-muted">
-              {gettext("counts: last 24h · list: 10 most recent")}
+              {gettext("counts: last 24h")}
             </span>
           </h2>
           <div class="flex flex-wrap gap-4 text-sm">
@@ -224,7 +248,7 @@ defmodule GamendWeb.AdminLive.Matchmaking do
           </div>
 
           <div :if={@ready_checks != []} class="overflow-x-auto mt-2">
-            <table class="table table-sm">
+            <table id="ready-checks-table" class="table table-sm">
               <thead>
                 <tr>
                   <th>{gettext("Kind")}</th>
@@ -257,6 +281,15 @@ defmodule GamendWeb.AdminLive.Matchmaking do
               </tbody>
             </table>
           </div>
+
+          <.pagination
+            page={@checks_page}
+            total_pages={@checks_total_pages}
+            total_count={@checks_count}
+            on_prev="checks_prev_page"
+            on_next="checks_next_page"
+            class="mt-4"
+          />
         </div>
       </div>
 

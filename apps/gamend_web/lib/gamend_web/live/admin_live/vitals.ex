@@ -10,8 +10,12 @@ defmodule GamendWeb.AdminLive.Vitals do
 
   alias Gamend.ClientLogs
   alias Gamend.ClientLogs.Vitals
+  alias GamendWeb.LiveHelpers
+
+  use GamendWeb.UrlState, reload: :load, keys: [:devices_page, :screens_page]
 
   @windows [{"24h", 1}, {"7d", 7}, {"30d", 30}, {"All", 0}]
+  @page_size 50
 
   @impl true
   def render(assigns) do
@@ -101,6 +105,15 @@ defmodule GamendWeb.AdminLive.Vitals do
               </tbody>
             </table>
           </div>
+
+          <.pagination
+            page={@devices_page}
+            total_pages={@devices_total_pages}
+            total_count={@devices_count}
+            on_prev="devices_prev_page"
+            on_next="devices_next_page"
+            class="mt-4"
+          />
         </div>
 
         <div class="card bg-base-200 p-4 space-y-2">
@@ -134,6 +147,15 @@ defmodule GamendWeb.AdminLive.Vitals do
               </tbody>
             </table>
           </div>
+
+          <.pagination
+            page={@screens_page}
+            total_pages={@screens_total_pages}
+            total_count={@screens_count}
+            on_prev="screens_prev_page"
+            on_next="screens_next_page"
+            class="mt-4"
+          />
         </div>
       </div>
     </Layouts.app>
@@ -141,14 +163,17 @@ defmodule GamendWeb.AdminLive.Vitals do
   end
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(params, _session, socket) do
     {:ok,
      socket
      |> assign(
        windows: @windows,
        enabled: ClientLogs.enabled?(),
-       filters: %{platform: "", app_version: "", build: "", days: 7}
+       filters: %{platform: "", app_version: "", build: "", days: 7},
+       devices_page: 1,
+       screens_page: 1
      )
+     |> GamendWeb.UrlState.from_url(params)
      |> load()}
   end
 
@@ -162,8 +187,28 @@ defmodule GamendWeb.AdminLive.Vitals do
       days: window(params["days"])
     }
 
-    {:noreply, socket |> assign(filters: filters) |> load()}
+    {:noreply, socket |> assign(filters: filters, devices_page: 1, screens_page: 1) |> load()}
   end
+
+  event("devices_prev_page")
+
+  def handle_event("devices_prev_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.prev_page(:devices_page) |> load()}
+
+  event("devices_next_page")
+
+  def handle_event("devices_next_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.next_page(:devices_page) |> load()}
+
+  event("screens_prev_page")
+
+  def handle_event("screens_prev_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.prev_page(:screens_page) |> load()}
+
+  event("screens_next_page")
+
+  def handle_event("screens_next_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.next_page(:screens_page) |> load()}
 
   defp window(days) do
     case Integer.parse(to_string(days)) do
@@ -185,10 +230,24 @@ defmodule GamendWeb.AdminLive.Vitals do
       since: since
     ]
 
+    devices_count = Vitals.count_devices(opts)
+    devices_pages = LiveHelpers.total_pages(devices_count, @page_size)
+    devices_page = LiveHelpers.clamp_page(socket.assigns.devices_page, devices_pages)
+
+    screens_count = Vitals.count_screens(opts)
+    screens_pages = LiveHelpers.total_pages(screens_count, @page_size)
+    screens_page = LiveHelpers.clamp_page(socket.assigns.screens_page, screens_pages)
+
     assign(socket,
       options: Vitals.options(),
-      devices: Vitals.devices(opts),
-      screens: Vitals.screens(opts)
+      devices: Vitals.devices(opts ++ [page: devices_page, page_size: @page_size]),
+      devices_count: devices_count,
+      devices_total_pages: devices_pages,
+      devices_page: devices_page,
+      screens: Vitals.screens(opts ++ [page: screens_page, page_size: @page_size]),
+      screens_count: screens_count,
+      screens_total_pages: screens_pages,
+      screens_page: screens_page
     )
   end
 

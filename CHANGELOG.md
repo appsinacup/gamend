@@ -45,6 +45,7 @@
 - [fixed] The Balaur SDK's log sink goes on sending after the engine rebuilds its script: a held batch and the wait for the next are started again.
 - [fixed] Only a refused refresh token (401) signs the player out in the C++, C#, Rust, Unity, Unreal and Godot SDKs. A rate limit (429) or a banned address (403) keeps the session, and in Godot so does a timeout or a server error.
 - [fixed] Every SDK decodes protobuf events from a table generated from the server's, with no code per event: C++, C# and Rust now decode notifications read, purchases and entitlements, zero fields arrive as in JSON mode, and JavaScript reads ready-check and member metadata.
+- [fixed] Admin → Rate limiting no longer freezes the browser with thousands of tracked addresses: it shows a page of them at a time. Every other list that grew without end or stopped at a fixed number has pages too: WebRTC peers, wallets' items and ledger, vitals, ready checks, a tournament's brackets, GitHub installations and a user's sessions in the admin, and a player's purchases, group invitations and join requests.
 - [fixed] A deploy restarts Caddy when its Caddyfile changed. Until now it kept the one it started with.
 - [fixed] A chat's unread count clears again after the last message read was deleted.
 - [fixed] A guest who sets a password on the website stays signed in, and one who registered with a mistyped email can correct it or delete the account. Until now they lost it. A banned account can sign in again to delete itself.

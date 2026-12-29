@@ -36,4 +36,16 @@ defmodule GamendWeb.AdminLive.SystemTest do
     assert_receive {:email, email}
     assert Enum.any?(email.to, fn {_name, address} -> address == admin.email end)
   end
+
+  test "the ETS tables are paged, the page kept over a refresh", %{conn: conn, admin: admin} do
+    {:ok, view, _html} = conn |> log_in_user(admin) |> live(~p"/admin/system")
+    first = :sys.get_state(view.pid).socket.assigns
+    assert length(first.ets_tables) == 25
+    assert first.ets_count > 25
+
+    view |> element("button[phx-click='ets_next_page']") |> render_click()
+    send(view.pid, :refresh)
+    assert render(view)
+    assert :sys.get_state(view.pid).socket.assigns.ets_page == 2
+  end
 end

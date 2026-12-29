@@ -3215,8 +3215,8 @@ msgstr "Płatność jest wciąż przetwarzana. Odśwież tę stronę za chwilę.
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "liczby: ostatnie 24 h · lista: 10 najnowszych"
+msgid "counts: last 24h"
+msgstr "liczby: ostatnie 24 h"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

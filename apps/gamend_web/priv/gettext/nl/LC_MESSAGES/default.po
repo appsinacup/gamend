@@ -3171,8 +3171,8 @@ msgstr "Je betaling wordt nog verwerkt. Vernieuw deze pagina zo meteen."
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "aantallen: laatste 24 u · lijst: 10 meest recente"
+msgid "counts: last 24h"
+msgstr "aantallen: laatste 24 u"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

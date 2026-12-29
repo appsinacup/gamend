@@ -414,7 +414,7 @@ defmodule Gamend.Groups.Invites do
       join: g in assoc(i, :group),
       join: s in assoc(i, :sender),
       join: r in assoc(i, :recipient),
-      order_by: [desc: i.inserted_at],
+      order_by: [desc: i.inserted_at, desc: i.id],
       offset: ^((page - 1) * page_size),
       limit: ^page_size,
       preload: [group: g, sender: s, recipient: r]
@@ -448,7 +448,7 @@ defmodule Gamend.Groups.Invites do
       join: g in assoc(i, :group),
       join: s in assoc(i, :sender),
       join: r in assoc(i, :recipient),
-      order_by: [desc: i.inserted_at],
+      order_by: [desc: i.inserted_at, desc: i.id],
       offset: ^((page - 1) * page_size),
       limit: ^page_size,
       preload: [group: g, sender: s, recipient: r]
@@ -478,7 +478,7 @@ defmodule Gamend.Groups.Invites do
           join: g in assoc(i, :group),
           join: s in assoc(i, :sender),
           join: r in assoc(i, :recipient),
-          order_by: [desc: i.inserted_at],
+          order_by: [desc: i.inserted_at, desc: i.id],
           offset: ^((page - 1) * page_size),
           limit: ^page_size,
           preload: [group: g, sender: s, recipient: r]

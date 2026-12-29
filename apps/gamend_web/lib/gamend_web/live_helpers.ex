@@ -79,6 +79,36 @@ defmodule GamendWeb.LiveHelpers do
   end
 
   @doc """
+  One page of a list already in memory (ETS counters, connected sockets): its
+  rows, with the page they are, clamped to the pages there are.
+
+  For what no query can page. The view keeps only the rows it draws: a table
+  of ten thousand, sent again on every refresh, freezes the browser.
+  """
+  @spec slice_page(list(), integer(), pos_integer()) :: %{
+          rows: list(),
+          page: pos_integer(),
+          count: non_neg_integer(),
+          total_pages: non_neg_integer()
+        }
+  def slice_page(list, page, page_size) do
+    count = length(list)
+    total_pages = total_pages(count, page_size)
+    page = clamp_page(page, total_pages)
+
+    %{
+      rows: Enum.slice(list, (page - 1) * page_size, page_size),
+      page: page,
+      count: count,
+      total_pages: total_pages
+    }
+  end
+
+  @doc "A page number within the pages there are: never past the last, never below 1."
+  @spec clamp_page(integer(), non_neg_integer()) :: pos_integer()
+  def clamp_page(page, total_pages), do: page |> min(total_pages) |> max(1)
+
+  @doc """
   Applies a requested page size and returns to the first page.
 
   The raw value is whatever the form sent. It is parsed and clamped by

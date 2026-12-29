@@ -689,7 +689,7 @@ defmodule GamendWeb.AdminLive.Users do
             </div>
 
             <%!-- Sessions / Tokens section --%>
-            <div class="divider">Sessions &amp; Tokens ({length(@user_tokens)})</div>
+            <div class="divider">Sessions &amp; Tokens ({@tokens_count})</div>
 
             <%= if @user_tokens == [] do %>
               <p class="text-sm opacity-60">No tokens found.</p>
@@ -708,7 +708,7 @@ defmodule GamendWeb.AdminLive.Users do
                 </button>
               </div>
               <div class="overflow-x-auto">
-                <table class="table table-zebra table-xs">
+                <table id="user-tokens-table" class="table table-zebra table-xs">
                   <thead>
                     <tr>
                       <th>ID</th>
@@ -720,7 +720,7 @@ defmodule GamendWeb.AdminLive.Users do
                     </tr>
                   </thead>
                   <tbody>
-                    <tr :for={token <- @user_tokens} id={"token-#{token.id}"}>
+                    <tr :for={token <- @shown_tokens} id={"token-#{token.id}"}>
                       <td class="font-mono text-xs">{token.id}</td>
                       <td>
                         <span class={[
@@ -761,6 +761,14 @@ defmodule GamendWeb.AdminLive.Users do
                   </tbody>
                 </table>
               </div>
+              <.pagination
+                page={@tokens_page}
+                total_pages={@tokens_total_pages}
+                total_count={@tokens_count}
+                on_prev="tokens_prev_page"
+                on_next="tokens_next_page"
+                class="mt-4"
+              />
             <% end %>
           </div>
         </div>
@@ -809,7 +817,7 @@ defmodule GamendWeb.AdminLive.Users do
      |> assign(:users_total_pages, total_pages)
      |> assign(:selected_user, nil)
      |> assign(:form, nil)
-     |> assign(:user_tokens, [])
+     |> assign_tokens([], 1)
      |> assign(:login_locked, false)
      |> assign(:selected_ban, nil)
      |> assign(:ban_form, BanForm.empty())
@@ -831,7 +839,7 @@ defmodule GamendWeb.AdminLive.Users do
        socket
        |> assign(:selected_user, user)
        |> assign(:form, form)
-       |> assign(:user_tokens, Accounts.list_user_tokens(user.id))
+       |> assign_tokens(Accounts.list_user_tokens(user.id), 1)
        |> assign(:login_locked, login_locked?(user))
        |> assign(:selected_ban, Bans.account_ban(user.id))
        |> assign(:ban_form, BanForm.empty())
@@ -1032,11 +1040,21 @@ defmodule GamendWeb.AdminLive.Users do
      socket
      |> assign(:selected_user, nil)
      |> assign(:form, nil)
-     |> assign(:user_tokens, [])
+     |> assign_tokens([], 1)
      |> assign(:login_locked, false)
      |> assign(:selected_ban, nil)
      |> assign(:ban_error, nil)}
   end
+
+  event("tokens_prev_page")
+
+  def handle_event("tokens_prev_page", _params, socket),
+    do: {:noreply, turn_tokens(LiveHelpers.prev_page(socket, :tokens_page))}
+
+  event("tokens_next_page")
+
+  def handle_event("tokens_next_page", _params, socket),
+    do: {:noreply, turn_tokens(LiveHelpers.next_page(socket, :tokens_page))}
 
   event("revoke_token", id: :uuid)
 
@@ -1050,7 +1068,7 @@ defmodule GamendWeb.AdminLive.Users do
 
     {:noreply,
      socket
-     |> assign(:user_tokens, tokens)
+     |> assign_tokens(tokens, socket.assigns.tokens_page)
      |> put_flash(:info, "Token #{id} revoked")}
   end
 
@@ -1063,7 +1081,7 @@ defmodule GamendWeb.AdminLive.Users do
 
     {:noreply,
      socket
-     |> assign(:user_tokens, tokens)
+     |> assign_tokens(tokens, socket.assigns.tokens_page)
      |> put_flash(
        :info,
        ngettext("Revoked %{count} session", "Revoked %{count} sessions", count)
@@ -1368,6 +1386,22 @@ defmodule GamendWeb.AdminLive.Users do
         {:noreply, put_flash(socket, :error, "That user no longer exists")}
     end
   end
+
+  # The user's whole list stays, for the session count; a page of it is drawn.
+  defp assign_tokens(socket, tokens, page) do
+    shown = LiveHelpers.slice_page(tokens, page, 25)
+
+    assign(socket,
+      user_tokens: tokens,
+      shown_tokens: shown.rows,
+      tokens_count: shown.count,
+      tokens_total_pages: shown.total_pages,
+      tokens_page: shown.page
+    )
+  end
+
+  defp turn_tokens(socket),
+    do: assign_tokens(socket, socket.assigns.user_tokens, socket.assigns.tokens_page)
 
   defp session_count(tokens), do: Enum.count(tokens, &(&1.context == TokenContext.session()))
 

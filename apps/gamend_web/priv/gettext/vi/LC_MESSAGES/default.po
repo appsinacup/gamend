@@ -3127,8 +3127,8 @@ msgstr "Thanh toán của bạn vẫn đang được xử lý. Hãy làm mới t
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "số liệu: 24 giờ qua · danh sách: 10 mục gần nhất"
+msgid "counts: last 24h"
+msgstr "số liệu: 24 giờ qua"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

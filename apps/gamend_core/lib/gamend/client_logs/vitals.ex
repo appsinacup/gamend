@@ -224,14 +224,12 @@ defmodule Gamend.ClientLogs.Vitals do
   the runs, slowest p95 first.
 
   `opts`: `:platform`, `:app_version`, `:build` (`""` for any), `:since` (a
-  `DateTime`; rows updated after it), `:limit` (default 50).
+  `DateTime`; rows updated after it), `:page` and `:page_size` (default 50).
   """
   @spec devices(keyword()) :: [map()]
   def devices(opts \\ []) do
     opts
-    |> filtered()
-    |> where([v], v.frames > 0)
-    |> group_by([v], [v.device_id, v.platform, v.app_version, v.build])
+    |> by_device()
     |> select([v], %{
       device_id: v.device_id,
       platform: v.platform,
@@ -246,10 +244,34 @@ defmodule Gamend.ClientLogs.Vitals do
       over33: ratio(v.over33_sum, v.frames),
       max: max(v.max_ms)
     })
-    |> order_by([v], desc: ratio(v.p95_sum, v.frames))
-    |> Gamend.Query.page(page: 1, page_size: Keyword.get(opts, :limit, 50))
+    |> order_by([v],
+      desc: ratio(v.p95_sum, v.frames),
+      asc: v.device_id,
+      asc: v.platform,
+      asc: v.app_version,
+      asc: v.build
+    )
+    |> Gamend.Query.page(page: opts[:page], page_size: Keyword.get(opts, :page_size, 50))
     |> Repo.all()
   end
+
+  @doc "How many rows `devices/1`'s filters hold, every page."
+  @spec count_devices(keyword()) :: non_neg_integer()
+  def count_devices(opts \\ []) do
+    opts
+    |> by_device()
+    |> select([v], %{device_id: v.device_id})
+    |> count_groups()
+  end
+
+  defp by_device(opts) do
+    opts
+    |> filtered()
+    |> where([v], v.frames > 0)
+    |> group_by([v], [v.device_id, v.platform, v.app_version, v.build])
+  end
+
+  defp count_groups(query), do: Repo.one(from(g in subquery(query), select: count()))
 
   @doc """
   The screens, slowest to open first: how many openings, the mean and the
@@ -273,10 +295,21 @@ defmodule Gamend.ClientLogs.Vitals do
       devices: count(v.device_id, :distinct)
     })
     |> order_by([v],
-      desc: fragment("COALESCE(?, 0)", ratio(v.open_ms_sum, v.opens))
+      desc: fragment("COALESCE(?, 0)", ratio(v.open_ms_sum, v.opens)),
+      asc: v.screen
     )
-    |> Gamend.Query.page(page: 1, page_size: Keyword.get(opts, :limit, 50))
+    |> Gamend.Query.page(page: opts[:page], page_size: Keyword.get(opts, :page_size, 50))
     |> Repo.all()
+  end
+
+  @doc "How many screens `screens/1`'s filters hold, every page."
+  @spec count_screens(keyword()) :: non_neg_integer()
+  def count_screens(opts \\ []) do
+    opts
+    |> filtered()
+    |> group_by([v], v.screen)
+    |> select([v], %{screen: v.screen})
+    |> count_groups()
   end
 
   @doc "The platforms, versions and builds seen, for the page's filters."

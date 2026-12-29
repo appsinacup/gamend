@@ -3215,8 +3215,8 @@ msgstr "Платіж ще обробляється. Онови сторінку 
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "кількість: останні 24 год · список: 10 найновіших"
+msgid "counts: last 24h"
+msgstr "кількість: останні 24 год"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

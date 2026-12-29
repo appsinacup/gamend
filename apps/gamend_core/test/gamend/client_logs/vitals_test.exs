@@ -108,6 +108,12 @@ defmodule Gamend.ClientLogs.VitalsTest do
     assert ["slow", "fast"] =
              Enum.map(Vitals.devices(platform: "android"), & &1.device_id)
 
+    assert Vitals.count_devices() == 3
+    assert Vitals.count_devices(platform: "android") == 2
+    assert [%{device_id: "fast"}] = Vitals.devices(page: 3, page_size: 1)
+    assert Vitals.count_screens() == length(Vitals.screens())
+    assert [%{screen: "home"}] = Vitals.screens(page: 2, page_size: 1)
+
     assert [%{screen: "map", opens: 1} = map, %{screen: "home"} | _] = Vitals.screens()
     assert_in_delta map.open_ms, 1500.0, 0.001
 

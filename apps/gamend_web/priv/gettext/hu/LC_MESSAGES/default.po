@@ -3171,8 +3171,8 @@ msgstr "A fizetésed feldolgozása még folyamatban van. Egy kis idő múlva fri
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "számok: utolsó 24 óra · lista: 10 legutóbbi"
+msgid "counts: last 24h"
+msgstr "számok: utolsó 24 óra"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

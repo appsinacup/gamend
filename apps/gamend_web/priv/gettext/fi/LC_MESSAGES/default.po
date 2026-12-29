@@ -3171,8 +3171,8 @@ msgstr "Maksuasi käsitellään vielä. Päivitä sivu hetken kuluttua."
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "määrät: viimeiset 24 t · lista: 10 uusinta"
+msgid "counts: last 24h"
+msgstr "määrät: viimeiset 24 t"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

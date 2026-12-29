@@ -141,9 +141,7 @@ defmodule Gamend.Lock do
       AdvisoryLock.postgres?() ->
         AfterCommit.collect(fn ->
           Local.trans_on_node({namespace, resource_id}, fn ->
-            if Keyword.get(opts, :give_way, false),
-              do: advisory_giving_way(namespace, resource_id, fun),
-              else: advisory_transaction(namespace, resource_id, fun)
+            advisory(namespace, resource_id, opts, fun)
           end)
         end)
 
@@ -161,6 +159,12 @@ defmodule Gamend.Lock do
           Local.trans({namespace, resource_id}, fn -> Repo.transaction(fun) end)
         end)
     end
+  end
+
+  defp advisory(namespace, resource_id, opts, fun) do
+    if Keyword.get(opts, :give_way, false),
+      do: advisory_giving_way(namespace, resource_id, fun),
+      else: advisory_transaction(namespace, resource_id, fun)
   end
 
   defp advisory_transaction(namespace, resource_id, fun) do

@@ -19,6 +19,8 @@ defmodule Gamend.Async do
   is executed inline because the supervisor was full.
   """
 
+  alias Gamend.Lock.Local
+
   require Logger
 
   @supervisor Gamend.TaskSupervisor
@@ -74,7 +76,7 @@ defmodule Gamend.Async do
   # the work often runs a hook, in a process of its own, and one that asks for
   # that key would wait for this caller while this caller waits for it.
   defp run_over_capacity(wrapped) do
-    if Gamend.Lock.Local.holding?() do
+    if Local.holding?() do
       Logger.warning("async supervisor at capacity — task started unsupervised, a lock is held")
       _ = Task.start(wrapped)
     else

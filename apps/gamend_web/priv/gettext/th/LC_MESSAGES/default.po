@@ -3127,8 +3127,8 @@ msgstr "การชำระเงินของคุณยังอยู่
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "จำนวน: 24 ชม. ล่าสุด · รายการ: 10 รายการล่าสุด"
+msgid "counts: last 24h"
+msgstr "จำนวน: 24 ชม. ล่าสุด"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

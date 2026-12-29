@@ -918,7 +918,7 @@ defmodule Gamend.ReadyChecks do
   def list_checks(opts \\ []) do
     opts
     |> checks_query()
-    |> order_by([c], desc: c.inserted_at)
+    |> order_by([c], desc: c.inserted_at, desc: c.id)
     |> paginate(opts)
     |> preload(:participants)
     |> Repo.all()

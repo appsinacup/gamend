@@ -3127,8 +3127,8 @@ msgstr "Pembayaranmu masih diproses. Muat ulang halaman ini sebentar lagi."
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "jumlah: 24 jam terakhir · daftar: 10 terbaru"
+msgid "counts: last 24h"
+msgstr "jumlah: 24 jam terakhir"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

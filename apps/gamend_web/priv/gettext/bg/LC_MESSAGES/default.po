@@ -3171,8 +3171,8 @@ msgstr "Плащането ти още се обработва. Опресни �
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "бройки: последните 24 ч · списък: 10 най-нови"
+msgid "counts: last 24h"
+msgstr "бройки: последните 24 ч"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

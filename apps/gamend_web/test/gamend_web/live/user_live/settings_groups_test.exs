@@ -325,4 +325,91 @@ defmodule GamendWeb.UserLive.SettingsGroupsTest do
     render_submit(view, "group_save_edit", %{"group" => %{"title" => "Mine now"}})
     refute Groups.get_group(mine.id).title == "Mine now"
   end
+
+  test "more requests, invitations and sent invites than a page has are paged", %{
+    conn: conn,
+    user: user,
+    other: other
+  } do
+    # Each makes fewer groups than one player may.
+    owners = [other | for(_ <- 1..2, do: AccountsFixtures.user_fixture())]
+    Enum.each(owners, &friends!(user, &1))
+
+    for n <- 1..26, owner = Enum.at(owners, rem(n, 3)) do
+      {:ok, _} = Groups.request_join(user.id, group(owner, %{"type" => "private"}).id)
+      {:ok, _} = Groups.invite_to_group(owner.id, group(owner, %{"type" => "hidden"}).id, user.id)
+    end
+
+    view = page(conn, user)
+
+    for {tab, key} <- [
+          {"requests", :shown_pending_requests},
+          {"invitations", :group_invitations}
+        ] do
+      render_click(view, "groups_tab", %{"tab" => tab})
+      # The tab's label counts them all, not the page.
+      assert has_element?(view, "button[phx-value-tab='#{tab}']", "(26)")
+      first = Enum.map(assigns(view)[key], & &1.id)
+      assert length(first) == 25
+
+      view
+      |> element("button[phx-click='group_list_next'][phx-value-list='#{tab}']")
+      |> render_click()
+
+      assert [%{id: last}] = assigns(view)[key]
+      refute last in first
+    end
+
+    # Declined, the last page is empty: back on the one before it.
+    [invite] = assigns(view).group_invitations
+    render_click(view, "group_decline_invite", %{"invite_id" => invite.id})
+    assert length(assigns(view).group_invitations) == 25
+    assert assigns(view).group_lists["invitations"].page == 1
+  end
+
+  test "a group's admin pages its join requests", %{conn: conn, user: user} do
+    mine = group(user, %{"type" => "private"})
+
+    for _ <- 1..26 do
+      {:ok, _} = Groups.request_join(AccountsFixtures.user_fixture().id, mine.id)
+    end
+
+    view = page(conn, user, "&group=" <> Groups.full_slug(mine))
+    assert length(assigns(view).group_join_requests) == 25
+
+    view
+    |> element("button[phx-click='group_list_next'][phx-value-list='join_requests']")
+    |> render_click()
+
+    assert [request] = assigns(view).group_join_requests
+    render_click(view, "group_reject_request", %{"request_id" => request.id})
+    assert length(assigns(view).group_join_requests) == 25
+    assert assigns(view).group_lists["join_requests"].count == 25
+  end
+
+  test "browsing knows every group the reader is in, not only the page drawn", %{
+    conn: conn,
+    user: user
+  } do
+    owners = for _ <- 1..2, do: AccountsFixtures.user_fixture()
+
+    groups =
+      for n <- 1..26 do
+        title = "deck-#{String.pad_leading("#{n}", 2, "0")}"
+        group = group(Enum.at(owners, rem(n, 2)), %{"title" => title, "type" => "public"})
+        {:ok, _} = Groups.join_group(user.id, group.id)
+        group
+      end
+
+    view = page(conn, user)
+    assert length(assigns(view).shown_my_groups) == 25
+    last = List.last(groups)
+    refute has_element?(view, "#my-group-#{last.id}")
+
+    render_click(view, "groups_tab", %{"tab" => "browse"})
+    filter = %{"browse_groups" => %{"title" => last.title, "type" => ""}}
+    render_change(view, "browse_groups_filter", filter)
+    assert has_element?(view, "#browse-group-#{last.id}", "Joined")
+    refute has_element?(view, "#browse-group-#{last.id} button[phx-click='group_join']")
+  end
 end

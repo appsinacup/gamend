@@ -282,7 +282,7 @@ defmodule Gamend.GitHub do
   def list_all_installations(opts \\ []) do
     installations =
       Installation
-      |> order_by([i], desc: i.inserted_at)
+      |> order_by([i], desc: i.inserted_at, desc: i.id)
       |> Gamend.Query.page(opts)
       |> Repo.all()
 

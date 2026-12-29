@@ -3127,8 +3127,8 @@ msgstr "お支払いはまだ処理中です。しばらくしてからこのペ
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "件数: 過去24時間 · 一覧: 最新10件"
+msgid "counts: last 24h"
+msgstr "件数: 過去24時間"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

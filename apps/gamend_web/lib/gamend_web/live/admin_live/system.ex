@@ -7,11 +7,15 @@ defmodule GamendWeb.AdminLive.System do
   alias Gamend.Accounts.UserNotifier
   alias GamendWeb.AdminLive.ServiceDiagnostics
   alias GamendWeb.ConnectionTracker
+  alias GamendWeb.LiveHelpers
 
   require GamendWeb.AdminLive.BuildEnv, as: BuildEnv
   require Logger
 
   @refresh_interval 5_000
+  @ets_page_size 25
+
+  use GamendWeb.UrlState, reload: :assign_all_stats, keys: [:ets_page]
 
   @impl true
   def render(assigns) do
@@ -249,11 +253,11 @@ defmodule GamendWeb.AdminLive.System do
           <div class="card bg-base-200 shadow">
             <div class="card-body">
               <h2 class="card-title text-lg flex items-center gap-2">
-                ETS Tables <span class="badge badge-sm badge-primary">{length(@ets_tables)}</span>
+                ETS Tables <span class="badge badge-sm badge-primary">{@ets_count}</span>
               </h2>
-              <div class="overflow-x-auto max-h-80">
-                <table class="table table-xs table-zebra">
-                  <thead class="sticky top-0 bg-base-200">
+              <div class="overflow-x-auto">
+                <table id="system-ets-tables" class="table table-xs table-zebra">
+                  <thead>
                     <tr>
                       <th>Name</th>
                       <th class="text-right">Size</th>
@@ -269,6 +273,14 @@ defmodule GamendWeb.AdminLive.System do
                   </tbody>
                 </table>
               </div>
+              <.pagination
+                page={@ets_page}
+                total_pages={@ets_total_pages}
+                total_count={@ets_count}
+                on_prev="ets_prev_page"
+                on_next="ets_next_page"
+                class="mt-2"
+              />
             </div>
           </div>
         </div>
@@ -302,18 +314,30 @@ defmodule GamendWeb.AdminLive.System do
   end
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(params, _session, socket) do
     if connected?(socket), do: schedule_refresh()
 
     {:ok,
      socket
      |> assign(:services, ServiceDiagnostics.services())
      |> assign(:metrics_token?, GamendWeb.Observability.get(:metrics_token) != nil)
+     |> assign(:ets_page, 1)
+     |> GamendWeb.UrlState.from_url(params)
      |> assign_all_stats()}
   end
 
-  event("send_test_email")
+  event("ets_prev_page")
   @impl true
+  def handle_event("ets_prev_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.prev_page(:ets_page) |> assign_all_stats()}
+
+  event("ets_next_page")
+
+  def handle_event("ets_next_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.next_page(:ets_page) |> assign_all_stats()}
+
+  event("send_test_email")
+
   def handle_event("send_test_email", _params, socket) do
     case test_email_address(socket.assigns) do
       nil ->
@@ -383,7 +407,7 @@ defmodule GamendWeb.AdminLive.System do
     atom_limit = :erlang.system_info(:atom_limit)
     atom_pct = safe_pct(atom_count, atom_limit)
 
-    ets_tables = build_ets_tables()
+    ets = LiveHelpers.slice_page(build_ets_tables(), socket.assigns.ets_page, @ets_page_size)
 
     {scheduler_util, scheduler_sample} = get_scheduler_utilization(socket)
 
@@ -401,7 +425,10 @@ defmodule GamendWeb.AdminLive.System do
       gc_count: gc_count,
       gc_words_reclaimed: gc_words,
       reductions: reductions,
-      ets_tables: ets_tables,
+      ets_tables: ets.rows,
+      ets_count: ets.count,
+      ets_total_pages: ets.total_pages,
+      ets_page: ets.page,
       cluster_nodes: Node.list(),
       scheduler_util: scheduler_util,
       scheduler_sample: scheduler_sample,

@@ -28,7 +28,16 @@ defmodule GamendWeb.UserLive.Settings do
 
   # Each tab's place: `handle_params/3` loads the open tab after these are read.
   use GamendWeb.UrlState,
-    keys: [:ledger_page, :items_page, :devices_page, :api_tokens_page, :kv_page, :kv_key_filter]
+    keys: [
+      :ledger_page,
+      :items_page,
+      :purchases_page,
+      :owned_page,
+      :devices_page,
+      :api_tokens_page,
+      :kv_page,
+      :kv_key_filter
+    ]
 
   require GamendWeb.UserLive.Settings.SettingsTab, as: SettingsTab
 
@@ -45,7 +54,9 @@ defmodule GamendWeb.UserLive.Settings do
                      incoming_prev incoming_next outgoing_prev outgoing_next friends_prev
                      friends_next blocked_prev blocked_next toggle_friend_requests)
   @notifications_events ~w(notify_toggle notify_switch notify_time_zone)
-  @payments_events ~w(cancel_stripe_subscription open_stripe_portal refund_stripe_purchase resume_stripe_subscription)
+  @payments_events ~w(cancel_stripe_subscription open_stripe_portal refund_stripe_purchase
+                      resume_stripe_subscription purchases_prev purchases_next owned_prev
+                      owned_next)
   @wallet_events ~w(wallet_ledger_prev wallet_ledger_next)
   @items_events ~w(items_prev items_next)
   @data_events ~w(kv_prev kv_next kv_filters_change kv_filters_apply kv_filters_clear)
@@ -203,6 +214,7 @@ defmodule GamendWeb.UserLive.Settings do
       |> ApiTokensTab.assign_defaults()
       |> WalletTab.assign_defaults()
       |> ItemsTab.assign_defaults()
+      |> PaymentsTab.assign_defaults()
       |> GroupsTab.assign_defaults()
 
     if connected?(socket) do

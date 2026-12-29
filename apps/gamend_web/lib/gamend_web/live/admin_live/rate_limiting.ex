@@ -2,12 +2,15 @@ defmodule GamendWeb.AdminLive.RateLimiting do
   use GamendWeb, :live_view
 
   alias Gamend.Bans
+  alias GamendWeb.LiveHelpers
 
   require GamendWeb.Plugs.RateLimitBucket, as: RateLimitBucket
 
   @ice "ice"
 
   @refresh_interval 5_000
+
+  use GamendWeb.UrlState, reload: :load_stats, keys: [:page, :page_size]
 
   @impl true
   def render(assigns) do
@@ -41,7 +44,7 @@ defmodule GamendWeb.AdminLive.RateLimiting do
           </div>
           <div class="card bg-base-200 p-4">
             <div class="text-xs text-muted">IPs Tracked</div>
-            <div class="text-2xl font-bold">{length(@rate_stats.usage)}</div>
+            <div class="text-2xl font-bold">{@count}</div>
           </div>
         </div>
 
@@ -170,7 +173,7 @@ defmodule GamendWeb.AdminLive.RateLimiting do
             <h2 class="card-title text-lg">
               Rate Limit Load — All Tracked IPs
               <span class="text-xs font-normal text-muted">
-                ({ngettext("%{count} entry", "%{count} entries", length(@rate_stats.usage))}, auto-refreshes every 5s)
+                ({ngettext("%{count} entry", "%{count} entries", @count)}, auto-refreshes every 5s)
               </span>
             </h2>
             <p class="text-xs text-muted">
@@ -181,8 +184,8 @@ defmodule GamendWeb.AdminLive.RateLimiting do
               no live rows show here. Rate-limit denials are still counted on the admin dashboard.
             </p>
 
-            <div class="overflow-x-auto mt-2 max-h-96 overflow-y-auto">
-              <table class="table table-sm table-pin-rows">
+            <div class="overflow-x-auto mt-2">
+              <table id="rate-limiting-usage" class="table table-sm">
                 <thead>
                   <tr>
                     <th>Who</th>
@@ -193,7 +196,7 @@ defmodule GamendWeb.AdminLive.RateLimiting do
                 </thead>
                 <tbody>
                   <tr
-                    :for={{type, ip, count, limit} <- @rate_stats.usage}
+                    :for={{type, ip, count, limit} <- @usage}
                     id={"usage-#{type}-#{ip}"}
                   >
                     <td class="font-mono text-xs">
@@ -238,7 +241,7 @@ defmodule GamendWeb.AdminLive.RateLimiting do
                       </span>
                     </td>
                   </tr>
-                  <tr :if={@rate_stats.usage == []}>
+                  <tr :if={@usage == []}>
                     <td colspan="4" class="text-center text-xs text-muted py-4 italic">
                       No significant traffic in current window.
                     </td>
@@ -246,6 +249,17 @@ defmodule GamendWeb.AdminLive.RateLimiting do
                 </tbody>
               </table>
             </div>
+
+            <.pagination
+              page={@page}
+              total_pages={@total_pages}
+              total_count={@count}
+              page_size={@page_size}
+              on_prev="prev_page"
+              on_next="next_page"
+              on_page_size="page_size"
+              class="mt-4"
+            />
           </div>
         </div>
       </div>
@@ -254,7 +268,7 @@ defmodule GamendWeb.AdminLive.RateLimiting do
   end
 
   @impl true
-  def mount(_params, _session, socket) do
+  def mount(params, _session, socket) do
     if connected?(socket), do: schedule_refresh()
 
     # The values the plug and channels enforce. These were `Keyword.get` reads
@@ -282,23 +296,37 @@ defmodule GamendWeb.AdminLive.RateLimiting do
     }
 
     {:ok,
-     assign(socket,
+     socket
+     |> assign(
        config: config,
        ets_backend?: GamendWeb.RateLimit.backend() == GamendWeb.RateLimit.ETS,
-       ip_ban_count: length(Bans.list_active(:ip)),
-       rate_stats: build_rate_limit_stats()
-     )}
+       page: 1,
+       page_size: 25
+     )
+     |> GamendWeb.UrlState.from_url(params)
+     |> load_stats()}
   end
+
+  event("prev_page")
+  @impl true
+  def handle_event("prev_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.prev_page() |> load_stats()}
+
+  event("next_page")
+
+  def handle_event("next_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.next_page() |> load_stats()}
+
+  event("page_size", size: :string)
+
+  def handle_event("page_size", %{"size" => size}, socket),
+    do: {:noreply, socket |> LiveHelpers.put_page_size(size) |> load_stats()}
 
   @impl true
   def handle_info(:refresh, socket) do
     schedule_refresh()
 
-    {:noreply,
-     assign(socket,
-       ip_ban_count: length(Bans.list_active(:ip)),
-       rate_stats: build_rate_limit_stats()
-     )}
+    {:noreply, load_stats(socket)}
   end
 
   @impl true
@@ -307,6 +335,21 @@ defmodule GamendWeb.AdminLive.RateLimiting do
   # ── Private helpers ─────────────────────────────────────────────────────
 
   defp schedule_refresh, do: Process.send_after(self(), :refresh, @refresh_interval)
+
+  # Every counter is read for the totals; only the page's rows are kept and drawn.
+  defp load_stats(socket) do
+    {usage, stats} = Map.pop!(build_rate_limit_stats(), :usage)
+    shown = LiveHelpers.slice_page(usage, socket.assigns.page, socket.assigns.page_size)
+
+    assign(socket,
+      ip_ban_count: Bans.count(%{kind: :ip, active: true}),
+      rate_stats: stats,
+      usage: shown.rows,
+      count: shown.count,
+      page: shown.page,
+      total_pages: shown.total_pages
+    )
+  end
 
   @empty_stats %{limited: 0, usage: [], by_type: %{}}
 
@@ -352,7 +395,8 @@ defmodule GamendWeb.AdminLive.RateLimiting do
           limit = entries |> List.first() |> elem(3)
           {type, ip, max_count, limit}
         end)
-        |> Enum.sort_by(fn {_type, _ip, count, _limit} -> count end, :desc)
+        # Ties by who, so a row keeps its page from one refresh to the next.
+        |> Enum.sort_by(fn {type, ip, count, _limit} -> {-count, type, ip} end)
 
       aggregated
     end)

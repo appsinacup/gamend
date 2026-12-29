@@ -3171,7 +3171,7 @@ msgstr ""
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
+msgid "counts: last 24h"
 msgstr ""
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77

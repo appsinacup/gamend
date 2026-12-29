@@ -61,6 +61,19 @@ defmodule GamendWeb.AdminLive.ReadyChecksAdminTest do
       assert ReadyChecks.get_check(check.id).status == "cancelled"
       assert render(view) =~ "Ready check cancelled"
     end
+
+    test "older checks are a page away", ctx do
+      for _ <- 1..11 do
+        {:ok, check} = ReadyChecks.open(ctx.lobby, [ctx.host.id, ctx.member.id])
+        {:ok, _} = ReadyChecks.cancel(check)
+      end
+
+      {:ok, view, _html} = live(ctx.conn, ~p"/admin/matchmaking")
+      assert length(:sys.get_state(view.pid).socket.assigns.ready_checks) == 10
+
+      view |> element("button[phx-click='checks_next_page']") |> render_click()
+      assert length(:sys.get_state(view.pid).socket.assigns.ready_checks) == 1
+    end
   end
 
   describe "/admin/lobbies members modal" do

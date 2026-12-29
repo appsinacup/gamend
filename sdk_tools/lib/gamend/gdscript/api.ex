@@ -681,7 +681,7 @@ defmodule Gamend.GDScript.API do
       "count_purchases" => [0, 1],
       "count_reconciliation_cursors" => [0, 1],
       "count_user_entitlements" => [1, 2],
-      "count_user_purchases" => [1],
+      "count_user_purchases" => [1, 2],
       "create_product" => [1],
       "create_provider_product" => [1],
       "create_purchase" => [2, 3],

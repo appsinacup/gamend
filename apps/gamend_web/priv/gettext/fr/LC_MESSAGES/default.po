@@ -3171,8 +3171,8 @@ msgstr "Ton paiement est toujours en cours de traitement. Actualise cette page d
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "décomptes : dernières 24 h · liste : 10 plus récents"
+msgid "counts: last 24h"
+msgstr "décomptes : dernières 24 h"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

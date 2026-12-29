@@ -35,6 +35,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
   require GamendWeb.UserLive.Settings.SettingsTab, as: SettingsTab
   require Gamend.Groups.JoinRequestStatus, as: JoinRequestStatus
   require GamendWeb.UserLive.Settings.GroupsListTab, as: GroupsListTab
+  require GamendWeb.UserLive.Settings.GroupsPagedList, as: PagedList
   require Gamend.Groups.GroupRole, as: GroupRole
   require Gamend.Groups.GroupType, as: GroupType
 
@@ -46,7 +47,11 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
              group_close_detail group_toggle_edit
              group_validate_edit group_save_edit group_kick group_promote
              group_demote group_members_prev group_members_next group_invite_search
-             group_invite_user group_link_create group_link_delete group_icon_cancel)
+             group_list_prev group_list_next group_invite_user group_link_create group_link_delete group_icon_cancel)
+
+  # The lists `group_list_prev` and `group_list_next` page, each on its own.
+  @group_lists PagedList.all()
+  @list_page_size 25
 
   @reloads [
     :group_created,
@@ -95,12 +100,16 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
     |> assign(:group_invite_link, nil)
     |> assign(:group_invite_link_url, nil)
     |> assign(:group_pending_invites, [])
+    |> assign(:shown_pending_invites, [])
+    |> assign(:group_lists, Map.new(@group_lists, &{&1, %{page: 1, count: 0, total_pages: 0}}))
     |> assign(:groups_tab, GroupsListTab.my_groups())
     |> assign(:groups_tab_picked?, false)
     |> assign(:my_groups, [])
+    |> assign(:shown_my_groups, [])
     |> assign(:groups_count, 0)
     |> assign(:group_invitations, [])
     |> assign(:group_pending_requests, [])
+    |> assign(:shown_pending_requests, [])
     |> assign(:group_sent_invitations, [])
     |> stream(:browse_groups, [], dom_id: &"browse-group-#{&1.id}")
     |> assign(:browse_groups_page, 1)
@@ -493,7 +502,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
               class="mt-6"
             >
               <h4 class="font-semibold text-base mb-3">
-                {gettext("Join requests")} ({length(@group_join_requests)})
+                {gettext("Join requests")} ({@group_lists[PagedList.join_requests()].count})
               </h4>
               <div class="space-y-2">
                 <div
@@ -534,6 +543,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
                   </div>
                 </div>
               </div>
+              <.list_pager list={PagedList.join_requests()} pages={@group_lists} />
             </div>
 
             <%!-- Invite Members (admin only) --%>
@@ -734,11 +744,11 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
               <%!-- The group's pending invitations, whoever sent them --%>
               <div :if={@group_pending_invites != []} id="group-pending-invites" class="mt-5">
                 <div class="text-xs font-medium text-muted mb-1">
-                  {gettext("Pending invites")} ({length(@group_pending_invites)})
+                  {gettext("Pending invites")} ({@group_lists[PagedList.pending_invites()].count})
                 </div>
                 <div class="space-y-1">
                   <div
-                    :for={inv <- @group_pending_invites}
+                    :for={inv <- @shown_pending_invites}
                     id={"group-pending-invite-#{inv.id}"}
                     class="flex items-center justify-between gap-2 p-2 rounded-lg bg-base-200/40"
                   >
@@ -760,6 +770,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
                     </button>
                   </div>
                 </div>
+                <.list_pager list={PagedList.pending_invites()} pages={@group_lists} />
               </div>
             </div>
           </div>
@@ -803,7 +814,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
                   </thead>
                   <tbody>
                     <tr
-                      :for={{group, role} <- @my_groups}
+                      :for={{group, role} <- @shown_my_groups}
                       id={"my-group-" <> to_string(group.id)}
                       class={clickable_row()}
                     >
@@ -852,6 +863,8 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
                   </tbody>
                 </table>
               </div>
+
+              <.list_pager list={PagedList.my_groups()} pages={@group_lists} />
             <% end %>
           <% end %>
 
@@ -1052,6 +1065,8 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
                   </tbody>
                 </table>
               </div>
+
+              <.list_pager list={PagedList.invitations()} pages={@group_lists} />
             <% end %>
           <% end %>
 
@@ -1074,7 +1089,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
                   </thead>
                   <tbody>
                     <tr
-                      :for={req <- @group_pending_requests}
+                      :for={req <- @shown_pending_requests}
                       id={"group-req-" <> to_string(req.id)}
                     >
                       <td class="text-sm font-mono">{req.group.title}</td>
@@ -1103,6 +1118,8 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
                   </tbody>
                 </table>
               </div>
+
+              <.list_pager list={PagedList.requests()} pages={@group_lists} />
             <% end %>
           <% end %>
 
@@ -1158,11 +1175,32 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
                   </tbody>
                 </table>
               </div>
+
+              <.list_pager list={PagedList.sent_invitations()} pages={@group_lists} />
             <% end %>
           <% end %>
         <% end %>
       </div>
     </div>
+    """
+  end
+
+  attr :list, :string, required: true
+  attr :pages, :map, required: true
+
+  defp list_pager(assigns) do
+    assigns = assign(assigns, :of, assigns.pages[assigns.list])
+
+    ~H"""
+    <.pagination
+      page={@of.page}
+      total_pages={@of.total_pages}
+      total_count={@of.count}
+      on_prev="group_list_prev"
+      on_next="group_list_next"
+      value={%{list: @list}}
+      class="mt-4"
+    />
     """
   end
 
@@ -1380,10 +1418,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
         {:noreply,
          socket
          |> put_success_flash()
-         |> assign(
-           :group_join_requests,
-           Enum.reject(socket.assigns.group_join_requests, &(&1.id == rid))
-         )
+         |> load_list(PagedList.join_requests())
          |> reload_group_members()
          |> reload_groups()}
 
@@ -1403,10 +1438,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
         {:noreply,
          socket
          |> put_success_flash()
-         |> assign(
-           :group_join_requests,
-           Enum.reject(socket.assigns.group_join_requests, &(&1.id == rid))
-         )}
+         |> load_list(PagedList.join_requests())}
 
       {:error, reason} ->
         {:noreply, put_failure_flash(socket, reason)}
@@ -1571,6 +1603,16 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
     end
   end
 
+  event("group_list_prev", list: {:in, @group_lists})
+
+  def handle_event("group_list_prev", %{"list" => list}, socket),
+    do: {:noreply, turn_list(socket, list, -1)}
+
+  event("group_list_next", list: {:in, @group_lists})
+
+  def handle_event("group_list_next", %{"list" => list}, socket),
+    do: {:noreply, turn_list(socket, list, 1)}
+
   event("group_members_prev")
 
   def handle_event("group_members_prev", _params, socket),
@@ -1681,15 +1723,17 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
   # The sub-tabs this host has: no Find without a listed type, no requests
   # without a private one (unless some are still pending from before).
   defp sub_tabs(assigns) do
+    count = &assigns.group_lists[&1].count
+
     [
       {GroupsListTab.my_groups(), gettext("Groups") <> " (#{assigns.groups_count})"},
       assigns.groups_browse? && {"browse", gettext("Find groups")},
       {GroupsListTab.invitations(),
-       gettext("Invitations") <> " (#{length(assigns.group_invitations)})"},
+       gettext("Invitations") <> " (#{count.(PagedList.invitations())})"},
       (assigns.group_requests? or assigns.group_pending_requests != []) &&
-        {"requests", gettext("My requests") <> " (#{length(assigns.group_pending_requests)})"},
+        {"requests", gettext("My requests") <> " (#{count.(PagedList.requests())})"},
       {"sent_invitations",
-       gettext("Sent invitations") <> " (#{length(assigns.group_sent_invitations)})"}
+       gettext("Sent invitations") <> " (#{count.(PagedList.sent_invitations())})"}
     ]
     |> Enum.filter(& &1)
   end
@@ -1744,18 +1788,16 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
     user = Shared.current_user(socket)
 
     if user do
-      my_groups = Groups.list_user_groups_with_role(user.id)
-      groups_count = Groups.count_user_groups(user.id)
-      invitations = Groups.list_invitations(user.id)
-      pending_requests = Groups.list_user_pending_requests(user.id)
-      sent_invitations = Groups.list_sent_invitations(user.id)
-
       socket
-      |> assign(:my_groups, my_groups)
-      |> assign(:groups_count, groups_count)
-      |> assign(:group_invitations, invitations)
-      |> assign(:group_pending_requests, pending_requests)
-      |> assign(:group_sent_invitations, sent_invitations)
+      |> assign(:groups_count, Groups.count_user_groups(user.id))
+      # Whole: Browse asks them which of its groups the reader is in, or asked
+      # to join. A page of each is drawn.
+      |> assign(:my_groups, Groups.list_user_groups_with_role(user.id))
+      |> assign(:group_pending_requests, Groups.list_user_pending_requests(user.id))
+      |> load_list(PagedList.my_groups())
+      |> load_list(PagedList.invitations())
+      |> load_list(PagedList.requests())
+      |> load_list(PagedList.sent_invitations())
       |> assign(:group_unread_counts, %{})
       |> follow_invitations()
       |> reload_browse_groups()
@@ -1763,6 +1805,74 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
       socket
     end
   end
+
+  defp turn_list(socket, list, step) do
+    lists = Map.update!(socket.assigns.group_lists, list, &%{&1 | page: &1.page + step})
+    socket |> assign(:group_lists, lists) |> load_list(list)
+  end
+
+  defp load_list(socket, PagedList.my_groups() = list),
+    do: put_slice(socket, list, :shown_my_groups, socket.assigns.my_groups)
+
+  defp load_list(socket, PagedList.requests() = list),
+    do: put_slice(socket, list, :shown_pending_requests, socket.assigns.group_pending_requests)
+
+  defp load_list(socket, PagedList.invitations() = list) do
+    user_id = Shared.current_user(socket).id
+
+    put_page(socket, list, :group_invitations, Groups.count_invitations(user_id), fn window ->
+      Groups.list_invitations(user_id, window)
+    end)
+  end
+
+  defp load_list(socket, PagedList.sent_invitations() = list) do
+    user_id = Shared.current_user(socket).id
+    count = Groups.count_sent_invitations(user_id)
+
+    put_page(socket, list, :group_sent_invitations, count, fn window ->
+      Groups.list_sent_invitations(user_id, window)
+    end)
+  end
+
+  # Of the group that is open, for its admins.
+  defp load_list(
+         %{assigns: %{group_detail: %{id: group_id}, group_detail_role: GroupRole.admin()}} =
+           socket,
+         PagedList.join_requests() = list
+       ) do
+    user_id = Shared.current_user(socket).id
+    count = Groups.count_join_requests(group_id)
+
+    put_page(socket, list, :group_join_requests, count, fn window ->
+      case Groups.list_join_requests(user_id, group_id, window) do
+        {:ok, requests} -> requests
+        {:error, _reason} -> []
+      end
+    end)
+  end
+
+  defp load_list(socket, PagedList.join_requests() = list),
+    do: put_slice(socket, list, :group_join_requests, [])
+
+  defp load_list(socket, PagedList.pending_invites() = list),
+    do: put_slice(socket, list, :shown_pending_invites, socket.assigns.group_pending_invites)
+
+  defp put_page(socket, list, key, count, read) do
+    total_pages = LiveHelpers.total_pages(count, @list_page_size)
+    page = LiveHelpers.clamp_page(socket.assigns.group_lists[list].page, total_pages)
+
+    socket
+    |> assign(key, read.(page: page, page_size: @list_page_size))
+    |> put_list(list, %{page: page, count: count, total_pages: total_pages})
+  end
+
+  defp put_slice(socket, list, key, rows) do
+    slice = LiveHelpers.slice_page(rows, socket.assigns.group_lists[list].page, @list_page_size)
+    socket |> assign(key, slice.rows) |> put_list(list, Map.delete(slice, :rows))
+  end
+
+  defp put_list(socket, list, of),
+    do: assign(socket, :group_lists, Map.put(socket.assigns.group_lists, list, of))
 
   @doc "Reloads only the directory of groups to browse: a group the reader is not in moved."
   def reload_browse_groups(socket) do
@@ -1890,6 +2000,8 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
     |> assign(:group_editing, false)
     |> assign(:group_edit_form, nil)
     |> assign(:group_join_requests, [])
+    |> put_list(PagedList.join_requests(), %{page: 1, count: 0, total_pages: 0})
+    |> put_list(PagedList.pending_invites(), %{page: 1, count: 0, total_pages: 0})
   end
 
   # Only the user's own groups open: the slug or id arrives in the URL, and a
@@ -1905,8 +2017,6 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
         member_ids = Groups.member_ids_among(group.id, Enum.map(friends, & &1.id))
         friends_not_in_group = Enum.reject(friends, &MapSet.member?(member_ids, &1.id))
 
-        join_requests = load_join_requests(role, user.id, group.id)
-
         ref = Groups.full_slug(group)
 
         socket
@@ -1917,7 +2027,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
         |> assign(:group_detail_role, role)
         |> assign(:group_members_page, 1)
         |> assign(:invite_friends, friends_not_in_group)
-        |> assign(:group_join_requests, join_requests)
+        |> load_list(PagedList.join_requests())
         |> assign_invite_link(role)
         |> assign_pending_invites(role)
         |> reload_group_members()
@@ -1928,15 +2038,6 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
         |> put_flash(:error, gettext("Not found"))
     end
   end
-
-  defp load_join_requests(GroupRole.admin(), user_id, group_id) do
-    case Groups.list_join_requests(user_id, group_id) do
-      {:ok, reqs} -> reqs
-      _ -> []
-    end
-  end
-
-  defp load_join_requests(_role, _user_id, _group_id), do: []
 
   # The group's invite link, for its admins to copy: the link itself, and
   # its full URL on this host (`GroupLinks.join_url/2`).
@@ -1952,8 +2053,8 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
     do: assign(socket, group_invite_link: nil, group_invite_link_url: nil)
 
   # The group's pending invitations, for its admins: listed under Invite to
-  # cancel, and what marks a search result or friend Invited rather than
-  # offering them again.
+  # cancel, a page at a time, and all of them what marks a search result or
+  # friend Invited rather than offering them again.
   defp assign_pending_invites(
          %{assigns: %{group_detail: %{id: group_id}}} = socket,
          GroupRole.admin()
@@ -1961,15 +2062,18 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
     user = Shared.current_user(socket)
 
     invites =
-      case Groups.list_group_invites(user.id, group_id, page_size: 100) do
+      case Groups.list_group_invites(user.id, group_id,
+             page_size: Gamend.Query.unpaginated_limit()
+           ) do
         {:ok, invites} -> invites
         {:error, _reason} -> []
       end
 
-    assign(socket, :group_pending_invites, invites)
+    socket |> assign(:group_pending_invites, invites) |> load_list(PagedList.pending_invites())
   end
 
-  defp assign_pending_invites(socket, _role), do: assign(socket, :group_pending_invites, [])
+  defp assign_pending_invites(socket, _role),
+    do: socket |> assign(:group_pending_invites, []) |> load_list(PagedList.pending_invites())
 
   defp invited?(invites, user_id), do: Enum.any?(invites, &(&1.recipient_id == user_id))
 

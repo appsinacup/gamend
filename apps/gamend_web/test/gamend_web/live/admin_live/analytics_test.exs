@@ -82,4 +82,27 @@ defmodule GamendWeb.AdminLive.AnalyticsTest do
     assert html =~ "web.game.started"
     assert html =~ a.id
   end
+
+  test "a breakdown of more values than a page, and a person's ledger, are paged", %{conn: conn} do
+    conn = admin_conn(conn)
+    user = AccountsFixtures.user_fixture()
+
+    for n <- 1..51 do
+      :ok = Analytics.track("web.game.started", %{game: "game_#{n}"}, user_id: user.id)
+    end
+
+    for n <- 1..26, do: {:ok, _} = Gamend.Economy.grant(user.id, "gold", n, reason: "t")
+
+    {:ok, lv, _html} = live(conn, ~p"/admin/analytics/explore?event=web.game.started&by=game")
+    rows = fn -> length(:sys.get_state(lv.pid).socket.assigns.breakdown) end
+    assert rows.() == 50
+
+    lv |> element("#explore-breakdown-pages a", "Next") |> render_click()
+    assert rows.() == 1
+    assert :sys.get_state(lv.pid).socket.assigns.params.page == 1
+
+    {:ok, lv, _html} = live(conn, ~p"/admin/analytics/people?user=#{user.id}")
+    lv |> element("#person-ledger-pages a", "Older") |> render_click()
+    assert [%{delta: 1}] = :sys.get_state(lv.pid).socket.assigns.ledger
+  end
 end

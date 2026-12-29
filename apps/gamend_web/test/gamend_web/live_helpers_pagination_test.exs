@@ -81,4 +81,17 @@ defmodule GamendWeb.LiveHelpersPaginationTest do
       assert s.assigns.groups_page == 1
     end
   end
+
+  describe "slice_page/3" do
+    test "is one page of the list, with what the pager shows" do
+      assert LiveHelpers.slice_page(Enum.to_list(1..60), 2, 25) ==
+               %{rows: Enum.to_list(26..50), page: 2, count: 60, total_pages: 3}
+    end
+
+    test "a page there is not is the nearest one there is" do
+      assert %{rows: [3], page: 2} = LiveHelpers.slice_page([1, 2, 3], 9, 2)
+      assert %{rows: [1, 2], page: 1} = LiveHelpers.slice_page([1, 2, 3], -1, 2)
+      assert %{rows: [], page: 1, total_pages: 0} = LiveHelpers.slice_page([], 4, 2)
+    end
+  end
 end

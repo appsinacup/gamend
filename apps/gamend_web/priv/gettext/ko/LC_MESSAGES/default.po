@@ -3127,8 +3127,8 @@ msgstr "결제가 아직 처리 중입니다. 잠시 후 이 페이지를 새로
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "집계: 최근 24시간 · 목록: 최근 10개"
+msgid "counts: last 24h"
+msgstr "집계: 최근 24시간"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

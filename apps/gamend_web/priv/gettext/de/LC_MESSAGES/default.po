@@ -3171,8 +3171,8 @@ msgstr "Deine Zahlung wird noch verarbeitet. Aktualisiere diese Seite gleich."
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "Zahlen: letzte 24 h · Liste: 10 neueste"
+msgid "counts: last 24h"
+msgstr "Zahlen: letzte 24 h"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

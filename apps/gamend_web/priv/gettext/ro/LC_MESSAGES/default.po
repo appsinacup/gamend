@@ -3215,8 +3215,8 @@ msgstr "Plata ta este încă în curs de procesare. Reîmprospătează pagina î
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "numărători: ultimele 24 h · listă: cele mai recente 10"
+msgid "counts: last 24h"
+msgstr "numărători: ultimele 24 h"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

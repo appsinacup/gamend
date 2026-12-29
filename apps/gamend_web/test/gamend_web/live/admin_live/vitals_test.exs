@@ -67,4 +67,20 @@ defmodule GamendWeb.AdminLive.VitalsTest do
     assert filtered =~ "desk-fast"
     refute filtered =~ "phone-slow"
   end
+
+  test "devices and screens page apart, and a filter starts both again", %{conn: conn} do
+    for n <- 1..51, do: send_run("phone-#{n}", "android", [{"home", "frames n=200 p95=#{n}.5"}])
+
+    {:ok, view, _html} = live(conn, ~p"/admin/vitals")
+    assigns = fn -> :sys.get_state(view.pid).socket.assigns end
+    assert {length(assigns.().devices), assigns.().devices_count} == {50, 51}
+    assert {length(assigns.().screens), assigns.().screens_count} == {1, 1}
+
+    view |> element("button[phx-click='devices_next_page']") |> render_click()
+    assert [%{device_id: "phone-1"}] = assigns.().devices
+    assert length(assigns.().screens) == 1
+
+    view |> form("#vitals-filters", %{platform: "android", days: "7"}) |> render_change()
+    assert assigns.().devices_page == 1
+  end
 end

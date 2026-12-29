@@ -230,7 +230,7 @@ defmodule GamendWeb.AdminLive.Connections do
                           <th>PID</th>
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody id="connections-webrtc">
                         <tr :for={peer <- @webrtc_users}>
                           <td class="text-sm" title={peer.user_id}>
                             <div class="flex items-center gap-2">
@@ -243,6 +243,15 @@ defmodule GamendWeb.AdminLive.Connections do
                       </tbody>
                     </table>
                   </div>
+
+                  <.pagination
+                    page={@webrtc_page}
+                    total_pages={@webrtc_total_pages}
+                    total_count={@webrtc_count}
+                    on_prev="webrtc_prev_page"
+                    on_next="webrtc_next_page"
+                    class="mt-4"
+                  />
                 <% end %>
               </div>
             </div>
@@ -370,7 +379,11 @@ defmodule GamendWeb.AdminLive.Connections do
 
   use GamendWeb.UrlState,
     reload: :assign_all,
-    keys: [conn_page: [param: UrlParam.page()], conn_filter: [param: UrlParam.filter()]]
+    keys: [
+      :webrtc_page,
+      conn_page: [param: UrlParam.page()],
+      conn_filter: [param: UrlParam.filter()]
+    ]
 
   @impl true
   def mount(params, _session, socket) do
@@ -378,7 +391,7 @@ defmodule GamendWeb.AdminLive.Connections do
 
     socket =
       socket
-      |> assign(conn_page: 1, conn_filter: FilterValue.everything())
+      |> assign(conn_page: 1, webrtc_page: 1, conn_filter: FilterValue.everything())
       |> GamendWeb.UrlState.from_url(params)
       |> assign_all()
 
@@ -414,6 +427,16 @@ defmodule GamendWeb.AdminLive.Connections do
   def handle_event("conn_next_page", _params, socket),
     do: {:noreply, socket |> LiveHelpers.next_page(:conn_page) |> assign_all()}
 
+  event("webrtc_prev_page")
+
+  def handle_event("webrtc_prev_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.prev_page(:webrtc_page) |> assign_all()}
+
+  event("webrtc_next_page")
+
+  def handle_event("webrtc_next_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.next_page(:webrtc_page) |> assign_all()}
+
   defp schedule_refresh, do: Process.send_after(self(), :refresh, @refresh_interval)
 
   defp assign_all(socket) do
@@ -421,7 +444,6 @@ defmodule GamendWeb.AdminLive.Connections do
     connected_users = build_connected_users(all)
 
     filter = socket.assigns.conn_filter
-    page = socket.assigns.conn_page
 
     filtered =
       case filter do
@@ -431,28 +453,25 @@ defmodule GamendWeb.AdminLive.Connections do
         _all -> connected_users
       end
 
-    filtered_count = length(filtered)
-    total_pages = max(ceil(filtered_count / @per_page), 1)
-    page = min(page, total_pages)
+    users = LiveHelpers.slice_page(filtered, socket.assigns.conn_page, @per_page)
 
-    paged =
-      filtered
-      |> Enum.drop((page - 1) * @per_page)
-      |> Enum.take(@per_page)
-
-    webrtc = build_webrtc_users(all)
+    webrtc =
+      all |> build_webrtc_users() |> LiveHelpers.slice_page(socket.assigns.webrtc_page, @per_page)
 
     assign(socket,
       conn_stats: ConnectionTracker.cluster_counts(),
       total_connected_users: length(connected_users),
-      paged_users: paged,
-      conn_filtered_count: filtered_count,
-      conn_total_pages: total_pages,
-      conn_page: page,
+      paged_users: users.rows,
+      conn_filtered_count: users.count,
+      conn_total_pages: users.total_pages,
+      conn_page: users.page,
       live_view_pages: build_live_view_pages(all),
       anonymous_live_views: count_anonymous(all),
-      webrtc_users: webrtc,
-      user_names: Accounts.users_by_ids(Enum.map(paged ++ webrtc, & &1.user_id)),
+      webrtc_users: webrtc.rows,
+      webrtc_count: webrtc.count,
+      webrtc_total_pages: webrtc.total_pages,
+      webrtc_page: webrtc.page,
+      user_names: Accounts.users_by_ids(Enum.map(users.rows ++ webrtc.rows, & &1.user_id)),
       cluster_size: 1 + length(Node.list())
     )
   end
@@ -556,7 +575,7 @@ defmodule GamendWeb.AdminLive.Connections do
     |> Enum.map(fn {pid, meta} ->
       %{user_id: Map.get(meta, :user_id), pid: inspect(pid)}
     end)
-    |> Enum.sort_by(& &1.user_id)
+    |> Enum.sort_by(&{&1.user_id, &1.pid})
   end
 
   defp short_module(module) do

@@ -3127,8 +3127,8 @@ msgstr "你的付款仍在處理中。請稍後重新整理此頁面。"
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "計數：最近 24 小時 · 清單：最近 10 筆"
+msgid "counts: last 24h"
+msgstr "計數：最近 24 小時"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

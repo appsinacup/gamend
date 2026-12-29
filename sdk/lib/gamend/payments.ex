@@ -215,16 +215,19 @@ defmodule Gamend.Payments do
   end
 
   @doc ~S"""
-    Counts a user's purchases, whatever their status.
+    Counts `list_user_purchases/2`'s purchases; takes `:unpaid`.
   """
-  @spec count_user_purchases(Ecto.UUID.t()) :: non_neg_integer()
-  def count_user_purchases(_user_id) do
+  @spec count_user_purchases(
+          Ecto.UUID.t(),
+          keyword()
+        ) :: non_neg_integer()
+  def count_user_purchases(_user_id, _opts \\ []) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
         0
 
       _ ->
-        raise "Gamend.Payments.count_user_purchases/1 is a stub - only available at runtime on Gamend"
+        raise "Gamend.Payments.count_user_purchases/2 is a stub - only available at runtime on Gamend"
     end
   end
 
@@ -817,6 +820,7 @@ defmodule Gamend.Payments do
   @doc ~S"""
     A user's purchases, newest first, whatever their status. One page with
     `:page` (and `:page_size`), else the newest `:limit` (100, at most 250).
+    `unpaid: false` leaves out the checkouts that ended with nothing paid.
     
   """
   @spec list_user_purchases(

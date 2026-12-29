@@ -319,7 +319,7 @@ defmodule Gamend.Economy do
   @spec list_wallets(keyword()) :: [Wallet.t()]
   def list_wallets(opts \\ []) do
     wallet_query(opts)
-    |> order_by([w], asc: w.currency)
+    |> order_by([w], asc: w.currency, asc: w.id)
     |> paginate(opts)
     |> preload(:user)
     |> Repo.all()

@@ -16,20 +16,45 @@ defmodule GamendWeb.AdminLive.GitHub do
   use GamendWeb, :live_view
 
   alias Gamend.GitHub
+  alias GamendWeb.LiveHelpers
+
+  use GamendWeb.UrlState, reload: :load, keys: [:page]
 
   @page_size 50
 
   @impl true
-  def mount(_params, _session, socket) do
-    rows = GitHub.list_all_installations(page: 1, page_size: @page_size)
-
+  def mount(params, _session, socket) do
     {:ok,
      socket
      |> assign(:page_title, "Admin · GitHub")
      |> assign(:configured?, GitHub.configured?())
-     |> assign(:total, GitHub.count_all_installations())
-     |> assign(:counts_uses?, Enum.any?(rows, &is_integer(&1.uses)))
-     |> assign(:rows, rows)}
+     |> assign(:page, 1)
+     |> GamendWeb.UrlState.from_url(params)
+     |> load()}
+  end
+
+  event("prev_page")
+  @impl true
+  def handle_event("prev_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.prev_page() |> load()}
+
+  event("next_page")
+
+  def handle_event("next_page", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.next_page() |> load()}
+
+  defp load(socket) do
+    total = GitHub.count_all_installations()
+    total_pages = LiveHelpers.total_pages(total, @page_size)
+    page = LiveHelpers.clamp_page(socket.assigns.page, total_pages)
+    rows = GitHub.list_all_installations(page: page, page_size: @page_size)
+
+    socket
+    |> assign(:total, total)
+    |> assign(:total_pages, total_pages)
+    |> assign(:page, page)
+    |> assign(:counts_uses?, Enum.any?(rows, &is_integer(&1.uses)))
+    |> assign(:rows, rows)
   end
 
   @impl true
@@ -109,6 +134,15 @@ defmodule GamendWeb.AdminLive.GitHub do
                 </tbody>
               </table>
             </div>
+
+            <.pagination
+              page={@page}
+              total_pages={@total_pages}
+              total_count={@total}
+              on_prev="prev_page"
+              on_next="next_page"
+              class="mt-4"
+            />
           </div>
         </div>
       </div>

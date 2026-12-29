@@ -68,4 +68,16 @@ defmodule GamendWeb.AdminLive.GitHubTest do
     assert html =~ "paused-org"
     assert html =~ "suspended"
   end
+
+  test "pages through more installations than fit", %{conn: conn} do
+    user = AccountsFixtures.user_fixture()
+    for n <- 1..51, do: installation_fixture(user, %{installation_id: n, account_id: n})
+
+    {:ok, view, _html} = live(conn, ~p"/admin/github")
+    assert length(:sys.get_state(view.pid).socket.assigns.rows) == 50
+
+    view |> element("button[phx-click='next_page']") |> render_click()
+    assert_patch(view, ~p"/admin/github?page=2")
+    assert length(:sys.get_state(view.pid).socket.assigns.rows) == 1
+  end
 end

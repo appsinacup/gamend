@@ -3171,8 +3171,8 @@ msgstr "Din betaling behandles stadig. Opdater siden om et øjeblik."
 
 #: lib/gamend_web/live/admin_live/matchmaking.ex:185
 #, elixir-autogen, elixir-format
-msgid "counts: last 24h · list: 10 most recent"
-msgstr "antal: seneste 24 t · liste: 10 nyeste"
+msgid "counts: last 24h"
+msgstr "antal: seneste 24 t"
 
 #: lib/gamend_web/controllers/user_session_controller.ex:77
 #, elixir-autogen, elixir-format

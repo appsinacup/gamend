@@ -96,6 +96,32 @@ defmodule GamendWeb.UserLive.SettingsPaymentsTest do
     refute rendered =~ "Game Wallet"
   end
 
+  test "purchases and what is owned are paged, a checkout left unpaid not among them", %{
+    conn: conn
+  } do
+    user = AccountsFixtures.user_fixture()
+    {_product, provider_product} = create_consumable_provider_product("stripe")
+
+    for _ <- 1..26, do: {:ok, _} = Payments.create_purchase(user, provider_product)
+    {:ok, unpaid} = Payments.create_purchase(user, provider_product)
+    unpaid |> Ecto.Changeset.change(status: "cancelled") |> Gamend.Repo.update!()
+
+    for n <- 1..26, do: {:ok, _} = Payments.grant_entitlement(user.id, "perk_#{n}")
+
+    {:ok, view, _html} = conn |> log_in_user(user) |> live(~p"/users/settings?tab=payments")
+    assigns = fn -> :sys.get_state(view.pid).socket.assigns end
+    assert {length(assigns.().payment_purchases), assigns.().purchases_count} == {25, 26}
+    refute has_element?(view, "#payment-purchase-#{unpaid.id}")
+    assert {length(assigns.().payment_entitlements), assigns.().owned_count} == {25, 26}
+
+    view |> element("button[phx-click='purchases_next']") |> render_click()
+    assert length(assigns.().payment_purchases) == 1
+    assert length(assigns.().payment_entitlements) == 25
+
+    view |> element("button[phx-click='owned_next']") |> render_click()
+    assert length(assigns.().payment_entitlements) == 1
+  end
+
   test "a granted entitlement shows the title it was granted with", %{conn: conn} do
     user = AccountsFixtures.user_fixture()
     ends = DateTime.add(DateTime.utc_now(:second), 30 * 86_400)

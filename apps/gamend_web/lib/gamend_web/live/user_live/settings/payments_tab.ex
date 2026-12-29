@@ -21,24 +21,30 @@ defmodule GamendWeb.UserLive.Settings.PaymentsTab do
   require Gamend.Payments.PurchaseStatus, as: PurchaseStatus
   require Gamend.Payments.GrantKey, as: GrantKey
 
+  @page_size 25
+
+  def assign_defaults(socket) do
+    assign(socket,
+      payment_purchases: [],
+      purchases_page: 1,
+      purchases_count: 0,
+      purchases_total_pages: 0,
+      payment_entitlements: [],
+      owned_page: 1,
+      owned_count: 0,
+      owned_total_pages: 0,
+      stripe_customer?: false
+    )
+  end
+
   def assign_payment_data(socket) do
-    user = Shared.current_user(socket)
-
-    if user do
-      purchases =
-        user.id
-        |> Payments.list_user_purchases(limit: 100)
-        |> Enum.reject(&ended_unpaid?/1)
-
+    if user = Shared.current_user(socket) do
       socket
-      |> assign(:payment_purchases, purchases)
-      |> assign(:payment_entitlements, Payments.list_user_entitlements(user.id))
+      |> assign_purchases(user.id)
+      |> assign_owned(user.id)
       |> assign(:stripe_customer?, is_binary(Payments.stripe_customer_id(user)))
     else
-      socket
-      |> assign(:payment_purchases, [])
-      |> assign(:payment_entitlements, [])
-      |> assign(:stripe_customer?, false)
+      assign_defaults(socket)
     end
   end
 
@@ -47,8 +53,33 @@ defmodule GamendWeb.UserLive.Settings.PaymentsTab do
   # something had been taken back. Only `cancelled` with no `purchased_at`:
   # a paid subscription that ended keeps its row. The admin's Payments page
   # still lists it, as "expired, not paid".
-  defp ended_unpaid?(%{status: PurchaseStatus.cancelled(), purchased_at: nil}), do: true
-  defp ended_unpaid?(_purchase), do: false
+  defp assign_purchases(socket, user_id) do
+    count = Payments.count_user_purchases(user_id, unpaid: false)
+    total_pages = LiveHelpers.total_pages(count, @page_size)
+    page = LiveHelpers.clamp_page(socket.assigns.purchases_page, total_pages)
+
+    assign(socket,
+      payment_purchases:
+        Payments.list_user_purchases(user_id, unpaid: false, page: page, page_size: @page_size),
+      purchases_count: count,
+      purchases_total_pages: total_pages,
+      purchases_page: page
+    )
+  end
+
+  defp assign_owned(socket, user_id) do
+    count = Payments.count_user_entitlements(user_id)
+    total_pages = LiveHelpers.total_pages(count, @page_size)
+    page = LiveHelpers.clamp_page(socket.assigns.owned_page, total_pages)
+
+    assign(socket,
+      payment_entitlements:
+        Payments.list_user_entitlements(user_id, page: page, page_size: @page_size),
+      owned_count: count,
+      owned_total_pages: total_pages,
+      owned_page: page
+    )
+  end
 
   def tab(assigns) do
     ~H"""
@@ -156,6 +187,15 @@ defmodule GamendWeb.UserLive.Settings.PaymentsTab do
               </tbody>
             </table>
           </div>
+
+          <.pagination
+            page={@purchases_page}
+            total_pages={@purchases_total_pages}
+            total_count={@purchases_count}
+            on_prev="purchases_prev"
+            on_next="purchases_next"
+            class="mt-4"
+          />
         <% end %>
       </div>
 
@@ -243,6 +283,15 @@ defmodule GamendWeb.UserLive.Settings.PaymentsTab do
               </div>
             </div>
           </div>
+
+          <.pagination
+            page={@owned_page}
+            total_pages={@owned_total_pages}
+            total_count={@owned_count}
+            on_prev="owned_prev"
+            on_next="owned_next"
+            class="mt-4"
+          />
         <% end %>
       </div>
     </div>
@@ -250,6 +299,26 @@ defmodule GamendWeb.UserLive.Settings.PaymentsTab do
     <%!-- Data tab --%>
     """
   end
+
+  event("purchases_prev")
+
+  def handle_event("purchases_prev", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.prev_page(:purchases_page) |> assign_payment_data()}
+
+  event("purchases_next")
+
+  def handle_event("purchases_next", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.next_page(:purchases_page) |> assign_payment_data()}
+
+  event("owned_prev")
+
+  def handle_event("owned_prev", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.prev_page(:owned_page) |> assign_payment_data()}
+
+  event("owned_next")
+
+  def handle_event("owned_next", _params, socket),
+    do: {:noreply, socket |> LiveHelpers.next_page(:owned_page) |> assign_payment_data()}
 
   event("open_stripe_portal")
 

@@ -143,7 +143,7 @@ defmodule Gamend.Groups.JoinRequests do
       requests =
         from(r in GroupJoinRequest,
           where: r.group_id == ^group_id and r.status == ^JoinRequestStatus.pending(),
-          order_by: [asc: r.inserted_at],
+          order_by: [asc: r.inserted_at, asc: r.id],
           limit: ^page_size,
           offset: ^offset,
           preload: [:group, :user]

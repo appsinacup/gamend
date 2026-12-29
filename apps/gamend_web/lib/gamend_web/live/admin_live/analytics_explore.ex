@@ -8,7 +8,7 @@ defmodule GamendWeb.AdminLive.AnalyticsExplore do
   and the rows themselves, newest first, a page at a time.
 
   Everything is in the URL: `?event=web.game.finished&f[lang]=ro&by=game`
-  (or `group=games`), `days`, `segment`, `user`, `page`. Reads
+  (or `group=games`), `days`, `segment`, `user`, `page`, `by-page`. Reads
   `Gamend.Analytics.Explore`; names, labels and dimensions come from the
   catalogue (`Gamend.Analytics.Catalog`), and an undeclared event offers the
   dimensions its counters were written with.
@@ -23,6 +23,7 @@ defmodule GamendWeb.AdminLive.AnalyticsExplore do
   alias Gamend.Analytics.Catalog
   alias Gamend.Analytics.Explore
   alias Gamend.Analytics.Segment
+  alias GamendWeb.LiveHelpers
 
   require GamendWeb.FilterValue, as: FilterValue
   require GamendWeb.UrlParam, as: UrlParam
@@ -72,7 +73,8 @@ defmodule GamendWeb.AdminLive.AnalyticsExplore do
         where: where,
         by: if(target_changed?, do: nil, else: blank(form["by"])),
         user: blank(String.trim(form["user"] || "")),
-        page: 1
+        page: 1,
+        by_page: 1
     }
 
     {:noreply, push_patch(socket, to: explore_url(params))}
@@ -93,7 +95,8 @@ defmodule GamendWeb.AdminLive.AnalyticsExplore do
         end),
       by: blank(params["by"]),
       user: params["user"] |> blank() |> valid_uuid(),
-      page: max(int_param(params, UrlParam.page(), Enum.to_list(1..10_000), 1), 1)
+      page: max(int_param(params, UrlParam.page(), Enum.to_list(1..10_000), 1), 1),
+      by_page: int_param(params, "by-page", Enum.to_list(1..10_000), 1)
     }
   end
 
@@ -161,6 +164,9 @@ defmodule GamendWeb.AdminLive.AnalyticsExplore do
       |> Enum.map(fn {key, fun} -> {key, Task.async(fun)} end)
       |> Map.new(fn {key, task} -> {key, Task.await(task, 30_000)} end)
 
+    # A dimension can take a value per account: a page of them is drawn.
+    breakdown = LiveHelpers.slice_page(read.breakdown, p.by_page, @page_size)
+
     socket
     |> assign(:groups, groups)
     |> assign(:title, title)
@@ -170,7 +176,10 @@ defmodule GamendWeb.AdminLive.AnalyticsExplore do
     |> assign(:by, by)
     |> assign(:measures, measures)
     |> assign(:rates, rates)
-    |> assign(read)
+    |> assign(%{read | breakdown: breakdown.rows})
+    |> assign(:breakdown_count, breakdown.count)
+    |> assign(:breakdown_page, breakdown.page)
+    |> assign(:breakdown_total_pages, breakdown.total_pages)
     |> assign(:user, p.user && Gamend.Accounts.get_user(p.user))
     |> assign(:labels, Map.new(Catalog.events(), &{&1.name, &1.label}))
   end
@@ -238,14 +247,18 @@ defmodule GamendWeb.AdminLive.AnalyticsExplore do
         "f" => p.where,
         "by" => p.by,
         "user" => p.user,
-        "page" => p.page
+        "page" => p.page,
+        "by-page" => p.by_page
       },
-      %{"days" => "30", "segment" => FilterValue.everything(), "page" => "1"}
+      %{"days" => "30", "segment" => FilterValue.everything(), "page" => "1", "by-page" => "1"}
     )
   end
 
   defp nav(assigns, changes),
-    do: explore_url(Map.merge(assigns.params, Map.put_new(changes, :page, 1)))
+    do: explore_url(assigns.params |> Map.merge(%{page: 1, by_page: 1}) |> Map.merge(changes))
+
+  # Turning the page of one list leaves the other where it is.
+  defp turn(assigns, change), do: explore_url(Map.merge(assigns.params, change))
 
   defp people_url(user_id), do: link_to("/admin/analytics/people", %{"user" => user_id})
 
@@ -416,9 +429,34 @@ defmodule GamendWeb.AdminLive.AnalyticsExplore do
         </.panel>
 
         <.panel :if={@by}>
-          <.eyebrow tag="h2" class="mb-2">
-            By {@dims |> Enum.find_value(fn {d, l} -> d == @by && l end)}
-          </.eyebrow>
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <.eyebrow tag="h2">
+              By {@dims |> Enum.find_value(fn {d, l} -> d == @by && l end)}
+            </.eyebrow>
+            <div
+              :if={@breakdown_total_pages > 1}
+              id="explore-breakdown-pages"
+              class="flex items-center gap-2 text-xs text-muted"
+            >
+              <span>
+                {num(@breakdown_count)} values · page {@breakdown_page} of {@breakdown_total_pages}
+              </span>
+              <.link
+                :if={@breakdown_page > 1}
+                patch={turn(assigns, %{by_page: @breakdown_page - 1})}
+                class="btn btn-xs"
+              >
+                <.icon name="hero-chevron-left-solid" class="size-4 rtl:-scale-x-100" /> Prev
+              </.link>
+              <.link
+                :if={@breakdown_page < @breakdown_total_pages}
+                patch={turn(assigns, %{by_page: @breakdown_page + 1})}
+                class="btn btn-xs"
+              >
+                <.icon name="hero-chevron-right-solid" class="size-4 rtl:-scale-x-100" /> Next
+              </.link>
+            </div>
+          </div>
           <div class="overflow-x-auto">
             <table class="table table-sm" id="explore-breakdown">
               <thead>
@@ -471,14 +509,14 @@ defmodule GamendWeb.AdminLive.AnalyticsExplore do
               </span>
               <.link
                 :if={@params.page > 1}
-                patch={nav(assigns, %{page: @params.page - 1})}
+                patch={turn(assigns, %{page: @params.page - 1})}
                 class="btn btn-xs"
               >
                 Newer
               </.link>
               <.link
                 :if={@params.page * 50 < @rows.total}
-                patch={nav(assigns, %{page: @params.page + 1})}
+                patch={turn(assigns, %{page: @params.page + 1})}
                 class="btn btn-xs"
               >
                 <.icon name="hero-chevron-left-solid" class="size-4 rtl:-scale-x-100" /> Older

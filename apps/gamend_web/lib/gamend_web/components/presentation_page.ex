@@ -1448,20 +1448,18 @@ defmodule GamendWeb.PresentationPage do
   # where `45vw` claimed 615, and a 2x screen fetched the 1440w file for it.
   #
   # Each box is `{min_width, content_width, grid_gap}`: the capped width less
-  # the container's padding (`--page-gutter` around sections,
-  # `px-6 sm:px-8 lg:px-12` around the hero), and the gap between media and
+  # the container's padding (`--page-gutter`), and the gap between media and
   # text (`md:gap-x-8`; the hero's `gap-8 lg:gap-12`). Below `md` the grid is
   # one column, so the image takes the whole box. Keep these in step with
   # the classes they are read from.
   @section_boxes [{1280, 1088, 32}, {1024, 832, 32}, {768, 720, 32}]
   @section_phone "(min-width: 672px) 624px, calc(100vw - 32px)"
-  @hero_boxes [{1280, 1056, 48}, {1024, 800, 48}, {768, 704, 32}]
-  @hero_phone "(min-width: 672px) 608px, calc(100vw - 48px)"
+  @hero_boxes [{1280, 1088, 48}, {1024, 832, 48}, {768, 720, 32}]
   # `sections_columns_class(2)`'s `gap-x-4` between two-up sections.
   @sections_columns_gap 16
 
   defp media_sizes(item, @hero, _columns),
-    do: column_sizes(@hero_boxes, @hero_phone, column_share(media_width(item, @hero)))
+    do: column_sizes(@hero_boxes, @section_phone, column_share(media_width(item, @hero)))
 
   defp media_sizes(_item, @full, columns),
     do: column_sizes(two_up(@section_boxes, columns), @section_phone, :whole)

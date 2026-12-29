@@ -138,8 +138,8 @@ defmodule GamendWeb.Components.PresentationPageSrcsetTest do
                ~s{(min-width: 768px) 276px, (min-width: 672px) 624px, calc(100vw - 32px)"}
 
     assert hero =~
-             ~s{sizes="(min-width: 1280px) 504px, (min-width: 1024px) 376px, } <>
-               ~s{(min-width: 768px) 336px, (min-width: 672px) 608px, calc(100vw - 48px)"}
+             ~s{sizes="(min-width: 1280px) 520px, (min-width: 1024px) 392px, } <>
+               ~s{(min-width: 768px) 344px, (min-width: 672px) 624px, calc(100vw - 32px)"}
   end
 
   test "sizes follows the column's share and the page's two-up grid" do

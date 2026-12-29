@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1669">
+    <meta name="project" content="gamend_core v1.1.1670">
 
 
-    <title>Gamend.Lock — gamend_core v1.1.1669</title>
+    <title>Gamend.Lock — gamend_core v1.1.1670</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-848FF39C.js"></script>
+    <script defer src="dist/sidebar_items-6F09B7CF.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1669
+          v1.1.1670
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Lock</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1669)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1670)</small>
 
     </h1>
 
@@ -142,7 +142,9 @@ the lock.</p><h2 id="module-examples" class="section-heading"><a href="#module-e
 </span><span class="nc">Gamend.Lock</span><span class="o">.</span><span class="n">serialize</span><span class="p" data-group-id="group-1">(</span><span class="s">&quot;word_guessed&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">lobby_id</span><span class="p">,</span><span class="w"> </span><span class="k" data-group-id="group-2">fn</span><span class="w"> </span><span class="o">-&gt;</span><span class="w">
   </span><span class="p" data-group-id="group-3">{</span><span class="ss">:ok</span><span class="p">,</span><span class="w"> </span><span class="n">entry</span><span class="p" data-group-id="group-3">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Gamend.KV</span><span class="o">.</span><span class="n">get</span><span class="p" data-group-id="group-4">(</span><span class="s">&quot;game_state&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">lobby_id</span><span class="p">:</span><span class="w"> </span><span class="n">lobby_id</span><span class="p" data-group-id="group-4">)</span><span class="w">
   </span><span class="n">new_val</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nc">Map</span><span class="o">.</span><span class="n">update</span><span class="p" data-group-id="group-5">(</span><span class="n">entry</span><span class="o">.</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;guessed&quot;</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="group-6">[</span><span class="n">word</span><span class="p" data-group-id="group-6">]</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="p" data-group-id="group-7">[</span><span class="n">word</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="ni">&amp;1</span><span class="p" data-group-id="group-7">]</span><span class="p" data-group-id="group-5">)</span><span class="w">
-  </span><span class="nc">Gamend.KV</span><span class="o">.</span><span class="n">put</span><span class="p" data-group-id="group-8">(</span><span class="s">&quot;game_state&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">new_val</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="group-9">%{</span><span class="p" data-group-id="group-9">}</span><span class="p">,</span><span class="w"> </span><span class="ss">lobby_id</span><span class="p">:</span><span class="w"> </span><span class="n">lobby_id</span><span class="p" data-group-id="group-8">)</span><span class="w">
+  </span><span class="c1"># The gate (`before_kv_put`) runs in a process of its own, which must</span><span class="w">
+  </span><span class="c1"># not wait for this transaction.</span><span class="w">
+  </span><span class="nc">Gamend.KV</span><span class="o">.</span><span class="n">put</span><span class="p" data-group-id="group-8">(</span><span class="s">&quot;game_state&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">new_val</span><span class="p">,</span><span class="w"> </span><span class="p" data-group-id="group-9">%{</span><span class="p" data-group-id="group-9">}</span><span class="p">,</span><span class="w"> </span><span class="ss">lobby_id</span><span class="p">:</span><span class="w"> </span><span class="n">lobby_id</span><span class="p">,</span><span class="w"> </span><span class="ss">skip_hooks</span><span class="p">:</span><span class="w"> </span><span class="no">true</span><span class="p" data-group-id="group-8">)</span><span class="w">
 </span><span class="k" data-group-id="group-2">end</span><span class="p" data-group-id="group-1">)</span><span class="w">
 
 </span><span class="c1"># Using a predefined atom namespace</span><span class="w">
@@ -189,6 +191,19 @@ and runs its deferred effects, by itself.</p></div>
 
     </div>
 
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#serialize/4" data-no-tooltip="" translate="no">serialize(namespace, resource_id, opts, fun)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p><a href="#serialize/3"><code class="inline">serialize/3</code></a> with options. <code class="inline">give_way: true</code> is for a section that deletes a
+row others reference (a lobby, a party): when a row it cascades to is locked
+it steps back and starts again, instead of deadlocking with that row's writer
+(<a href="Gamend.Repo.html#give_way/1"><code class="inline">Gamend.Repo.give_way/1</code></a>). <code class="inline">fun</code> may then run several times.</p></div>
+
+    </div>
+
 </div>
 
   </section>
@@ -213,7 +228,7 @@ and runs its deferred effects, by itself.</p></div>
       <h1 class="signature" translate="no">exclusive(namespace, resource_id, fun)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lock.ex#L179" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lock.ex#L201" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -251,7 +266,7 @@ DBConnection closes that connection, which releases the lock.</li></ul><p>Return
       <h1 class="signature" translate="no">serialize(namespace, resource_id, fun)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lock.ex#L109" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lock.ex#L111" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -272,6 +287,39 @@ when result: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">t
 callers block until the lock is released (on transaction commit/rollback).</p><p>Returns <code class="inline">{:ok, result}</code> on success or <code class="inline">{:error, reason}</code> on rollback.</p><h2 id="serialize/3-parameters" class="section-heading"><a href="#serialize/3-parameters" class="hover-link"><i class="ri-link-m" aria-hidden="true"></i></a><span class="text">Parameters</span></h2><ul><li><code class="inline">namespace</code> — atom (<code class="inline">:lobby</code>, <code class="inline">:group</code>, <code class="inline">:party</code>) or any string</li><li><code class="inline">resource_id</code> — id of the specific resource (e.g. lobby id)</li><li><code class="inline">fun</code> — zero-arity function to execute while holding the lock</li></ul>
   </section>
 </section>
+<section class="detail" id="serialize/4">
+
+  <div class="detail-header">
+    <a href="#serialize/4" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">serialize(namespace, resource_id, opts, fun)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/lock.ex#L122" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> serialize(<a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">atom</a>() | <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(), <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">keyword</a>(), (-&gt; result)) ::
+  {:ok, result} | {:error, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()}
+when result: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()</pre>
+
+      </div>
+
+<p><a href="#serialize/3"><code class="inline">serialize/3</code></a> with options. <code class="inline">give_way: true</code> is for a section that deletes a
+row others reference (a lobby, a party): when a row it cascades to is locked
+it steps back and starts again, instead of deadlocking with that row's writer
+(<a href="Gamend.Repo.html#give_way/1"><code class="inline">Gamend.Repo.give_way/1</code></a>). <code class="inline">fun</code> may then run several times.</p>
+  </section>
+</section>
 
     </div>
   </section>
@@ -281,9 +329,9 @@ callers block until the lock is released (on transaction commit/rollback).</p><p
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1669">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1670">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1669">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1670">Hex Preview</a>
 
             </span>
 

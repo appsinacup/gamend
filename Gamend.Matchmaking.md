@@ -245,6 +245,17 @@ Lists tickets for the admin views, newest first.
 
 Options: `:status`, `:user_id`, `:page`, `:page_size`.
 
+# `lock_for_claim`
+
+```elixir
+@spec lock_for_claim([Ecto.UUID.t()]) :: :ok
+```
+
+Locks the queued tickets a sweep is about to claim, all of them and in id
+order, for a transaction that claims several matches. Claimed match by match
+they were locked in the matcher's order, crosswise to a party leaving the
+queue.
+
 # `prune_offline`
 
 ```elixir

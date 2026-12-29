@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1669">
+    <meta name="project" content="gamend_core v1.1.1670">
 
 
-    <title>Gamend.AfterCommit — gamend_core v1.1.1669</title>
+    <title>Gamend.AfterCommit — gamend_core v1.1.1670</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-848FF39C.js"></script>
+    <script defer src="dist/sidebar_items-6F09B7CF.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1669
+          v1.1.1670
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />AfterCommit</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1669)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1670)</small>
 
     </h1>
 
@@ -142,6 +142,18 @@ behaves as a plain call.</p>
   <h3>
     <a href="#functions">Functions</a>
   </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#attempt/1" data-no-tooltip="" translate="no">attempt(body)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Runs <code class="inline">body</code>, one try at a transaction: when it raises, what it queued is
+dropped before the exception goes on, so the caller may try again without
+the first try's effects running too.</p></div>
+
+    </div>
 
     <div class="summary-row">
       <div class="summary-signature">
@@ -211,6 +223,36 @@ it queued until it commits. Every transaction in core goes through here.</p></di
     </h2>
 
     <div class="functions-list">
+<section class="detail" id="attempt/1">
+
+  <div class="detail-header">
+    <a href="#attempt/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">attempt(body)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/after_commit.ex#L72" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> attempt((-&gt; result)) :: result when result: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()</pre>
+
+      </div>
+
+<p>Runs <code class="inline">body</code>, one try at a transaction: when it raises, what it queued is
+dropped before the exception goes on, so the caller may try again without
+the first try's effects running too.</p>
+  </section>
+</section>
 <section class="detail" id="collect/1">
 
   <div class="detail-header">
@@ -252,7 +294,7 @@ so the effects run after the lock is released as well.</p><p>Inside an outer sco
       <h1 class="signature" translate="no">defer(fun)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/after_commit.ex#L68" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/after_commit.ex#L86" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -280,7 +322,7 @@ so the effects run after the lock is released as well.</p><p>Inside an outer sco
       <h1 class="signature" translate="no">deferring?()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/after_commit.ex#L82" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/after_commit.ex#L100" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -370,9 +412,9 @@ it queued until it commits. Every transaction in core goes through here.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1669">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1670">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1669">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1670">Hex Preview</a>
 
             </span>
 

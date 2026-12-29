@@ -21,6 +21,14 @@ Reentrant within a process: the matchmaking sweep takes a lock and then
 creates a match, which takes one again. Before `Gamend.Lock.Queue` is running
 (it starts with the host's supervision tree) both fall back to `:global`.
 
+# `holding?`
+
+```elixir
+@spec holding?() :: boolean()
+```
+
+Whether the calling process holds any key.
+
 # `in_turn`
 
 ```elixir

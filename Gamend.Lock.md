@@ -71,7 +71,9 @@ the lock.
     Gamend.Lock.serialize("word_guessed", lobby_id, fn ->
       {:ok, entry} = Gamend.KV.get("game_state", lobby_id: lobby_id)
       new_val = Map.update(entry.value, "guessed", [word], &[word | &1])
-      Gamend.KV.put("game_state", new_val, %{}, lobby_id: lobby_id)
+      # The gate (`before_kv_put`) runs in a process of its own, which must
+      # not wait for this transaction.
+      Gamend.KV.put("game_state", new_val, %{}, lobby_id: lobby_id, skip_hooks: true)
     end)
 
     # Using a predefined atom namespace
@@ -129,6 +131,19 @@ Returns `{:ok, result}` on success or `{:error, reason}` on rollback.
 - `namespace` — atom (`:lobby`, `:group`, `:party`) or any string
 - `resource_id` — id of the specific resource (e.g. lobby id)
 - `fun` — zero-arity function to execute while holding the lock
+
+# `serialize`
+
+```elixir
+@spec serialize(atom() | String.t(), String.t(), keyword(), (-&gt; result)) ::
+  {:ok, result} | {:error, term()}
+when result: term()
+```
+
+`serialize/3` with options. `give_way: true` is for a section that deletes a
+row others reference (a lobby, a party): when a row it cascades to is locked
+it steps back and starts again, instead of deadlocking with that row's writer
+(`Gamend.Repo.give_way/1`). `fun` may then run several times.
 
 ---
 

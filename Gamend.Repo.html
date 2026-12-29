@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1669">
+    <meta name="project" content="gamend_core v1.1.1670">
 
 
-    <title>Gamend.Repo — gamend_core v1.1.1669</title>
+    <title>Gamend.Repo — gamend_core v1.1.1670</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-848FF39C.js"></script>
+    <script defer src="dist/sidebar_items-6F09B7CF.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1669
+          v1.1.1670
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Repo</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1669)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1670)</small>
 
     </h1>
 
@@ -258,6 +258,30 @@ answers that row as the database now holds it.</p></div>
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#delete_all_giving_way/1" data-no-tooltip="" translate="no">delete_all_giving_way(queryable)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p><code class="inline">Repo.delete_all/1</code> for a prune: it takes many rows in no order, so it steps
+back from one being written (<a href="#give_way/1"><code class="inline">give_way/1</code></a>) and its writer never fails for a
+sweep.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#delete_giving_way/1" data-no-tooltip="" translate="no">delete_giving_way(struct)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p><code class="inline">Repo.delete/1</code> for a row others reference: the delete gives way to whoever
+is writing the rows it cascades to (<a href="#give_way/1"><code class="inline">give_way/1</code></a>). Inside an open
+transaction it is a plain delete, and the one that opened it gives way.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#disconnect_all/2" data-no-tooltip="" translate="no">disconnect_all(interval, opts \\ [])</a>
 
       </div>
@@ -384,6 +408,29 @@ external input surface as 404s rather than 400s.</p></div>
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#give_way/1" data-no-tooltip="" translate="no">give_way(fun)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Runs <code class="inline">fun</code> in a transaction (<a href="Gamend.AfterCommit.html#transaction/2"><code class="inline">Gamend.AfterCommit.transaction/2</code></a>) that gives
+way: when a row it needs stays locked, it lets go of everything it holds,
+waits a moment and runs <code class="inline">fun</code> again.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#in_lock_order/2" data-no-tooltip="" translate="no">in_lock_order(queryable, strength \\ :no_key_update)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>The rows of <code class="inline">query</code> as one to update or delete many of them with, its row
+locks taken in id order.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#in_transaction?/0" data-no-tooltip="" translate="no">in_transaction?()</a>
 
       </div>
@@ -449,6 +496,18 @@ external input surface as 404s rather than 400s.</p></div>
       </div>
 
         <div class="summary-synopsis"><p>Callback implementation for <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Repo.html#c:load/2"><code class="inline">Ecto.Repo.load/2</code></a>.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#lock_conflict?/1" data-no-tooltip="" translate="no">lock_conflict?(arg1)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Whether <code class="inline">error</code> is Postgres giving up on a lock: a deadlock it broke
+(<code class="inline">40P01</code>) or a <code class="inline">lock_timeout</code> that ran out (<code class="inline">55P03</code>). The transaction it was
+raised in is over.</p></div>
 
     </div>
 
@@ -906,7 +965,7 @@ adapter in the given repository.</p></div>
       <h1 class="signature" translate="no">compare_and_set(query, updates)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/repo.ex#L198" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/repo.ex#L344" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1054,6 +1113,67 @@ precondition. Matching several is a bug, and raises.</p>
 <p>Callback implementation for <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Repo.html#c:delete_all/2"><code class="inline">Ecto.Repo.delete_all/2</code></a>.</p>
   </section>
 </section>
+<section class="detail" id="delete_all_giving_way/1">
+
+  <div class="detail-header">
+    <a href="#delete_all_giving_way/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">delete_all_giving_way(queryable)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/repo.ex#L302" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> delete_all_giving_way(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Queryable.html#t:t/0">Ecto.Queryable.t</a>()) :: {<a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">non_neg_integer</a>(), nil | [<a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()]}</pre>
+
+      </div>
+
+<p><code class="inline">Repo.delete_all/1</code> for a prune: it takes many rows in no order, so it steps
+back from one being written (<a href="#give_way/1"><code class="inline">give_way/1</code></a>) and its writer never fails for a
+sweep.</p>
+  </section>
+</section>
+<section class="detail" id="delete_giving_way/1">
+
+  <div class="detail-header">
+    <a href="#delete_giving_way/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">delete_giving_way(struct)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/repo.ex#L283" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> delete_giving_way(struct) :: {:ok, struct} | {:error, <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Changeset.html#t:t/0">Ecto.Changeset.t</a>()}
+when struct: <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Schema.html#t:t/0">Ecto.Schema.t</a>()</pre>
+
+      </div>
+
+<p><code class="inline">Repo.delete/1</code> for a row others reference: the delete gives way to whoever
+is writing the rows it cascades to (<a href="#give_way/1"><code class="inline">give_way/1</code></a>). Inside an open
+transaction it is a plain delete, and the one that opened it gives way.</p>
+  </section>
+</section>
 <section class="detail" id="disconnect_all/2">
 
     <span id="disconnect_all/1"></span>
@@ -1142,7 +1262,7 @@ connection-wide pragma with no per-transaction override.</p>
       <h1 class="signature" translate="no">escape_like(str)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/repo.ex#L226" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/repo.ex#L372" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1380,7 +1500,7 @@ consult their documentation for more details.</p><p>For version compatibility, p
       <h1 class="signature" translate="no">get_uuid(queryable, id, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/repo.ex#L257" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/repo.ex#L403" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1412,7 +1532,7 @@ input (URL params, channel payloads, hook args).</p>
       <h1 class="signature" translate="no">get_uuid!(queryable, id, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/repo.ex#L270" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/repo.ex#L416" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -1430,6 +1550,90 @@ input (URL params, channel payloads, hook args).</p>
 <p>Like <a href="#get!/3"><code class="inline">get!/3</code></a>, but raises <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.NoResultsError.html"><code class="inline">Ecto.NoResultsError</code></a> (instead of
 <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Query.CastError.html"><code class="inline">Ecto.Query.CastError</code></a>) when <code class="inline">id</code> is not a valid UUID, so invalid ids from
 external input surface as 404s rather than 400s.</p>
+  </section>
+</section>
+<section class="detail" id="give_way/1">
+
+  <div class="detail-header">
+    <a href="#give_way/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">give_way(fun)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/repo.ex#L244" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> give_way((-&gt; result)) :: {:ok, result} | {:error, <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()} when result: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()</pre>
+
+      </div>
+
+<p>Runs <code class="inline">fun</code> in a transaction (<a href="Gamend.AfterCommit.html#transaction/2"><code class="inline">Gamend.AfterCommit.transaction/2</code></a>) that gives
+way: when a row it needs stays locked, it lets go of everything it holds,
+waits a moment and runs <code class="inline">fun</code> again.</p><p>For a delete that cascades. Deleting a user locks the user and then every row
+that points at it, in an order nothing controls, while a transaction writing
+one of those rows may need the user (any second write of a row checks its
+foreign keys again). No lock order covers every table that references
+another, a plugin's included, so the delete is the side that steps back, and
+the other one is never the deadlock's victim.</p><pre><code class="makeup elixir" translate="no"><span class="nc">Repo</span><span class="o">.</span><span class="n">give_way</span><span class="p" data-group-id="group-1">(</span><span class="k" data-group-id="group-2">fn</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="nc">Repo</span><span class="o">.</span><span class="n">delete_all</span><span class="p" data-group-id="group-3">(</span><span class="n">old_users</span><span class="p" data-group-id="group-3">)</span><span class="w"> </span><span class="k" data-group-id="group-2">end</span><span class="p" data-group-id="group-1">)</span></code></pre><p><a href="#delete_giving_way/1"><code class="inline">delete_giving_way/1</code></a> is this for one row, <a href="#delete_all_giving_way/1"><code class="inline">delete_all_giving_way/1</code></a> for a
+query's, and <a href="Gamend.Lock.html#serialize/4"><code class="inline">Gamend.Lock.serialize/4</code></a> takes <code class="inline">give_way: true</code> for a delete
+under a lock. <code class="inline">fun</code> may run several times, so it only does database work and
+<a href="Gamend.AfterCommit.html#defer/1"><code class="inline">Gamend.AfterCommit.defer/1</code></a>. The answer is the transaction's. After
+15 seconds of finding the rows locked, the
+database's error is raised.</p><p>Inside a transaction already open, letting go would not release what that
+transaction holds, so <code class="inline">fun</code> just runs. On SQLite there is one writer and
+nothing to give way to.</p>
+  </section>
+</section>
+<section class="detail" id="in_lock_order/2">
+
+    <span id="in_lock_order/1"></span>
+
+  <div class="detail-header">
+    <a href="#in_lock_order/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">in_lock_order(queryable, strength \\ :no_key_update)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/repo.ex#L195" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> in_lock_order(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Queryable.html#t:t/0">Ecto.Queryable.t</a>(), :no_key_update | :update) ::
+  <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Queryable.html#t:t/0">Ecto.Queryable.t</a>()</pre>
+
+      </div>
+
+<p>The rows of <code class="inline">query</code> as one to update or delete many of them with, its row
+locks taken in id order.</p><p>A bare <a href="#update_all/2"><code class="inline">update_all/2</code></a> or <a href="#delete_all/2"><code class="inline">delete_all/2</code></a> locks its rows in whatever order the
+database finds them. Two that overlap (one by an id list, one by a foreign
+key) can each hold a row the other waits for, and Postgres kills one. Taken
+in one order they queue instead. Use it on any statement that writes several
+rows another statement may also write several of:</p><pre><code class="makeup elixir" translate="no"><span class="n">from</span><span class="p" data-group-id="group-1">(</span><span class="n">u</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="nc">User</span><span class="p">,</span><span class="w"> </span><span class="ss">where</span><span class="p">:</span><span class="w"> </span><span class="n">u</span><span class="o">.</span><span class="n">lobby_id</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="o">^</span><span class="n">lobby_id</span><span class="p" data-group-id="group-1">)</span><span class="w">
+</span><span class="o">|&gt;</span><span class="w"> </span><span class="nc">Repo</span><span class="o">.</span><span class="n">in_lock_order</span><span class="p" data-group-id="group-2">(</span><span class="p" data-group-id="group-2">)</span><span class="w">
+</span><span class="o">|&gt;</span><span class="w"> </span><span class="nc">Repo</span><span class="o">.</span><span class="n">update_all</span><span class="p" data-group-id="group-3">(</span><span class="ss">set</span><span class="p">:</span><span class="w"> </span><span class="p" data-group-id="group-4">[</span><span class="ss">lobby_id</span><span class="p">:</span><span class="w"> </span><span class="no">nil</span><span class="p" data-group-id="group-4">]</span><span class="p" data-group-id="group-3">)</span></code></pre><p><code class="inline">strength</code> is <code class="inline">:no_key_update</code> for an update of plain columns (the default)
+and <code class="inline">:update</code> for a delete or an update of a unique or referenced column.
+The conditions are checked again on the row as locked. Pass a query on one
+table with no <code class="inline">select</code> of its own; add that to the result.</p><p>A single writer has no order to keep, so on SQLite the query comes back
+unchanged.</p>
   </section>
 </section>
 <section class="detail" id="in_transaction?/0">
@@ -1594,6 +1798,36 @@ external input surface as 404s rather than 400s.</p>
   <section class="docstring">
 
 <p>Callback implementation for <a href="https://ecto.hexdocs.pm/3.15.0/Ecto.Repo.html#c:load/2"><code class="inline">Ecto.Repo.load/2</code></a>.</p>
+  </section>
+</section>
+<section class="detail" id="lock_conflict?/1">
+
+  <div class="detail-header">
+    <a href="#lock_conflict?/1" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">lock_conflict?(arg1)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/repo.ex#L313" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> lock_conflict?(<a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">term</a>()) :: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">boolean</a>()</pre>
+
+      </div>
+
+<p>Whether <code class="inline">error</code> is Postgres giving up on a lock: a deadlock it broke
+(<code class="inline">40P01</code>) or a <code class="inline">lock_timeout</code> that ran out (<code class="inline">55P03</code>). The transaction it was
+raised in is over.</p>
   </section>
 </section>
 <section class="detail" id="lock_rows/2">
@@ -2084,7 +2318,7 @@ the same error, so there is one form to handle.</p>
       <h1 class="signature" translate="no">search_pattern(term)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/repo.ex#L242" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/repo.ex#L388" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -2344,9 +2578,9 @@ return a different result:</p><pre><code class="makeup elixir" translate="no"><s
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1669">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1670">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1669">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1670">Hex Preview</a>
 
             </span>
 

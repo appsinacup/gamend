@@ -21,6 +21,16 @@ released. The write is committed by then, so one that raises or exits is
 logged and does not stop the rest or fail the caller. An effect run at once
 behaves as a plain call.
 
+# `attempt`
+
+```elixir
+@spec attempt((-&gt; result)) :: result when result: term()
+```
+
+Runs `body`, one try at a transaction: when it raises, what it queued is
+dropped before the exception goes on, so the caller may try again without
+the first try's effects running too.
+
 # `collect`
 
 ```elixir

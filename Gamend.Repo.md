@@ -55,6 +55,27 @@ precondition. Matching several is a bug, and raises.
 
 # `delete_all`
 
+# `delete_all_giving_way`
+
+```elixir
+@spec delete_all_giving_way(Ecto.Queryable.t()) :: {non_neg_integer(), nil | [term()]}
+```
+
+`Repo.delete_all/1` for a prune: it takes many rows in no order, so it steps
+back from one being written (`give_way/1`) and its writer never fails for a
+sweep.
+
+# `delete_giving_way`
+
+```elixir
+@spec delete_giving_way(struct) :: {:ok, struct} | {:error, Ecto.Changeset.t()}
+when struct: Ecto.Schema.t()
+```
+
+`Repo.delete/1` for a row others reference: the delete gives way to whoever
+is writing the rows it cascades to (`give_way/1`). Inside an open
+transaction it is a plain delete, and the one that opened it gives way.
+
 # `disconnect_all`
 
 ```elixir
@@ -231,6 +252,64 @@ Like `get!/3`, but raises `Ecto.NoResultsError` (instead of
 `Ecto.Query.CastError`) when `id` is not a valid UUID, so invalid ids from
 external input surface as 404s rather than 400s.
 
+# `give_way`
+
+```elixir
+@spec give_way((-&gt; result)) :: {:ok, result} | {:error, term()} when result: term()
+```
+
+Runs `fun` in a transaction (`Gamend.AfterCommit.transaction/2`) that gives
+way: when a row it needs stays locked, it lets go of everything it holds,
+waits a moment and runs `fun` again.
+
+For a delete that cascades. Deleting a user locks the user and then every row
+that points at it, in an order nothing controls, while a transaction writing
+one of those rows may need the user (any second write of a row checks its
+foreign keys again). No lock order covers every table that references
+another, a plugin's included, so the delete is the side that steps back, and
+the other one is never the deadlock's victim.
+
+    Repo.give_way(fn -> Repo.delete_all(old_users) end)
+
+`delete_giving_way/1` is this for one row, `delete_all_giving_way/1` for a
+query's, and `Gamend.Lock.serialize/4` takes `give_way: true` for a delete
+under a lock. `fun` may run several times, so it only does database work and
+`Gamend.AfterCommit.defer/1`. The answer is the transaction's. After
+15 seconds of finding the rows locked, the
+database's error is raised.
+
+Inside a transaction already open, letting go would not release what that
+transaction holds, so `fun` just runs. On SQLite there is one writer and
+nothing to give way to.
+
+# `in_lock_order`
+
+```elixir
+@spec in_lock_order(Ecto.Queryable.t(), :no_key_update | :update) ::
+  Ecto.Queryable.t()
+```
+
+The rows of `query` as one to update or delete many of them with, its row
+locks taken in id order.
+
+A bare `update_all/2` or `delete_all/2` locks its rows in whatever order the
+database finds them. Two that overlap (one by an id list, one by a foreign
+key) can each hold a row the other waits for, and Postgres kills one. Taken
+in one order they queue instead. Use it on any statement that writes several
+rows another statement may also write several of:
+
+    from(u in User, where: u.lobby_id == ^lobby_id)
+    |> Repo.in_lock_order()
+    |> Repo.update_all(set: [lobby_id: nil])
+
+`strength` is `:no_key_update` for an update of plain columns (the default)
+and `:update` for a delete or an update of a unique or referenced column.
+The conditions are checked again on the row as locked. Pass a query on one
+table with no `select` of its own; add that to the result.
+
+A single writer has no order to keep, so on SQLite the query comes back
+unchanged.
+
 # `in_transaction?`
 
 # `insert`
@@ -244,6 +323,16 @@ external input surface as 404s rather than 400s.
 # `insert_or_update!`
 
 # `load`
+
+# `lock_conflict?`
+
+```elixir
+@spec lock_conflict?(term()) :: boolean()
+```
+
+Whether `error` is Postgres giving up on a lock: a deadlock it broke
+(`40P01`) or a `lock_timeout` that ran out (`55P03`). The transaction it was
+raised in is over.
 
 # `lock_rows`
 

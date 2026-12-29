@@ -12,7 +12,9 @@ capacity, the work runs **inline in the caller** instead of spawning an
 unsupervised process — under overload the system degrades to synchronous
 execution, which applies natural back-pressure instead of growing an
 unbounded process count. If the supervisor isn't running at all (e.g.
-certain test setups), we fall back to `Task.start/1`.
+certain test setups), we fall back to `Task.start/1`. A caller holding a
+`Gamend.Lock.Local` key is not made to run it either: a hook in it that asks
+for the same key would wait for its own caller.
 
 Telemetry: `[:gamend, :async, :overload]` is emitted each time a task
 is executed inline because the supervisor was full.

@@ -2301,7 +2301,7 @@ defmodule GamendWeb.HostLayoutNavigation do
     cond do
       is_binary(user.display_name) and user.display_name != "" -> user.display_name
       is_binary(user.email) and user.email != "" -> user.email
-      true -> "User"
+      true -> Gamend.Accounts.display_name(user)
     end
   end
 

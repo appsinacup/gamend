@@ -285,6 +285,21 @@ defmodule GamendWeb.AnonymousSessionTest do
       refute html =~ "/users/log_out"
     end
 
+    test "the phone's menu names them by their username" do
+      guest = guest()
+
+      html =
+        render_component(&GamendWeb.HostLayoutNavigation.mobile_nav/1, %{
+          current_scope: Scope.for_user(guest),
+          current_path: "/",
+          navigation: %{},
+          locale: "en"
+        })
+
+      assert guest.username not in [nil, ""]
+      assert html =~ guest.username
+    end
+
     test "a registered account keeps its avatar menu, with no Log in" do
       scope = Scope.for_user(Gamend.AccountsFixtures.user_fixture())
 

@@ -857,6 +857,47 @@ defmodule GamendWeb.CoreComponents do
     """
   end
 
+  @doc """
+  What signing in agrees to, under the auth forms, with links to the two
+  pages. One sentence to translate, each link's words between its own marks
+  (`[url=terms]…[/url]`), so a language can bend them to its grammar.
+  """
+  def terms_line(assigns) do
+    assigns =
+      assign(
+        assigns,
+        :parts,
+        link_parts(
+          gettext(
+            "By continuing you agree to the [url=terms]Terms[/url] and the [url=privacy]Privacy Policy[/url]."
+          )
+        )
+      )
+
+    ~H"""
+    <p class="text-center text-sm text-muted"><%= for part <- @parts do %>{terms_part(part)}<% end %></p>
+    """
+  end
+
+  # On one line: a line's end here is a space before the sentence's full stop.
+  defp terms_part({path, words}) do
+    assigns = %{path: path, words: words}
+    ~H|<.link href={GamendWeb.HostLayouts.localized_href(@path)} class="link">{@words}</.link>|
+  end
+
+  defp terms_part(words), do: words
+
+  # `"a [url=terms]b[/url] c"` as `["a ", {"/terms", "b"}, " c"]`.
+  defp link_parts(sentence) do
+    ~r/\[url=(?:terms|privacy)\].*?\[\/url\]/
+    |> Regex.split(sentence, include_captures: true, trim: true)
+    |> Enum.map(fn
+      "[url=terms]" <> rest -> {"/terms", String.replace_suffix(rest, "[/url]", "")}
+      "[url=privacy]" <> rest -> {"/privacy", String.replace_suffix(rest, "[/url]", "")}
+      words -> words
+    end)
+  end
+
   defp oauth_label(:login, name), do: gettext("Log in with %{provider}", provider: name)
   defp oauth_label(:register, name), do: gettext("Register with %{provider}", provider: name)
 

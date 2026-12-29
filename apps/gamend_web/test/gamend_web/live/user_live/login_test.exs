@@ -22,6 +22,19 @@ defmodule GamendWeb.UserLive.LoginTest do
       assert lv |> element("button[form=login_form_password]") |> render() =~ "Log in"
     end
 
+    test "says what signing in agrees to, with both pages linked", %{conn: conn} do
+      for path <- [~p"/users/log_in", ~p"/users/register"] do
+        {:ok, lv, _html} = live(conn, path)
+
+        assert has_element?(lv, ~s(p a.link[href="/terms"]), "Terms")
+        assert has_element?(lv, ~s(p a.link[href="/privacy"]), "Privacy Policy")
+
+        assert lv |> element("p", "By continuing") |> render() |> LazyHTML.from_fragment()
+               |> LazyHTML.text() ==
+                 "By continuing you agree to the Terms and the Privacy Policy."
+      end
+    end
+
     test "forgot password points at the login code", %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/users/log_in")
 

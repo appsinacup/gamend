@@ -19,6 +19,11 @@ msgstr ""
 msgid "Actions"
 msgstr "การกระทำ"
 
+#: lib/gamend_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "By continuing you agree to the [url=terms]Terms[/url] and the [url=privacy]Privacy Policy[/url]."
+msgstr "เมื่อดำเนินการต่อ แสดงว่าคุณยอมรับ[url=terms]ข้อกำหนด[/url]และ[url=privacy]นโยบายความเป็นส่วนตัว[/url]"
+
 #: lib/gamend_web/live/user_live/login.ex
 #, elixir-autogen, elixir-format
 msgid "Check your email"

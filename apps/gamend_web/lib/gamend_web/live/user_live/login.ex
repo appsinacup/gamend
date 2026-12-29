@@ -67,6 +67,7 @@ defmodule GamendWeb.UserLive.Login do
             trigger_submit={@trigger_submit}
           />
           <.oauth_buttons action={:login} />
+          <.terms_line />
         <% end %>
       </div>
     </Layouts.app>

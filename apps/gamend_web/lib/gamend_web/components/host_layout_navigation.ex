@@ -442,7 +442,9 @@ defmodule GamendWeb.HostLayoutNavigation do
                 rendered once for both layouts — see `desktop_nav/1`; a host
                 that hides it there shows `language_item/1` here. --%>
           <.language_item class="w-full" />
-          <li class="mt-2">
+          <%!-- The theme switch, for a visitor; a player's is among their
+                account's rows (`account_rows/1`). --%>
+          <li :if={!@current_scope} class="mt-2">
             <div class="flex justify-start">
               <GamendWeb.HostLayouts.theme_toggle />
             </div>
@@ -1026,9 +1028,7 @@ defmodule GamendWeb.HostLayoutNavigation do
   attr :account_links, :list, default: []
 
   # Mobile account section: collapsible group headed by the user's name (like
-  # the desktop user menu). Holds Account, Notifications, Chat (where the
-  # host routes it), then the config account_links (admin items) last,
-  # then Log out.
+  # the desktop user menu), over the account's rows (`account_rows/1`).
   defp mobile_account_menu(assigns) do
     active? =
       account_path_active?(assigns.current_path, "/users/settings") or
@@ -1082,9 +1082,10 @@ defmodule GamendWeb.HostLayoutNavigation do
   attr :anonymous?, :boolean, default: false, doc: "a guest: Register and Log in for Log out"
 
   @doc """
-  The account's rows, as `<li>`s for a menu: Account, Notifications, Chat
-  (where the host routes it), the config's `account_links`, then Log out, or
-  Register and Log in for a guest. The phone's menu holds them under the
+  The account's rows, as `<li>`s for a menu, in the desktop account menu's
+  order: Account, the config's `account_links`, Notifications, Chat (where
+  the host routes it), the theme switch, then Log out, or Register and Log
+  in for a guest. The phone's menu holds them under the
   reader's name; a host's own menu (a page heading's on a phone) may hold
   them too, so the account is one tap away where the navbar is not drawn.
   """
@@ -1102,6 +1103,11 @@ defmodule GamendWeb.HostLayoutNavigation do
         {GamendWeb.HostLayouts.translate("Account")}
       </a>
     </li>
+    <.mobile_nav_links
+      links={@account_links}
+      current_path={@current_path}
+      inactive_class="btn-ghost"
+    />
     <li class="w-full">
       <a
         href={lp(~p"/notifications")}
@@ -1121,11 +1127,11 @@ defmodule GamendWeb.HostLayoutNavigation do
         {GamendWeb.HostLayouts.translate("Chat")}
       </a>
     </li>
-    <.mobile_nav_links
-      links={@account_links}
-      current_path={@current_path}
-      inactive_class="btn-ghost"
-    />
+    <li class="mt-1 w-full">
+      <div class="flex justify-start">
+        <GamendWeb.HostLayouts.theme_toggle />
+      </div>
+    </li>
     <%= if @anonymous? do %>
       <li class="border-t border-base-300 mt-1 pt-1 w-full">
         <a href={lp(~p"/users/register")} class="btn btn-ghost w-full justify-start">

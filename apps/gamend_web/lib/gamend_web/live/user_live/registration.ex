@@ -51,6 +51,7 @@ defmodule GamendWeb.UserLive.Registration do
         </.form>
 
         <.oauth_buttons action={:register} />
+        <.terms_line />
       </div>
     </Layouts.app>
     """

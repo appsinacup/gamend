@@ -322,4 +322,19 @@ defmodule GamendWeb.HostLayoutNavigationTest do
     assert before_menu =~ ~s(href="/shop")
     refute before_menu =~ ~s(href="/play")
   end
+
+  test "the account's rows stand in the desktop menu's order, the theme switch before Log out" do
+    html =
+      render_component(&HostLayoutNavigation.account_rows/1,
+        account_links: [%{"label" => "Classes", "href" => "/classes"}]
+      )
+
+    places =
+      for mark <- ["/users/settings", "/classes", "/notifications", "phx:set-theme", "/users/log_out"] do
+        {at, _} = :binary.match(html, mark)
+        at
+      end
+
+    assert places == Enum.sort(places)
+  end
 end

@@ -1896,17 +1896,12 @@ jobs:
           path: dist/${{ matrix.name }}.tar.gz
           if-no-files-found: error
 
+  # Both macOS builds in one job, one after the other: GitHub often has no free
+  # macOS machine, and each job needs its own.
   binaries-macos:
-    name: ${{ matrix.name }}
+    name: gamend-macos-arm64 (sqlite, postgres)
     runs-on: macos-15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: gamend-macos-arm64, adapter: sqlite }
-          - { name: gamend-macos-arm64-postgres, adapter: postgres }
     env:
-      GAMEND_DB_ADAPTER: ${{ matrix.adapter }}
       BUILD_ROOT: ${{ github.workspace }}/../gamend-build
     steps:
       - uses: actions/checkout@v7
@@ -1932,7 +1927,9 @@ jobs:
             ${{ env.BUILD_ROOT }}/otp
           key: otp-macos-15-${{ env.OTP_VERSION }}-${{ env.OPENSSL_VERSION }}-${{ env.LIBSRTP_VERSION }}-${{ hashFiles('rel/scripts/static-deps.sh', 'rel/scripts/build-otp.sh') }}
 
-      - name: Build the release
+      - name: Build the SQLite release
+        env:
+          GAMEND_DB_ADAPTER: sqlite
         run: rel/scripts/build.sh "$BUILD_ROOT"
 
       - name: Import the signing certificate
@@ -1958,23 +1955,48 @@ jobs:
           identity=$(security find-identity -v -p codesigning "$keychain" | grep "Developer ID Application" | head -1 | awk -F'"' '{print $2}')
           echo "APPLE_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
 
-      - name: Package (signed and notarized on main)
+      - name: Package SQLite (signed and notarized on main)
         env:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: rel/scripts/package.sh "${{ matrix.name }}" dist
+        run: rel/scripts/package.sh gamend-macos-arm64 dist
 
-      # The Postgres build needs a database macOS runners do not have; its
-      # linkage is the SQLite build's, checked by package.sh.
       - name: Smoke test
-        if: matrix.adapter == 'sqlite'
-        run: rel/scripts/smoke.sh "dist/${{ matrix.name }}.tar.gz"
+        env:
+          GAMEND_DB_ADAPTER: sqlite
+        run: rel/scripts/smoke.sh dist/gamend-macos-arm64.tar.gz
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.name }}
-          path: dist/${{ matrix.name }}.tar.gz
+          name: gamend-macos-arm64
+          path: dist/gamend-macos-arm64.tar.gz
+          if-no-files-found: error
+
+      # The adapter is compiled in, so nothing of the SQLite build may stay.
+      - name: Back to a clean checkout
+        run: |
+          git reset --hard --quiet
+          git clean -ffdxq
+
+      - name: Build the Postgres release
+        env:
+          GAMEND_DB_ADAPTER: postgres
+        run: rel/scripts/build.sh "$BUILD_ROOT"
+
+      # No smoke test: it needs a database macOS runners do not have. Its
+      # linkage is the SQLite build's, checked by package.sh.
+      - name: Package Postgres (signed and notarized on main)
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: rel/scripts/package.sh gamend-macos-arm64-postgres dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gamend-macos-arm64-postgres
+          path: dist/gamend-macos-arm64-postgres.tar.gz
           if-no-files-found: error
 
   binaries-website:

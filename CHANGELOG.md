@@ -21,6 +21,8 @@
 - [added] A plugin can add settings to a play's result after it started, while it runs: `Gamend.Results.update_metadata/2`. Clients get the change as `result_updated`.
 - [added] A guide and an example plugin for turn-based matches: hidden moves, a clock on each round, reconnects, and a match that goes on when a server restarts.
 - [added] A container a host runs can use the machine's devices, a graphics card included: `:devices` in `Gamend.Containers.create/1`.
+- [added] The log-in page emails a login code, typed on the page, with the magic link in the same email. One email field and one password, and the buttons two a line. **Hosts:** translate the new words of `UserLive.Login`.
+- [added] A client's live copy of its account carries the player card's title, badge and mark (`card` on the `updated` push), so it follows a new title at once.
 - [changed] App store payments: renewals extend the entitlement, Play subscriptions and plan changes are followed and acknowledged, and named test accounts can buy in production.
 - [changed] A slow connection keeps its WebSocket: a page waits 8 seconds for it before long polling, not 2.5, and the next page tries it again.
 - [changed] The theme switch offers System, Light and Dark, so a reader can go back to following their device. It is in the footer for a visitor, no longer in the navbar. **Hosts:** translate "Theme", "System theme", "Light theme" and "Dark theme"; a custom switch sends `phx:set-theme` with `{theme}` in place of `phx:toggle-theme`.
@@ -46,6 +48,7 @@
 - [fixed] Only a refused refresh token (401) signs the player out in the C++, C#, Rust, Unity, Unreal and Godot SDKs. A rate limit (429) or a banned address (403) keeps the session, and in Godot so does a timeout or a server error.
 - [fixed] Every SDK decodes protobuf events from a table generated from the server's, with no code per event: C++, C# and Rust now decode notifications read, purchases and entitlements, zero fields arrive as in JSON mode, and JavaScript reads ready-check and member metadata.
 - [fixed] Admin → Rate limiting no longer freezes the browser with thousands of tracked addresses: it shows a page of them at a time. Every other list that grew without end or stopped at a fixed number has pages too: WebRTC peers, wallets' items and ledger, vitals, ready checks, a tournament's brackets, GitHub installations and a user's sessions in the admin, and a player's purchases, group invitations and join requests.
+- [fixed] A slow request is one the server was slow to answer: the time a client took to send its body no longer counts, so a phone on a poor connection logs no warning.
 - [fixed] A deploy restarts Caddy when its Caddyfile changed. Until now it kept the one it started with.
 - [fixed] A chat's unread count clears again after the last message read was deleted.
 - [fixed] A guest who sets a password on the website stays signed in, and one who registered with a mistyped email can correct it or delete the account. Until now they lost it. A banned account can sign in again to delete itself.

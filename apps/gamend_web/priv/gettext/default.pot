@@ -19,6 +19,21 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Check your email"
+msgstr ""
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Email me a login code"
+msgstr ""
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Email yourself a login code, then set a new password on your Account page."
+msgstr ""
+
 #: lib/gamend_web/components/host_layouts/root.html.heex
 #, elixir-autogen, elixir-format
 msgid "Leave without saving your changes?"
@@ -77,6 +92,26 @@ msgstr ""
 #: lib/gamend_web/live/user_live/settings/account_tab.ex:194
 #, elixir-autogen, elixir-format
 msgid "Password"
+msgstr ""
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Send the code again"
+msgstr ""
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Use another email"
+msgstr ""
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "We sent a code to %{email}. Enter it here to log in."
+msgstr ""
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Wrong or expired code."
 msgstr ""
 
 #: lib/gamend_web/components/core_components.ex:736
@@ -1224,11 +1259,6 @@ msgstr ""
 #: lib/gamend_web/live/store_live/index.ex:270
 #, elixir-autogen, elixir-format
 msgid "You already own this item."
-msgstr ""
-
-#: lib/gamend_web/live/user_live/login.ex:62
-#, elixir-autogen, elixir-format
-msgid "Send magic link"
 msgstr ""
 
 #: lib/gamend_web/live/tournaments_live.ex:357
@@ -2437,11 +2467,6 @@ msgstr ""
 msgid "Remember me"
 msgstr ""
 
-#: lib/gamend_web/live/user_live/login.ex:122
-#, elixir-autogen, elixir-format
-msgid "Send yourself a magic link to log in, then set a new password on your Account page."
-msgstr ""
-
 #: lib/gamend_web/live/admin_live/index.ex:1090
 #, elixir-autogen, elixir-format
 msgid "%{count} country"
@@ -2814,11 +2839,6 @@ msgstr ""
 #: lib/gamend_web/live/play_live.ex:67
 #, elixir-autogen, elixir-format
 msgid "Game"
-msgstr ""
-
-#: lib/gamend_web/live/user_live/login.ex:198
-#, elixir-autogen, elixir-format
-msgid "If that email has an account, we sent it a login link. Check your inbox."
 msgstr ""
 
 #: lib/gamend_web/live/admin_live/chat_filter.ex:174

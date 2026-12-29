@@ -15,6 +15,20 @@ defmodule Gamend.Realtime.V1.LinkedProviders do
   field :github, 7, type: :bool
 end
 
+defmodule Gamend.Realtime.V1.PlayerCard do
+  @moduledoc false
+
+  use Protobuf,
+    full_name: "gamend.realtime.v1.PlayerCard",
+    protoc_gen_elixir_version: "0.17.0",
+    syntax: :proto3
+
+  field :title, 1, type: :string
+  field :title_class, 2, type: :string, json_name: "titleClass"
+  field :badge, 3, type: :string
+  field :mark, 4, type: :string
+end
+
 defmodule Gamend.Realtime.V1.User do
   @moduledoc false
 
@@ -41,6 +55,7 @@ defmodule Gamend.Realtime.V1.User do
   field :has_password, 11, proto3_optional: true, type: :bool, json_name: "hasPassword"
   field :metadata_pb, 12, proto3_optional: true, type: :bytes, json_name: "metadataPb"
   field :username, 13, proto3_optional: true, type: :string
+  field :card, 14, proto3_optional: true, type: Gamend.Realtime.V1.PlayerCard
 end
 
 defmodule Gamend.Realtime.V1.FriendUpdate.FriendsEntry do

@@ -404,7 +404,19 @@ defmodule GamendWeb.EventCodec do
       last_seen_at_ms: ms(p, :last_seen_at),
       linked_providers: linked_providers(get(p, :linked_providers)),
       has_password: get(p, :has_password),
-      username: get(p, :username)
+      username: get(p, :username),
+      card: player_card(get(p, :card))
+    }
+  end
+
+  defp player_card(nil), do: nil
+
+  defp player_card(card) do
+    %PB.PlayerCard{
+      title: get(card, :title) || "",
+      title_class: get(card, :title_class) || "",
+      badge: get(card, :badge) || "",
+      mark: get(card, :mark) || ""
     }
   end
 

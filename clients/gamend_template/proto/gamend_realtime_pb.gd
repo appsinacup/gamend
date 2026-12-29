@@ -823,6 +823,98 @@ class LinkedProviders:
 			return PB_ERR.PARSE_INCOMPLETE
 		return result
 	
+class PlayerCard:
+	extends RefCounted
+	func _init():
+		var service
+		
+		__title = PBField.new("title", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 1, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __title
+		data[__title.tag] = service
+		
+		__title_class = PBField.new("title_class", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 2, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __title_class
+		data[__title_class.tag] = service
+		
+		__badge = PBField.new("badge", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 3, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __badge
+		data[__badge.tag] = service
+		
+		__mark = PBField.new("mark", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 4, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __mark
+		data[__mark.tag] = service
+		
+	var data = {}
+	
+	var __title: PBField
+	func has_title() -> bool:
+		return data[1].state == PB_SERVICE_STATE.FILLED
+	func get_title() -> String:
+		return __title.value
+	func clear_title() -> void:
+		data[1].state = PB_SERVICE_STATE.UNFILLED
+		__title.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_title(value : String) -> void:
+		__title.value = value
+	
+	var __title_class: PBField
+	func has_title_class() -> bool:
+		return data[2].state == PB_SERVICE_STATE.FILLED
+	func get_title_class() -> String:
+		return __title_class.value
+	func clear_title_class() -> void:
+		data[2].state = PB_SERVICE_STATE.UNFILLED
+		__title_class.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_title_class(value : String) -> void:
+		__title_class.value = value
+	
+	var __badge: PBField
+	func has_badge() -> bool:
+		return data[3].state == PB_SERVICE_STATE.FILLED
+	func get_badge() -> String:
+		return __badge.value
+	func clear_badge() -> void:
+		data[3].state = PB_SERVICE_STATE.UNFILLED
+		__badge.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_badge(value : String) -> void:
+		__badge.value = value
+	
+	var __mark: PBField
+	func has_mark() -> bool:
+		return data[4].state == PB_SERVICE_STATE.FILLED
+	func get_mark() -> String:
+		return __mark.value
+	func clear_mark() -> void:
+		data[4].state = PB_SERVICE_STATE.UNFILLED
+		__mark.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_mark(value : String) -> void:
+		__mark.value = value
+	
+	func _to_string() -> String:
+		return PBPacker.message_to_string(data)
+		
+	func to_bytes() -> PackedByteArray:
+		return PBPacker.pack_message(data)
+		
+	func from_bytes(bytes : PackedByteArray, offset : int = 0, limit : int = -1) -> int:
+		var cur_limit = bytes.size()
+		if limit != -1:
+			cur_limit = limit
+		var result = PBPacker.unpack_message(data, bytes, offset, cur_limit)
+		if result == cur_limit:
+			if PBPacker.check_required(data):
+				if limit == -1:
+					return PB_ERR.NO_ERRORS
+			else:
+				return PB_ERR.REQUIRED_FIELDS
+		elif limit == -1 && result > 0:
+			return PB_ERR.PARSE_INCOMPLETE
+		return result
+	
 class User:
 	extends RefCounted
 	func _init():
@@ -893,6 +985,12 @@ class User:
 		service = PBServiceField.new()
 		service.field = __username
 		data[__username.tag] = service
+		
+		__card = PBField.new("card", PB_DATA_TYPE.MESSAGE, PB_RULE.OPTIONAL, 14, true, DEFAULT_VALUES_3[PB_DATA_TYPE.MESSAGE])
+		service = PBServiceField.new()
+		service.field = __card
+		service.func_ref = Callable(self, "new_card")
+		data[__card.tag] = service
 		
 	var data = {}
 	
@@ -1039,6 +1137,18 @@ class User:
 		__username.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
 	func set_username(value : String) -> void:
 		__username.value = value
+	
+	var __card: PBField
+	func has_card() -> bool:
+		return data[14].state == PB_SERVICE_STATE.FILLED
+	func get_card() -> PlayerCard:
+		return __card.value
+	func clear_card() -> void:
+		data[14].state = PB_SERVICE_STATE.UNFILLED
+		__card.value = DEFAULT_VALUES_3[PB_DATA_TYPE.MESSAGE]
+	func new_card() -> PlayerCard:
+		__card.value = PlayerCard.new()
+		return __card.value
 	
 	func _to_string() -> String:
 		return PBPacker.message_to_string(data)

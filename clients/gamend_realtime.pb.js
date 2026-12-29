@@ -401,6 +401,294 @@ export const gamend = $root.gamend = (() => {
                 return LinkedProviders;
             })();
 
+            v1.PlayerCard = (function() {
+
+                /**
+                 * Properties of a PlayerCard.
+                 * @typedef {Object} gamend.realtime.v1.PlayerCard.$Properties
+                 * @property {string|null} [title] PlayerCard title
+                 * @property {string|null} [title_class] PlayerCard title_class
+                 * @property {string|null} [badge] PlayerCard badge
+                 * @property {string|null} [mark] PlayerCard mark
+                 * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+                 */
+
+                /**
+                 * Properties of a PlayerCard.
+                 * @memberof gamend.realtime.v1
+                 * @interface IPlayerCard
+                 * @augments gamend.realtime.v1.PlayerCard.$Properties
+                 * @deprecated Use gamend.realtime.v1.PlayerCard.$Properties instead.
+                 */
+
+                /**
+                 * Shape of a PlayerCard.
+                 * @typedef {gamend.realtime.v1.PlayerCard.$Properties} gamend.realtime.v1.PlayerCard.$Shape
+                 */
+
+                /**
+                 * Constructs a new PlayerCard.
+                 * @memberof gamend.realtime.v1
+                 * @classdesc Represents a PlayerCard.
+                 * @constructor
+                 * @param {gamend.realtime.v1.PlayerCard.$Properties=} [properties] Properties to set
+                 * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
+                 */
+                const PlayerCard = function (properties) {
+                    if (properties)
+                        for (let keys = $Object.keys(properties), i = 0; i < keys.length; ++i)
+                            if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                                this[keys[i]] = properties[keys[i]];
+                };
+
+                /**
+                 * PlayerCard title.
+                 * @member {string} title
+                 * @memberof gamend.realtime.v1.PlayerCard
+                 * @instance
+                 */
+                PlayerCard.prototype.title = "";
+
+                /**
+                 * PlayerCard title_class.
+                 * @member {string} title_class
+                 * @memberof gamend.realtime.v1.PlayerCard
+                 * @instance
+                 */
+                PlayerCard.prototype.title_class = "";
+
+                /**
+                 * PlayerCard badge.
+                 * @member {string} badge
+                 * @memberof gamend.realtime.v1.PlayerCard
+                 * @instance
+                 */
+                PlayerCard.prototype.badge = "";
+
+                /**
+                 * PlayerCard mark.
+                 * @member {string} mark
+                 * @memberof gamend.realtime.v1.PlayerCard
+                 * @instance
+                 */
+                PlayerCard.prototype.mark = "";
+
+                /**
+                 * Encodes the specified PlayerCard message. Does not implicitly {@link gamend.realtime.v1.PlayerCard.verify|verify} messages.
+                 * @function encode
+                 * @memberof gamend.realtime.v1.PlayerCard
+                 * @static
+                 * @param {gamend.realtime.v1.PlayerCard.$Properties} message PlayerCard message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                PlayerCard.encode = function (message, writer, _depth) {
+                    if (!writer)
+                        writer = $Writer.create();
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $util.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    if (message.title != null && $Object.hasOwnProperty.call(message, "title") && message.title !== "")
+                        writer.uint32(/* id 1, wireType 2 =*/10).string(message.title);
+                    if (message.title_class != null && $Object.hasOwnProperty.call(message, "title_class") && message.title_class !== "")
+                        writer.uint32(/* id 2, wireType 2 =*/18).string(message.title_class);
+                    if (message.badge != null && $Object.hasOwnProperty.call(message, "badge") && message.badge !== "")
+                        writer.uint32(/* id 3, wireType 2 =*/26).string(message.badge);
+                    if (message.mark != null && $Object.hasOwnProperty.call(message, "mark") && message.mark !== "")
+                        writer.uint32(/* id 4, wireType 2 =*/34).string(message.mark);
+                    if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
+                        for (let i = 0; i < message.$unknowns.length; ++i)
+                            writer.raw(message.$unknowns[i]);
+                    return writer;
+                };
+
+                /**
+                 * Decodes a PlayerCard message from the specified reader or buffer.
+                 * @function decode
+                 * @memberof gamend.realtime.v1.PlayerCard
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @param {number} [length] Message length if known beforehand
+                 * @returns {gamend.realtime.v1.PlayerCard & gamend.realtime.v1.PlayerCard.$Shape} PlayerCard
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                PlayerCard.decode = function (reader, length, _end, _depth, _target) {
+                    if (!(reader instanceof $Reader))
+                        reader = $Reader.create(reader);
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $Reader.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    let end, message, value;
+                    if (length === $undefined)
+                        end = reader.len;
+                    else {
+                        end = reader.pos + length;
+                        if (end > reader.len)
+                            throw $RangeError("index out of range");
+                        length = reader.len;
+                        reader.len = end;
+                    }
+                    message = _target || new $root.gamend.realtime.v1.PlayerCard();
+                    while (reader.pos < end) {
+                        let start = reader.pos;
+                        let tag = reader.tag();
+                        if (tag === _end) {
+                            _end = $undefined;
+                            break;
+                        }
+                        let wireType = tag & 7;
+                        switch (tag >>>= 3) {
+                        case 1: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.title = value;
+                                else
+                                    delete message.title;
+                                continue;
+                            }
+                        case 2: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.title_class = value;
+                                else
+                                    delete message.title_class;
+                                continue;
+                            }
+                        case 3: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.badge = value;
+                                else
+                                    delete message.badge;
+                                continue;
+                            }
+                        case 4: {
+                                if (wireType !== 2)
+                                    break;
+                                if ((value = reader.stringVerify()).length)
+                                    message.mark = value;
+                                else
+                                    delete message.mark;
+                                continue;
+                            }
+                        }
+                        reader.skipType(wireType, _depth, tag);
+                        if (!reader.discardUnknown) {
+                            $util.makeProp(message, "$unknowns", false);
+                            (message.$unknowns || (message.$unknowns = [])).push(reader.raw(start, reader.pos));
+                        }
+                    }
+                    if (length !== $undefined) {
+                        if (reader.pos !== end)
+                            throw $RangeError("index out of range");
+                        reader.len = length;
+                    }
+                    if (_end !== $undefined)
+                        throw $Error("missing end group");
+                    return message;
+                };
+
+                /**
+                 * Creates a PlayerCard message from a plain object. Also converts values to their respective internal types.
+                 * @function fromObject
+                 * @memberof gamend.realtime.v1.PlayerCard
+                 * @static
+                 * @param {Object.<string,*>} object Plain object
+                 * @returns {gamend.realtime.v1.PlayerCard} PlayerCard
+                 */
+                PlayerCard.fromObject = function (object, _depth) {
+                    if (object instanceof $root.gamend.realtime.v1.PlayerCard)
+                        return object;
+                    if (!$util.isObject(object))
+                        throw $TypeError(".gamend.realtime.v1.PlayerCard: object expected");
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $util.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    let message = new $root.gamend.realtime.v1.PlayerCard();
+                    if (object.title != null)
+                        if (typeof object.title !== "string" || object.title.length)
+                            message.title = $String(object.title);
+                    if (object.title_class != null)
+                        if (typeof object.title_class !== "string" || object.title_class.length)
+                            message.title_class = $String(object.title_class);
+                    if (object.badge != null)
+                        if (typeof object.badge !== "string" || object.badge.length)
+                            message.badge = $String(object.badge);
+                    if (object.mark != null)
+                        if (typeof object.mark !== "string" || object.mark.length)
+                            message.mark = $String(object.mark);
+                    return message;
+                };
+
+                /**
+                 * Creates a plain object from a PlayerCard message. Also converts values to other types if specified.
+                 * @function toObject
+                 * @memberof gamend.realtime.v1.PlayerCard
+                 * @static
+                 * @param {gamend.realtime.v1.PlayerCard} message PlayerCard
+                 * @param {$protobuf.IConversionOptions} [options] Conversion options
+                 * @returns {Object.<string,*>} Plain object
+                 */
+                PlayerCard.toObject = function (message, options, _depth) {
+                    if (!options)
+                        options = {};
+                    if (_depth === $undefined)
+                        _depth = 0;
+                    if (_depth > $util.recursionLimit)
+                        throw $Error("max depth exceeded");
+                    let object = {};
+                    if (options.defaults) {
+                        object.title = "";
+                        object.title_class = "";
+                        object.badge = "";
+                        object.mark = "";
+                    }
+                    if (message.title != null && $Object.hasOwnProperty.call(message, "title"))
+                        object.title = message.title;
+                    if (message.title_class != null && $Object.hasOwnProperty.call(message, "title_class"))
+                        object.title_class = message.title_class;
+                    if (message.badge != null && $Object.hasOwnProperty.call(message, "badge"))
+                        object.badge = message.badge;
+                    if (message.mark != null && $Object.hasOwnProperty.call(message, "mark"))
+                        object.mark = message.mark;
+                    return object;
+                };
+
+                /**
+                 * Converts this PlayerCard to JSON.
+                 * @function toJSON
+                 * @memberof gamend.realtime.v1.PlayerCard
+                 * @instance
+                 * @returns {Object.<string,*>} JSON object
+                 */
+                PlayerCard.prototype.toJSON = function() {
+                    return PlayerCard.toObject(this, $protobuf.util.toJSONOptions);
+                };
+
+                /**
+                 * Gets the type url for PlayerCard
+                 * @function getTypeUrl
+                 * @memberof gamend.realtime.v1.PlayerCard
+                 * @static
+                 * @param {string} [prefix] Custom type url prefix, defaults to `"type.googleapis.com"`
+                 * @returns {string} The type url
+                 */
+                PlayerCard.getTypeUrl = function(prefix) {
+                    if (prefix === $undefined)
+                        prefix = "type.googleapis.com";
+                    return prefix + "/gamend.realtime.v1.PlayerCard";
+                };
+
+                return PlayerCard;
+            })();
+
             v1.User = (function() {
 
                 /**
@@ -419,6 +707,7 @@ export const gamend = $root.gamend = (() => {
                  * @property {boolean|null} [has_password] User has_password
                  * @property {Uint8Array|null} [metadata_pb] User metadata_pb
                  * @property {string|null} [username] User username
+                 * @property {gamend.realtime.v1.PlayerCard.$Properties|null} [card] User card
                  * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
                  */
 
@@ -554,6 +843,14 @@ export const gamend = $root.gamend = (() => {
                  */
                 User.prototype.username = null;
 
+                /**
+                 * User card.
+                 * @member {gamend.realtime.v1.PlayerCard.$Properties|null|undefined} card
+                 * @memberof gamend.realtime.v1.User
+                 * @instance
+                 */
+                User.prototype.card = null;
+
                 // OneOf field names bound to virtual getters and setters
                 let $oneOfFields;
 
@@ -635,6 +932,12 @@ export const gamend = $root.gamend = (() => {
                     set: $util.oneOfSetter($oneOfFields)
                 });
 
+                // Virtual OneOf for proto3 optional field
+                $Object.defineProperty(User.prototype, "_card", {
+                    get: $util.oneOfGetter($oneOfFields = ["card"]),
+                    set: $util.oneOfSetter($oneOfFields)
+                });
+
                 /**
                  * Encodes the specified User message. Does not implicitly {@link gamend.realtime.v1.User.verify|verify} messages.
                  * @function encode
@@ -677,6 +980,8 @@ export const gamend = $root.gamend = (() => {
                         writer.uint32(/* id 12, wireType 2 =*/98).bytes(message.metadata_pb);
                     if (message.username != null && $Object.hasOwnProperty.call(message, "username"))
                         writer.uint32(/* id 13, wireType 2 =*/106).string(message.username);
+                    if (message.card != null && $Object.hasOwnProperty.call(message, "card"))
+                        $root.gamend.realtime.v1.PlayerCard.encode(message.card, writer.uint32(/* id 14, wireType 2 =*/114).fork(), _depth + 1).ldelim();
                     if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                         for (let i = 0; i < message.$unknowns.length; ++i)
                             writer.raw(message.$unknowns[i]);
@@ -812,6 +1117,13 @@ export const gamend = $root.gamend = (() => {
                                 message._username = "username";
                                 continue;
                             }
+                        case 14: {
+                                if (wireType !== 2)
+                                    break;
+                                message.card = $root.gamend.realtime.v1.PlayerCard.decode(reader, reader.size(), $undefined, _depth + 1, message.card);
+                                message._card = "card";
+                                continue;
+                            }
                         }
                         reader.skipType(wireType, _depth, tag);
                         if (!reader.discardUnknown) {
@@ -889,6 +1201,11 @@ export const gamend = $root.gamend = (() => {
                             message.metadata_pb = object.metadata_pb;
                     if (object.username != null)
                         message.username = $String(object.username);
+                    if (object.card != null) {
+                        if (!$util.isObject(object.card))
+                            throw $TypeError(".gamend.realtime.v1.User.card: object expected");
+                        message.card = $root.gamend.realtime.v1.PlayerCard.fromObject(object.card, _depth + 1);
+                    }
                     return message;
                 };
 
@@ -940,6 +1257,8 @@ export const gamend = $root.gamend = (() => {
                         object.metadata_pb = options.bytes === $String ? $util.base64.encode(message.metadata_pb, 0, message.metadata_pb.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.metadata_pb) : message.metadata_pb;
                     if (message.username != null && $Object.hasOwnProperty.call(message, "username"))
                         object.username = message.username;
+                    if (message.card != null && $Object.hasOwnProperty.call(message, "card"))
+                        object.card = $root.gamend.realtime.v1.PlayerCard.toObject(message.card, options, _depth + 1);
                     return object;
                 };
 

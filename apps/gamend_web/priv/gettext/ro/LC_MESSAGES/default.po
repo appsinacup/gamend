@@ -19,6 +19,21 @@ msgstr ""
 msgid "Actions"
 msgstr "Acțiuni"
 
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Check your email"
+msgstr "Verifică-ți emailul"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Email me a login code"
+msgstr "Trimite-mi un cod de conectare"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Email yourself a login code, then set a new password on your Account page."
+msgstr "Trimite-ți un cod de conectare, apoi setează o parolă nouă pe pagina Cont."
+
 #: lib/gamend_web/components/host_layouts/root.html.heex
 #, elixir-autogen, elixir-format
 msgid "Leave without saving your changes?"
@@ -78,6 +93,26 @@ msgstr "Conectare"
 #, elixir-autogen, elixir-format
 msgid "Password"
 msgstr "Parolă"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Send the code again"
+msgstr "Trimite codul din nou"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Use another email"
+msgstr "Folosește alt email"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "We sent a code to %{email}. Enter it here to log in."
+msgstr "Am trimis un cod la %{email}. Introdu-l aici ca să te conectezi."
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Wrong or expired code."
+msgstr "Cod greșit sau expirat."
 
 #: lib/gamend_web/components/core_components.ex:736
 #: lib/gamend_web/live/user_live/login.ex:66
@@ -1225,11 +1260,6 @@ msgstr "Nume de utilizator"
 #, elixir-autogen, elixir-format
 msgid "You already own this item."
 msgstr "Deții deja acest articol."
-
-#: lib/gamend_web/live/user_live/login.ex:62
-#, elixir-autogen, elixir-format
-msgid "Send magic link"
-msgstr "Trimite link magic"
 
 #: lib/gamend_web/live/tournaments_live.ex:357
 #: lib/gamend_web/live/tournaments_live.ex:447
@@ -2437,11 +2467,6 @@ msgstr "Ai uitat parola?"
 msgid "Remember me"
 msgstr "Ține-mă minte"
 
-#: lib/gamend_web/live/user_live/login.ex:122
-#, elixir-autogen, elixir-format
-msgid "Send yourself a magic link to log in, then set a new password on your Account page."
-msgstr "Trimite-ți un link magic pentru a te autentifica, apoi setează o parolă nouă pe pagina Cont."
-
 #: lib/gamend_web/live/admin_live/index.ex:1090
 #, elixir-autogen, elixir-format
 msgid "%{count} country"
@@ -2853,11 +2878,6 @@ msgstr "Găsește grupuri"
 #, elixir-autogen, elixir-format
 msgid "Game"
 msgstr "Joc"
-
-#: lib/gamend_web/live/user_live/login.ex:198
-#, elixir-autogen, elixir-format
-msgid "If that email has an account, we sent it a login link. Check your inbox."
-msgstr "Dacă acest e-mail are un cont, i-am trimis un link de conectare. Verifică-ți căsuța de e-mail."
 
 #: lib/gamend_web/live/admin_live/chat_filter.ex:174
 #, elixir-autogen, elixir-format

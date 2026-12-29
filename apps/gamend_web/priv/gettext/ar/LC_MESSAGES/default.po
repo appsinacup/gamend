@@ -19,6 +19,21 @@ msgstr ""
 msgid "Actions"
 msgstr "إجراءات"
 
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Check your email"
+msgstr "تحقّق من بريدك"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Email me a login code"
+msgstr "أرسل لي رمز دخول"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Email yourself a login code, then set a new password on your Account page."
+msgstr "أرسل لنفسك رمز دخول، ثم عيّن كلمة مرور جديدة في صفحة الحساب."
+
 #: lib/gamend_web/components/host_layouts/root.html.heex
 #, elixir-autogen, elixir-format
 msgid "Leave without saving your changes?"
@@ -78,6 +93,26 @@ msgstr "تسجيل الدخول"
 #, elixir-autogen, elixir-format
 msgid "Password"
 msgstr "كلمة المرور"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Send the code again"
+msgstr "أرسل الرمز مرة أخرى"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Use another email"
+msgstr "استخدم بريدًا آخر"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "We sent a code to %{email}. Enter it here to log in."
+msgstr "أرسلنا رمزًا إلى %{email}. أدخله هنا لتسجيل الدخول."
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Wrong or expired code."
+msgstr "الرمز خاطئ أو منتهي الصلاحية."
 
 #: lib/gamend_web/components/core_components.ex:736
 #: lib/gamend_web/live/user_live/login.ex:66
@@ -1225,11 +1260,6 @@ msgstr "اسم المستخدم"
 #, elixir-autogen, elixir-format
 msgid "You already own this item."
 msgstr "أنت تملك هذا العنصر بالفعل."
-
-#: lib/gamend_web/live/user_live/login.ex:62
-#, elixir-autogen, elixir-format
-msgid "Send magic link"
-msgstr "إرسال رابط سحري"
 
 #: lib/gamend_web/live/tournaments_live.ex:357
 #: lib/gamend_web/live/tournaments_live.ex:447
@@ -2437,11 +2467,6 @@ msgstr "نسيت كلمة المرور؟"
 msgid "Remember me"
 msgstr "تذكرني"
 
-#: lib/gamend_web/live/user_live/login.ex:122
-#, elixir-autogen, elixir-format
-msgid "Send yourself a magic link to log in, then set a new password on your Account page."
-msgstr "أرسل لنفسك رابطًا سحريًا لتسجيل الدخول، ثم عيّن كلمة مرور جديدة في صفحة الحساب."
-
 #: lib/gamend_web/live/admin_live/index.ex:1090
 #, elixir-autogen, elixir-format
 msgid "%{count} country"
@@ -2967,11 +2992,6 @@ msgstr "البحث عن مجموعات"
 #, elixir-autogen, elixir-format
 msgid "Game"
 msgstr "اللعبة"
-
-#: lib/gamend_web/live/user_live/login.ex:198
-#, elixir-autogen, elixir-format
-msgid "If that email has an account, we sent it a login link. Check your inbox."
-msgstr "إذا كان لهذا البريد الإلكتروني حساب، فقد أرسلنا إليه رابط تسجيل الدخول. تحقق من صندوق الوارد."
 
 #: lib/gamend_web/live/admin_live/chat_filter.ex:174
 #, elixir-autogen, elixir-format

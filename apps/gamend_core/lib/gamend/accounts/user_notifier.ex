@@ -303,16 +303,27 @@ defmodule Gamend.Accounts.UserNotifier do
   end
 
   @doc """
-  Deliver the six digits a game signs in with: the magic link of a client
-  with no page to open a link in.
+  Deliver the six digits that log in, typed on the site's log-in page or in
+  a game; with `url`, a magic link beside them.
   """
-  def deliver_login_code(user, code) do
-    deliver(SentKind.login_code(), user, "Your code to log in", %Message{
-      title: "Log in",
-      paragraphs: ["Enter this code in the game to log in:"],
-      code: code,
-      footer: ["If you didn't ask to log in, ignore this: no one can log in without the code."]
-    })
+  def deliver_login_code(user, code, url \\ nil) do
+    deliver(
+      SentKind.login_code(),
+      user,
+      "Your code to log in",
+      %Message{
+        title: "Log in",
+        paragraphs:
+          if(url,
+            do: ["Press the button to log in as #{user.email}.", "Or enter this code:"],
+            else: ["Enter this code to log in:"]
+          ),
+        button: url && {"Log in", url},
+        code: code,
+        footer: ["If you didn't ask to log in, ignore this email: no one can log in without it."]
+      },
+      List.wrap(url)
+    )
   end
 
   @doc """

@@ -21,24 +21,30 @@ defmodule GamendWeb.UserSessionController do
   defp create(conn, %{"user" => %{"token" => token} = user_params}, info) do
     case Accounts.login_user_by_magic_link(token) do
       {:ok, {user, tokens_to_disconnect}} ->
-        conn = RateLimiter.refund_login(conn)
-
-        if Accounts.user_activated?(user) do
-          UserAuth.disconnect_sessions(tokens_to_disconnect)
-
-          conn
-          |> put_flash(:info, info)
-          |> UserAuth.log_in_user(user, user_params)
-        else
-          conn
-          |> put_flash(:error, gettext("Your account is pending activation."))
-          |> redirect(to: ~p"/users/log_in")
-        end
+        log_in_by_email(conn, user, tokens_to_disconnect, user_params, info)
 
       _ ->
         conn
         |> put_flash(:error, gettext("Failed"))
         |> redirect(to: ~p"/users/log_in")
+    end
+  end
+
+  # The code the log-in page emailed (`UserLive.Login`), typed there.
+  defp create(conn, %{"user" => %{"email" => email, "code" => code} = user_params}, info)
+       when is_binary(email) and is_binary(code) do
+    case Accounts.login_user_by_code(email, code) do
+      {:ok, {user, tokens_to_disconnect}} ->
+        log_in_by_email(conn, user, tokens_to_disconnect, user_params, info)
+
+      {:error, {:locked, seconds}} ->
+        locked(conn, email, seconds)
+
+      {:error, _reason} ->
+        conn
+        |> put_flash(:error, gettext("Wrong or expired code."))
+        |> keep_email(email)
+        |> redirect(to: ~p"/users/log_in?step=code")
     end
   end
 
@@ -61,22 +67,8 @@ defmodule GamendWeb.UserSessionController do
           |> redirect(to: ~p"/users/log_in")
         end
 
-      # Says as much for an address with no account: the lock counts per
-      # address, so it discloses nothing about which ones are registered.
       {:error, {:locked, seconds}} ->
-        minutes = div(seconds + 59, 60)
-
-        conn
-        |> put_flash(
-          :error,
-          ngettext(
-            "Too many failed attempts. Try again in %{count} minute, or sign in with an emailed link.",
-            "Too many failed attempts. Try again in %{count} minutes, or sign in with an emailed link.",
-            minutes
-          )
-        )
-        |> put_flash(:email, String.slice(email, 0, Gamend.Limits.get(:max_email)))
-        |> redirect(to: ~p"/users/log_in")
+        locked(conn, email, seconds)
 
       # Only after the right password, so it reveals nothing to a guesser.
       {:error, :email_not_confirmed} ->
@@ -88,17 +80,57 @@ defmodule GamendWeb.UserSessionController do
             "Confirm your email first with the link we sent you, or log in with an emailed link."
           )
         )
-        |> put_flash(:email, String.slice(email, 0, Gamend.Limits.get(:max_email)))
+        |> keep_email(email)
         |> redirect(to: ~p"/users/log_in")
 
       {:error, :invalid_credentials} ->
         # In order to prevent user enumeration attacks, don't disclose whether the email is registered.
         conn
         |> put_flash(:error, gettext("Failed"))
-        |> put_flash(:email, String.slice(email, 0, Gamend.Limits.get(:max_email)))
+        |> keep_email(email)
         |> redirect(to: ~p"/users/log_in")
     end
   end
+
+  # Signed in by what an email carried, its link or its code: the sessions it
+  # ended are cut, and a right one is no guess, so its per-IP charge is back.
+  defp log_in_by_email(conn, user, tokens_to_disconnect, user_params, info) do
+    conn = RateLimiter.refund_login(conn)
+
+    if Accounts.user_activated?(user) do
+      UserAuth.disconnect_sessions(tokens_to_disconnect)
+
+      conn
+      |> put_flash(:info, info)
+      |> UserAuth.log_in_user(user, user_params)
+    else
+      conn
+      |> put_flash(:error, gettext("Your account is pending activation."))
+      |> redirect(to: ~p"/users/log_in")
+    end
+  end
+
+  # Says as much for an address with no account: the lock counts per address,
+  # so it discloses nothing about which ones are registered.
+  defp locked(conn, email, seconds) do
+    minutes = div(seconds + 59, 60)
+
+    conn
+    |> put_flash(
+      :error,
+      ngettext(
+        "Too many failed attempts. Try again in %{count} minute, or sign in with an emailed link.",
+        "Too many failed attempts. Try again in %{count} minutes, or sign in with an emailed link.",
+        minutes
+      )
+    )
+    |> keep_email(email)
+    |> redirect(to: ~p"/users/log_in")
+  end
+
+  # The address typed, for the log-in page to show again.
+  defp keep_email(conn, email),
+    do: put_flash(conn, :email, String.slice(email, 0, Gamend.Limits.get(:max_email)))
 
   def update_password(conn, %{"user" => user_params} = params) do
     user = Scope.user(conn.assigns.current_scope)

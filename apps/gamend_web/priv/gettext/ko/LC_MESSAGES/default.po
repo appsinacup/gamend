@@ -19,6 +19,21 @@ msgstr ""
 msgid "Actions"
 msgstr "동작"
 
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Check your email"
+msgstr "이메일을 확인하세요"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Email me a login code"
+msgstr "로그인 코드 받기"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Email yourself a login code, then set a new password on your Account page."
+msgstr "로그인 코드를 받은 다음 계정 페이지에서 새 비밀번호를 설정하세요."
+
 #: lib/gamend_web/components/host_layouts/root.html.heex
 #, elixir-autogen, elixir-format
 msgid "Leave without saving your changes?"
@@ -78,6 +93,26 @@ msgstr "로그인"
 #, elixir-autogen, elixir-format
 msgid "Password"
 msgstr "비밀번호"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Send the code again"
+msgstr "코드 다시 보내기"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Use another email"
+msgstr "다른 이메일 사용"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "We sent a code to %{email}. Enter it here to log in."
+msgstr "%{email}(으)로 코드를 보냈습니다. 여기에 입력해 로그인하세요."
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Wrong or expired code."
+msgstr "코드가 틀렸거나 만료되었습니다."
 
 #: lib/gamend_web/components/core_components.ex:736
 #: lib/gamend_web/live/user_live/login.ex:66
@@ -1225,11 +1260,6 @@ msgstr "사용자 이름"
 #, elixir-autogen, elixir-format
 msgid "You already own this item."
 msgstr "이미 이 상품을 보유하고 있습니다."
-
-#: lib/gamend_web/live/user_live/login.ex:62
-#, elixir-autogen, elixir-format
-msgid "Send magic link"
-msgstr "매직 링크 보내기"
 
 #: lib/gamend_web/live/tournaments_live.ex:357
 #: lib/gamend_web/live/tournaments_live.ex:447
@@ -2437,11 +2467,6 @@ msgstr "비밀번호를 잊으셨나요?"
 msgid "Remember me"
 msgstr "로그인 상태 유지"
 
-#: lib/gamend_web/live/user_live/login.ex:122
-#, elixir-autogen, elixir-format
-msgid "Send yourself a magic link to log in, then set a new password on your Account page."
-msgstr "매직 링크를 받아 로그인한 다음 계정 페이지에서 새 비밀번호를 설정하세요."
-
 #: lib/gamend_web/live/admin_live/index.ex:1090
 #, elixir-autogen, elixir-format
 msgid "%{count} country"
@@ -2777,11 +2802,6 @@ msgstr "그룹 찾기"
 #, elixir-autogen, elixir-format
 msgid "Game"
 msgstr "게임"
-
-#: lib/gamend_web/live/user_live/login.ex:198
-#, elixir-autogen, elixir-format
-msgid "If that email has an account, we sent it a login link. Check your inbox."
-msgstr "해당 이메일로 가입된 계정이 있으면 로그인 링크를 보냈습니다. 받은편지함을 확인하세요."
 
 #: lib/gamend_web/live/admin_live/chat_filter.ex:174
 #, elixir-autogen, elixir-format

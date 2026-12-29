@@ -263,7 +263,9 @@ defmodule GamendWeb.CoreComponents do
       <.button phx-click="go" variant="primary">Send!</.button>
       <.button navigate={~p"/"}>Home</.button>
   """
-  attr :rest, :global, include: ~w(href navigate patch method download name value disabled)
+  attr :rest, :global,
+    include: ~w(href navigate patch method download name value disabled form)
+
   attr :class, :string
   attr :variant, :string, values: ~w(primary)
   slot :inner_block, required: true
@@ -828,7 +830,7 @@ defmodule GamendWeb.CoreComponents do
       <.oauth_buttons action={:login} />
 
   The label names the provider ("Log in with Discord"), so a row of buttons
-  does not read as the same word five times.
+  does not read as the same word five times; on a phone it is the name alone.
   """
   attr :action, :atom, values: [:login, :register], required: true
 
@@ -839,16 +841,17 @@ defmodule GamendWeb.CoreComponents do
     <div :if={@providers != []}>
       <div class="divider">{gettext("or")}</div>
 
-      <%!-- One column until lg: the form is max-w-sm below that, and a named
-           label ("Log in with Facebook") does not fit half of it. --%>
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <%!-- Two a line; on a phone the provider's name alone, which fits. --%>
+      <div class="grid grid-cols-2 gap-2">
         <.link
           :for={provider <- @providers}
           href={"/auth/#{provider}"}
+          aria-label={oauth_label(@action, oauth_name(provider))}
           class="btn btn-neutral w-full h-auto min-h-10 py-2 whitespace-normal flex items-center justify-center gap-2"
         >
           <.oauth_icon provider={provider} />
-          {oauth_label(@action, oauth_name(provider))}
+          <span class="sm:hidden">{oauth_name(provider)}</span>
+          <span class="max-sm:hidden">{oauth_label(@action, oauth_name(provider))}</span>
         </.link>
       </div>
     </div>

@@ -19,6 +19,21 @@ msgstr ""
 msgid "Actions"
 msgstr "İşlemler"
 
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Check your email"
+msgstr "E-postanı kontrol et"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Email me a login code"
+msgstr "Bana giriş kodu gönder"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Email yourself a login code, then set a new password on your Account page."
+msgstr "Kendine bir giriş kodu gönder, ardından Hesap sayfasından yeni bir parola belirle."
+
 #: lib/gamend_web/components/host_layouts/root.html.heex
 #, elixir-autogen, elixir-format
 msgid "Leave without saving your changes?"
@@ -78,6 +93,26 @@ msgstr "Giriş yap"
 #, elixir-autogen, elixir-format
 msgid "Password"
 msgstr "Parola"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Send the code again"
+msgstr "Kodu tekrar gönder"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Use another email"
+msgstr "Başka bir e-posta kullan"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "We sent a code to %{email}. Enter it here to log in."
+msgstr "%{email} adresine bir kod gönderdik. Giriş yapmak için kodu buraya gir."
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Wrong or expired code."
+msgstr "Yanlış veya süresi dolmuş kod."
 
 #: lib/gamend_web/components/core_components.ex:736
 #: lib/gamend_web/live/user_live/login.ex:66
@@ -1225,11 +1260,6 @@ msgstr "Kullanıcı adı"
 #, elixir-autogen, elixir-format
 msgid "You already own this item."
 msgstr "Bu ürüne zaten sahipsin."
-
-#: lib/gamend_web/live/user_live/login.ex:62
-#, elixir-autogen, elixir-format
-msgid "Send magic link"
-msgstr "Sihirli bağlantı gönder"
 
 #: lib/gamend_web/live/tournaments_live.ex:357
 #: lib/gamend_web/live/tournaments_live.ex:447
@@ -2437,11 +2467,6 @@ msgstr "Parolanı mı unuttun?"
 msgid "Remember me"
 msgstr "Beni hatırla"
 
-#: lib/gamend_web/live/user_live/login.ex:122
-#, elixir-autogen, elixir-format
-msgid "Send yourself a magic link to log in, then set a new password on your Account page."
-msgstr "Giriş yapmak için kendine sihirli bir bağlantı gönder, ardından Hesap sayfasından yeni bir parola belirle."
-
 #: lib/gamend_web/live/admin_live/index.ex:1090
 #, elixir-autogen, elixir-format
 msgid "%{count} country"
@@ -2815,11 +2840,6 @@ msgstr "Grup bul"
 #, elixir-autogen, elixir-format
 msgid "Game"
 msgstr "Oyun"
-
-#: lib/gamend_web/live/user_live/login.ex:198
-#, elixir-autogen, elixir-format
-msgid "If that email has an account, we sent it a login link. Check your inbox."
-msgstr "Bu e-postaya bağlı bir hesap varsa, bir giriş bağlantısı gönderdik. Gelen kutuna bak."
 
 #: lib/gamend_web/live/admin_live/chat_filter.ex:174
 #, elixir-autogen, elixir-format

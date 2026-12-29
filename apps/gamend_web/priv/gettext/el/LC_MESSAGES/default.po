@@ -19,6 +19,21 @@ msgstr ""
 msgid "Actions"
 msgstr "Δράσεις"
 
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Check your email"
+msgstr "Έλεγξε το email σου"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Email me a login code"
+msgstr "Στείλε μου κωδικό σύνδεσης"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Email yourself a login code, then set a new password on your Account page."
+msgstr "Στείλε στον εαυτό σου έναν κωδικό σύνδεσης και μετά όρισε νέο συνθηματικό στη σελίδα «Λογαριασμός»."
+
 #: lib/gamend_web/components/host_layouts/root.html.heex
 #, elixir-autogen, elixir-format
 msgid "Leave without saving your changes?"
@@ -78,6 +93,26 @@ msgstr "Σύνδεση"
 #, elixir-autogen, elixir-format
 msgid "Password"
 msgstr "Συνθηματικό"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Send the code again"
+msgstr "Στείλε ξανά τον κωδικό"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Use another email"
+msgstr "Χρησιμοποίησε άλλο email"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "We sent a code to %{email}. Enter it here to log in."
+msgstr "Στείλαμε έναν κωδικό στο %{email}. Γράψ’ τον εδώ για να συνδεθείς."
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Wrong or expired code."
+msgstr "Λάθος ή ληγμένος κωδικός."
 
 #: lib/gamend_web/components/core_components.ex:736
 #: lib/gamend_web/live/user_live/login.ex:66
@@ -1225,11 +1260,6 @@ msgstr "Όνομα χρήστη"
 #, elixir-autogen, elixir-format
 msgid "You already own this item."
 msgstr "Έχεις ήδη αυτό το αντικείμενο."
-
-#: lib/gamend_web/live/user_live/login.ex:62
-#, elixir-autogen, elixir-format
-msgid "Send magic link"
-msgstr "Αποστολή μαγικού συνδέσμου"
 
 #: lib/gamend_web/live/tournaments_live.ex:357
 #: lib/gamend_web/live/tournaments_live.ex:447
@@ -2437,11 +2467,6 @@ msgstr "Ξέχασες το συνθηματικό;"
 msgid "Remember me"
 msgstr "Να με θυμάσαι"
 
-#: lib/gamend_web/live/user_live/login.ex:122
-#, elixir-autogen, elixir-format
-msgid "Send yourself a magic link to log in, then set a new password on your Account page."
-msgstr "Στείλε στον εαυτό σου έναν μαγικό σύνδεσμο για να συνδεθείς και μετά όρισε νέο συνθηματικό στη σελίδα «Λογαριασμός»."
-
 #: lib/gamend_web/live/admin_live/index.ex:1090
 #, elixir-autogen, elixir-format
 msgid "%{count} country"
@@ -2815,11 +2840,6 @@ msgstr "Εύρεση ομάδων"
 #, elixir-autogen, elixir-format
 msgid "Game"
 msgstr "Παιχνίδι"
-
-#: lib/gamend_web/live/user_live/login.ex:198
-#, elixir-autogen, elixir-format
-msgid "If that email has an account, we sent it a login link. Check your inbox."
-msgstr "Αν υπάρχει λογαριασμός με αυτό το email, στείλαμε σε αυτό έναν σύνδεσμο σύνδεσης. Έλεγξε τα εισερχόμενά σου."
 
 #: lib/gamend_web/live/admin_live/chat_filter.ex:174
 #, elixir-autogen, elixir-format

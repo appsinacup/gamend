@@ -189,6 +189,17 @@ defmodule GamendWeb.ProtobufFormatTest do
     assert %PB.UserBrief{username: "ada"} = PB.UserBrief.decode(IO.iodata_to_binary(bin))
   end
 
+  test "the player card travels on the user's own payload" do
+    card = %{title: "Diglot", title_class: "player-title-2", badge: "Pro", mark: "3"}
+    {:ok, bin} = EventCodec.encode("user:x", "updated", %{id: "u1", card: card})
+
+    assert %PB.User{card: %PB.PlayerCard{} = decoded} = PB.User.decode(IO.iodata_to_binary(bin))
+    assert Map.take(decoded, Map.keys(card)) == card
+
+    {:ok, bin} = EventCodec.encode("user:x", "updated", %{id: "u1"})
+    assert %PB.User{card: nil} = PB.User.decode(IO.iodata_to_binary(bin))
+  end
+
   test "tournament events encode on user channels" do
     payload = %{tournament_id: "t1", slug: "weekly-cup", state: "running"}
 

@@ -29,6 +29,14 @@
 
 @custom-variant phx-click-loading (.phx-click-loading&, .phx-click-loading &);
 
+/* The air at a page's sides (`#main-content`, the presentation page's hero
+   and sections). A host sets its own. */
+@layer base {
+  :root { --page-gutter: 1rem; }
+  @media (width >= 40rem) { :root { --page-gutter: 1.5rem; } }
+  @media (width >= 64rem) { :root { --page-gutter: 2rem; } }
+}
+
 /* Every Tailwind variable with a default is declared on every element, not
    left to its `@property` default. Safari drops a registered variable's
    default for one frame on an element whose transition is cut short (a

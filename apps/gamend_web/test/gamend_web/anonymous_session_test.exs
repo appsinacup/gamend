@@ -354,19 +354,18 @@ defmodule GamendWeb.AnonymousSessionTest do
     end
 
     # A guest has no address to confirm: the login page is the way to the
-    # account they already have, so its email fields take one. A real account
+    # account they already have, so its email field takes one. A real account
     # coming back to confirm itself keeps its own, fixed.
     test "the login page lets a guest type an email", %{conn: conn} do
       {:ok, view, _html} = conn |> log_in_user(guest()) |> live(~p"/users/log_in")
 
-      refute has_element?(view, "#login_form_magic input[type=email][readonly]")
       refute has_element?(view, "#login_form_password input[type=email][readonly]")
       # The page's own words: the root layout's `#gamend-confirm` says it too.
       refute render(view) =~ "Confirm"
 
       real = Gamend.AccountsFixtures.user_fixture()
       {:ok, view, _html} = conn |> recycle() |> log_in_user(real) |> live(~p"/users/log_in")
-      assert has_element?(view, "#login_form_magic input[type=email][readonly]")
+      assert has_element?(view, "#login_form_password input[type=email][readonly]")
     end
 
     test "a real account signing in to another never deletes the first" do

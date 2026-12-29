@@ -74,13 +74,15 @@ most one email per account a minute; the second answers as
 `register/confirm` does, but never `409`, and confirms an account that was
 not. It shares the code, its lockout and its lifetime with confirmation.
 
-The magic link, in a game: `POST /api/v1/login/code` (`email`) emails six
+Log in with an emailed code: `POST /api/v1/login/code` (`email`) emails six
 digits, and `POST /api/v1/login/code/confirm` (`email`, `code`) signs in and
 answers a session, as login does. It answers as the reset does. A confirmed
 account keeps its password and sessions; one not yet confirmed is confirmed
 by it, its password dropped and every earlier session ended, as the site's
 magic link does. Any code the server emailed the address signs in: each
-proves the same inbox.
+proves the same inbox. The website's log-in page asks for the same code
+(**Email me a login code**), typed on the page; its email carries a magic link
+beside the code.
 
 An email changed, in a game, as the settings page changes it:
 `POST /api/v1/me/email` (`email`, and `current_password` when the account
@@ -420,7 +422,7 @@ Optional human verification on the browser sign-up forms, using
 default.
 
 It guards the two paths that send an email to an address the submitter chose:
-**registration** and the **magic link**. Those are the spam-relay vector: an
+**registration** and the **login code**. Those are the spam-relay vector: an
 attacker who cannot read the inbox can still make the server mail anyone, at
 your domain's reputation.
 

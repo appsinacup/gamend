@@ -127,7 +127,7 @@ defmodule GamendWeb.HostLayoutShell do
             "navbar z-50 [[data-nav~=bar]_&]:gap-4",
             if(@flush,
               do: "absolute top-0 start-0 end-0 ps-4 sm:ps-6 lg:ps-8 pe-14",
-              else: "sticky top-0 shrink-0 px-4 sm:px-6 lg:px-8"
+              else: "sticky top-0 shrink-0 px-(--page-gutter)"
             ),
             # The navigation's own surface (2026-10-23, user): a step off the
             # page, as the sidebar and the tab bar are, with a hairline under it.
@@ -305,7 +305,7 @@ defmodule GamendWeb.HostLayoutShell do
         <main
           id="main-content"
           class={[
-            "relative z-[2] has-[.modal-open,.modal-toggle:checked]:z-[60] px-4 sm:px-6 lg:px-8 flex-1",
+            "relative z-[2] has-[.modal-open,.modal-toggle:checked]:z-[60] px-(--page-gutter) flex-1",
             if(@screen, do: "pt-4", else: "py-4")
           ]}
         >

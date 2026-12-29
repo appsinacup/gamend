@@ -229,7 +229,7 @@ defmodule GamendWeb.PresentationPage do
               the top. Without it the hero keeps media in its own column. --%>
         <.hero_cover :if={hero_cover?(@hero)} hero={@hero} sections={@sections} />
         <section :if={!hero_cover?(@hero)} class={["relative", hero_height_class(@hero)]}>
-          <div class={["relative z-10 flex px-6 pt-24 sm:px-8 lg:px-12", hero_frame_class(@hero)]}>
+          <div class={["relative z-10 flex px-(--page-gutter) pt-24", hero_frame_class(@hero)]}>
             <div class={[
               "mx-auto grid w-full items-center gap-8 lg:gap-12",
               content_width_class(),
@@ -299,7 +299,7 @@ defmodule GamendWeb.PresentationPage do
         <div
           :if={@sections != []}
           class={[
-            "relative z-10 mx-auto grid w-full gap-y-4 px-4 sm:px-6 lg:px-8",
+            "relative z-10 mx-auto grid w-full gap-y-4 px-(--page-gutter)",
             sections_columns_class(@sections_columns),
             content_width_class()
           ]}
@@ -1448,7 +1448,7 @@ defmodule GamendWeb.PresentationPage do
   # where `45vw` claimed 615, and a 2x screen fetched the 1440w file for it.
   #
   # Each box is `{min_width, content_width, grid_gap}`: the capped width less
-  # the container's padding (`px-4 sm:px-6 lg:px-8` around sections,
+  # the container's padding (`--page-gutter` around sections,
   # `px-6 sm:px-8 lg:px-12` around the hero), and the gap between media and
   # text (`md:gap-x-8`; the hero's `gap-8 lg:gap-12`). Below `md` the grid is
   # one column, so the image takes the whole box. Keep these in step with

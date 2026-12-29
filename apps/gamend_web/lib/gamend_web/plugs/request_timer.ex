@@ -3,10 +3,11 @@ defmodule GamendWeb.Plugs.RequestTimer do
   A plug that logs the total request duration at the end of the request.
   This runs before the Router and captures the entire pipeline duration.
 
-  The duration starts before the body is read, so a client slow to send its
-  body makes a slow request of a fast handler. The endpoint reads the body
-  through `reading_body/2`, and a warning that shows a body says how long
-  reading it took: `body=%{...} (read in 2950.113ms) took 3003.062ms`.
+  The duration starts before the body is read, so it holds the client's time
+  to send it, which is the client's network and nothing of the server's. The
+  endpoint reads the body through `reading_body/2`, and a request is slow by
+  the time it took besides that. Its warning says both:
+  `body=%{...} (read in 2950.113ms) took 3703.062ms`.
 
   The `x-request-time` response header is only included in non-production
   environments to avoid leaking server timing information to attackers.
@@ -47,7 +48,7 @@ defmodule GamendWeb.Plugs.RequestTimer do
       duration_us = System.convert_time_unit(end_time - start_time, :native, :microsecond)
       duration_ms = duration_us / 1000
 
-      if duration_ms > slow_request_threshold_ms() do
+      if duration_ms - body_read_ms(conn) > slow_request_threshold_ms() do
         Logger.warning(
           "Slow Request: #{conn.method} #{conn.request_path}#{request_params(conn)} took #{format_duration_ms(duration_ms)}ms"
         )
@@ -87,14 +88,14 @@ defmodule GamendWeb.Plugs.RequestTimer do
 
   # After the body, never after the duration: the duration ends the line.
   defp body_read(conn) do
-    case conn.private[@body_read] do
-      native when is_integer(native) ->
-        ms = System.convert_time_unit(native, :native, :microsecond) / 1000
-        " (read in #{format_duration_ms(ms)}ms)"
+    if is_integer(conn.private[@body_read]),
+      do: " (read in #{format_duration_ms(body_read_ms(conn))}ms)",
+      else: ""
+  end
 
-      _ ->
-        ""
-    end
+  defp body_read_ms(conn) do
+    native = conn.private[@body_read] || 0
+    System.convert_time_unit(native, :native, :microsecond) / 1000
   end
 
   defp fetched_params(%Plug.Conn.Unfetched{}), do: %{}

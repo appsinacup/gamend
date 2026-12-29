@@ -119,7 +119,7 @@ The join's reply carries the server's clock, `{"server_now": <milliseconds since
 
 | Event | When | Payload |
 |---|---|---|
-| updated | Profile changes, on join | {id, email, profile_url, metadata, username, display_name, lobby_id, party_id, is_online, last_seen_at, linked_providers, has_password} |
+| updated | Profile changes, on join | {id, email, profile_url, metadata, username, display_name, lobby_id, party_id, is_online, last_seen_at, linked_providers, has_password, card}; `card` is what `GET /me` sends |
 | notification_created | New notification / all on join | {id, sender_id, sender_name, recipient_id, title, content, icon_url, group, metadata, read, inserted_at} |
 | notifications_read | The unread count moved on any of the user's devices: notifications marked read (their ids), or unread ones deleted (no ids) | {ids, unread_count} |
 | friend_updated | Friend presence/profile changes; full list on join | {friends: {"<user_id>": {user_id, friendship_id, id, username, display_name, profile_url, metadata, is_online, is_activated, last_seen_at}}} |

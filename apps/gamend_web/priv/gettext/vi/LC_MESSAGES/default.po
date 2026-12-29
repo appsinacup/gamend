@@ -19,6 +19,21 @@ msgstr ""
 msgid "Actions"
 msgstr "Hành động"
 
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Check your email"
+msgstr "Kiểm tra email của bạn"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Email me a login code"
+msgstr "Gửi cho tôi mã đăng nhập"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Email yourself a login code, then set a new password on your Account page."
+msgstr "Gửi cho mình một mã đăng nhập, sau đó đặt mật khẩu mới trong trang Tài khoản."
+
 #: lib/gamend_web/components/host_layouts/root.html.heex
 #, elixir-autogen, elixir-format
 msgid "Leave without saving your changes?"
@@ -78,6 +93,26 @@ msgstr "Đăng nhập"
 #, elixir-autogen, elixir-format
 msgid "Password"
 msgstr "Mật khẩu"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Send the code again"
+msgstr "Gửi lại mã"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Use another email"
+msgstr "Dùng email khác"
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "We sent a code to %{email}. Enter it here to log in."
+msgstr "Chúng tôi đã gửi mã đến %{email}. Hãy nhập mã ở đây để đăng nhập."
+
+#: lib/gamend_web/live/user_live/login.ex
+#, elixir-autogen, elixir-format
+msgid "Wrong or expired code."
+msgstr "Mã sai hoặc đã hết hạn."
 
 #: lib/gamend_web/components/core_components.ex:736
 #: lib/gamend_web/live/user_live/login.ex:66
@@ -1225,11 +1260,6 @@ msgstr "Tên người dùng"
 #, elixir-autogen, elixir-format
 msgid "You already own this item."
 msgstr "Bạn đã sở hữu vật phẩm này."
-
-#: lib/gamend_web/live/user_live/login.ex:62
-#, elixir-autogen, elixir-format
-msgid "Send magic link"
-msgstr "Gửi liên kết đăng nhập"
 
 #: lib/gamend_web/live/tournaments_live.ex:357
 #: lib/gamend_web/live/tournaments_live.ex:447
@@ -2437,11 +2467,6 @@ msgstr "Quên mật khẩu?"
 msgid "Remember me"
 msgstr "Ghi nhớ tôi"
 
-#: lib/gamend_web/live/user_live/login.ex:122
-#, elixir-autogen, elixir-format
-msgid "Send yourself a magic link to log in, then set a new password on your Account page."
-msgstr "Gửi cho mình một liên kết đăng nhập để đăng nhập, sau đó đặt mật khẩu mới trong trang Tài khoản."
-
 #: lib/gamend_web/live/admin_live/index.ex:1090
 #, elixir-autogen, elixir-format
 msgid "%{count} country"
@@ -2777,11 +2802,6 @@ msgstr "Tìm nhóm"
 #, elixir-autogen, elixir-format
 msgid "Game"
 msgstr "Trò chơi"
-
-#: lib/gamend_web/live/user_live/login.ex:198
-#, elixir-autogen, elixir-format
-msgid "If that email has an account, we sent it a login link. Check your inbox."
-msgstr "Nếu email đó có tài khoản, chúng tôi đã gửi liên kết đăng nhập đến đó. Hãy kiểm tra hộp thư."
 
 #: lib/gamend_web/live/admin_live/chat_filter.ex:174
 #, elixir-autogen, elixir-format

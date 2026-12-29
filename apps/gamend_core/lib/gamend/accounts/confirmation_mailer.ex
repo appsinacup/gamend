@@ -18,8 +18,10 @@ defmodule Gamend.Accounts.ConfirmationMailer do
 
   use Oban.Worker, queue: :mailers, max_attempts: 5
 
-  alias Gamend.Accounts.{Registration, User, UserNotifier}
+  alias Gamend.Accounts.{Registration, User, UserNotifier, UserToken}
   alias Gamend.Repo
+
+  require Gamend.Accounts.TokenContext, as: TokenContext
 
   # Stands in for the token when the URL is built at enqueue time, where the
   # router is at hand; the job swaps in the real one. URL-safe, so a verified
@@ -30,6 +32,8 @@ defmodule Gamend.Accounts.ConfirmationMailer do
   @reset "reset"
   @login "login"
   @codes %{reset: @reset, login: @login}
+  # With it, the login code's email carries a magic link too.
+  @link "link"
 
   @doc """
   The job for `user`. `confirmation_url_fun` maps an encoded token to its URL
@@ -37,7 +41,8 @@ defmodule Gamend.Accounts.ConfirmationMailer do
   `Oban.Worker.new/2` (a resend passes `:unique`), but for `code:`, which
   sends only six digits, to an account confirmed or not: `:reset` to set a
   new password (`Registration.request_password_reset/3`), `:login` to sign
-  in (`Registration.request_login_code/3`).
+  in (`Registration.request_login_code/4`), beside a magic link with
+  `link: true`, whose URL is then `confirmation_url_fun`'s.
   """
   @spec new_for(User.t(), (String.t() -> String.t()), module(), keyword()) :: Ecto.Changeset.t()
   def new_for(%User{id: id}, confirmation_url_fun, notifier \\ UserNotifier, opts \\ [])
@@ -49,7 +54,9 @@ defmodule Gamend.Accounts.ConfirmationMailer do
     end
 
     {code, opts} = Keyword.pop(opts, :code)
+    {link?, opts} = Keyword.pop(opts, :link, false)
     args = %{"user_id" => id, "url" => url, "notifier" => Atom.to_string(notifier)}
+    args = if link?, do: Map.put(args, @link, true), else: args
     new(if(code, do: Map.put(args, @code, Map.fetch!(@codes, code)), else: args), opts)
   end
 
@@ -57,7 +64,9 @@ defmodule Gamend.Accounts.ConfirmationMailer do
   def timeout(_job), do: :timer.seconds(60)
 
   @impl Oban.Worker
-  def perform(%Oban.Job{args: %{@code => purpose, "user_id" => user_id, "notifier" => notifier}}) do
+  def perform(
+        %Oban.Job{args: %{@code => purpose, "user_id" => user_id, "notifier" => notifier}} = job
+      ) do
     case Repo.get(User, user_id) do
       %User{email: email} = user when is_binary(email) ->
         {_encoded, code} = Registration.insert_confirmation_tokens(user)
@@ -66,7 +75,7 @@ defmodule Gamend.Accounts.ConfirmationMailer do
         sent =
           case purpose do
             @reset -> notifier.deliver_reset_code(user, code)
-            @login -> notifier.deliver_login_code(user, code)
+            @login -> notifier.deliver_login_code(user, code, magic_link(user, job.args))
           end
 
         UserNotifier.job_result(sent)
@@ -87,6 +96,15 @@ defmodule Gamend.Accounts.ConfirmationMailer do
         :ok
     end
   end
+
+  # The sign-in link beside the code, where the job asks for one.
+  defp magic_link(user, %{@link => true, "url" => url}) do
+    {encoded, token} = UserToken.build_email_token(user, TokenContext.login())
+    Repo.insert!(token)
+    String.replace(url, @token, encoded)
+  end
+
+  defp magic_link(_user, _args), do: nil
 
   defp deliver(user, url, notifier) do
     {encoded, code} = Registration.insert_confirmation_tokens(user)

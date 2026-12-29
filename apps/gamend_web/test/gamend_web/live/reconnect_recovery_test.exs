@@ -292,10 +292,10 @@ defmodule GamendWeb.ReconnectRecoveryTest do
       |> element(~s(#login_form_password input[name="user[email]"]))
       |> render_change(%{user: %{email: "typed@example.com"}})
 
-      # Both forms show the address, so the other one survives a reconnect too.
+      # The code's form holds it too, which is the one a reconnect recovers.
       assert has_element?(
                view,
-               ~s(#login_form_magic input[name="user[email]"][value="typed@example.com"])
+               ~s(#login_form_code input[name="user[email]"][value="typed@example.com"])
              )
     end
   end

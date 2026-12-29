@@ -19,44 +19,99 @@ defmodule GamendWeb.UserLive.LoginTest do
                "#login_form_password input[type=hidden][name='user[remember_me]'][value=false]"
              )
 
-      assert lv |> element("#login_form_password button:not([type=button])") |> render() =~
-               "Log in"
+      assert lv |> element("button[form=login_form_password]") |> render() =~ "Log in"
     end
 
-    test "forgot password points at the magic link", %{conn: conn} do
+    test "forgot password points at the login code", %{conn: conn} do
       {:ok, lv, _html} = live(conn, ~p"/users/log_in")
 
       assert has_element?(lv, "#forgot_password_link[phx-click]")
-      assert has_element?(lv, "#forgot_password_hint.hidden", "magic link")
+      assert has_element?(lv, "#forgot_password_hint.hidden", "login code")
     end
   end
 
-  describe "user login - magic link" do
-    test "sends magic link email when user exists", %{conn: conn} do
-      user = user_fixture()
+  describe "user login - emailed code" do
+    # The address is typed in the password's form, and the code's form sends it.
+    defp ask_for_code(lv, email) do
+      lv
+      |> element(~s(#login_form_password input[name="user[email]"]))
+      |> render_change(%{user: %{email: email}})
 
-      {:ok, lv, _html} = live(conn, ~p"/users/log_in")
-
-      {:ok, _lv, html} =
-        form(lv, "#login_form_magic", user: %{email: user.email})
-        |> render_submit()
-        |> follow_redirect(conn, ~p"/users/log_in")
-
-      assert html =~ "If that email has an account, we sent it a login link."
-
-      assert Gamend.Repo.get_by!(Gamend.Accounts.UserToken, user_id: user.id).context ==
-               "login"
+      lv |> form("#login_form_code") |> render_submit()
+      assert_patch(lv, ~p"/users/log_in?step=code")
+      render(lv)
     end
 
-    test "does not disclose if user is registered", %{conn: conn} do
+    defp emailed_code(email) do
+      assert %{success: _} = Oban.drain_queue(queue: :mailers)
+      assert_received {:email, %Swoosh.Email{to: [{_, ^email}], text_body: body}}
+      [_, code] = Regex.run(~r/^\s*(\d{6})\s*$/m, body)
+      {code, body}
+    end
+
+    test "the code emailed, typed on the page, signs in", %{conn: conn} do
+      user = user_fixture()
       {:ok, lv, _html} = live(conn, ~p"/users/log_in")
 
-      {:ok, _lv, html} =
-        form(lv, "#login_form_magic", user: %{email: "idonotexist@example.com"})
-        |> render_submit()
-        |> follow_redirect(conn, ~p"/users/log_in")
+      assert ask_for_code(lv, user.email) =~ "We sent a code to #{user.email}."
+      {code, _body} = emailed_code(user.email)
 
-      assert html =~ "If that email has an account, we sent it a login link."
+      # The address goes along in a hidden field, which a browser posts.
+      assert has_element?(
+               lv,
+               ~s(#login_form_enter_code input[name="user[email]"][value="#{user.email}"])
+             )
+
+      lv |> form("#login_form_enter_code", user: %{code: code}) |> render_submit()
+      assert has_element?(lv, "#login_form_enter_code[phx-trigger-action]")
+      conn = post(conn, ~p"/users/log_in", %{"user" => %{"email" => user.email, "code" => code}})
+
+      assert redirected_to(conn) == ~p"/"
+      assert Plug.Conn.get_session(conn, :user_token)
+    end
+
+    test "the email has a link that signs in too", %{conn: conn} do
+      user = user_fixture()
+      {:ok, lv, _html} = live(conn, ~p"/users/log_in")
+      ask_for_code(lv, user.email)
+
+      {_code, body} = emailed_code(user.email)
+      [_, token] = Regex.run(~r"/users/log_in/([\w-]+)", body)
+      conn = post(conn, ~p"/users/log_in", %{"user" => %{"token" => token}})
+
+      assert redirected_to(conn) == ~p"/"
+    end
+
+    test "a wrong code comes back to the code, the address kept", %{conn: conn} do
+      user = user_fixture()
+
+      conn =
+        post(conn, ~p"/users/log_in", %{"user" => %{"email" => user.email, "code" => "12"}})
+
+      assert redirected_to(conn) == ~p"/users/log_in?step=code"
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) == "Wrong or expired code."
+      assert Phoenix.Flash.get(conn.assigns.flash, :email) == user.email
+    end
+
+    test "says the same for an address with no account", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/users/log_in")
+
+      assert ask_for_code(lv, "nobody@example.com") =~ "We sent a code to nobody@example.com."
+      assert %{success: 0} = Oban.drain_queue(queue: :mailers)
+    end
+
+    test "with no address, asks for one", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/users/log_in")
+      lv |> form("#login_form_code") |> render_submit()
+
+      assert has_element?(lv, "#login_email_missing")
+    end
+
+    test "the code's page opened with no address asks for it", %{conn: conn} do
+      {:ok, lv, _html} = live(conn, ~p"/users/log_in?step=code")
+
+      assert has_element?(lv, "#login_form_enter_code input[type=email]")
+      refute has_element?(lv, "#login_form_code")
     end
   end
 
@@ -116,7 +171,7 @@ defmodule GamendWeb.UserLive.LoginTest do
       {:ok, lv, _html} = live(conn, ~p"/users/log_in")
 
       refute has_element?(lv, "main a", "Register")
-      assert has_element?(lv, ~s(#login_form_magic_email[type=email][value="#{user.email}"]))
+      assert has_element?(lv, ~s(#login_form_password_email[type=email][value="#{user.email}"]))
     end
   end
 end

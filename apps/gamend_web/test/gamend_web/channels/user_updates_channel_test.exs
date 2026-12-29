@@ -27,6 +27,7 @@ defmodule GamendWeb.UserChannelTest do
     assert_push "updated", initial_payload
     assert initial_payload.id == user.id
     assert initial_payload.lobby_id == ""
+    assert initial_payload.card == GamendWeb.Serializers.player_card(user)
 
     {:ok, lobby} =
       Gamend.Lobbies.create_lobby(%{title: "user-updates-leave-room", hostless: true})
@@ -36,6 +37,7 @@ defmodule GamendWeb.UserChannelTest do
     assert_push "updated", joined_payload
     assert joined_payload.id == user.id
     assert joined_payload.lobby_id == lobby.id
+    assert joined_payload.card == initial_payload.card
 
     assert {:ok, _} = Gamend.Lobbies.leave_lobby(joined_user)
 

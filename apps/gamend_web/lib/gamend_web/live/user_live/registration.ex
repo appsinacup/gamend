@@ -13,7 +13,7 @@ defmodule GamendWeb.UserLive.Registration do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
       <div class="mx-auto max-w-narrow space-y-4">
-        <div class="text-center">
+        <div>
           <div data-heading-fit class="flex items-center justify-center gap-3">
             <.page_title
               icon="hero-user-plus-solid"
@@ -23,7 +23,7 @@ defmodule GamendWeb.UserLive.Registration do
             </.page_title>
           </div>
           <p class="text-sm text-muted mt-2">
-            <.link navigate={~p"/users/log_in"} class="font-semibold text-brand hover:underline">
+            <.link navigate={~p"/users/log_in"} class="text-primary font-semibold hover:underline">
               {gettext("Log in")}
             </.link>
           </p>

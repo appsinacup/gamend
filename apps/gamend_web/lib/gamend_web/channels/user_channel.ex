@@ -344,7 +344,7 @@ defmodule GamendWeb.UserChannel do
 
   @impl true
   def handle_out(RealtimeEvent.updated(), payload, socket) do
-    {:noreply, ChannelUpdates.push(socket, RealtimeEvent.updated(), :user, payload)}
+    {:noreply, ChannelUpdates.push(socket, RealtimeEvent.updated(), :user, with_card(payload))}
   end
 
   @impl true
@@ -388,12 +388,12 @@ defmodule GamendWeb.UserChannel do
     socket =
       case Online.connected(self(), user.id) do
         {:ok, updated_user} ->
-          payload = Accounts.serialize_user_payload(updated_user)
+          payload = updated_user |> Accounts.serialize_user_payload() |> with_card()
           push_event(socket, RealtimeEvent.updated(), payload)
           ChannelUpdates.remember(socket, RealtimeEvent.updated(), :user, payload)
 
         _ ->
-          payload = Accounts.serialize_user_payload(user)
+          payload = user |> Accounts.serialize_user_payload() |> with_card()
           push_event(socket, RealtimeEvent.updated(), payload)
           ChannelUpdates.remember(socket, RealtimeEvent.updated(), :user, payload)
       end
@@ -839,6 +839,21 @@ defmodule GamendWeb.UserChannel do
       )
     end)
   end
+
+  # The account with its player card, as `GET /me` sends it, in the language
+  # the player reads the site in.
+  defp with_card(%{id: id} = payload) do
+    case Accounts.get_user(id) do
+      %User{} = user ->
+        card = Serializers.in_reader_locale(user, fn -> Serializers.player_card(user) end)
+        Map.put(payload, :card, card)
+
+      nil ->
+        payload
+    end
+  end
+
+  defp with_card(payload), do: payload
 
   defp push_initial_friend_update(socket, user_id) do
     friend_payloads =

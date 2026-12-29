@@ -76,10 +76,10 @@ defmodule GamendWeb.CaptchaAuthTest do
       assert html =~ "0x4AAAtest"
     end
 
-    test "the magic-link form carries the widget", %{conn: conn} do
+    test "the login code form carries the widget", %{conn: conn} do
       {:ok, _lv, html} = live(conn, ~p"/users/log_in")
 
-      assert html =~ ~s(id="login_magic_captcha")
+      assert html =~ ~s(id="login_code_captcha")
     end
 
     # Password login is deliberately left to the rate limiter, so a returning
@@ -152,7 +152,7 @@ defmodule GamendWeb.CaptchaAuthTest do
     end
   end
 
-  describe "magic link" do
+  describe "login code" do
     setup do
       %{user: user_fixture()}
     end
@@ -162,13 +162,15 @@ defmodule GamendWeb.CaptchaAuthTest do
 
       {:ok, lv, _html} = live(conn, ~p"/users/log_in")
 
-      {:ok, _lv, html} =
+      html =
         lv
-        |> form("#login_form_magic", user: %{email: user.email})
-        |> render_submit(%{"cf-turnstile-response" => "good"})
-        |> follow_redirect(conn, ~p"/users/log_in")
+        |> form("#login_form_code")
+        |> render_submit(%{
+          "cf-turnstile-response" => "good",
+          "user" => %{"email" => user.email}
+        })
 
-      assert html =~ "If that email has an account, we sent it a login link."
+      assert html =~ "We sent a code to #{user.email}."
     end
 
     test "a missing token sends nothing", %{conn: conn, user: user} do
@@ -178,8 +180,8 @@ defmodule GamendWeb.CaptchaAuthTest do
 
       html =
         lv
-        |> form("#login_form_magic", user: %{email: user.email})
-        |> render_submit()
+        |> form("#login_form_code")
+        |> render_submit(%{"user" => %{"email" => user.email}})
 
       assert html =~ "Please complete the captcha"
     end
@@ -194,8 +196,11 @@ defmodule GamendWeb.CaptchaAuthTest do
 
       html =
         lv
-        |> form("#login_form_magic", user: %{email: user.email})
-        |> render_submit(%{"cf-turnstile-response" => "good"})
+        |> form("#login_form_code")
+        |> render_submit(%{
+          "cf-turnstile-response" => "good",
+          "user" => %{"email" => user.email}
+        })
 
       assert html =~ "Could not reach the captcha service"
     end

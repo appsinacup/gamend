@@ -39,6 +39,15 @@ message LinkedProviders {
   bool github = 7;
 }
 
+// What the site's player card draws beside a user's name and avatar, in the
+// language the user reads the site in; each empty for none.
+message PlayerCard {
+  string title = 1;
+  string title_class = 2;
+  string badge = 3;
+  string mark = 4;
+}
+
 // Full user payload ("updated" event).
 message User {
   optional string id = 1;
@@ -54,6 +63,8 @@ message User {
   optional bool has_password = 11;
   optional bytes metadata_pb = 12;
   optional string username = 13;
+  // Set on "updated" alone, the user's own account.
+  optional PlayerCard card = 14;
 }
 
 // "friend_updated" event: friend user id -> full user payload.

@@ -70,7 +70,9 @@ defmodule Gamend.Lock do
       Gamend.Lock.serialize("word_guessed", lobby_id, fn ->
         {:ok, entry} = Gamend.KV.get("game_state", lobby_id: lobby_id)
         new_val = Map.update(entry.value, "guessed", [word], &[word | &1])
-        Gamend.KV.put("game_state", new_val, %{}, lobby_id: lobby_id)
+        # The gate (`before_kv_put`) runs in a process of its own, which must
+        # not wait for this transaction.
+        Gamend.KV.put("game_state", new_val, %{}, lobby_id: lobby_id, skip_hooks: true)
       end)
 
       # Using a predefined atom namespace
@@ -106,9 +108,20 @@ defmodule Gamend.Lock do
   @spec serialize(atom() | String.t(), String.t(), (-> result)) ::
           {:ok, result} | {:error, term()}
         when result: term()
-  def serialize(namespace, resource_id, fun)
+  def serialize(namespace, resource_id, fun), do: serialize(namespace, resource_id, [], fun)
+
+  @doc """
+  `serialize/3` with options. `give_way: true` is for a section that deletes a
+  row others reference (a lobby, a party): when a row it cascades to is locked
+  it steps back and starts again, instead of deadlocking with that row's writer
+  (`Gamend.Repo.give_way/1`). `fun` may then run several times.
+  """
+  @spec serialize(atom() | String.t(), String.t(), keyword(), (-> result)) ::
+          {:ok, result} | {:error, term()}
+        when result: term()
+  def serialize(namespace, resource_id, opts, fun)
       when (is_atom(namespace) or is_binary(namespace)) and is_binary(resource_id) and
-             is_function(fun, 0) do
+             is_list(opts) and is_function(fun, 0) do
     # Resolved on every adapter, so an unregistered atom namespace fails the
     # same way on SQLite as on Postgres. Only the Postgres branch below actually
     # uses the number; validating it here is what stops a lock that works
@@ -128,7 +141,9 @@ defmodule Gamend.Lock do
       AdvisoryLock.postgres?() ->
         AfterCommit.collect(fn ->
           Local.trans_on_node({namespace, resource_id}, fn ->
-            advisory_transaction(namespace, resource_id, fun)
+            if Keyword.get(opts, :give_way, false),
+              do: advisory_giving_way(namespace, resource_id, fun),
+              else: advisory_transaction(namespace, resource_id, fun)
           end)
         end)
 
@@ -150,6 +165,13 @@ defmodule Gamend.Lock do
 
   defp advisory_transaction(namespace, resource_id, fun) do
     Repo.transaction(fn ->
+      AdvisoryLock.lock(namespace, resource_id)
+      fun.()
+    end)
+  end
+
+  defp advisory_giving_way(namespace, resource_id, fun) do
+    Repo.give_way(fn ->
       AdvisoryLock.lock(namespace, resource_id)
       fun.()
     end)

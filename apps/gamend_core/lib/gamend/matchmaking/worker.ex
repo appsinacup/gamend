@@ -190,6 +190,8 @@ defmodule Gamend.Matchmaking.Worker do
   end
 
   defp claim_phase(proposed) do
+    :ok = proposed |> List.flatten() |> Enum.map(& &1.id) |> Matchmaking.lock_for_claim()
+
     # A ticket must not be seated twice in one sweep: a custom matcher is free
     # to return the same ticket in two groups, and `Matchmaking.requeue/1` would
     # then flip a ticket that another group had already claimed back to queued.

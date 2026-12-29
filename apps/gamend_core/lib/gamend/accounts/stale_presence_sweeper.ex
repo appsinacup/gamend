@@ -172,7 +172,12 @@ defmodule Gamend.Accounts.StalePresenceSweeper do
 
   defp refresh(user_ids) do
     now = DateTime.utc_now(:second)
-    _ = from(u in User, where: u.id in ^user_ids) |> Repo.update_all(set: [last_seen_at: now])
+
+    _ =
+      from(u in User, where: u.id in ^user_ids)
+      |> Repo.in_lock_order()
+      |> Repo.update_all(set: [last_seen_at: now])
+
     :ok
   end
 

@@ -150,6 +150,7 @@ defmodule Gamend.Parties do
       from(i in PartyInvite,
         where: i.party_id == ^party_id and i.status == ^PartyInviteStatus.pending()
       )
+      |> Repo.in_lock_order()
       |> Repo.update_all(
         set: [status: PartyInviteStatus.cancelled(), updated_at: DateTime.utc_now()]
       )
@@ -182,6 +183,7 @@ defmodule Gamend.Parties do
           i.party_id == ^party_id and i.status == ^PartyInviteStatus.pending() and
             (i.sender_id == ^user_id or i.recipient_id == ^user_id)
       )
+      |> Repo.in_lock_order()
       |> Repo.update_all(
         set: [status: PartyInviteStatus.cancelled(), updated_at: DateTime.utc_now()]
       )
@@ -214,6 +216,7 @@ defmodule Gamend.Parties do
           i.recipient_id == ^user_id and i.party_id != ^joined_party_id and
             i.status == ^PartyInviteStatus.pending()
       )
+      |> Repo.in_lock_order()
       |> Repo.update_all(
         set: [status: PartyInviteStatus.cancelled(), updated_at: DateTime.utc_now()]
       )
@@ -332,7 +335,7 @@ defmodule Gamend.Parties do
   def replace_party(%User{} = user, %Party{} = old, attrs) do
     with :ok <- check_is_leader(old, user),
          {:ok, attrs} <- prepare_party_create(user, attrs) do
-      Lock.serialize(:party, old.id, fn ->
+      Lock.serialize(:party, old.id, [give_way: true], fn ->
         with %Party{} = current <- Repo.get(Party, old.id),
              :ok <- check_is_leader(current, user),
              {:ok, members} <- delete_party_rows(current),
@@ -512,6 +515,7 @@ defmodule Gamend.Parties do
         i.sender_id == ^sender_id and i.recipient_id == ^recipient_id and
           i.status != ^PartyInviteStatus.pending()
     )
+    |> Repo.in_lock_order(:update)
     |> Repo.delete_all()
 
     :ok
@@ -535,6 +539,7 @@ defmodule Gamend.Parties do
             i.sender_id == ^leader.id and i.recipient_id == ^target_user_id and
               i.status == ^PartyInviteStatus.pending()
         )
+        |> Repo.in_lock_order(:update)
         |> Repo.delete_all()
 
       invalidate_party_invite_cache(leader.id)
@@ -655,6 +660,7 @@ defmodule Gamend.Parties do
         i.recipient_id == ^user.id and i.party_id == ^party_id and
           i.status in ^[PartyInviteStatus.pending(), PartyInviteStatus.accepted()]
     )
+    |> Repo.in_lock_order()
     |> Repo.update_all(
       set: [status: PartyInviteStatus.declined(), updated_at: DateTime.utc_now()]
     )
@@ -725,6 +731,7 @@ defmodule Gamend.Parties do
           i.recipient_id == ^user_id and i.party_id == ^party_id and
             i.status == ^PartyInviteStatus.pending()
       )
+      |> Repo.in_lock_order()
       |> Repo.update_all(
         set: [status: PartyInviteStatus.accepted(), updated_at: DateTime.utc_now()]
       )
@@ -738,6 +745,7 @@ defmodule Gamend.Parties do
         i.recipient_id == ^user_id and i.party_id == ^party_id and
           i.status == ^PartyInviteStatus.accepted()
     )
+    |> Repo.in_lock_order()
     |> Repo.update_all(set: [status: PartyInviteStatus.pending(), updated_at: DateTime.utc_now()])
 
     invalidate_party_invite_cache(user_id)
@@ -814,6 +822,7 @@ defmodule Gamend.Parties do
         i.recipient_id == ^user.id and i.party_id == ^party_id and
           i.status == ^PartyInviteStatus.pending()
     )
+    |> Repo.in_lock_order()
     |> Repo.update_all(
       set: [status: PartyInviteStatus.declined(), updated_at: DateTime.utc_now()]
     )
@@ -1588,7 +1597,8 @@ defmodule Gamend.Parties do
   end
 
   defp finalize_party_lobby_creation(user, party, members, lobby) do
-    non_leader_members = Enum.reject(members, &(&1.id == user.id))
+    # In id order, as every write of several players' rows locks them.
+    non_leader_members = members |> Enum.reject(&(&1.id == user.id)) |> Enum.sort_by(& &1.id)
 
     # The members join the lobby their leader made, so the game is asked about
     # each of them as for any join; a refusal unmakes the lobby below. Then a
@@ -1786,7 +1796,8 @@ defmodule Gamend.Parties do
         # The seats again, under the lock: space, and the blocks a solo join
         # checks there.
         case check_party_seats(lobby, Enum.map(members, & &1.id)) do
-          :ok -> Enum.map(members, &seat_member(&1.id, lobby.id))
+          # In id order, as every write of several players' rows locks them.
+          :ok -> members |> Enum.sort_by(& &1.id) |> Enum.map(&seat_member(&1.id, lobby.id))
           {:error, reason} -> Repo.rollback(reason)
         end
       end)
@@ -1862,7 +1873,7 @@ defmodule Gamend.Parties do
     # The party's lock, as join takes, with the members read inside it: one who
     # joined between a read outside and the delete was cleared with the rest
     # but never told.
-    Lock.serialize(:party, party.id, fn ->
+    Lock.serialize(:party, party.id, [give_way: true], fn ->
       if not still_leads?(party.id, leader_id), do: Repo.rollback(:not_leader)
 
       case delete_party_rows(party) do
@@ -1889,6 +1900,7 @@ defmodule Gamend.Parties do
     members = get_party_members(party.id)
 
     from(u in User, where: u.party_id == ^party.id)
+    |> Repo.in_lock_order()
     |> Repo.update_all(set: [party_id: nil, party_joined_at: nil])
 
     cancel_pending_invites_for_party(party.id)
@@ -2165,12 +2177,13 @@ defmodule Gamend.Parties do
         # One step under the party's lock, as `disband_party/1` takes: these
         # were three statements, and a join landing between them was cleared
         # without being counted.
-        Lock.serialize(:party, party_id, fn ->
+        Lock.serialize(:party, party_id, [give_way: true], fn ->
           member_ids =
             from(u in User, where: u.party_id == ^party_id, select: u.id)
             |> Repo.all()
 
           from(u in User, where: u.party_id == ^party_id)
+          |> Repo.in_lock_order()
           |> Repo.update_all(set: [party_id: nil, party_joined_at: nil])
 
           cancel_pending_invites_for_party(party_id)

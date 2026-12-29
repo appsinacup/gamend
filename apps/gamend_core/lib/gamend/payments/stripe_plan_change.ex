@@ -225,7 +225,51 @@ defmodule Gamend.Payments.StripePlanChange do
 
   # ── Moving the rows ─────────────────────────────────────────────────────
 
-  defp move(%Purchase{} = purchase, %ProviderProduct{product: %Product{} = to} = target) do
+  # The purchase's row first, then its entitlement keys: the order a fulfilment
+  # and a refund take them in. The other way round, a plan change and a refund
+  # of one subscription landing together deadlocked and one webhook failed. The
+  # change is made from the row as locked, not the copy the caller read.
+  defp move(%Purchase{} = read, %ProviderProduct{} = target) do
+    Repo.durable_transaction(fn ->
+      Purchase
+      |> Repo.lock_rows(:update)
+      |> Repo.get(read.id)
+      |> Repo.preload([:product, :provider_product])
+      |> move_locked(target)
+    end)
+    |> case do
+      {:ok, {:moved, moved, change}} ->
+        Logger.info(
+          "Stripe subscription plan_changed purchase_id=#{moved.id} " <>
+            "user_id=#{moved.user_id} from=#{change["from"]} to=#{change["to"]}"
+        )
+
+        Counters.count("subscription.plan_changed", sku: change["to"])
+        Payments.tap_bump({:ok, moved}, {:payments, :purchase_version})
+
+      {:ok, {:already_there, purchase}} ->
+        {:ok, purchase}
+
+      {:error, {:already_owned, key}} ->
+        Logger.warning(
+          "Stripe subscription moved to a key held through another purchase " <>
+            "purchase_id=#{read.id} key=#{key}"
+        )
+
+        {:ok, read}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  defp move_locked(nil, _target), do: Repo.rollback(:not_found)
+
+  # Another event of the same change got here first.
+  defp move_locked(%Purchase{provider_product_id: id} = purchase, %ProviderProduct{id: id}),
+    do: {:already_there, purchase}
+
+  defp move_locked(%Purchase{} = purchase, %ProviderProduct{product: %Product{} = to} = target) do
     from_key = Payments.purchase_entitlement_key(purchase)
     to_key = new_key(purchase, to)
 
@@ -257,25 +301,9 @@ defmodule Gamend.Payments.StripePlanChange do
       end
     end)
     |> case do
-      {:ok, moved} ->
-        Logger.info(
-          "Stripe subscription plan_changed purchase_id=#{purchase.id} " <>
-            "user_id=#{purchase.user_id} from=#{change["from"]} to=#{change["to"]}"
-        )
-
-        Counters.count("subscription.plan_changed", sku: to.sku)
-        Payments.tap_bump({:ok, moved}, {:payments, :purchase_version})
-
-      {:error, :already_owned} ->
-        Logger.warning(
-          "Stripe subscription moved to a key held through another purchase " <>
-            "purchase_id=#{purchase.id} key=#{to_key}"
-        )
-
-        {:ok, purchase}
-
-      {:error, reason} ->
-        {:error, reason}
+      {:ok, moved} -> {:moved, moved, change}
+      {:error, :already_owned} -> Repo.rollback({:already_owned, to_key})
+      {:error, reason} -> Repo.rollback(reason)
     end
   end
 

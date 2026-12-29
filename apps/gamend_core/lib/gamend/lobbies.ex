@@ -664,7 +664,7 @@ defmodule Gamend.Lobbies do
     # Opposite-direction moves must take the same two locks in the same order.
     [first, second] = Enum.sort([source.id, target.id])
 
-    Lock.serialize(:lobby, first, fn ->
+    Lock.serialize(:lobby, first, [give_way: true], fn ->
       {:ok, result} =
         Lock.serialize(:lobby, second, fn ->
           write_lobby_move(source, target, user, opts)
@@ -1289,7 +1289,7 @@ defmodule Gamend.Lobbies do
     with :ok <- authorize_replacement(lobby, host_id),
          :ok <- before_lobby_delete(lobby),
          {:ok, attrs} <- prepare_lobby_create(attrs) do
-      Lock.serialize(:lobby, lobby.id, fn ->
+      Lock.serialize(:lobby, lobby.id, [give_way: true], fn ->
         # Re-read the exact lobby after taking its lock. A retry or a second
         # replacement cannot operate on its successor, and a concurrent leave
         # may already have handed this lobby to a different host.
@@ -1318,7 +1318,7 @@ defmodule Gamend.Lobbies do
           {:ok, Lobby.t()} | {:error, :not_found | {:hook_rejected, term()}}
   def delete_lobby(%Lobby{} = lobby) do
     with :ok <- before_lobby_delete(lobby) do
-      Lock.serialize(:lobby, lobby.id, fn ->
+      Lock.serialize(:lobby, lobby.id, [give_way: true], fn ->
         case delete_lobby_rows(lobby) do
           {:ok, {deleted, members}} ->
             announce_lobby_deleted(deleted, members, nil)
@@ -1342,10 +1342,9 @@ defmodule Gamend.Lobbies do
     members = Repo.all(from u in User, where: u.lobby_id == ^lobby_id)
 
     _ =
-      Repo.update_all(
-        from(u in User, where: u.lobby_id == ^lobby_id),
-        set: [lobby_id: nil, lobby_joined_at: nil]
-      )
+      from(u in User, where: u.lobby_id == ^lobby_id)
+      |> Repo.in_lock_order()
+      |> Repo.update_all(set: [lobby_id: nil, lobby_joined_at: nil])
 
     _ = KV.delete_lobby_entries(lobby_id)
 
@@ -1504,7 +1503,7 @@ defmodule Gamend.Lobbies do
     # are decided on the rows as they are now: a leave just before may have
     # handed this player the host, or a kick unseated them.
     result =
-      Lock.serialize(:lobby, lobby_id, fn ->
+      Lock.serialize(:lobby, lobby_id, [give_way: true], fn ->
         unseat =
           from(u in User, where: u.id == ^user_id and u.lobby_id == ^lobby_id)
           |> Repo.update_all(

@@ -193,6 +193,7 @@ defmodule Gamend.Accounts.PresenceWriter do
 
       users ->
         from(u in User, where: u.id in ^Enum.map(users, & &1.id))
+        |> Repo.in_lock_order()
         |> Repo.update_all(set: [is_online: online?, last_seen_at: now])
 
         Enum.each(users, fn user ->

@@ -395,9 +395,9 @@ defmodule Gamend.Bans do
     if rows != [] do
       ids = Enum.map(rows, & &1.id)
 
-      Repo.update_all(from(b in Ban, where: b.id in ^ids),
-        set: [lifted_at: now, lifted_by: by, updated_at: now]
-      )
+      from(b in Ban, where: b.id in ^ids)
+      |> Repo.in_lock_order()
+      |> Repo.update_all(set: [lifted_at: now, lifted_by: by, updated_at: now])
     end
 
     Enum.map(rows, &%{&1 | lifted_at: now, lifted_by: by, updated_at: now})

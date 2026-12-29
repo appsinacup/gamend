@@ -185,6 +185,10 @@ defmodule Gamend.Repo.AdvisoryLock do
         Gamend.Repo.query!("RELEASE SAVEPOINT advisory_lock")
       rescue
         e ->
+          # Not a lock that is missing but one that lost: carrying on would
+          # run the critical section with no lock, beside its holder.
+          if Gamend.Repo.lock_conflict?(e), do: reraise(e, __STACKTRACE__)
+
           Gamend.Repo.query!("ROLLBACK TO SAVEPOINT advisory_lock")
           require Logger
 

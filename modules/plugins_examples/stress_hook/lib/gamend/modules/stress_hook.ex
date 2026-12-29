@@ -111,7 +111,13 @@ defmodule Gamend.Modules.StressHook do
     # the key back through `GET /kv/:key` and asserts this writer stamped it.
     _result =
       Lock.serialize("stress", key, fn ->
-        KV.put(key, %{"ts" => System.system_time(:millisecond), "writer" => @writer})
+        # A gate (`before_kv_put`) must not run under the lock.
+        KV.put(
+          key,
+          %{"ts" => System.system_time(:millisecond), "writer" => @writer},
+          %{},
+          skip_hooks: true
+        )
       end)
 
     :ok

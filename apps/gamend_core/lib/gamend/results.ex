@@ -368,6 +368,7 @@ defmodule Gamend.Results do
       when is_binary(from_user_id) and is_binary(to_user_id) do
     {count, _} =
       from(r in Result, where: r.user_id == ^from_user_id)
+      |> Repo.in_lock_order()
       |> Repo.update_all(set: [user_id: to_user_id])
 
     count
@@ -450,8 +451,14 @@ defmodule Gamend.Results do
         0
 
       ids ->
-        from(e in Event, where: e.result_id in ^ids) |> Repo.delete_all()
-        {count, _} = from(r in Result, where: r.id in ^ids) |> Repo.delete_all()
+        # Giving way to a play still writing one of them.
+        {:ok, count} =
+          Repo.give_way(fn ->
+            from(e in Event, where: e.result_id in ^ids) |> Repo.delete_all()
+            {count, _} = from(r in Result, where: r.id in ^ids) |> Repo.delete_all()
+            count
+          end)
+
         count + prune_before(cutoff, batch)
     end
   end

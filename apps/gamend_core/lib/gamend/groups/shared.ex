@@ -80,6 +80,7 @@ defmodule Gamend.Groups.Shared do
           i.recipient_id == ^user_id and i.group_id == ^group_id and
             i.status == ^GroupInviteStatus.pending()
       )
+      |> Repo.in_lock_order()
       |> Repo.update_all(
         set: [status: GroupInviteStatus.accepted(), updated_at: DateTime.utc_now()]
       )

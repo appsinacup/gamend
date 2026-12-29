@@ -88,7 +88,12 @@ defmodule Gamend.Notifications.Digest do
   @spec delete([DigestItem.t()]) :: non_neg_integer()
   def delete(items) do
     ids = Enum.map(items, & &1.id)
-    {count, _} = Repo.delete_all(from(i in DigestItem, where: i.id in ^ids))
+
+    {count, _} =
+      from(i in DigestItem, where: i.id in ^ids)
+      |> Repo.in_lock_order(:update)
+      |> Repo.delete_all()
+
     count
   end
 
@@ -129,7 +134,10 @@ defmodule Gamend.Notifications.Digest do
   """
   @spec sweep(DateTime.t()) :: non_neg_integer()
   def sweep(now \\ DateTime.utc_now(:second)) do
-    case Repo.delete_all(from(i in DigestItem, where: i.sweeps >= @max_sweeps)) do
+    from(i in DigestItem, where: i.sweeps >= @max_sweeps)
+    |> Repo.in_lock_order(:update)
+    |> Repo.delete_all()
+    |> case do
       {0, _} -> :ok
       {count, _} -> Logger.warning("notification digests: gave up #{count} notices never sent")
     end
@@ -145,7 +153,10 @@ defmodule Gamend.Notifications.Digest do
 
     # Counted on the notices that made their pair due: a digest that is sent
     # deletes them, one that keeps failing reaches `@max_sweeps`.
-    _ = Repo.update_all(from(i in DigestItem, where: ^due_rows(now)), inc: [sweeps: 1])
+    _ =
+      from(i in DigestItem, where: ^due_rows(now))
+      |> Repo.in_lock_order()
+      |> Repo.update_all(inc: [sweeps: 1])
 
     length(due)
   end

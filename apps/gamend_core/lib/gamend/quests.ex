@@ -263,7 +263,7 @@ defmodule Gamend.Quests do
   @doc "Deletes a quest definition and all related progress."
   @spec delete_quest(Quest.t()) :: {:ok, Quest.t()} | {:error, Ecto.Changeset.t()}
   def delete_quest(%Quest{} = quest) do
-    case Repo.delete(quest) do
+    case Repo.delete_giving_way(quest) do
       {:ok, _} = result ->
         broadcast_definition_change()
         result
@@ -2538,7 +2538,7 @@ defmodule Gamend.Quests do
           p.period_key != ^PeriodKey.static() and p.status != ^QuestStatus.completed() and
             p.inserted_at < ^cutoff
       )
-      |> Repo.delete_all()
+      |> Repo.delete_all_giving_way()
 
     count
   end

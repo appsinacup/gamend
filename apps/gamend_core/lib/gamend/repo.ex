@@ -170,6 +170,152 @@ defmodule Gamend.Repo do
   end
 
   @doc """
+  The rows of `query` as one to update or delete many of them with, its row
+  locks taken in id order.
+
+  A bare `update_all/2` or `delete_all/2` locks its rows in whatever order the
+  database finds them. Two that overlap (one by an id list, one by a foreign
+  key) can each hold a row the other waits for, and Postgres kills one. Taken
+  in one order they queue instead. Use it on any statement that writes several
+  rows another statement may also write several of:
+
+      from(u in User, where: u.lobby_id == ^lobby_id)
+      |> Repo.in_lock_order()
+      |> Repo.update_all(set: [lobby_id: nil])
+
+  `strength` is `:no_key_update` for an update of plain columns (the default)
+  and `:update` for a delete or an update of a unique or referenced column.
+  The conditions are checked again on the row as locked. Pass a query on one
+  table with no `select` of its own; add that to the result.
+
+  A single writer has no order to keep, so on SQLite the query comes back
+  unchanged.
+  """
+  @spec in_lock_order(Ecto.Queryable.t(), :no_key_update | :update) :: Ecto.Queryable.t()
+  def in_lock_order(queryable, strength \\ :no_key_update) do
+    if postgres?() do
+      %Ecto.Query{from: %{source: {_table, schema}}} = query = Ecto.Queryable.to_query(queryable)
+
+      locked =
+        query
+        |> Ecto.Query.exclude(:order_by)
+        |> Ecto.Query.order_by([row], asc: row.id)
+        |> Ecto.Query.select([row], row.id)
+        |> lock_rows(strength)
+
+      Ecto.Query.from(row in schema, where: row.id in subquery(locked))
+    else
+      queryable
+    end
+  end
+
+  # How long the giving-way side waits for one lock, and in all. The first is
+  # well under Postgres's `deadlock_timeout` (1 s), so it lets go before the
+  # database looks for a victim.
+  @give_way_lock_timeout "200ms"
+  @give_way_for_ms 15_000
+
+  @doc """
+  Runs `fun` in a transaction (`Gamend.AfterCommit.transaction/2`) that gives
+  way: when a row it needs stays locked, it lets go of everything it holds,
+  waits a moment and runs `fun` again.
+
+  For a delete that cascades. Deleting a user locks the user and then every row
+  that points at it, in an order nothing controls, while a transaction writing
+  one of those rows may need the user (any second write of a row checks its
+  foreign keys again). No lock order covers every table that references
+  another, a plugin's included, so the delete is the side that steps back, and
+  the other one is never the deadlock's victim.
+
+      Repo.give_way(fn -> Repo.delete_all(old_users) end)
+
+  `delete_giving_way/1` is this for one row, `delete_all_giving_way/1` for a
+  query's, and `Gamend.Lock.serialize/4` takes `give_way: true` for a delete
+  under a lock. `fun` may run several times, so it only does database work and
+  `Gamend.AfterCommit.defer/1`. The answer is the transaction's. After
+  #{div(@give_way_for_ms, 1000)} seconds of finding the rows locked, the
+  database's error is raised.
+
+  Inside a transaction already open, letting go would not release what that
+  transaction holds, so `fun` just runs. On SQLite there is one writer and
+  nothing to give way to.
+  """
+  @spec give_way((-> result)) :: {:ok, result} | {:error, term()} when result: term()
+  def give_way(fun) when is_function(fun, 0) do
+    if postgres?() and not in_transaction?() do
+      give_way(fun, System.monotonic_time(:millisecond) + @give_way_for_ms)
+    else
+      Gamend.AfterCommit.transaction(fun)
+    end
+  end
+
+  defp give_way(fun, deadline) do
+    attempt = fn ->
+      query!("SET LOCAL lock_timeout = '#{@give_way_lock_timeout}'", [])
+      fun.()
+    end
+
+    try do
+      Gamend.AfterCommit.attempt(fn -> Gamend.AfterCommit.transaction(attempt) end)
+    rescue
+      error ->
+        if lock_conflict?(error) and System.monotonic_time(:millisecond) < deadline,
+          do: :locked,
+          else: reraise(error, __STACKTRACE__)
+    end
+    |> case do
+      :locked ->
+        Process.sleep(Enum.random(10..50))
+        give_way(fun, deadline)
+
+      result ->
+        result
+    end
+  end
+
+  @doc """
+  `Repo.delete/1` for a row others reference: the delete gives way to whoever
+  is writing the rows it cascades to (`give_way/1`). Inside an open
+  transaction it is a plain delete, and the one that opened it gives way.
+  """
+  @spec delete_giving_way(struct) :: {:ok, struct} | {:error, Ecto.Changeset.t()}
+        when struct: Ecto.Schema.t()
+  def delete_giving_way(struct) do
+    if postgres?() and not in_transaction?() do
+      give_way(fn ->
+        case delete(struct) do
+          {:ok, deleted} -> deleted
+          {:error, changeset} -> rollback(changeset)
+        end
+      end)
+    else
+      delete(struct)
+    end
+  end
+
+  @doc """
+  `Repo.delete_all/1` for a prune: it takes many rows in no order, so it steps
+  back from one being written (`give_way/1`) and its writer never fails for a
+  sweep.
+  """
+  @spec delete_all_giving_way(Ecto.Queryable.t()) :: {non_neg_integer(), nil | [term()]}
+  def delete_all_giving_way(queryable) do
+    {:ok, result} = give_way(fn -> delete_all(queryable) end)
+    result
+  end
+
+  @doc """
+  Whether `error` is Postgres giving up on a lock: a deadlock it broke
+  (`40P01`) or a `lock_timeout` that ran out (`55P03`). The transaction it was
+  raised in is over.
+  """
+  @spec lock_conflict?(term()) :: boolean()
+  def lock_conflict?(%{postgres: %{code: code}}),
+    do: code in [:deadlock_detected, :lock_not_available]
+
+  def lock_conflict?(_error), do: false
+
+  @doc """
   Updates the one row `query` matches, only while it still matches, and
   answers that row as the database now holds it.
 

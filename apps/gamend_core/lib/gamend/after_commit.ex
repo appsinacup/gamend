@@ -63,6 +63,24 @@ defmodule Gamend.AfterCommit do
     end
   end
 
+  @doc """
+  Runs `body`, one try at a transaction: when it raises, what it queued is
+  dropped before the exception goes on, so the caller may try again without
+  the first try's effects running too.
+  """
+  @spec attempt((-> result)) :: result when result: term()
+  def attempt(body) when is_function(body, 0) do
+    queued = Process.get(@queue)
+
+    try do
+      body.()
+    rescue
+      error ->
+        if queued, do: Process.put(@queue, queued)
+        reraise error, __STACKTRACE__
+    end
+  end
+
   @doc "Runs `fun` once the enclosing scope commits, or now when there is none."
   @spec defer((-> any())) :: :ok
   def defer(fun) when is_function(fun, 0) do

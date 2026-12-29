@@ -266,7 +266,7 @@ defmodule Gamend.Leaderboards do
   @spec delete_leaderboard(Leaderboard.t()) ::
           {:ok, Leaderboard.t()} | {:error, Ecto.Changeset.t()}
   def delete_leaderboard(%Leaderboard{} = leaderboard) do
-    Repo.delete(leaderboard)
+    Repo.delete_giving_way(leaderboard)
     |> case do
       {:ok, lb} = ok ->
         _ = invalidate_leaderboards_cache()
@@ -1174,7 +1174,7 @@ defmodule Gamend.Leaderboards do
       nil ->
         # The last season went: so does what was read from them.
         with %Leaderboard{} = board <- get_all_time_board(slug) do
-          {:ok, _} = Repo.delete(board)
+          {:ok, _} = Repo.delete_giving_way(board)
           _ = invalidate_leaderboards_cache()
           Gamend.Broadcast.publish(leaderboard_topic(board.id), {:leaderboard_deleted, board})
         end

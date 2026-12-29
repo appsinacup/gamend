@@ -11,7 +11,9 @@ defmodule Gamend.Async do
   unsupervised process — under overload the system degrades to synchronous
   execution, which applies natural back-pressure instead of growing an
   unbounded process count. If the supervisor isn't running at all (e.g.
-  certain test setups), we fall back to `Task.start/1`.
+  certain test setups), we fall back to `Task.start/1`. A caller holding a
+  `Gamend.Lock.Local` key is not made to run it either: a hook in it that asks
+  for the same key would wait for its own caller.
 
   Telemetry: `[:gamend, :async, :overload]` is emitted each time a task
   is executed inline because the supervisor was full.
@@ -58,17 +60,29 @@ defmodule Gamend.Async do
             :ok
 
           {:error, :max_children} ->
-            # Supervisor at capacity: run inline (back-pressure).
             :telemetry.execute([:gamend, :async, :overload], %{count: 1}, %{})
-            Logger.warning("async supervisor at capacity — running task inline")
-            wrapped.()
-            :ok
+            run_over_capacity(wrapped)
 
           {:error, reason} ->
             Logger.error("async task could not be started: #{inspect(reason)}")
             :ok
         end
     end
+  end
+
+  # Inline (back-pressure), unless the caller holds a `Gamend.Lock.Local` key:
+  # the work often runs a hook, in a process of its own, and one that asks for
+  # that key would wait for this caller while this caller waits for it.
+  defp run_over_capacity(wrapped) do
+    if Gamend.Lock.Local.holding?() do
+      Logger.warning("async supervisor at capacity — task started unsupervised, a lock is held")
+      _ = Task.start(wrapped)
+    else
+      Logger.warning("async supervisor at capacity — running task inline")
+      wrapped.()
+    end
+
+    :ok
   end
 
   defp wrap(fun) do

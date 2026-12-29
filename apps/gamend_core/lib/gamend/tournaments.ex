@@ -87,7 +87,7 @@ defmodule Gamend.Tournaments do
   @spec delete_tournament(Tournament.t()) :: {:ok, Tournament.t()} | {:error, term()}
   def delete_tournament(%Tournament{} = tournament) do
     with {:ok, deleted} <-
-           Repo.rescue_stale(:not_found, fn -> Repo.delete(tournament) end)
+           Repo.rescue_stale(:not_found, fn -> Repo.delete_giving_way(tournament) end)
            |> tap_bump_tournament() do
       Gamend.Broadcast.publish(
         tournament_topic(deleted.id),
@@ -1136,23 +1136,39 @@ defmodule Gamend.Tournaments do
     unless final_round?(tournament, match) do
       side = if rem(match.slot, 2) == 0, do: :a_entry_id, else: :b_entry_id
 
-      from(m in Match,
-        where:
-          m.tournament_id == ^match.tournament_id and m.bracket_index == ^match.bracket_index and
-            m.round == ^(match.round + 1) and m.slot == ^div(match.slot, 2) and
-            is_nil(m.resolved_at)
-      )
-      |> Repo.compare_and_set(
-        set: [{side, match.winner_entry_id}, {:updated_at, DateTime.utc_now(:second)}]
-      )
-      |> case do
-        {:ok, next} -> maybe_bye_resolve(tournament, next)
-        # No next match, or it was settled already.
-        {:error, :precondition_failed} -> :ok
-      end
+      next_id =
+        Repo.one(
+          from(m in Match,
+            where:
+              m.tournament_id == ^match.tournament_id and m.bracket_index == ^match.bracket_index and
+                m.round == ^(match.round + 1) and m.slot == ^div(match.slot, 2),
+            select: m.id
+          )
+        )
+
+      if next_id, do: seat_winner(tournament, next_id, side, match.winner_entry_id)
     end
 
     :ok
+  end
+
+  # The next match's lock before its row, as everything else that writes a
+  # match takes them. A bye resolves the match right here, which takes that
+  # lock: with the row already held, a metadata write or a deadline holding the
+  # lock and waiting for the row deadlocked with it. Locks only ever go from a
+  # round to the next one.
+  defp seat_winner(tournament, next_id, side, winner_entry_id) do
+    Gamend.Lock.serialize(:tournament_match, next_id, fn ->
+      from(m in Match, where: m.id == ^next_id and is_nil(m.resolved_at))
+      |> Repo.compare_and_set(
+        set: [{side, winner_entry_id}, {:updated_at, DateTime.utc_now(:second)}]
+      )
+      |> case do
+        {:ok, next} -> maybe_bye_resolve(tournament, next)
+        # Settled already, or gone with its tournament.
+        {:error, :precondition_failed} -> :ok
+      end
+    end)
   end
 
   # A nil side is settled when its feeder match is resolved (round-1 nil sides

@@ -918,7 +918,7 @@ defmodule Gamend.Groups do
     # Gather pending invite user IDs before cascade-delete removes them
     pending_invite_user_ids = Shared.gather_pending_invite_user_ids(group.id)
 
-    Lock.serialize(:group, group.id, fn ->
+    Lock.serialize(:group, group.id, [give_way: true], fn ->
       member_ids = group_member_ids(group.id)
 
       # Two deletes racing: the second finds no row, which is the outcome it asked for.
@@ -996,19 +996,12 @@ defmodule Gamend.Groups do
 
     Enum.each(memberships, &run_before_leave(user_id, &1.group_id))
 
-    Gamend.AfterCommit.transaction(fn ->
-      Enum.each(memberships, fn member ->
-        group_id = member.group_id
-
-        if member.role == GroupRole.admin() do
-          maybe_transfer_admin_before_leave(member, group_id, user_id)
-        else
-          do_leave(member, group_id, user_id)
-        end
-      end)
-    end)
-
-    :ok
+    # One group at a time, each under its own lock, as a leave takes. One
+    # transaction over all of them held the first group's rows while it waited
+    # for the second's, and two members of both deleted at once deadlocked;
+    # with no group lock, two admins going together could also each hand the
+    # group to the other.
+    Enum.each(memberships, &leave_locked(user_id, &1.group_id))
   end
 
   # ---------------------------------------------------------------------------
@@ -1064,8 +1057,11 @@ defmodule Gamend.Groups do
     # subscriber that re-read on the event could otherwise see the pre-commit
     # state, or cache rows about to be rolled back under the new version.
     _ = if get_membership(group_id, user_id), do: run_before_leave(user_id, group_id)
+    leave_locked(user_id, group_id)
+  end
 
-    Lock.serialize(:group, group_id, fn ->
+  defp leave_locked(user_id, group_id) do
+    Lock.serialize(:group, group_id, [give_way: true], fn ->
       case get_membership(group_id, user_id) do
         nil ->
           Repo.rollback(:not_member)

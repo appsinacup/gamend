@@ -190,6 +190,7 @@ defmodule Gamend.Groups.Invites do
       from(i in GroupInvite,
         where: i.recipient_id == ^target_user_id and i.group_id == ^group_id
       )
+      |> Repo.in_lock_order(:update)
       |> Repo.delete_all()
 
       # The group or the recipient may have been deleted since they were read.

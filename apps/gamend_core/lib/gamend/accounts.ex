@@ -1203,9 +1203,9 @@ defmodule Gamend.Accounts do
            )
            |> bump_token_version()
            |> Repo.update() do
-      Repo.delete_all(
-        from(t in UserToken, where: t.user_id == ^updated_user.id and t.context in ^contexts)
-      )
+      from(t in UserToken, where: t.user_id == ^updated_user.id and t.context in ^contexts)
+      |> Repo.in_lock_order(:update)
+      |> Repo.delete_all()
 
       invalidate_user_cache(user)
       invalidate_user_cache(updated_user)
@@ -1396,7 +1396,7 @@ defmodule Gamend.Accounts do
     subscriptions = DeletedAccountSubscriptions.of_user(user.id)
 
     # Two deletes racing (an admin and retention): the second finds no row.
-    case Repo.rescue_stale(:not_found, fn -> Repo.delete(user) end) do
+    case Repo.rescue_stale(:not_found, fn -> Repo.delete_giving_way(user) end) do
       {:ok, _user} = ok ->
         invalidate_users_count_cache()
         Gamend.Analytics.track(@deleted, %{by: by})
@@ -1480,7 +1480,9 @@ defmodule Gamend.Accounts do
         cache_user(user)
         tokens_to_expire = Repo.all_by(UserToken, user_id: user.id)
 
-        Repo.delete_all(from(t in UserToken, where: t.id in ^Enum.map(tokens_to_expire, & &1.id)))
+        from(t in UserToken, where: t.id in ^Enum.map(tokens_to_expire, & &1.id))
+        |> Repo.in_lock_order(:update)
+        |> Repo.delete_all()
 
         {:ok, {user, tokens_to_expire}}
       end

@@ -1235,10 +1235,12 @@ defmodule Gamend.Payments do
 
       changed =
         from(e in Entitlement,
-          where: e.user_id == ^from_id and not is_nil(e.source_purchase_id),
-          order_by: e.key
+          where: e.user_id == ^from_id and not is_nil(e.source_purchase_id)
         )
         |> Repo.all()
+        # Sorted here, as `with_entitlement_locks/3` does: the database's
+        # collation orders keys its own way.
+        |> Enum.sort_by(& &1.key)
         |> Enum.flat_map(&move_purchase_row(&1, to_id, now))
 
       {moved, changed}
@@ -2249,8 +2251,10 @@ defmodule Gamend.Payments do
   # The rows `purchase` made, each changed by `fun` under its lock. A row that
   # left the purchase meanwhile (another purchase took it over) is left alone.
   defp change_purchase_rows(%Purchase{id: purchase_id}, fun) do
+    # In key order, as `with_entitlement_locks/3` takes several of one user's.
     from(e in Entitlement, where: e.source_purchase_id == ^purchase_id)
     |> Repo.all()
+    |> Enum.sort_by(&{&1.user_id, &1.key})
     |> Enum.flat_map(fn entitlement ->
       {:ok, {_before, changed}} =
         change_entitlement(entitlement, fn

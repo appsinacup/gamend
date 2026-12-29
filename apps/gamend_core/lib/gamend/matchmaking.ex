@@ -224,6 +224,7 @@ defmodule Gamend.Matchmaking do
 
     {count, cancelled} =
       query
+      |> Repo.in_lock_order()
       |> select([t], map(t, [:id, :user_id]))
       |> Repo.update_all(set: cancelled_fields())
 
@@ -685,6 +686,22 @@ defmodule Gamend.Matchmaking do
   def size(ticket), do: Map.get(ticket, :size) || 1
 
   @doc """
+  Locks the queued tickets a sweep is about to claim, all of them and in id
+  order, for a transaction that claims several matches. Claimed match by match
+  they were locked in the matcher's order, crosswise to a party leaving the
+  queue.
+  """
+  @spec lock_for_claim([Ecto.UUID.t()]) :: :ok
+  def lock_for_claim(ids) do
+    _ =
+      from(t in Ticket, where: t.id in ^ids, order_by: t.id, select: t.id)
+      |> Repo.lock_rows(:no_key_update)
+      |> Repo.all()
+
+    :ok
+  end
+
+  @doc """
   Atomically claims a formed match: flips its tickets from queued to matched.
 
   Runs inside the sweep's cluster lock, before any lobby exists (the lobby is
@@ -705,6 +722,7 @@ defmodule Gamend.Matchmaking do
     {count, flipped} =
       queued()
       |> where([t], t.id in ^ids)
+      |> Repo.in_lock_order()
       |> select([t], t.id)
       |> Repo.update_all(
         set: [status: Constants.status_matched(), matched_at: now, updated_at: now]
@@ -739,6 +757,7 @@ defmodule Gamend.Matchmaking do
     {count, ids} =
       tickets
       |> held_by_claim()
+      |> Repo.in_lock_order()
       |> select([t], t.id)
       |> Repo.update_all(set: [matched_at: now, updated_at: now])
 
@@ -758,6 +777,7 @@ defmodule Gamend.Matchmaking do
     {_count, requeued} =
       tickets
       |> held_by_claim()
+      |> Repo.in_lock_order()
       |> select([t], map(t, [:id, :user_id, :match_params, :queued_at]))
       |> Repo.update_all(
         set: [
@@ -785,6 +805,7 @@ defmodule Gamend.Matchmaking do
     {_count, cancelled} =
       tickets
       |> held_by_claim()
+      |> Repo.in_lock_order()
       |> select([t], map(t, [:id, :user_id]))
       |> Repo.update_all(set: cancelled_fields())
 
@@ -810,6 +831,7 @@ defmodule Gamend.Matchmaking do
         tickets
         |> held_by_claim()
         |> where(exists(from(l in Gamend.Lobbies.Lobby, where: l.id == ^lobby_id, select: 1)))
+        |> Repo.in_lock_order()
         |> Repo.update_all(set: [match_id: lobby_id, seated_at: now, updated_at: now])
 
       if assigned != length(tickets), do: Repo.rollback(:not_found)
@@ -897,6 +919,7 @@ defmodule Gamend.Matchmaking do
   defp cancel_queued(query, reason) do
     {count, cancelled} =
       query
+      |> Repo.in_lock_order()
       |> select([t], map(t, [:id, :user_id]))
       |> Repo.update_all(set: cancelled_fields())
 

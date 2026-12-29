@@ -70,7 +70,9 @@ defmodule Gamend.Lock do
       Gamend.Lock.serialize("word_guessed", lobby_id, fn ->
         {:ok, entry} = Gamend.KV.get("game_state", lobby_id: lobby_id)
         new_val = Map.update(entry.value, "guessed", [word], &[word | &1])
-        Gamend.KV.put("game_state", new_val, %{}, lobby_id: lobby_id)
+        # The gate (`before_kv_put`) runs in a process of its own, which must
+        # not wait for this transaction.
+        Gamend.KV.put("game_state", new_val, %{}, lobby_id: lobby_id, skip_hooks: true)
       end)
 
       # Using a predefined atom namespace
@@ -149,6 +151,28 @@ defmodule Gamend.Lock do
 
       _ ->
         raise "Gamend.Lock.serialize/3 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    `serialize/3` with options. `give_way: true` is for a section that deletes a
+    row others reference (a lobby, a party): when a row it cascades to is locked
+    it steps back and starts again, instead of deadlocking with that row's writer
+    (`Gamend.Repo.give_way/1`). `fun` may then run several times.
+    
+  """
+  @spec serialize(atom() | String.t(), String.t(), keyword(), (-> result)) ::
+          {:ok, result} | {:error, term()}
+        when result: term()
+  def serialize(_namespace, _resource_id, _opts, _fun) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error),
+          do: {:error, reason},
+          else: {:ok, Application.get_env(:gamend_sdk, :stub_result)}
+
+      _ ->
+        raise "Gamend.Lock.serialize/4 is a stub - only available at runtime on Gamend"
     end
   end
 end

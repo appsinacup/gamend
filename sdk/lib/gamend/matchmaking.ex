@@ -342,6 +342,24 @@ defmodule Gamend.Matchmaking do
   end
 
   @doc ~S"""
+    Locks the queued tickets a sweep is about to claim, all of them and in id
+    order, for a transaction that claims several matches. Claimed match by match
+    they were locked in the matcher's order, crosswise to a party leaving the
+    queue.
+    
+  """
+  @spec lock_for_claim([Ecto.UUID.t()]) :: :ok
+  def lock_for_claim(_ids) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        :ok
+
+      _ ->
+        raise "Gamend.Matchmaking.lock_for_claim/1 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Cancels queued tickets whose owner has been offline past the grace period.
     
     Reads `users.is_online` — the flag the user channel maintains — instead of

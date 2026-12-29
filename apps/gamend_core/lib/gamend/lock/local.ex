@@ -59,6 +59,10 @@ defmodule Gamend.Lock.Local do
     if Gamend.Repo.in_transaction?(), do: fun.(), else: trans_on_node(key, fun)
   end
 
+  @doc "Whether the calling process holds any key."
+  @spec holding?() :: boolean()
+  def holding?, do: Process.get(__MODULE__, %{}) != %{}
+
   defp hold(key, fun, fallback) do
     held = Process.get(__MODULE__, %{})
 

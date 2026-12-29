@@ -372,16 +372,15 @@ defmodule Gamend.Accounts.GuestMerge do
 
     _ = Buffer.reassign(guest_id, user_id)
 
-    Repo.update_all(from(e in Gamend.Analytics.Event, where: e.user_id == ^guest_id),
-      set: [user_id: user_id]
-    )
+    from(e in Gamend.Analytics.Event, where: e.user_id == ^guest_id)
+    |> Repo.in_lock_order()
+    |> Repo.update_all(set: [user_id: user_id])
 
     :ok = Gamend.Reports.merge_user(guest_id, user_id)
 
-    Repo.update_all(
-      from(n in Gamend.Notifications.Notification, where: n.recipient_id == ^guest_id),
-      set: [recipient_id: user_id]
-    )
+    from(n in Gamend.Notifications.Notification, where: n.recipient_id == ^guest_id)
+    |> Repo.in_lock_order()
+    |> Repo.update_all(set: [recipient_id: user_id])
   end
 
   # Read now, not from the struct the caller held: the host step may have

@@ -90,9 +90,15 @@ defmodule Gamend.Modules.ExampleTurnBased.Store do
     :ok
   end
 
-  defp locked(lobby_id, fun) do
-    {:ok, answer} = Lock.serialize(@key, lobby_id, fun)
-    answer
+  # A player whose account is deleted takes their result with them. One gone
+  # between the list of open results and its write rolls the whole write back,
+  # and the next try no longer lists it.
+  defp locked(lobby_id, fun, tries \\ 3) do
+    case Lock.serialize(@key, lobby_id, fun) do
+      {:ok, answer} -> answer
+      {:error, _rolled_back} when tries > 1 -> locked(lobby_id, fun, tries - 1)
+      {:error, reason} -> raise "duel of lobby #{lobby_id} not written: #{inspect(reason)}"
+    end
   end
 
   defp read(lobby_id) do
@@ -112,7 +118,7 @@ defmodule Gamend.Modules.ExampleTurnBased.Store do
   defp record_round(lobby_id, last_round) do
     for result <- open_results(lobby_id) do
       won = if last_round["winner"] == result.user_id, do: 1, else: 0
-      {:ok, _event} = Results.record(result, "round", won, last_round)
+      Results.record(result, "round", won, last_round)
     end
   end
 
@@ -120,8 +126,9 @@ defmodule Gamend.Modules.ExampleTurnBased.Store do
   defp close_results(lobby_id, outcome) do
     for result <- open_results(lobby_id) do
       won = if outcome["winner"] == result.user_id, do: 1, else: 0
-      {:ok, _event} = Results.record(result, "outcome", won, outcome)
-      {:ok, _result} = Results.finish(result)
+
+      with {:ok, _event} <- Results.record(result, "outcome", won, outcome),
+           do: Results.finish(result)
     end
 
     # A reward goes here, with an idempotency key made of the lobby's id:

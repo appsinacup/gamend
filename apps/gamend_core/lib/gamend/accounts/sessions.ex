@@ -249,7 +249,11 @@ defmodule Gamend.Accounts.Sessions do
           )
 
         ids = Enum.map(rows, & &1.id)
-        Repo.delete_all(from(t in UserToken, where: t.id in ^ids))
+
+        from(t in UserToken, where: t.id in ^ids)
+        |> Repo.in_lock_order(:update)
+        |> Repo.delete_all()
+
         Enum.each(ids, &Gamend.Cache.invalidate({:accounts, :user_token, &1}))
         rows
     end
@@ -349,6 +353,7 @@ defmodule Gamend.Accounts.Sessions do
 
     result =
       from(t in UserToken, where: t.user_id == ^user_id and t.context == ^TokenContext.session())
+      |> Repo.in_lock_order(:update)
       |> Repo.delete_all()
 
     Enum.each(token_ids, fn id ->

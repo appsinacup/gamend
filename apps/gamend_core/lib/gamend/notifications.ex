@@ -320,6 +320,7 @@ defmodule Gamend.Notifications do
     {marked, ids} =
       query
       |> where([n], n.read == false)
+      |> Repo.in_lock_order()
       |> select([n], n.id)
       |> Repo.update_all(set: [read: true, updated_at: DateTime.utc_now(:second)])
 
@@ -716,7 +717,9 @@ defmodule Gamend.Notifications do
   # `query`'s rows of `user_id`'s deleted, and the unread count told when
   # one of them was unread.
   defp delete_received(user_id, query) do
-    {deleted, reads} = query |> select([n], n.read) |> Repo.delete_all()
+    {deleted, reads} =
+      query |> Repo.in_lock_order(:update) |> select([n], n.read) |> Repo.delete_all()
+
     deleted_moved(user_id, false in reads)
     {deleted, nil}
   end

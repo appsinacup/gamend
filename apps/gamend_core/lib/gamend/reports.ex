@@ -618,12 +618,13 @@ defmodule Gamend.Reports do
   @doc "Move a guest's reports, those they filed and those about them, to the account they merged into."
   @spec merge_user(Ecto.UUID.t(), Ecto.UUID.t()) :: :ok
   def merge_user(guest_id, user_id) do
-    Repo.update_all(from(r in Report, where: r.user_id == ^guest_id), set: [user_id: user_id])
+    from(r in Report, where: r.user_id == ^guest_id)
+    |> Repo.in_lock_order()
+    |> Repo.update_all(set: [user_id: user_id])
 
-    Repo.update_all(
-      from(r in Report, where: r.kind == ^Player.key() and r.subject_ref == ^guest_id),
-      set: [subject_ref: user_id]
-    )
+    from(r in Report, where: r.kind == ^Player.key() and r.subject_ref == ^guest_id)
+    |> Repo.in_lock_order()
+    |> Repo.update_all(set: [subject_ref: user_id])
 
     :ok
   end

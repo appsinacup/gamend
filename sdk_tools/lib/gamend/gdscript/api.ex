@@ -566,7 +566,7 @@ defmodule Gamend.GDScript.API do
       "webrtc_enabled_lobby_ids" => [0],
       "write_webrtc_config" => [2]
     },
-    "Lock" => %{"exclusive" => [3], "serialize" => [3]},
+    "Lock" => %{"exclusive" => [3], "serialize" => [3, 4]},
     "MatchSeating" => %{
       "default" => [0, 1],
       "dump" => [1],
@@ -590,6 +590,7 @@ defmodule Gamend.GDScript.API do
       "join" => [2, 3, 4],
       "list_queued_by_params" => [0],
       "list_tickets" => [0, 1],
+      "lock_for_claim" => [1],
       "prune_offline" => [0],
       "queued_params" => [1],
       "replace_ticket" => [5],

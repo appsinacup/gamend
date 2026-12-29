@@ -32,6 +32,7 @@ The server stores and sends UTC; the reader's zone is known in their browser
 - Advisory lock namespaces go in `Gamend.Repo.AdvisoryLock` `@namespaces` before `Gamend.Lock.serialize/3` can use them.
 - Any read-modify-write (merging a map, checking capacity before insert) must hold a lock. Plain "set field X" writes do not.
 - A rule ("one per player", "pays once", "at most N") is enforced by the write itself, not by a read before it: a unique index, else `Gamend.Repo.compare_and_set/2` with the precondition in its `where`, else a lock keyed on the entity the rule belongs to. A check through the cache or outside the transaction only refuses early. Decide what comes next from the row the write answers, not from a struct read before it. Details in AGENTS.md, Locks.
+- A delete that cascades runs in `Gamend.Repo.give_way/1`, and a write of several rows goes through `Gamend.Repo.in_lock_order/2`, so it cannot deadlock with a request writing one of them. Details in AGENTS.md, Locks.
 - Background work (sweeps, schedulers) as a supervised GenServer — add it to `GamendWeb.HostSupervision.children/1`, which every host (this repo and the starter) starts. A host-only process goes in that function's `:extra` option instead.
 
 ## Named strings

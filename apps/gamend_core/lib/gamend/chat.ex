@@ -904,6 +904,7 @@ defmodule Gamend.Chat do
       from(m in Message,
         where: m.chat_type == ^chat_type and m.chat_ref_id == ^chat_ref_id
       )
+      |> Repo.in_lock_order(:update)
       |> Repo.delete_all()
 
     invalidate_chat_cache(chat_type, chat_ref_id)
@@ -916,6 +917,7 @@ defmodule Gamend.Chat do
     from(c in ReadCursor,
       where: c.chat_type == ^chat_type and c.chat_ref_id == ^chat_ref_id
     )
+    |> Repo.in_lock_order(:update)
     |> Repo.delete_all()
   end
 
@@ -943,6 +945,7 @@ defmodule Gamend.Chat do
           (m.chat_type == ^ChatType.friend() and m.sender_id == ^user_b_id and
              m.chat_ref_id == ^user_a_id)
     )
+    |> Repo.in_lock_order(:update)
     |> Repo.delete_all()
 
     # Delete read cursors for both users
@@ -953,6 +956,7 @@ defmodule Gamend.Chat do
           (c.chat_type == ^ChatType.friend() and c.user_id == ^user_b_id and
              c.chat_ref_id == ^user_a_id)
     )
+    |> Repo.in_lock_order(:update)
     |> Repo.delete_all()
 
     invalidate_chat_cache(ChatType.friend(), user_a_id)

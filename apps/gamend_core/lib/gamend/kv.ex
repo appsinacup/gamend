@@ -466,7 +466,7 @@ defmodule Gamend.KV do
   def delete_lobby_entries(lobby_id) when is_binary(lobby_id) do
     scoped = where(Entry, [e], e.lobby_id == ^lobby_id)
     entries = scoped |> select([e], {e.key, e.user_id}) |> Repo.all()
-    {count, _} = Repo.delete_all(scoped)
+    {count, _} = scoped |> Repo.in_lock_order(:update) |> Repo.delete_all()
 
     Gamend.AfterCommit.defer(fn ->
       Enum.each(entries, fn {key, user_id} ->
@@ -509,6 +509,7 @@ defmodule Gamend.KV do
       {count, _} =
         Entry
         |> where([e], e.user_id == ^user_id and e.lobby_id == ^lobby_id)
+        |> Repo.in_lock_order(:update)
         |> Repo.delete_all()
 
       Enum.each(keys, fn key ->
@@ -903,7 +904,9 @@ defmodule Gamend.KV do
 
       rows ->
         ids = Enum.map(rows, &elem(&1, 0))
-        {count, _} = Repo.delete_all(from(e in Entry, where: e.id in ^ids))
+
+        {count, _} =
+          Repo.delete_all_giving_way(from(e in Entry, where: e.id in ^ids))
 
         for {_id, key, user_id, lobby_id} <- rows do
           _ = Gamend.Cache.invalidate(cache_key(key, user_id, lobby_id))

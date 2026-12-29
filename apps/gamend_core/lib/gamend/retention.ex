@@ -439,8 +439,7 @@ defmodule Gamend.Retention do
   defp prune_older_than(schema, days) do
     cutoff = DateTime.add(DateTime.utc_now(:second), -days, :day)
 
-    {count, _} = Repo.delete_all(from(r in schema, where: r.inserted_at < ^cutoff))
-    count
+    delete_in_batches(from(r in schema, where: r.inserted_at < ^cutoff))
   end
 
   # Results with their events, by when the play began. In batches, each its
@@ -486,8 +485,7 @@ defmodule Gamend.Retention do
 
     if is_integer(days) and days > 0 do
       cutoff = cutoff(days)
-      {count, _} = Repo.delete_all(from(e in ClientEvent, where: e.inserted_at < ^cutoff))
-      count
+      delete_in_batches(from(e in ClientEvent, where: e.inserted_at < ^cutoff))
     else
       0
     end
@@ -517,13 +515,13 @@ defmodule Gamend.Retention do
       0
     else
       {lobby_count, _} =
-        Repo.delete_all(from(l in SessionLobby, where: l.client_session_id in ^ids))
+        Repo.delete_all_giving_way(from(l in SessionLobby, where: l.client_session_id in ^ids))
 
       {vitals_count, _} =
-        Repo.delete_all(from(v in Vitals, where: v.client_session_id in ^ids))
+        Repo.delete_all_giving_way(from(v in Vitals, where: v.client_session_id in ^ids))
 
       {session_count, _} =
-        Repo.delete_all(from(s in ClientSession, where: s.client_session_id in ^ids))
+        Repo.delete_all_giving_way(from(s in ClientSession, where: s.client_session_id in ^ids))
 
       lobby_count + vitals_count + session_count
     end
@@ -539,11 +537,7 @@ defmodule Gamend.Retention do
 
     if is_integer(days) and days > 0 do
       cutoff = cutoff(days)
-
-      {count, _} =
-        Repo.delete_all(from(t in Gamend.Push.PushToken, where: t.updated_at < ^cutoff))
-
-      count
+      delete_in_batches(from(t in Gamend.Push.PushToken, where: t.updated_at < ^cutoff))
     else
       0
     end
@@ -999,7 +993,7 @@ defmodule Gamend.Retention do
     if ids == [] do
       acc
     else
-      {count, _} = Repo.delete_all(from(r in queryable, where: r.id in ^ids))
+      {count, _} = Repo.delete_all_giving_way(from(r in queryable, where: r.id in ^ids))
 
       if length(ids) < batch(), do: acc + count, else: delete_in_batches(queryable, acc + count)
     end

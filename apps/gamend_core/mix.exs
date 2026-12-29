@@ -114,7 +114,10 @@ defmodule GamendCore.MixProject do
       # so no host has to set `:elixir, :time_zone_database`.
       {:tz, "~> 0.28"},
       {:corsica, "~> 2.0"},
-      {:mdex, "~> 0.13"},
+      # MDEx leaves its parser to the app: without `mdex_native` it compiles and
+      # raises on the first render. Pinned to the minor, as 0.x minors break.
+      {:mdex, "~> 0.16.0"},
+      {:mdex_native, "~> 0.5"},
       # Syntax highlighting engine MDEx delegates to; without it fenced code
       # renders as undifferentiated text.
       {:lumis, "~> 0.10"},

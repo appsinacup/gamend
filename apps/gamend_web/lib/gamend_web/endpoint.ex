@@ -188,7 +188,9 @@ defmodule GamendWeb.Endpoint do
     key = {__MODULE__, :parsers, length}
 
     Gamend.PersistentTerm.fill(key, fn ->
-      Plug.Parsers.init(Keyword.put(@parsers_opts, :length, length))
+      # `:length` is what a multipart body keeps in memory, `:file_length` its
+      # files: one setting is the limit of both.
+      Plug.Parsers.init([length: length, file_length: length] ++ @parsers_opts)
     end)
   end
 

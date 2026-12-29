@@ -158,7 +158,7 @@ email confirms nothing and spends nothing.
   | {:error, :invalid_code | {:locked, pos_integer()} | Ecto.Changeset.t()}
 ```
 
-The code `request_login_code/2` sent: signed in, as the magic link signs in
+The code `request_login_code/4` sent: signed in, as the magic link signs in
 (`Gamend.Accounts.login_user_by_magic_link/1`). A confirmed account keeps
 its password and sessions; one not yet confirmed is confirmed, its password
 dropped and every earlier token revoked, for the reasons that function
@@ -250,14 +250,20 @@ after the inbox is proved: with the code, or in the settings the link opens.
 # `request_login_code`
 
 ```elixir
-@spec request_login_code(String.t(), (String.t() -&gt; String.t()), module()) :: :ok
+@spec request_login_code(String.t(), (String.t() -&gt; String.t()), module(), keyword()) ::
+  :ok
 ```
 
-The magic link of a game client, which has no page to open a link in
-(`POST /api/v1/login/code`): the account at `email` is emailed six digits
-that `login_user_by_code/2` signs in with. Answers as
-`request_password_reset/3` does: always `:ok`, at most one email per
-account per minute, only the newest code works.
+The account at `email` is emailed six digits that `login_user_by_code/2`
+signs in with, typed on the site's log-in page or in a game
+(`POST /api/v1/login/code`). Answers as `request_password_reset/3` does:
+always `:ok`, at most one email per account per minute, only the newest
+code works.
+
+With `link: true` (the site) the email carries a magic link too, `url_fun`'s
+(`Gamend.Accounts.login_user_by_magic_link/1`): one press where the email is
+read, and the way in for an address whose codes and passwords are locked by
+someone else's guesses.
 
 # `request_password_reset`
 

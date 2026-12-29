@@ -53,6 +53,22 @@ Rows go with their session (`Gamend.Retention`).
 
 The log category whose lines carry vitals.
 
+# `count_devices`
+
+```elixir
+@spec count_devices(keyword()) :: non_neg_integer()
+```
+
+How many rows `devices/1`'s filters hold, every page.
+
+# `count_screens`
+
+```elixir
+@spec count_screens(keyword()) :: non_neg_integer()
+```
+
+How many screens `screens/1`'s filters hold, every page.
+
 # `devices`
 
 ```elixir
@@ -65,7 +81,7 @@ the share of frames over 16.7 and 33 ms, the longest frame, the frames and
 the runs, slowest p95 first.
 
 `opts`: `:platform`, `:app_version`, `:build` (`""` for any), `:since` (a
-`DateTime`; rows updated after it), `:limit` (default 50).
+`DateTime`; rows updated after it), `:page` and `:page_size` (default 50).
 
 # `options`
 

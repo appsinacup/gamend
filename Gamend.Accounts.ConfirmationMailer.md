@@ -33,7 +33,8 @@ and runs now, with a placeholder; `notifier` delivers. `opts` go to
 `Oban.Worker.new/2` (a resend passes `:unique`), but for `code:`, which
 sends only six digits, to an account confirmed or not: `:reset` to set a
 new password (`Registration.request_password_reset/3`), `:login` to sign
-in (`Registration.request_login_code/3`).
+in (`Registration.request_login_code/4`), beside a magic link with
+`link: true`, whose URL is then `confirmation_url_fun`'s.
 
 ---
 

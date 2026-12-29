@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1672">
+    <meta name="project" content="gamend_core v1.1.1675">
 
 
-    <title>Gamend.Accounts.ConfirmationMailer — gamend_core v1.1.1672</title>
+    <title>Gamend.Accounts.ConfirmationMailer — gamend_core v1.1.1675</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-6F09B7CF.js"></script>
+    <script defer src="dist/sidebar_items-E2A829D8.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1672
+          v1.1.1675
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Accounts.<wbr />ConfirmationMailer</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1672)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1675)</small>
 
     </h1>
 
@@ -151,7 +151,8 @@ and runs now, with a placeholder; <code class="inline">notifier</code> delivers.
 <code class="inline">Oban.Worker.new/2</code> (a resend passes <code class="inline">:unique</code>), but for <code class="inline">code:</code>, which
 sends only six digits, to an account confirmed or not: <code class="inline">:reset</code> to set a
 new password (<code class="inline">Registration.request_password_reset/3</code>), <code class="inline">:login</code> to sign
-in (<code class="inline">Registration.request_login_code/3</code>).</p></div>
+in (<code class="inline">Registration.request_login_code/4</code>), beside a magic link with
+<code class="inline">link: true</code>, whose URL is then <code class="inline">confirmation_url_fun</code>'s.</p></div>
 
     </div>
 
@@ -183,7 +184,7 @@ in (<code class="inline">Registration.request_login_code/3</code>).</p></div>
       <h1 class="signature" translate="no">new_for(user, confirmation_url_fun, notifier \\ UserNotifier, opts \\ [])</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/confirmation_mailer.ex#L43" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/confirmation_mailer.ex#L48" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -209,7 +210,8 @@ and runs now, with a placeholder; <code class="inline">notifier</code> delivers.
 <code class="inline">Oban.Worker.new/2</code> (a resend passes <code class="inline">:unique</code>), but for <code class="inline">code:</code>, which
 sends only six digits, to an account confirmed or not: <code class="inline">:reset</code> to set a
 new password (<code class="inline">Registration.request_password_reset/3</code>), <code class="inline">:login</code> to sign
-in (<code class="inline">Registration.request_login_code/3</code>).</p>
+in (<code class="inline">Registration.request_login_code/4</code>), beside a magic link with
+<code class="inline">link: true</code>, whose URL is then <code class="inline">confirmation_url_fun</code>'s.</p>
   </section>
 </section>
 
@@ -221,9 +223,9 @@ in (<code class="inline">Registration.request_login_code/3</code>).</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1672">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1675">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1672">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1675">Hex Preview</a>
 
             </span>
 

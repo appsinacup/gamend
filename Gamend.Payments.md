@@ -47,10 +47,10 @@ Counts `list_user_entitlements/2`'s entitlements; takes `:include_inactive`.
 # `count_user_purchases`
 
 ```elixir
-@spec count_user_purchases(Ecto.UUID.t()) :: non_neg_integer()
+@spec count_user_purchases(Ecto.UUID.t(), keyword()) :: non_neg_integer()
 ```
 
-Counts a user's purchases, whatever their status.
+Counts `list_user_purchases/2`'s purchases; takes `:unpaid`.
 
 # `create_product`
 
@@ -304,6 +304,7 @@ The user's entitlements, by key: active ones only unless
 
 A user's purchases, newest first, whatever their status. One page with
 `:page` (and `:page_size`), else the newest `:limit` (100, at most 250).
+`unpaid: false` leaves out the checkouts that ended with nothing paid.
 
 # `mark_event_processed`
 

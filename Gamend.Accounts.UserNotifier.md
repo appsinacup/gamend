@@ -29,8 +29,8 @@ sweep; signing in resets the clock, so the action the mail asks for is just
 
 # `deliver_login_code`
 
-Deliver the six digits a game signs in with: the magic link of a client
-with no page to open a link in.
+Deliver the six digits that log in, typed on the site's log-in page or in
+a game; with `url`, a magic link beside them.
 
 # `deliver_login_instructions`
 

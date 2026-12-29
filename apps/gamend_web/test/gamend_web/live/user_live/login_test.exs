@@ -29,7 +29,10 @@ defmodule GamendWeb.UserLive.LoginTest do
         assert has_element?(lv, ~s(p a.link[href="/terms"]), "Terms")
         assert has_element?(lv, ~s(p a.link[href="/privacy"]), "Privacy Policy")
 
-        assert lv |> element("p", "By continuing") |> render() |> LazyHTML.from_fragment()
+        assert lv
+               |> element("p", "By continuing")
+               |> render()
+               |> LazyHTML.from_fragment()
                |> LazyHTML.text() ==
                  "By continuing you agree to the Terms and the Privacy Policy."
       end

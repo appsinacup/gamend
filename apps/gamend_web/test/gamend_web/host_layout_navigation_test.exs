@@ -330,7 +330,13 @@ defmodule GamendWeb.HostLayoutNavigationTest do
       )
 
     places =
-      for mark <- ["/users/settings", "/classes", "/notifications", "phx:set-theme", "/users/log_out"] do
+      for mark <- [
+            "/users/settings",
+            "/classes",
+            "/notifications",
+            "phx:set-theme",
+            "/users/log_out"
+          ] do
         {at, _} = :binary.match(html, mark)
         at
       end

@@ -875,7 +875,7 @@ defmodule GamendWeb.CoreComponents do
       )
 
     ~H"""
-    <p class="text-center text-sm text-muted"><%= for part <- @parts do %>{terms_part(part)}<% end %></p>
+    <p phx-no-format class="text-center text-sm text-muted"><%= for part <- @parts do %>{terms_part(part)}<% end %></p>
     """
   end
 

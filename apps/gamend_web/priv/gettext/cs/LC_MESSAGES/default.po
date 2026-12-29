@@ -27,7 +27,7 @@ msgstr "Zkontroluj e-mail"
 #: lib/gamend_web/live/user_live/login.ex
 #, elixir-autogen, elixir-format
 msgid "Email me a login code"
-msgstr "Pošlete mi přihlašovací kód"
+msgstr "Pošli mi přihlašovací kód"
 
 #: lib/gamend_web/live/user_live/login.ex
 #, elixir-autogen, elixir-format

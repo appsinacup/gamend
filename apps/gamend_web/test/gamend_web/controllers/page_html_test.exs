@@ -143,7 +143,7 @@ defmodule GamendWeb.PresentationPageTest do
       assert html =~ "transform: translateY(100dvh);"
 
       assert html =~
-               ~s(class="relative z-10 mx-auto grid w-full gap-y-4 px-4 sm:px-6 lg:px-8 max-w-2xl md:max-w-3xl lg:max-w-4xl xl:max-w-6xl")
+               ~s|class="relative z-10 mx-auto grid w-full gap-y-4 px-(--page-gutter) max-w-2xl md:max-w-3xl lg:max-w-4xl xl:max-w-6xl"|
     end
 
     test "does not render scroll cue when no sections follow hero" do

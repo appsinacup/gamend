@@ -31,7 +31,10 @@ defmodule GamendWeb.UserLive.Login do
               <% @reauth? -> %>
                 {gettext("Confirm")}
               <% true -> %>
-                <.link navigate={~p"/users/register"} class="text-primary font-semibold hover:underline">
+                <.link
+                  navigate={~p"/users/register"}
+                  class="text-primary font-semibold hover:underline"
+                >
                   {gettext("Register")}
                 </.link>
             <% end %>

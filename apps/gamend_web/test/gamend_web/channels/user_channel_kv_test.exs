@@ -458,7 +458,9 @@ defmodule GamendWeb.UserChannelKvTest do
 
       {:ok, _} = Gamend.Quests.report_event(user.id, "row_event")
 
-      assert_push "kv_updated", %{key: "quests", data: %{"quests" => moved}}
+      # The row is read again off the caller's process: a loaded machine takes
+      # longer than the default 100 ms.
+      assert_push "kv_updated", %{key: "quests", data: %{"quests" => moved}}, 2_000
 
       assert %{"progress" => %{"status" => _}} =
                Enum.find(moved, &(&1["title"] == "Row quest"))

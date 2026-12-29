@@ -5,7 +5,9 @@ defmodule GamendWeb.Plugs.RequestTimerTest do
 
   setup do
     old = Application.get_env(:gamend_web, :slow_request_threshold_ms, :unset)
-    Application.put_env(:gamend_web, :slow_request_threshold_ms, -1.0)
+    # Every request is slow here. Far below zero: a body read before the timer
+    # starts is taken off a duration that never held it.
+    Application.put_env(:gamend_web, :slow_request_threshold_ms, -60_000.0)
 
     on_exit(fn ->
       case old do

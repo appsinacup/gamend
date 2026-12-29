@@ -348,6 +348,11 @@ per character. Its entitlement is `"<key>:<subject>"`, the subject being
 the purchase's `metadata["subject"]`, so one user may hold it for several
 subjects. Plan upgrades (`Upgrades`) never apply to one.
 
+`"per_subject": "purchase"` is a product whose every purchase is its own (a
+gift bought for a friend, again and again). A checkout still names the
+subject; an app store's receipt names none, so the server makes one from
+the receipt.
+
 # `product_entitlement_key`
 
 ```elixir

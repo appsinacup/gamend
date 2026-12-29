@@ -48,6 +48,10 @@ defmodule Gamend.Payments do
   @error "error"
   @invalid ProviderErrorCode.invalid()
 
+  # `grant_config["per_subject"]` of a product each purchase of which is its
+  # own (`per_subject?/1`).
+  @per_purchase "purchase"
+
   @store_validation_providers ~w(apple google steam)
 
   # Cached catalog/ledger reads keyed by per-entity version counters bumped on
@@ -596,6 +600,8 @@ defmodule Gamend.Payments do
          {:ok, external_id} <- Params.required_value(validation, "product_id"),
          {:ok, transaction_id} <- Params.required_value(validation, "transaction_id"),
          %ProviderProduct{} = provider_product <- get_provider_product(provider, external_id) do
+      validation = name_receipt(validation, provider_product.product, transaction_id)
+
       # An early refusal only, before the `before_purchase` hook: the check
       # that decides is repeated under the receipt's lock, with the insert.
       case receipt_claim(user, provider, transaction_id, validation) do
@@ -614,6 +620,19 @@ defmodule Gamend.Payments do
     else
       nil -> {:error, :provider_product_not_found}
       {:error, reason} -> {:error, reason}
+    end
+  end
+
+  # The subject of a product sold once per purchase: the receipt's own, the
+  # same however often it is validated. A digest, as a Play token is longer
+  # than an entitlement's key may be.
+  defp name_receipt(validation, %Product{} = product, transaction_id) do
+    if per_subject(product) == @per_purchase do
+      digest = :crypto.hash(:sha256, "#{validation["product_id"]}:#{transaction_id}")
+      subject = digest |> binary_part(0, 16) |> Base.encode16(case: :lower)
+      Map.put(validation, "metadata", %{"subject" => subject})
+    else
+      validation
     end
   end
 
@@ -1384,11 +1403,18 @@ defmodule Gamend.Payments do
   per character. Its entitlement is `"<key>:<subject>"`, the subject being
   the purchase's `metadata["subject"]`, so one user may hold it for several
   subjects. Plan upgrades (`Upgrades`) never apply to one.
+
+  `"per_subject": "purchase"` is a product whose every purchase is its own (a
+  gift bought for a friend, again and again). A checkout still names the
+  subject; an app store's receipt names none, so the server makes one from
+  the receipt.
   """
   @spec per_subject?(Product.t()) :: boolean()
-  def per_subject?(%Product{grant_config: config}) do
+  def per_subject?(%Product{} = product), do: per_subject(product) in [true, @per_purchase]
+
+  defp per_subject(%Product{grant_config: config}) do
     config = config || %{}
-    (config["per_subject"] || config[:per_subject]) == true
+    config["per_subject"] || config[:per_subject]
   end
 
   @doc "The subject a purchase's or a checkout's `metadata` names, or nil."
@@ -1961,6 +1987,7 @@ defmodule Gamend.Payments do
       "amount" => validation["amount"],
       "environment" => validation["environment"] || ProviderConfig.environment(),
       "expires_at" => Params.parse_datetime(validation["expires_at"]),
+      "metadata" => Map.take(validation["metadata"] || %{}, ["subject"]),
       "raw_provider_payload" => validation["raw_payload"] || validation
     }
 

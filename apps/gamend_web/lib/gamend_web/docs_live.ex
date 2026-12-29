@@ -490,7 +490,7 @@ defmodule GamendWeb.DocsLive do
         <%!-- `.header back=` is the same Back button as every other page with a
               parent, on the title's own line rather than a stray text link
               floating above it. --%>
-        <.header back={@index_path} class="flex items-center gap-3">
+        <.header back={@index_path} class="flex items-center gap-3 max-sm:text-xl">
           <.icon
             name={@guide.icon}
             class={"size-8 shrink-0 opacity-80 #{page_color(@guide, @category)}"}

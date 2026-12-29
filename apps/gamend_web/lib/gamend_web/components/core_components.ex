@@ -1011,9 +1011,11 @@ defmodule GamendWeb.CoreComponents do
       <div>
         <%!-- The back button sits ON the title line, not above it as a stray
               text link: one place, one shape, on every page that has a parent. --%>
-        <div :if={@back || @back_href} class="flex flex-wrap items-center gap-3">
-          <.back_link navigate={@back} href={@back_href} label={@back_label} />
-          <.page_title class={@class} icon={@icon} tone={@tone}>
+        <div :if={@back || @back_href} class="flex items-center gap-3">
+          <span class="shrink-0">
+            <.back_link navigate={@back} href={@back_href} label={@back_label} />
+          </span>
+          <.page_title class={["min-w-0", @class]} icon={@icon} tone={@tone}>
             {render_slot(@inner_block)}
           </.page_title>
         </div>

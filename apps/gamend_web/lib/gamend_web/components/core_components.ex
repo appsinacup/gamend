@@ -1038,6 +1038,10 @@ defmodule GamendWeb.CoreComponents do
   attr :class, :any, default: "btn btn-ghost btn-sm max-sm:btn-circle sm:btn-surface"
   attr :always, :boolean, default: false, doc: "drawn even where the host turns Back off"
 
+  attr :from, :list,
+    default: [],
+    doc: "the paths Back returns to, not the link, when the reader came from one or from under it"
+
   @doc """
   The Back button. Every page under another page has one at the start of its
   title row, its link one step up the page's own trail: a server to the
@@ -1045,11 +1049,15 @@ defmodule GamendWeb.CoreComponents do
   an admin section to `/admin`. A page one step under home (what the navbar,
   the footer or the account menu opens: a list, the blog, the guides' index,
   settings, sign-in) has none: the navigation on screen is its way out
-  (2026-11-07, user). A click goes back to the page the reader came from
-  instead, when they came by a click inside the site (`back_link.js`, on
-  `data-back`): from a finished round's results, Back is the round, not the
-  progress page. Arriving from elsewhere, in a new tab or in another
-  language, it follows the link.
+  (2026-11-07, user). A click goes to that parent, never through history
+  (2026-12-30, user); come from the parent, it is as the reader left it, its
+  scroll and its filters (`back_link.js`, on `data-back`).
+
+  Pass `from` on a page opened from anywhere, or from the end of something:
+  the paths it goes back to when the reader came from one of them, or from a
+  page under it (`"/"`: from any page). A result names the games, so Back
+  from a finished round's results is the round; opened from the progress
+  page, it is the link. The paths are in the reader's locale, as the link is.
 
   The word from `sm` up; a phone gets the arrow alone, which is the whole
   meaning, and the room goes to the heading. `sr-only`, not `hidden`, so it
@@ -1062,8 +1070,7 @@ defmodule GamendWeb.CoreComponents do
   Pass `patch` where the parent is the same page under another query:
   `back_link.js` walks past entries of the current path, so it is not marked
   `data-back` and the link is followed. A child with a path of its own (a
-  group at `/users/groups/<owner>/<slug>`) takes `navigate`, so Back returns
-  to the list it was opened from.
+  group at `/users/groups/<owner>/<slug>`) takes `navigate`.
 
   A host whose navigation is always on screen (a sidebar, a tab bar) turns
   every Back off with `config :gamend_web, :back_link, false`: the button
@@ -1087,6 +1094,7 @@ defmodule GamendWeb.CoreComponents do
       class={@class}
       title={@label || gettext("Back")}
       data-back={is_nil(@patch)}
+      data-back-from={@from != [] && Enum.join(@from, " ")}
     >
       <.icon name="hero-arrow-left-solid" class="size-4 rtl:-scale-x-100" />
       <span class="sr-only sm:not-sr-only">{@label || gettext("Back")}</span>

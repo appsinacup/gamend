@@ -661,8 +661,8 @@ function nativeScrollRestoreOnReload() {
 }
 nativeScrollRestoreOnReload()
 
-// Back returns to the page the reader came from, when that was a click
-// inside the site; else its link, the page's trail (`back_link.js`).
+// Back goes one step up the page's trail, its link: the parent as the reader
+// left it where they came from it (`back_link.js`).
 startBackLink()
 startPopoverBackdrop()
 // Before the socket: a patch on connect may move an open popover.

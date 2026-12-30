@@ -1,22 +1,27 @@
-// The Back button (`CoreComponents.back_link/1`, `data-back`) goes where the
-// reader came from when they came by a click inside the site, and up the
-// page's own trail when they did not (a link from elsewhere, a new tab, a
-// reload of the first page). Its `href` is the trail: what a crawler, a
-// middle click and a browser without the Navigation API get.
+// The Back button (`CoreComponents.back_link/1`, `data-back`) goes to its
+// link, one step up the page's own trail (user, 2026-12-30: never through
+// history). When that parent is also the page the reader just left, Back
+// returns to that entry instead of loading a new one, so the list is as they
+// left it: its scroll, its filters.
 //
-// The Navigation API lists this tab's history entries of this origin,
-// contiguous with the current one, so an empty list behind the current entry
-// means the reader arrived from outside. Each entry is tagged with the page's
+// A page that is opened from anywhere, or from the end of something, names
+// the pages it goes back to (`data-back-from`, paths apart by a space: a
+// path stands for itself and all under it, `/` for every page): come from
+// one of those, Back returns there; from any other, its link.
+//
+// The page just left is the nearest history entry of another path, sign-in
+// pages apart. The Navigation API lists this tab's entries of this origin,
+// contiguous with the current one, so none behind the current entry means
+// the reader arrived from outside. Each entry is tagged with the page's
 // language as it is entered: a locale switch is a new page in another
 // language, and Back must not switch it back. An untagged entry (from before
 // this script, or a browser that dropped the state) is not trusted.
 //
 // A browser without the Navigation API, or one whose entries carry no tag,
-// gets the page's own record instead (2026-10-16: Back opened the hub there
-// after a click from the home page): the same-site page that linked to this
-// one (`document.referrer`, when the tab has an entry before this one), then
-// every LiveView navigation since (`phx:navigate`). Back walks it the same
-// way and goes there with `history.go`.
+// gets the page's own record instead (2026-10-16): the same-site page that
+// linked to this one (`document.referrer`, when the tab has an entry before
+// this one), then every LiveView navigation since (`phx:navigate`). It is
+// walked the same way, and `history.go` goes there.
 
 const LANG_KEY = "gamend_lang"
 
@@ -46,10 +51,19 @@ export function localeOf(path) {
   return match ? match[1].toLowerCase() : ""
 }
 
-// How many entries back the page's own record says to go (0: the trail).
+// Where Back may return to rather than load its link: the link's own page,
+// and what `from` names (`data-back-from`).
+export function returnsTo(href, from) {
+  const parent = pathOf(href)
+  const roots = (from || "").split(/\s+/).map(pathOf).filter((root) => root !== null)
+  return (path) =>
+    path === parent || roots.some((root) => root === "/" || path === root || path.startsWith(root + "/"))
+}
+
+// How many entries back the page's own record says to go (0: the link).
 // `trail` is paths oldest first, `index` the current one's; walked as
 // `backEntry/3` walks the Navigation API's entries.
-export function fallbackSteps(trail, index) {
+export function fallbackSteps(trail, index, returns) {
   if (!Array.isArray(trail) || !Number.isInteger(index) || index < 1 || index >= trail.length) {
     return 0
   }
@@ -61,7 +75,7 @@ export function fallbackSteps(trail, index) {
     const path = trail[i]
     if (typeof path !== "string") return 0
     if (path === here || isAuthPath(path)) continue
-    return localeOf(path) === localeOf(here) ? index - i : 0
+    return localeOf(path) === localeOf(here) && returns(path) ? index - i : 0
   }
 
   return 0
@@ -109,11 +123,12 @@ function startRecord(win, doc) {
   return record
 }
 
-// The entry Back returns to, or null for the page's own trail. `entries` are
-// `{key, url, lang}` oldest first, `index` the current one's. Entries of the
+// The entry Back returns to, or null for its link. `entries` are
+// `{key, url, lang}` oldest first, `index` the current one's, `returns`
+// whether a path is one to return to (`returnsTo/2`). Entries of the
 // current page (the same path under another query: a game's settings, a
 // search) are walked past, so Back leaves the page.
-export function backEntry(entries, index, lang) {
+export function backEntry(entries, index, lang, returns) {
   if (!Array.isArray(entries) || !Number.isInteger(index) || index < 1 || index >= entries.length) {
     return null
   }
@@ -126,7 +141,7 @@ export function backEntry(entries, index, lang) {
     const path = pathOf(entry?.url)
     if (path === null) return null
     if (path === here || isAuthPath(path)) continue
-    return entry.lang === lang ? entry : null
+    return entry.lang === lang && returns(path) ? entry : null
   }
 
   return null
@@ -147,9 +162,16 @@ export function startBackLink(win = window, doc = document) {
   const api = !!nav && typeof nav.entries === "function" && typeof nav.traverseTo === "function"
   const lang = doc.documentElement.lang || ""
 
+  // The Back link a plain click is on, or null.
+  const linkOf = (event) => {
+    if (event.defaultPrevented || event.button !== 0) return null
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null
+    return event.target && typeof event.target.closest === "function" ? event.target.closest("a[data-back]") : null
+  }
+
   // Back by the page's own record; false when it has nowhere to go.
-  const backByRecord = (event) => {
-    const steps = fallbackSteps(record.trail, record.index)
+  const backByRecord = (event, returns) => {
+    const steps = fallbackSteps(record.trail, record.index, returns)
     if (!steps) return false
     event.preventDefault()
     event.stopPropagation()
@@ -161,10 +183,8 @@ export function startBackLink(win = window, doc = document) {
     win.addEventListener(
       "click",
       (event) => {
-        if (event.defaultPrevented || event.button !== 0) return
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-        const link = event.target && typeof event.target.closest === "function" ? event.target.closest("a[data-back]") : null
-        if (link) backByRecord(event)
+        const link = linkOf(event)
+        if (link) backByRecord(event, returnsTo(link.href, link.dataset.backFrom))
       },
       true,
     )
@@ -191,11 +211,9 @@ export function startBackLink(win = window, doc = document) {
   win.addEventListener(
     "click",
     (event) => {
-      if (event.defaultPrevented || event.button !== 0) return
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-
-      const link = event.target && typeof event.target.closest === "function" ? event.target.closest("a[data-back]") : null
+      const link = linkOf(event)
       if (!link) return
+      const returns = returnsTo(link.href, link.dataset.backFrom)
 
       const current = nav.currentEntry
       if (!current) return
@@ -206,16 +224,16 @@ export function startBackLink(win = window, doc = document) {
         lang: stateOf(entry)?.[LANG_KEY],
       }))
 
-      const target = backEntry(entries, current.index, lang)
+      const target = backEntry(entries, current.index, lang, returns)
       if (!target) {
-        backByRecord(event)
+        backByRecord(event, returns)
         return
       }
 
       event.preventDefault()
       event.stopPropagation()
 
-      // An entry that cannot be reached any more: the trail, as without this.
+      // An entry that cannot be reached any more: the link, as without this.
       nav.traverseTo(target.key).committed.catch(() => win.location.assign(link.href))
     },
     true,

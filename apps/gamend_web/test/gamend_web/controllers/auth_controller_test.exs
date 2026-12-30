@@ -665,6 +665,39 @@ defmodule GamendWeb.AuthControllerTest do
     assert redirected_to(conn) =~ "steamcommunity.com/openid"
   end
 
+  describe "steam callback address" do
+    setup do
+      previous = Application.get_env(:gamend_web, GamendWeb.Http, [])
+      others = Keyword.put(previous, :other_hosts, ["play.mygame.com"])
+      Application.put_env(:gamend_web, GamendWeb.Http, others)
+      on_exit(fn -> Application.put_env(:gamend_web, GamendWeb.Http, previous) end)
+      %{own: GamendWeb.endpoint().url() <> "/auth/steam/callback"}
+    end
+
+    defp steam_addresses(conn) do
+      query = conn |> redirected_to() |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
+      [return_to, _state] = String.split(query["openid.return_to"], "?", parts: 2)
+      {return_to, query["openid.realm"]}
+    end
+
+    test "is the server's own for a host it was not given", %{conn: conn, own: own} do
+      assert %{conn | host: "evil.test"} |> get("/auth/steam") |> steam_addresses() == {own, own}
+
+      callback = get(%{conn | host: "evil.test"}, "/auth/steam/callback")
+      assert callback.private.ueberauth_request_options.callback_url == own
+    end
+
+    test "keeps another name the server answers on", %{conn: conn, own: own} do
+      url = URI.to_string(%{URI.parse(own) | host: "play.mygame.com"})
+
+      assert %{conn | host: "play.mygame.com"} |> get("/auth/steam") |> steam_addresses() ==
+               {url, url}
+
+      callback = get(%{conn | host: "Play.MyGame.com"}, "/auth/steam/callback")
+      assert callback.private.ueberauth_request_options.callback_url == url
+    end
+  end
+
   test "callback (steam) on error without state shows flash", %{conn: conn} do
     # Simulate Ueberauth failure assign
     failure = %{errors: [reason: :invalid]}

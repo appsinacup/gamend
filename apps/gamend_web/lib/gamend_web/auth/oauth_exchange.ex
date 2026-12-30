@@ -404,6 +404,23 @@ defmodule GamendWeb.Auth.OAuthExchange do
   @spec redirect_uri(provider()) :: String.t()
   def redirect_uri(provider), do: "#{GamendWeb.endpoint().url()}/auth/#{provider}/callback"
 
+  @doc """
+  Where Steam sends a browser that asked on `request_host`. Its state cookie
+  belongs to the name the sign-in began on, so one of `GAMEND_HTTP_OTHER_HOSTS`
+  keeps its own name; any other host, which may be made up, gets the server's.
+  """
+  @spec steam_callback_url(String.t()) :: String.t()
+  def steam_callback_url(request_host) do
+    own = redirect_uri(AuthProvider.steam())
+    other_hosts = Gamend.Settings.get(GamendWeb.Http, :other_hosts) || []
+
+    if String.downcase(request_host) in Enum.map(other_hosts, &String.downcase/1) do
+      URI.to_string(%{URI.parse(own) | host: String.downcase(request_host)})
+    else
+      own
+    end
+  end
+
   defp exchange_provider_code(AuthProvider.discord(), code, :web) do
     exchanger().exchange_discord_code(
       code,

@@ -2023,7 +2023,7 @@ defmodule Gamend.Accounts do
   end
 
   @doc ~S"""
-    The code `request_login_code/2` sent: signed in, as the magic link signs in
+    The code `request_login_code/4` sent: signed in, as the magic link signs in
     (`Gamend.Accounts.login_user_by_magic_link/1`). A confirmed account keeps
     its password and sessions; one not yet confirmed is confirmed, its password
     dropped and every earlier token revoked, for the reasons that function
@@ -2535,21 +2535,26 @@ defmodule Gamend.Accounts do
   end
 
   @doc ~S"""
-    The magic link of a game client, which has no page to open a link in
-    (`POST /api/v1/login/code`): the account at `email` is emailed six digits
-    that `login_user_by_code/2` signs in with. Answers as
-    `request_password_reset/3` does: always `:ok`, at most one email per
-    account per minute, only the newest code works.
+    The account at `email` is emailed six digits that `login_user_by_code/2`
+    signs in with, typed on the site's log-in page or in a game
+    (`POST /api/v1/login/code`). Answers as `request_password_reset/3` does:
+    always `:ok`, at most one email per account per minute, only the newest
+    code works.
+    
+    With `link: true` (the site) the email carries a magic link too, `url_fun`'s
+    (`Gamend.Accounts.login_user_by_magic_link/1`): one press where the email is
+    read, and the way in for an address whose codes and passwords are locked by
+    someone else's guesses.
     
   """
-  @spec request_login_code(String.t(), (String.t() -> String.t()), module()) :: :ok
-  def request_login_code(_email, _url_fun, _notifier \\ nil) do
+  @spec request_login_code(String.t(), (String.t() -> String.t()), module(), keyword()) :: :ok
+  def request_login_code(_email, _url_fun, _notifier \\ nil, _opts \\ []) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
         :ok
 
       _ ->
-        raise "Gamend.Accounts.request_login_code/3 is a stub - only available at runtime on Gamend"
+        raise "Gamend.Accounts.request_login_code/4 is a stub - only available at runtime on Gamend"
     end
   end
 

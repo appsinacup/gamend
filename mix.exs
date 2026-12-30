@@ -115,7 +115,7 @@ defmodule GamendHost.MixProject do
       {:ex_doc, "~> 0.40", only: :dev, runtime: false},
       {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},
       {:guardian, "~> 2.3"},
-      {:ueberauth_steam_strategy, "~> 0.2.1"},
+      {:ueberauth_steam_strategy, "~> 0.2.3"},
       {:corsica, "~> 2.0"},
       {:heroicons,
        github: "tailwindlabs/heroicons",

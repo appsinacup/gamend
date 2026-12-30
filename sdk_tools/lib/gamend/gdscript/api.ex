@@ -93,7 +93,7 @@ defmodule Gamend.GDScript.API do
       "register_user_and_deliver" => [2, 3],
       "request_deletion" => [1, 2],
       "request_email_code" => [1, 2],
-      "request_login_code" => [2, 3],
+      "request_login_code" => [2, 3, 4],
       "request_password_reset" => [2, 3],
       "request_user_email_change" => [3, 4],
       "require_account_activation?" => [0],

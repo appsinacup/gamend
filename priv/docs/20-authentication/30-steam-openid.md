@@ -19,6 +19,8 @@ Steam uses OpenID for sign-in. When registering your domain at [steamcommunity.c
 | Development | `localhost:4000` |
 | Production | `your-domain.com` |
 
+Steam sends players back to `GAMEND_HTTP_HOST`, or to the name in `GAMEND_HTTP_OTHER_HOSTS` they signed in on. List every custom domain there: a sign-in started on any other name fails.
+
 ## Configure environment variables
 
 Set these environment variables:

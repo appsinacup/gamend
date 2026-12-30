@@ -9,7 +9,7 @@ defmodule GamendWeb.AuthController do
   plug :stash_steam_session
 
   # Only use Ueberauth for Steam (OpenID), other providers use custom implementation
-  plug Ueberauth, only: [:request, :callback], providers: [:steam]
+  plug :run_steam
 
   alias Gamend.Accounts
   alias Gamend.Accounts.Scope
@@ -87,6 +87,22 @@ defmodule GamendWeb.AuthController do
       _other ->
         conn
     end
+  end
+
+  # Steam's answer is good for one site, named by its `openid.return_to`, and
+  # the strategy compares that with our callback URL. Left to itself Ueberauth
+  # builds the URL from the `Host` header, which the caller writes, so it is
+  # set here from the names this server was given.
+  defp run_steam(conn, _opts) do
+    callback_url = OAuthExchange.steam_callback_url(conn.host)
+
+    routes =
+      for {route, {strategy, phase, options}} <- Ueberauth.routes(providers: [:steam]) do
+        {route,
+         {strategy, phase, %{options | callback_url: options.callback_url || callback_url}}}
+      end
+
+    Ueberauth.call(conn, routes)
   end
 
   defp pop_steam_session(conn) do

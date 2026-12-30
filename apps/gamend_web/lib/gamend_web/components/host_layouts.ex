@@ -107,6 +107,7 @@ defmodule GamendWeb.HostLayouts do
     {["navigation", "primary_links"], "badge"},
     {["navigation", "primary_links", "items"], "label"},
     {["navigation", "primary_links", "items"], "badge"},
+    {["navigation", "primary_links", "pages"], "label"},
     {["navigation", "guest_links"], "label"},
     {["navigation", "guest_links"], "badge"},
     {["navigation", "guest_links", "items"], "label"},
@@ -845,14 +846,15 @@ defmodule GamendWeb.HostLayouts do
     |> elem(1)
   end
 
-  # Every navbar link, a group's items too. The navigation's other values,
-  # `"layout"` and `"menu_button"`, are settings, not lists.
+  # Every navbar link, a group's items and a link's pages
+  # (`HostLayoutNavigation.page_tabs/1`) too. The navigation's other values
+  # (`"layout"`, `"menu_button"`, `"tabs"`) are settings, not lists.
   defp nav_links do
     navigation()
     |> Map.values()
     |> Enum.filter(&is_list/1)
     |> Enum.concat()
-    |> Enum.flat_map(&[&1 | List.wrap(&1["items"])])
+    |> Enum.flat_map(&[&1 | List.wrap(&1["items"]) ++ List.wrap(&1["pages"])])
   end
 
   defp navigation_config(provider_theme, en_theme) do
@@ -879,9 +881,10 @@ defmodule GamendWeb.HostLayouts do
     }
     # Settings, not words: from the English theme, where no translation
     # has touched them. `"layout": "sidebar"` (`side_nav/1`), its fixed
-    # `"sizes"` (`nav_sizes/1`) and `"menu_button": "account"`
-    # (`mobile_nav/1`).
-    |> Map.merge(Map.take(en_navigation, ["layout", "sizes", "menu_button"]))
+    # `"sizes"` (`nav_sizes/1`), `"menu_button": "account"`
+    # (`mobile_nav/1`) and `"tabs"`, a page's own tabs in the phone's tab
+    # bar (`tab_nav/1`).
+    |> Map.merge(Map.take(en_navigation, ["layout", "sizes", "menu_button", "tabs"]))
   end
 
   defp navigation_links(provider_navigation, en_navigation, key, default \\ []) do

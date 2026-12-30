@@ -588,6 +588,13 @@ defmodule GamendWeb.QuestsLive do
           </div>
         </div>
 
+        <%!-- The pages beside this one under the host's link, if any. --%>
+        <GamendWeb.HostLayoutNavigation.page_tabs
+          current_scope={@current_scope}
+          current_path={assigns[:current_path]}
+          nav_key={@claimable_count}
+        />
+
         <%!-- Kind tabs, and the group selector when this view has groups --%>
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div role="tablist" class="tabs tabs-box w-fit">

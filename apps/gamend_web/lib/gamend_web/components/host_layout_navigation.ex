@@ -583,6 +583,11 @@ defmodule GamendWeb.HostLayoutNavigation do
   phone's bar has room for so many tabs, and its section's pages light the
   link that also claims them (its `"active"` prefixes). With `"layout":
   "auto"` (`auto`), only where the bar does not fit the phone.
+
+  A page with tabs of its own has them here in the links' place: the
+  navigation's `"tabs"`, a `{Module.fun}` token whose function, given the
+  scope and the current path, answers that page's links (entries as the
+  config's) or nil. The sidebar from `md` up keeps the primary links.
   """
   attr :prepared, :map,
     default: nil,
@@ -590,7 +595,13 @@ defmodule GamendWeb.HostLayoutNavigation do
 
   def tab_nav(assigns) do
     assigns = navigation_assigns(assigns)
-    links = Enum.filter(assigns.primary_links, &(side_link?(&1) and not phone_hidden?(&1)))
+
+    links =
+      case assigns.tab_links do
+        [_ | _] = tabs -> tabs
+        _ -> Enum.filter(assigns.primary_links, &(side_link?(&1) and not phone_hidden?(&1)))
+      end
+
     assigns = assign(assigns, :links, marked_links(links, assigns.current_path))
 
     ~H"""
@@ -1372,6 +1383,7 @@ defmodule GamendWeb.HostLayoutNavigation do
     :guest_links,
     :authenticated_links,
     :account_links,
+    :tab_links,
     :side?,
     :auto?,
     :sizes?,
@@ -1418,12 +1430,102 @@ defmodule GamendWeb.HostLayoutNavigation do
       guest_links: entries.(NavLinkGroup.guest_links(), NavAuth.unauthenticated()),
       authenticated_links: entries.(NavLinkGroup.authenticated_links(), NavAuth.authenticated()),
       account_links: entries.(NavLinkGroup.account_links(), NavAuth.authenticated()),
+      tab_links: tab_links(assigns.navigation, scope, assigns[:current_path]),
       side?: side_layout?(assigns.navigation),
       auto?: auto_layout?(assigns.navigation),
       sizes?: nav_sizes(assigns.navigation) != nil,
       menu_button: Map.get(assigns.navigation, "menu_button", "menu")
     )
   end
+
+  attr :current_scope, :any, default: nil
+  attr :current_path, :string, default: nil
+
+  attr :nav_key, :any,
+    default: nil,
+    doc: "what a page passes its layout: a change in it draws the counts again"
+
+  @doc """
+  The pages of the page's own navbar link, as a row of tabs (a link's
+  `"pages"`: entries as the navbar's, each a `"label"` and an `"href"`, with
+  an `"icon"`, a `"count"`, `"active"` prefixes and `"match"` where it has
+  them). A link that stands for several pages (a host's Rewards: quests, a
+  season's pass, the leaderboards) names them there, and each of those
+  pages draws this under its heading: the same row on all of them, the
+  page's own tab lit, each with what waits on it. Nothing on a page under
+  no such link, so a page of core's draws it whatever the host.
+  """
+  def page_tabs(assigns) do
+    assigns =
+      GamendWeb.ChangeTracking.derive_all(assigns, [:current_scope, :current_path, :nav_key],
+        tabs: page_links(assigns.current_scope, assigns.current_path)
+      )
+
+    ~H"""
+    <nav :if={@tabs != []} class="page-tabs" data-page-tabs>
+      <a
+        :for={{tab, active?} <- @tabs}
+        href={tab["href"]}
+        data-tone={tone(tab)}
+        aria-current={if active?, do: "page"}
+        class={["page-tab", active? && "page-tab-on"]}
+      >
+        <.icon :if={tab["icon"]} name={tab["icon"]} class="size-4 shrink-0" />
+        <span class="truncate">{translate_label(tab["label"])}</span>
+        <.count_pill count={tab["count"]} />
+      </a>
+    </nav>
+    """
+  end
+
+  # The `"pages"` of the link the page is under, each with whether it is the
+  # page's own (`marked_links/2`), its count read and its href resolved for
+  # the reader; none where no link's pages hold the page.
+  defp page_links(scope, current_path) do
+    locale = GamendWeb.HostLayouts.current_locale()
+    auth_level = auth_level(Scope.user(scope))
+
+    locale
+    |> GamendWeb.HostLayouts.navigation()
+    |> Map.values()
+    |> Enum.filter(&is_list/1)
+    |> Enum.concat()
+    |> Enum.flat_map(&[&1 | List.wrap(&1["items"])])
+    |> Enum.find_value([], fn
+      %{"pages" => [_ | _] = pages} ->
+        pages =
+          pages
+          |> GamendWeb.HostLayouts.localize_hrefs(locale)
+          |> Enum.map(&normalize_navigation_entry(&1, auth_level, NavAuth.any(), scope))
+          |> Enum.reject(&is_nil/1)
+
+        if Enum.any?(pages, &link_active?(&1, current_path)), do: pages
+
+      _link ->
+        nil
+    end)
+    |> Enum.map(&resolve_entry_count(&1, scope))
+    |> Enum.map(&resolve_entry_href(&1, scope, current_path, locale))
+    |> marked_links(current_path)
+  end
+
+  # The navigation's `"tabs"`: a `{Module.fun}` token whose function, given
+  # the scope and the current path, answers the links a phone's tab bar
+  # draws on this page in place of the primary ones (`tab_nav/1`): a page
+  # with tabs of its own, which a phone has no second row for. Each is an
+  # entry as the config writes one (`"label"`, `"href"` as the page would
+  # link it, `"icon"`, `"tone"`, `"active"`, `"match"`). Anything but a list
+  # of them (nil, on every other page) keeps the primary links.
+  defp tab_links(%{"tabs" => "{" <> _ = token}, scope, current_path) do
+    token = token |> String.trim() |> String.trim_leading("{") |> String.trim_trailing("}")
+
+    case call_token(token, [scope, current_path]) do
+      [_ | _] = entries -> Enum.filter(entries, &valid_link?/1)
+      _ -> nil
+    end
+  end
+
+  defp tab_links(_navigation, _scope, _current_path), do: nil
 
   @doc """
   Whether the host's navigation is the sidebar (`"layout": "sidebar"`):

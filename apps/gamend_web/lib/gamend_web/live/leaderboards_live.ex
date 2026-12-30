@@ -171,6 +171,12 @@ defmodule GamendWeb.LeaderboardsLive do
           />
         </div>
 
+        <%!-- The pages beside the list under the host's link, if any. --%>
+        <GamendWeb.HostLayoutNavigation.page_tabs
+          current_scope={@current_scope}
+          current_path={assigns[:current_path]}
+        />
+
         <%= if @selected_leaderboard do %>
           <.render_leaderboard_detail
             leaderboard={@selected_leaderboard}

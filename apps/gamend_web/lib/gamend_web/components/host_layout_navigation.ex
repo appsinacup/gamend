@@ -375,81 +375,89 @@ defmodule GamendWeb.HostLayoutNavigation do
               at least 12.5rem (the widest row in any locale: Russian, 197px), so
               opening a group with a longer label does not shift the column
               sideways. --%>
-        <ul class="menu menu-sm dropdown-content mt-3 z-[1] max-h-[calc(100dvh-5rem)] grid grid-cols-[fit-content(100%)] justify-center content-start *:min-w-50 overflow-y-auto overflow-x-hidden overscroll-contain px-5 py-4 shadow bg-base-100 rounded-box w-72 text-lg">
-          <%= if @current_scope do %>
-            <.mobile_account_menu
-              current_scope={@current_scope}
-              reader={@reader}
-              current_path={@current_path}
-              notif_unread_count={@notif_unread_count}
-              account_links={@account_links}
-            />
+        <div class="dropdown-content mt-3 z-[1] flex max-h-[calc(100dvh-5rem)] w-72 flex-col gap-2 rounded-box bg-base-100 px-5 py-4 shadow">
+          <.pop_head
+            :if={@menu_button == "account"}
+            title={GamendWeb.HostLayouts.translate("Account")}
+            data-navbar-close
+          />
+          <.pop_close :if={@menu_button != "account"} class="self-end" data-navbar-close />
+          <ul class="menu menu-sm grid min-h-0 w-full grid-cols-[fit-content(100%)] justify-center content-start *:min-w-50 overflow-y-auto overflow-x-hidden overscroll-contain p-0 text-lg">
+            <%= if @current_scope do %>
+              <.mobile_account_menu
+                current_scope={@current_scope}
+                reader={@reader}
+                current_path={@current_path}
+                notif_unread_count={@notif_unread_count}
+                account_links={@account_links}
+              />
 
-            <.mobile_nav_links
-              links={@menu_links}
-              current_path={@current_path}
-              inactive_class="btn-ghost"
-              group="mobile-nav"
-            />
-          <% else %>
-            <.mobile_nav_links
-              links={@guest_links}
-              current_path={@current_path}
-              inactive_class="btn-ghost"
-              group="mobile-nav"
-            />
+              <.mobile_nav_links
+                links={@menu_links}
+                current_path={@current_path}
+                inactive_class="btn-ghost"
+                group="mobile-nav"
+              />
+            <% else %>
+              <.mobile_nav_links
+                links={@guest_links}
+                current_path={@current_path}
+                inactive_class="btn-ghost"
+                group="mobile-nav"
+              />
 
-            <li>
-              <a
-                href={lp(~p"/users/log_in")}
-                class={[
-                  "btn w-full justify-start",
-                  if(here?(@current_path, "/users/log_in"),
-                    do: "btn-primary",
-                    else: "btn-ghost"
-                  )
-                ]}
-              >
-                <.icon name="hero-arrow-right-on-rectangle-solid" class="w-4 h-4" />
-                {GamendWeb.HostLayouts.translate("Log in")}
-              </a>
+              <li>
+                <a
+                  href={lp(~p"/users/log_in")}
+                  class={[
+                    "btn w-full justify-start",
+                    if(here?(@current_path, "/users/log_in"),
+                      do: "btn-primary",
+                      else: "btn-ghost"
+                    )
+                  ]}
+                >
+                  <.icon name="hero-arrow-right-on-rectangle-solid" class="w-4 h-4" />
+                  {GamendWeb.HostLayouts.translate("Log in")}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={lp(~p"/users/register")}
+                  class={[
+                    "btn w-full justify-start",
+                    if(here?(@current_path, "/users/register"),
+                      do: "btn-primary",
+                      else: "btn-ghost"
+                    )
+                  ]}
+                >
+                  <.icon name="hero-user-plus-solid" class="w-4 h-4" />
+                  {GamendWeb.HostLayouts.translate("Register")}
+                </a>
+              </li>
+
+              <.mobile_nav_links
+                links={@menu_primary}
+                current_path={@current_path}
+                inactive_class="btn-ghost"
+                group="mobile-nav"
+              />
+            <% end %>
+
+            <%!-- The language picker lives in the header bar beside this menu,
+                  rendered once for both layouts — see `desktop_nav/1`; a host
+                  that hides it there shows `language_item/1` here. --%>
+            <.language_item class="w-full" />
+            <%!-- The theme switch, for a visitor; a player's is among their
+                  account's rows (`account_rows/1`). --%>
+            <li :if={!@current_scope} class="mt-2">
+              <div class="flex justify-start">
+                <GamendWeb.HostLayouts.theme_toggle />
+              </div>
             </li>
-            <li>
-              <a
-                href={lp(~p"/users/register")}
-                class={[
-                  "btn w-full justify-start",
-                  if(here?(@current_path, "/users/register"),
-                    do: "btn-primary",
-                    else: "btn-ghost"
-                  )
-                ]}
-              >
-                <.icon name="hero-user-plus-solid" class="w-4 h-4" />
-                {GamendWeb.HostLayouts.translate("Register")}
-              </a>
-            </li>
-
-            <.mobile_nav_links
-              links={@menu_primary}
-              current_path={@current_path}
-              inactive_class="btn-ghost"
-              group="mobile-nav"
-            />
-          <% end %>
-
-          <%!-- The language picker lives in the header bar beside this menu,
-                rendered once for both layouts — see `desktop_nav/1`; a host
-                that hides it there shows `language_item/1` here. --%>
-          <.language_item class="w-full" />
-          <%!-- The theme switch, for a visitor; a player's is among their
-                account's rows (`account_rows/1`). --%>
-          <li :if={!@current_scope} class="mt-2">
-            <div class="flex justify-start">
-              <GamendWeb.HostLayouts.theme_toggle />
-            </div>
-          </li>
-        </ul>
+          </ul>
+        </div>
       </details>
     </div>
     """

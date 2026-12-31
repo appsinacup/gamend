@@ -245,6 +245,8 @@ defmodule GamendWeb.HostLayoutNavigationTest do
     assert html =~ ~r/<summary[^>]*aria-label/
     refute html =~ ~s(<button\n)
     refute html =~ ~s(tabindex="0")
+    # Its X, as every popup's (`pop_close/1`).
+    assert html =~ ~r/<button[^>]*data-navbar-close/
   end
 
   test "mobile: one top-level group open at a time, nested groups left alone" do

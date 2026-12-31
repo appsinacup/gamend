@@ -255,7 +255,10 @@ const Hooks = {
       }
 
       this.onDocumentClick = (event) => {
-        if (!this.el.contains(event.target)) this.closeOpenDropdowns()
+        // A press outside, or on an open menu's X.
+        if (!this.el.contains(event.target) || event.target.closest("[data-navbar-close]")) {
+          this.closeOpenDropdowns()
+        }
       }
 
       this.onEscape = (event) => {

@@ -842,7 +842,7 @@ defmodule GamendWeb.HostLayoutNavigation do
         <%!-- Same rule as the in-page selector: fit as many tiles as there is
               room for, rather than a fixed column count that squeezes them:
               two on a phone, where three cut "Português (Brasil)" short. --%>
-        <ul class="mt-3 grid max-h-[60vh] grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-1 overflow-y-auto">
+        <ul class="mt-3 grid max-h-[75vh] grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-1 overflow-y-auto">
           <.locale_option :for={link <- @locale_links} link={link} locale={@locale} />
         </ul>
       </div>

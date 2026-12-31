@@ -24,6 +24,7 @@
 - [added] A container a host runs can use the machine's devices, a graphics card included: `:devices` in `Gamend.Containers.create/1`.
 - [added] The log-in page emails a login code, typed on the page, with the magic link in the same email. One email field and one password, and the buttons two a line. **Hosts:** translate the new words of `UserLive.Login`.
 - [added] A client's live copy of its account carries the player card's title, badge and mark (`card` on the `updated` push), so it follows a new title at once.
+- [changed] A page title too long for a search result with the site's name after it goes without the name.
 - [changed] App store payments: renewals extend the entitlement, Play subscriptions and plan changes are followed and acknowledged, and named test accounts can buy in production.
 - [changed] A slow connection keeps its WebSocket: a page waits 8 seconds for it before long polling, not 2.5, and the next page tries it again.
 - [changed] The theme switch offers System, Light and Dark, so a reader can go back to following their device. It is in the footer for a visitor, no longer in the navbar. **Hosts:** translate "Theme", "System theme", "Light theme" and "Dark theme"; a custom switch sends `phx:set-theme` with `{theme}` in place of `phx:toggle-theme`.

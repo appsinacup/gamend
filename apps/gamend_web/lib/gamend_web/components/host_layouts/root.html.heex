@@ -300,10 +300,14 @@ reload — the page painted at the top and glided down to where it had been. --%
       class="motion-dialog m-auto w-[min(24rem,calc(100vw-2rem))] rounded-box border border-base-300 bg-base-100 p-0 text-base-content shadow-xl"
     >
       <form method="dialog" class="space-y-4 p-4">
-        <p id="gamend-confirm-message" data-confirm-message class="text-lg font-bold">
-          {GamendWeb.HostLayouts.translate("Are you sure?")}
-        </p>
-        <div class="flex justify-end gap-2">
+        <.pop_head
+          title={GamendWeb.HostLayouts.translate("Are you sure?")}
+          title_id="gamend-confirm-message"
+          title_attrs={%{"data-confirm-message" => true}}
+          type="submit"
+          value="cancel"
+        />
+        <div class="flex justify-end gap-2" data-btn-keep>
           <button type="submit" value="cancel" class="btn btn-surface">
             <.icon name="hero-x-mark-solid" class="size-5" />
             {GamendWeb.HostLayouts.translate("Cancel")}

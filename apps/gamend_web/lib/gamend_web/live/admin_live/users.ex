@@ -481,7 +481,7 @@ defmodule GamendWeb.AdminLive.Users do
       <%= if @selected_user do %>
         <div class="modal modal-open">
           <div class="modal-box max-w-2xl">
-            <h3 class="font-bold text-lg">Edit User</h3>
+            <.pop_head title="Edit User" phx-click="cancel_edit" />
 
             <%!-- Per-user drill-downs into the aggregate admin views, pre-filtered. --%>
             <div class="flex flex-wrap gap-2 mt-1 mb-3">

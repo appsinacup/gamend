@@ -455,7 +455,8 @@ defmodule GamendWeb.HostLayoutShell do
           `showModal()` still does the rest, which is why this stays a
           `<dialog>`: the top layer (no z-index to lose), Esc, the focus trap,
           and a real `::backdrop` whose clicks report the dialog itself as the
-          target — which is how clicking outside closes it. --%>
+          target — which is how clicking outside closes it.
+          pop-ok: the box's own X closes it. --%>
     <dialog
       id="gamend-search"
       phx-update="ignore"

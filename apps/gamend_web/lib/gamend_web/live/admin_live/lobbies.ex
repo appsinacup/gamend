@@ -343,7 +343,7 @@ defmodule GamendWeb.AdminLive.Lobbies do
     <%= if @selected_lobby && @form do %>
       <div class="modal modal-open">
         <div class="modal-box">
-          <h3 class="font-bold text-lg">Edit Lobby</h3>
+          <.pop_head title="Edit Lobby" phx-click="cancel_edit" />
 
           <.form for={@form} id="lobby-form" phx-submit="save_lobby">
             <.input field={@form[:title]} type="text" label="Title" />
@@ -413,9 +413,10 @@ defmodule GamendWeb.AdminLive.Lobbies do
     <%= if @selected_lobby && @show_members && @form == nil do %>
       <div class="modal modal-open">
         <div class="modal-box max-w-2xl">
-          <h3 class="font-bold text-lg">
-            Lobby #{@selected_lobby.id} members ({length(@members)})
-          </h3>
+          <.pop_head
+            title={"Lobby ##{@selected_lobby.id} members (#{length(@members)})"}
+            phx-click="close_members"
+          />
           <p class="text-sm text-muted mt-1">
             Spectators: {Map.get(@spectator_counts, @selected_lobby.id, 0)}
             <span class="ml-2">State: <span class="font-mono">{@selected_lobby.state}</span></span>
@@ -524,7 +525,7 @@ defmodule GamendWeb.AdminLive.Lobbies do
     <%= if @show_create do %>
       <div class="modal modal-open">
         <div class="modal-box">
-          <h3 class="font-bold text-lg">Create Lobby</h3>
+          <.pop_head title="Create Lobby" phx-click="cancel_create" />
 
           <.form for={@create_form} id="lobby-create-form" phx-submit="create_lobby">
             <.input

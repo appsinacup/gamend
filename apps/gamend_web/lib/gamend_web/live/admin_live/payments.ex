@@ -537,9 +537,10 @@ defmodule GamendWeb.AdminLive.Payments do
     <%= if @product_form do %>
       <div class="modal modal-open">
         <div class="modal-box max-w-4xl">
-          <h3 class="font-bold text-lg">
-            {if(@selected_product, do: "Edit Product", else: "New Product")}
-          </h3>
+          <.pop_head
+            title={if(@selected_product, do: "Edit Product", else: "New Product")}
+            phx-click="close_product_modal"
+          />
           <.form
             for={@product_form}
             id="admin-payment-product-form"
@@ -596,9 +597,10 @@ defmodule GamendWeb.AdminLive.Payments do
     <%= if @provider_product_form do %>
       <div class="modal modal-open">
         <div class="modal-box max-w-4xl">
-          <h3 class="font-bold text-lg">
-            {if(@selected_provider_product, do: "Edit Provider SKU", else: "New Provider SKU")}
-          </h3>
+          <.pop_head
+            title={if(@selected_provider_product, do: "Edit Provider SKU", else: "New Provider SKU")}
+            phx-click="close_provider_product_modal"
+          />
           <.form
             for={@provider_product_form}
             id="admin-payment-provider-product-form"

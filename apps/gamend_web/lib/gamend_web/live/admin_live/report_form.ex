@@ -250,7 +250,7 @@ defmodule GamendWeb.AdminLive.ReportForm do
     ~H"""
     <div :if={@form} class="modal modal-open">
       <div class="modal-box">
-        <h3 class="text-lg font-bold">{@form.title || title(@form.action)}</h3>
+        <.pop_head title={@form.title || title(@form.action)} phx-click="close_action" />
         <div class="mt-1 text-sm text-muted">{render_slot(@inner_block)}</div>
 
         <form

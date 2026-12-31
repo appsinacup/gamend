@@ -309,9 +309,10 @@ defmodule GamendWeb.AdminLive.Quests do
       <%= if @form do %>
         <div class="modal modal-open">
           <div class="modal-box max-w-2xl">
-            <h3 class="font-bold text-lg">
-              {if @selected_quest, do: "Edit Quest", else: "Create Quest"}
-            </h3>
+            <.pop_head
+              title={if @selected_quest, do: "Edit Quest", else: "Create Quest"}
+              phx-click="cancel_edit"
+            />
 
             <.form for={@form} id="quest-form" phx-submit="save_quest">
               <%= if is_nil(@selected_quest) do %>
@@ -443,9 +444,10 @@ defmodule GamendWeb.AdminLive.Quests do
       <%= if @grant_form do %>
         <div class="modal modal-open">
           <div class="modal-box">
-            <h3 class="font-bold text-lg">
-              Grant: {@selected_quest && @selected_quest.title}
-            </h3>
+            <.pop_head
+              title={"Grant: #{@selected_quest && @selected_quest.title}"}
+              phx-click="cancel_grant"
+            />
             <p class="text-sm text-muted mt-1">
               Force-completes every objective for the current period (auto-claim quests pay out immediately).
             </p>

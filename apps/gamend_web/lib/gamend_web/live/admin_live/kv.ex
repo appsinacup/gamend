@@ -190,9 +190,10 @@ defmodule GamendWeb.AdminLive.KV do
     <%= if @show_form_modal do %>
       <div class="modal modal-open">
         <div class="modal-box max-w-4xl">
-          <h3 class="font-bold text-lg">
-            {if(@editing?, do: "Edit KV entry", else: "New KV entry")}
-          </h3>
+          <.pop_head
+            title={if(@editing?, do: "Edit KV entry", else: "New KV entry")}
+            phx-click="close_entry_modal"
+          />
 
           <.form for={@form} id="admin-kv-form" phx-submit="save_entry" class="space-y-3 mt-4">
             <input

@@ -826,19 +826,7 @@ defmodule GamendWeb.HostLayoutNavigation do
       role="dialog"
     >
       <div class="modal-box max-w-2xl p-3">
-        <div class="flex items-center justify-between gap-3">
-          <h3 class="flex items-center gap-2 text-sm font-black uppercase tracking-[0.12em]">
-            <.icon name="hero-globe-alt-solid" class="w-4 h-4" />
-            {@label}
-          </h3>
-          <%!-- The name is text: a `<label>` may not carry `aria-label`. --%>
-          <label for="lang-modal" class="btn btn-ghost btn-square btn-sm">
-            <span class="sr-only">
-              {GamendWeb.HostLayouts.translate("Close language picker")}
-            </span>
-            <.icon name="hero-x-mark-solid" class="size-4" />
-          </label>
-        </div>
+        <.pop_head title={@label} icon="hero-globe-alt-solid" for="lang-modal" />
 
         <%!-- Same rule as the in-page selector: fit as many tiles as there is
               room for, rather than a fixed column count that squeezes them. --%>

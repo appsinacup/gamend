@@ -94,7 +94,11 @@ defmodule GamendWeb.UserLive.Settings.EmailCodeDialog do
       phx-key="Escape"
     >
       <.focus_wrap id="email-code-focus" class="modal-box">
-        <h3 id="email-code-title" class="text-lg font-semibold">{gettext("Confirm")}</h3>
+        <.pop_head
+          title={gettext("Confirm")}
+          title_id="email-code-title"
+          phx-click="email_code_close"
+        />
         <p class="mt-2 text-sm text-muted">
           {gettext("We emailed a code to %{email}. Enter it to make this change.", email: @email)}
         </p>

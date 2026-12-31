@@ -254,6 +254,74 @@ defmodule GamendWeb.CoreComponents do
     """
   end
 
+  attr :for, :string, default: nil, doc: "the checkbox that opens the popup: the X is its label"
+  attr :type, :string, default: "button"
+  attr :label, :string, default: nil
+  attr :class, :any, default: nil
+  attr :rest, :global, include: ~w(form value popovertarget popovertargetaction)
+
+  @doc """
+  The X of a popup: every one has it, at the end of its head (`pop_head/1`),
+  one size everywhere.
+  """
+  def pop_close(assigns) do
+    assigns =
+      assign(assigns,
+        label: assigns.label || GamendWeb.HostLayouts.translate("Close"),
+        look: ["pop-close btn btn-ghost btn-sm btn-square shrink-0", assigns.class]
+      )
+
+    ~H"""
+    <%!-- The name is text: a `<label>` may not carry `aria-label`. --%>
+    <label :if={@for} for={@for} class={@look} {@rest}>
+      <span class="sr-only">{@label}</span>
+      <.icon name="hero-x-mark-solid" class="size-5" />
+    </label>
+    <button :if={!@for} type={@type} class={@look} aria-label={@label} title={@label} {@rest}>
+      <.icon name="hero-x-mark-solid" class="size-5" />
+    </button>
+    """
+  end
+
+  attr :title, :string, required: true
+  attr :title_id, :string, default: nil, doc: "the title's id, for the popup's `aria-labelledby`"
+  attr :icon, :string, default: nil
+  attr :icon_class, :string, default: nil, doc: "the icon's colour"
+  attr :kicker, :string, default: nil, doc: "a small line over the title"
+  attr :title_attrs, :map, default: %{}, doc: "attributes of the title's own"
+  attr :for, :string, default: nil, doc: "`pop_close/1`'s"
+  attr :type, :string, default: "button", doc: "`pop_close/1`'s"
+
+  attr :rest, :global,
+    include: ~w(form value popovertarget popovertargetaction),
+    doc: "what the X does (`phx-click`, `popovertarget`, …)"
+
+  slot :mark, doc: "in the icon's place"
+  slot :inner_block, doc: "beside the title: a count, a button"
+
+  @doc """
+  A popup's head: its icon and its title at the start, the X at the end.
+  Every popup opens with it (a window, `HostUI.window/1` in the host, has the
+  X in its corner); what it asks or holds goes under it.
+  """
+  def pop_head(assigns) do
+    ~H"""
+    <div class="pop-head flex items-center gap-2">
+      <%= if @mark != [] do %>
+        {render_slot(@mark)}
+      <% else %>
+        <.icon :if={@icon} name={@icon} class={"size-5 shrink-0 #{@icon_class}"} />
+      <% end %>
+      <div class="min-w-0">
+        <.eyebrow :if={@kicker} tag="p" class="truncate">{@kicker}</.eyebrow>
+        <h2 id={@title_id} class="text-lg/6 font-black break-words" {@title_attrs}>{@title}</h2>
+      </div>
+      {render_slot(@inner_block)}
+      <.pop_close class="ms-auto" for={@for} type={@type} {@rest} />
+    </div>
+    """
+  end
+
   @doc """
   Renders a button with navigation support.
 

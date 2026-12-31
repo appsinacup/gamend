@@ -154,7 +154,12 @@ defmodule GamendWeb.NewGroupComponent do
         phx-target={@myself}
       >
         <div class="modal-box">
-          <h3 id={"#{@id}-title"} class="text-lg font-semibold">{gettext("New group")}</h3>
+          <.pop_head
+            title={gettext("New group")}
+            title_id={"#{@id}-title"}
+            phx-click="close"
+            phx-target={@myself}
+          />
           <.form
             for={@form}
             id={"#{@id}-form"}

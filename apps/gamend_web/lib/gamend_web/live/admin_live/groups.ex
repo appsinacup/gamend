@@ -290,7 +290,7 @@ defmodule GamendWeb.AdminLive.Groups do
     <%= if @selected_group && @form do %>
       <div class="modal modal-open">
         <div class="modal-box">
-          <h3 class="font-bold text-lg">Edit Group</h3>
+          <.pop_head title="Edit Group" phx-click="cancel_edit" />
 
           <.form for={@form} id="group-edit-form" phx-submit="save_group">
             <.input field={@form[:title]} type="text" label="Title" />
@@ -348,9 +348,10 @@ defmodule GamendWeb.AdminLive.Groups do
     <%= if @selected_group && @members != [] && @form == nil do %>
       <div class="modal modal-open">
         <div class="modal-box max-w-2xl">
-          <h3 class="font-bold text-lg">
-            Members of "{@selected_group.title}" ({@members_count})
-          </h3>
+          <.pop_head
+            title={"Members of \"#{@selected_group.title}\" (#{@members_count})"}
+            phx-click="close_members"
+          />
 
           <div class="overflow-x-auto mt-4">
             <table class="table table-zebra w-full min-w-[36rem]">

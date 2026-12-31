@@ -223,9 +223,10 @@ defmodule GamendWeb.AdminLive.Leaderboards do
       <%= if @form do %>
         <div class="modal modal-open">
           <div class="modal-box">
-            <h3 class="font-bold text-lg">
-              {if @selected_leaderboard, do: "Edit Leaderboard", else: "Create Leaderboard"}
-            </h3>
+            <.pop_head
+              title={if @selected_leaderboard, do: "Edit Leaderboard", else: "Create Leaderboard"}
+              phx-click="cancel_edit"
+            />
 
             <.form for={@form} id="leaderboard-form" phx-submit="save_leaderboard">
               <%= if is_nil(@selected_leaderboard) do %>
@@ -333,10 +334,7 @@ defmodule GamendWeb.AdminLive.Leaderboards do
       <%= if @viewing_records && @selected_leaderboard do %>
         <div class="modal modal-open">
           <div class="modal-box max-w-4xl">
-            <div class="flex items-center justify-between">
-              <h3 class="font-bold text-lg">
-                Records: {@selected_leaderboard.title}
-              </h3>
+            <.pop_head title={"Records: #{@selected_leaderboard.title}"} phx-click="close_records">
               <button
                 phx-click="add_record"
                 class="btn btn-sm btn-primary"
@@ -344,7 +342,7 @@ defmodule GamendWeb.AdminLive.Leaderboards do
               >
                 <.icon name="hero-plus-solid" class="size-4" /> Add Record
               </button>
-            </div>
+            </.pop_head>
 
             <div class="overflow-x-auto mt-4">
               <table class="table table-zebra w-full">
@@ -428,9 +426,10 @@ defmodule GamendWeb.AdminLive.Leaderboards do
       <%= if @record_form do %>
         <div class="modal modal-open">
           <div class="modal-box">
-            <h3 class="font-bold text-lg">
-              {if @editing_record, do: "Edit Record", else: "Add Record"}
-            </h3>
+            <.pop_head
+              title={if @editing_record, do: "Edit Record", else: "Add Record"}
+              phx-click="cancel_record_edit"
+            />
 
             <.form for={@record_form} id="record-form" phx-submit="save_record">
               <%= if is_nil(@editing_record) do %>

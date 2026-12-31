@@ -275,7 +275,7 @@ defmodule GamendWeb.AdminLive.Parties do
     <%= if @selected_party && @form do %>
       <div class="modal modal-open">
         <div class="modal-box">
-          <h3 class="font-bold text-lg">Edit Party</h3>
+          <.pop_head title="Edit Party" phx-click="cancel_edit" />
 
           <.form for={@form} id="party-edit-form" phx-submit="save_party">
             <.input
@@ -324,9 +324,10 @@ defmodule GamendWeb.AdminLive.Parties do
     <%= if @selected_party && @show_members && @form == nil do %>
       <div class="modal modal-open">
         <div class="modal-box max-w-2xl">
-          <h3 class="font-bold text-lg">
-            Party #{@selected_party.id} members ({length(@members)})
-          </h3>
+          <.pop_head
+            title={"Party ##{@selected_party.id} members (#{length(@members)})"}
+            phx-click="close_members"
+          />
 
           <div class="flex gap-2 mt-4">
             <input
@@ -407,7 +408,7 @@ defmodule GamendWeb.AdminLive.Parties do
     <%= if @show_create do %>
       <div class="modal modal-open">
         <div class="modal-box">
-          <h3 class="font-bold text-lg">Create Party</h3>
+          <.pop_head title="Create Party" phx-click="cancel_create" />
 
           <.form for={@create_form} id="party-create-form" phx-submit="create_party">
             <.input

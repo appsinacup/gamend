@@ -393,6 +393,34 @@ defmodule GamendWeb.HostLayouts do
   defp drop_nils(list) when is_list(list), do: Enum.map(list, &drop_nils/1)
   defp drop_nils(other), do: other
 
+  # The longest `<title>` a page has, the site's name included. A search result
+  # cuts one at about 60 to 70 Latin characters, and Bing reports longer ones.
+  @title_width 65
+
+  @doc """
+  What follows a page's own title in `<title>`: " | " and the site's name.
+
+  `nil` for a page with no title of its own or titled with the site's name,
+  and for one the name would take past #{@title_width} characters: search
+  results name the site beside the title already. A Chinese, Japanese or Korean
+  character counts as two, since it is drawn twice as wide.
+  """
+  @spec title_suffix(String.t() | nil, String.t() | nil) :: String.t() | nil
+  def title_suffix(title, site_title) when is_nil(title) or title == site_title, do: nil
+
+  def title_suffix(title, site_title) do
+    suffix = " | #{site_title}"
+    if text_width("#{title}#{suffix}") <= @title_width, do: suffix
+  end
+
+  defp text_width(text) do
+    # Hangul, CJK, kana and full-width forms.
+    wide =
+      ~r/[\x{1100}-\x{115F}\x{2E80}-\x{303E}\x{3041}-\x{4DBF}\x{4E00}-\x{9FFF}\x{A960}-\x{A97F}\x{AC00}-\x{D7A3}\x{F900}-\x{FAFF}\x{FE30}-\x{FE4F}\x{FF00}-\x{FF60}\x{FFE0}-\x{FFE6}]/u
+
+    length(String.to_charlist(text)) + length(Regex.scan(wide, text))
+  end
+
   @doc false
   def current_locale do
     GamendWeb.GettextSync.current_locale()

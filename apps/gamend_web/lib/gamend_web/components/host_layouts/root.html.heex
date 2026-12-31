@@ -67,7 +67,7 @@ reload — the page painted at the top and glided down to where it had been. --%
     --%>
     <% doc_title = assigns[:seo_title] || assigns[:page_title] %>
     <% title = doc_title || site_title %>
-    <% title_suffix = if doc_title in [nil, site_title], do: nil, else: " | #{site_title}" %>
+    <% title_suffix = GamendWeb.HostLayouts.title_suffix(doc_title, site_title) %>
     <% description_raw =
       assigns[:meta_description] || Map.get(theme, "description") ||
         Map.get(theme, "tagline") || "" %>
@@ -157,7 +157,8 @@ reload — the page painted at the top and glided down to where it had been. --%
     that 60 limit, six of them blank.
 
     A page titled with the site's own name (the home page) is that name alone,
-    never "Balaur | Balaur".
+    never "Balaur | Balaur", and a title too long with the site's name after it
+    goes without (`HostLayouts.title_suffix/2`).
     --%>
     <.live_title default={site_title} suffix={title_suffix}>{doc_title}</.live_title>
     <%!--

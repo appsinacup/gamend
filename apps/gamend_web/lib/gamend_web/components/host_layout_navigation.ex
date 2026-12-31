@@ -807,7 +807,6 @@ defmodule GamendWeb.HostLayoutNavigation do
   def language_modal(assigns) do
     assigns =
       assign(assigns,
-        label: locale_label(assigns.locale),
         locale_links:
           locale_links(assigns.current_path, assigns.current_query, assigns.known_locales)
       )
@@ -834,7 +833,11 @@ defmodule GamendWeb.HostLayoutNavigation do
       role="dialog"
     >
       <div class="modal-box max-w-2xl p-3">
-        <.pop_head title={@label} icon="hero-globe-alt-solid" for="lang-modal" />
+        <.pop_head
+          title={GamendWeb.HostLayouts.translate("Language")}
+          icon="hero-globe-alt-solid"
+          for="lang-modal"
+        />
 
         <%!-- Same rule as the in-page selector: fit as many tiles as there is
               room for, rather than a fixed column count that squeezes them. --%>

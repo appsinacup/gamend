@@ -591,11 +591,6 @@ defmodule GamendWeb.HostLayoutNavigation do
   phone's bar has room for so many tabs, and its section's pages light the
   link that also claims them (its `"active"` prefixes). With `"layout":
   "auto"` (`auto`), only where the bar does not fit the phone.
-
-  A page with tabs of its own has them here in the links' place: the
-  navigation's `"tabs"`, a `{Module.fun}` token whose function, given the
-  scope and the current path, answers that page's links (entries as the
-  config's) or nil. The sidebar from `md` up keeps the primary links.
   """
   attr :prepared, :map,
     default: nil,
@@ -603,13 +598,7 @@ defmodule GamendWeb.HostLayoutNavigation do
 
   def tab_nav(assigns) do
     assigns = navigation_assigns(assigns)
-
-    links =
-      case assigns.tab_links do
-        [_ | _] = tabs -> tabs
-        _ -> Enum.filter(assigns.primary_links, &(side_link?(&1) and not phone_hidden?(&1)))
-      end
-
+    links = Enum.filter(assigns.primary_links, &(side_link?(&1) and not phone_hidden?(&1)))
     assigns = assign(assigns, :links, marked_links(links, assigns.current_path))
 
     ~H"""
@@ -1383,7 +1372,6 @@ defmodule GamendWeb.HostLayoutNavigation do
     :guest_links,
     :authenticated_links,
     :account_links,
-    :tab_links,
     :side?,
     :auto?,
     :sizes?,
@@ -1430,7 +1418,6 @@ defmodule GamendWeb.HostLayoutNavigation do
       guest_links: entries.(NavLinkGroup.guest_links(), NavAuth.unauthenticated()),
       authenticated_links: entries.(NavLinkGroup.authenticated_links(), NavAuth.authenticated()),
       account_links: entries.(NavLinkGroup.account_links(), NavAuth.authenticated()),
-      tab_links: tab_links(assigns.navigation, scope, assigns[:current_path]),
       side?: side_layout?(assigns.navigation),
       auto?: auto_layout?(assigns.navigation),
       sizes?: nav_sizes(assigns.navigation) != nil,
@@ -1512,22 +1499,6 @@ defmodule GamendWeb.HostLayoutNavigation do
     |> Enum.map(&normalize_navigation_entry(&1, auth_level, NavAuth.any(), scope))
     |> Enum.reject(&is_nil/1)
   end
-
-  # The navigation's `"tabs"`: a `{Module.fun}` token whose function, given
-  # the scope and the current path, answers the links a phone's tab bar
-  # draws on this page in place of the primary ones (`tab_nav/1`): a page
-  # with tabs of its own, which a phone has no second row for. Each is an
-  # entry as the config writes one (`"label"`, `"href"` as the page would
-  # link it, `"icon"`, `"tone"`, `"active"`, `"match"`). Anything but a list
-  # of them (nil, on every other page) keeps the primary links.
-  defp tab_links(%{"tabs" => "{" <> _ = token}, scope, current_path) do
-    case call_token(token, [scope, current_path]) do
-      [_ | _] = entries -> Enum.filter(entries, &valid_link?/1)
-      _ -> nil
-    end
-  end
-
-  defp tab_links(_navigation, _scope, _current_path), do: nil
 
   @doc """
   Whether the host's navigation is the sidebar (`"layout": "sidebar"`):

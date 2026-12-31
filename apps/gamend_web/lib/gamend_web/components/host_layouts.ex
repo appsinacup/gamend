@@ -876,7 +876,7 @@ defmodule GamendWeb.HostLayouts do
 
   # Every navbar link, a group's items and a link's pages
   # (`HostLayoutNavigation.page_tabs/1`) too. The navigation's other values
-  # (`"layout"`, `"menu_button"`, `"tabs"`) are settings, not lists.
+  # (`"layout"`, `"menu_button"`) are settings, not lists.
   defp nav_links do
     navigation()
     |> Map.values()
@@ -909,10 +909,9 @@ defmodule GamendWeb.HostLayouts do
     }
     # Settings, not words: from the English theme, where no translation
     # has touched them. `"layout": "sidebar"` (`side_nav/1`), its fixed
-    # `"sizes"` (`nav_sizes/1`), `"menu_button": "account"`
-    # (`mobile_nav/1`) and `"tabs"`, a page's own tabs in the phone's tab
-    # bar (`tab_nav/1`).
-    |> Map.merge(Map.take(en_navigation, ["layout", "sizes", "menu_button", "tabs"]))
+    # `"sizes"` (`nav_sizes/1`) and `"menu_button": "account"`
+    # (`mobile_nav/1`).
+    |> Map.merge(Map.take(en_navigation, ["layout", "sizes", "menu_button"]))
   end
 
   defp navigation_links(provider_navigation, en_navigation, key, default \\ []) do

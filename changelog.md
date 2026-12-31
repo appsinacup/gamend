@@ -53,6 +53,9 @@
 - [fixed] Every SDK decodes protobuf events from a table generated from the server's, with no code per event: C++, C# and Rust now decode notifications read, purchases and entitlements, zero fields arrive as in JSON mode, and JavaScript reads ready-check and member metadata.
 - [fixed] Admin → Rate limiting no longer freezes the browser with thousands of tracked addresses: it shows a page of them at a time. Every other list that grew without end or stopped at a fixed number has pages too: WebRTC peers, wallets' items and ledger, vitals, ready checks, a tournament's brackets, GitHub installations and a user's sessions in the admin, and a player's purchases, group invitations and join requests.
 - [fixed] A slow request is one the server was slow to answer: the time a client took to send its body no longer counts, so a phone on a poor connection logs no warning.
+- [fixed] A Stripe renewal whose card fails keeps the grace days and no more: a period counts as paid when its charge goes through, not when Stripe starts it. A free trial that ended on a declined card kept the whole next period. **Hosts:** keep `charge.succeeded` among the webhook's events.
+- [fixed] A deleted account's open pages and game connections close at once, on every tab and device. A page left open went on as an account that was gone.
+- [changed] The log says what the minute-by-minute clean-up of lobbies and seats released once per full sweep, not on every cycle.
 - [fixed] A deploy restarts Caddy when its Caddyfile changed. Until now it kept the one it started with.
 - [fixed] A chat's unread count clears again after the last message read was deleted.
 - [fixed] A guest who sets a password on the website stays signed in, and one who registered with a mistyped email can correct it or delete the account. Until now they lost it. A banned account can sign in again to delete itself.

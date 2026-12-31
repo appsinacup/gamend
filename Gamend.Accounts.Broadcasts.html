@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1690">
+    <meta name="project" content="gamend_core v1.1.1691">
 
 
-    <title>Gamend.Accounts.Broadcasts — gamend_core v1.1.1690</title>
+    <title>Gamend.Accounts.Broadcasts — gamend_core v1.1.1691</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-E2A829D8.js"></script>
+    <script defer src="dist/sidebar_items-74CF2EA5.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1690
+          v1.1.1691
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Accounts.<wbr />Broadcasts</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1690)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1691)</small>
 
     </h1>
 
@@ -136,6 +136,19 @@ lookups included, so the fan-out sees and announces only committed state.</p>
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#broadcast_deleted/2" data-no-tooltip="" translate="no">broadcast_deleted(user_id, sessions)</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Tells this node <code class="inline">user_id</code> was deleted, as <code class="inline">{:account_deleted, user_id, sessions}</code> on <a href="#deletions_topic/0"><code class="inline">deletions_topic/0</code></a>: <code class="inline">GamendWeb.AccountKicks</code> closes what the
+account still has open. <code class="inline">sessions</code> are its browser sessions as they were
+(<a href="Gamend.Accounts.Sessions.html#session_tokens/1"><code class="inline">Gamend.Accounts.Sessions.session_tokens/1</code></a>), gone with the row. This node
+only, so no session token leaves it.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#broadcast_friend_update/1" data-no-tooltip="" translate="no">broadcast_friend_update(user)</a>
 
       </div>
@@ -168,6 +181,16 @@ metadata, etc.) in real-time.</p></div>
 
     <div class="summary-row">
       <div class="summary-signature">
+        <a href="#deletions_topic/0" data-no-tooltip="" translate="no">deletions_topic()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>PubSub topic an account's delete is told on, on the node that deleted it.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
         <a href="#serialize_user_payload/1" data-no-tooltip="" translate="no">serialize_user_payload(user)</a>
 
       </div>
@@ -190,6 +213,37 @@ metadata, etc.) in real-time.</p></div>
     </h2>
 
     <div class="functions-list">
+<section class="detail" id="broadcast_deleted/2">
+
+  <div class="detail-header">
+    <a href="#broadcast_deleted/2" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">broadcast_deleted(user_id, sessions)</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/broadcasts.ex#L33" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> broadcast_deleted(<a href="https://ecto.hexdocs.pm/3.15.0/Ecto.UUID.html#t:t/0">Ecto.UUID.t</a>(), [%{token: <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">binary</a>()}]) :: :ok</pre>
+
+      </div>
+
+<p>Tells this node <code class="inline">user_id</code> was deleted, as <code class="inline">{:account_deleted, user_id, sessions}</code> on <a href="#deletions_topic/0"><code class="inline">deletions_topic/0</code></a>: <code class="inline">GamendWeb.AccountKicks</code> closes what the
+account still has open. <code class="inline">sessions</code> are its browser sessions as they were
+(<a href="Gamend.Accounts.Sessions.html#session_tokens/1"><code class="inline">Gamend.Accounts.Sessions.session_tokens/1</code></a>), gone with the row. This node
+only, so no session token leaves it.</p>
+  </section>
+</section>
 <section class="detail" id="broadcast_friend_update/1">
 
   <div class="detail-header">
@@ -200,7 +254,7 @@ metadata, etc.) in real-time.</p></div>
       <h1 class="signature" translate="no">broadcast_friend_update(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/broadcasts.ex#L85" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/broadcasts.ex#L109" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -229,7 +283,7 @@ player metadata, ship metadata, lobby/party state, etc.</p>
       <h1 class="signature" translate="no">broadcast_member_update(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/broadcasts.ex#L49" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/broadcasts.ex#L73" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -260,7 +314,7 @@ or party.</p>
       <h1 class="signature" translate="no">broadcast_user_update(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/broadcasts.ex#L26" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/broadcasts.ex#L50" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -279,6 +333,34 @@ or party.</p>
 intended for client consumption through the <code class="inline">user:&lt;id&gt;</code> topic.</p>
   </section>
 </section>
+<section class="detail" id="deletions_topic/0">
+
+  <div class="detail-header">
+    <a href="#deletions_topic/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">deletions_topic()</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/broadcasts.ex#L23" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> deletions_topic() :: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()</pre>
+
+      </div>
+
+<p>PubSub topic an account's delete is told on, on the node that deleted it.</p>
+  </section>
+</section>
 <section class="detail" id="serialize_user_payload/1">
 
   <div class="detail-header">
@@ -289,7 +371,7 @@ intended for client consumption through the <code class="inline">user:&lt;id&gt;
       <h1 class="signature" translate="no">serialize_user_payload(user)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/broadcasts.ex#L110" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/accounts/broadcasts.ex#L134" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -316,9 +398,9 @@ intended for client consumption through the <code class="inline">user:&lt;id&gt;
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1690">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1691">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1690">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1691">Hex Preview</a>
 
             </span>
 

@@ -10,6 +10,18 @@ the same name.
 Each runs after commit when called inside a transaction (`Gamend.AfterCommit`),
 lookups included, so the fan-out sees and announces only committed state.
 
+# `broadcast_deleted`
+
+```elixir
+@spec broadcast_deleted(Ecto.UUID.t(), [%{token: binary()}]) :: :ok
+```
+
+Tells this node `user_id` was deleted, as `{:account_deleted, user_id,
+sessions}` on `deletions_topic/0`: `GamendWeb.AccountKicks` closes what the
+account still has open. `sessions` are its browser sessions as they were
+(`Gamend.Accounts.Sessions.session_tokens/1`), gone with the row. This node
+only, so no session token leaves it.
+
 # `broadcast_friend_update`
 
 ```elixir
@@ -44,6 +56,14 @@ Broadcast that the given user has been updated.
 
 This helper is intentionally small and only broadcasts a compact payload
 intended for client consumption through the `user:<id>` topic.
+
+# `deletions_topic`
+
+```elixir
+@spec deletions_topic() :: String.t()
+```
+
+PubSub topic an account's delete is told on, on the node that deleted it.
 
 # `serialize_user_payload`
 

@@ -115,7 +115,7 @@ config :gamend_core, :github_req_options, plug: {Req.Test, Gamend.GitHub}
 # directly.
 config :gamend_core, Gamend.Bans.Sync, enabled: false
 # The ban kick reads session tokens outside the sandbox; tests call kick/1.
-config :gamend_web, GamendWeb.AccountBanKicks, enabled: false
+config :gamend_web, GamendWeb.AccountKicks, enabled: false
 
 # Disable app-level caching in tests to avoid stale reads across assertions.
 # Still provide the multilevel configuration so the cache can start.

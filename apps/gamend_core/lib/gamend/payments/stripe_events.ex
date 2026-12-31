@@ -458,14 +458,16 @@ defmodule Gamend.Payments.StripeEvents do
 
       # A subscription's charges carry none of the checkout's metadata, so
       # they were all ignored here. Traced to the subscription through their
-      # invoice, as a refund of one is, each later one is a renewal's revenue.
-      # The purchase is not linked to the charge: its original transaction is
-      # the subscription, which every later event finds it by.
+      # invoice, as a refund of one is, each later one is a renewal's revenue,
+      # and the proof that the period its invoice bills is paid for
+      # (`settle_invoice/3`). The purchase is not linked to the charge: its
+      # original transaction is the subscription, which every later event
+      # finds it by.
       {:error, :purchase_not_found} ->
-        case purchase_from_invoice_subscription(object) do
-          {:ok, purchase} ->
+        case invoice_subscription_purchase(object) do
+          {:ok, purchase, invoice} ->
             record_renewal_charge(purchase, object)
-            {:ok, :processed}
+            with :ok <- settle_invoice(purchase, object, invoice), do: {:ok, :processed}
 
           {:error, :purchase_not_found} ->
             {:ok, :ignored}
@@ -658,6 +660,11 @@ defmodule Gamend.Payments.StripeEvents do
   end
 
   defp purchase_from_invoice_subscription(object) do
+    with {:ok, purchase, _invoice} <- invoice_subscription_purchase(object), do: {:ok, purchase}
+  end
+
+  # The same, with the invoice the payment paid.
+  defp invoice_subscription_purchase(object) do
     adapter = Payments.stripe_adapter()
 
     with StripeIdPrefix.payment_intent() <> _ = payment_intent <-
@@ -665,23 +672,28 @@ defmodule Gamend.Payments.StripeEvents do
          true <-
            Code.ensure_loaded?(adapter) and function_exported?(adapter, :list_invoice_payments, 1),
          {:ok, %{"data" => [_ | _] = payments}} <- adapter.list_invoice_payments(payment_intent),
-         "sub_" <> _ = subscription_id <- Enum.find_value(payments, &payment_subscription_id/1),
+         {"sub_" <> _ = subscription_id, invoice} <-
+           Enum.find_value(payments, &payment_subscription/1),
          %Purchase{user_id: user_id} = purchase when is_binary(user_id) <-
            Payments.get_purchase_by_provider_original_transaction(
              ProviderId.stripe(),
              subscription_id
            ) do
-      {:ok, purchase}
+      {:ok, purchase, invoice}
     else
       {:error, reason} -> {:error, reason}
       _not_found -> {:error, :purchase_not_found}
     end
   end
 
-  defp payment_subscription_id(%{"invoice" => %{} = invoice}),
-    do: object_ref(get_in(invoice, ["parent", "subscription_details", "subscription"]))
+  defp payment_subscription(%{"invoice" => %{} = invoice}) do
+    case object_ref(get_in(invoice, ["parent", "subscription_details", "subscription"])) do
+      nil -> nil
+      subscription_id -> {subscription_id, invoice}
+    end
+  end
 
-  defp payment_subscription_id(_payment), do: nil
+  defp payment_subscription(_payment), do: nil
 
   defp object_ref(%{"id" => id}) when is_binary(id), do: id
   defp object_ref(id) when is_binary(id), do: id
@@ -745,6 +757,65 @@ defmodule Gamend.Payments.StripeEvents do
   end
 
   defp record_renewal_charge(_purchase, _charge), do: :ok
+
+  # A subscription's charge that went through settles what its invoice
+  # bills: its rows are paid through the latest period on the invoice's
+  # lines, the proof an `active` status is not (`active_paid_through/4`).
+  # Only ever later, and only that: the rows' end is the subscription's to
+  # move (`update_entitlements_from_stripe_subscription/2`). An invoice with
+  # no lines in it settles nothing here, and the next period's start does.
+  defp settle_invoice(
+         %Purchase{id: purchase_id},
+         %{"status" => StripeStatus.succeeded()},
+         invoice
+       ) do
+    case invoice_period_end(invoice) do
+      %DateTime{} = paid_through ->
+        from(e in Entitlement, where: e.source_purchase_id == ^purchase_id)
+        |> Repo.all()
+        |> Enum.reduce_while(:ok, fn entitlement, :ok ->
+          Payments.change_entitlement(entitlement, fn
+            %Entitlement{source_purchase_id: ^purchase_id} = row -> paid_attrs(row, paid_through)
+            _taken_over -> :unchanged
+          end)
+          |> case do
+            {:ok, _rows} -> {:cont, :ok}
+            {:error, reason} -> {:halt, {:error, reason}}
+          end
+        end)
+
+      nil ->
+        :ok
+    end
+  end
+
+  defp settle_invoice(_purchase, _charge, _invoice), do: :ok
+
+  defp paid_attrs(%Entitlement{} = row, %DateTime{} = paid_through) do
+    metadata = row.metadata || %{}
+    known = Params.parse_datetime(metadata[PurchaseMetadata.paid_through()]) || row.expires_at
+
+    if is_nil(known) or DateTime.after?(paid_through, known) do
+      %{
+        metadata:
+          Map.put(metadata, PurchaseMetadata.paid_through(), Params.datetime_iso(paid_through))
+      }
+    else
+      :unchanged
+    end
+  end
+
+  defp invoice_period_end(%{"lines" => %{"data" => lines}}) when is_list(lines) do
+    lines
+    |> Enum.map(fn
+      %{"period" => %{"end" => seconds}} -> Params.unix_seconds_to_datetime(seconds)
+      _line -> nil
+    end)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.max_by(&DateTime.to_unix/1, fn -> nil end)
+  end
+
+  defp invoice_period_end(_invoice), do: nil
 
   # Money taken back from a subscription ends the subscription too. Revoking
   # the entitlement alone left Stripe renewing it: charged every period, with
@@ -1039,7 +1110,9 @@ defmodule Gamend.Payments.StripeEvents do
   # status gave a renewal that failed (`past_due`, `unpaid`) the whole next
   # period free, for as long as Stripe kept the subscription. Now:
   #
-  #   * active or trialing — the period end, and that is paid through;
+  #   * trialing — the period end, and that is paid through;
+  #   * active — the period end, and paid through what was paid for
+  #     (`active_paid_through/4`), which the status alone does not say;
   #   * past_due — what was paid through plus the grace days
   #     (`stripe_past_due_grace_days`) while Stripe retries the card;
   #   * anything else (unpaid, incomplete, paused) — what was paid through.
@@ -1049,7 +1122,10 @@ defmodule Gamend.Payments.StripeEvents do
   defp update_entitlements_from_stripe_subscription(%Purchase{} = purchase, subscription)
        when is_map(subscription) do
     metadata = stripe_entitlement_subscription_metadata(subscription)
-    period_end = stripe_subscription_period_end(subscription)
+
+    period =
+      {stripe_subscription_period_start(subscription),
+       stripe_subscription_period_end(subscription)}
 
     purchase_id = purchase.id
 
@@ -1061,7 +1137,7 @@ defmodule Gamend.Payments.StripeEvents do
     |> Enum.reduce_while({:ok, []}, fn entitlement, {:ok, updated_entitlements} ->
       Payments.change_entitlement(entitlement, fn
         %Entitlement{source_purchase_id: ^purchase_id} = row ->
-          subscription_attrs(row, subscription["status"], period_end, metadata)
+          subscription_attrs(row, subscription["status"], period, metadata)
 
         _taken_over ->
           :unchanged
@@ -1087,8 +1163,8 @@ defmodule Gamend.Payments.StripeEvents do
     end
   end
 
-  defp subscription_attrs(%Entitlement{} = entitlement, status, period_end, metadata) do
-    {expires_at, paid_through} = subscription_access(entitlement, status, period_end)
+  defp subscription_attrs(%Entitlement{} = entitlement, status, period, metadata) do
+    {expires_at, paid_through} = subscription_access(entitlement, status, period)
 
     attrs = %{
       metadata:
@@ -1106,15 +1182,19 @@ defmodule Gamend.Payments.StripeEvents do
 
   # `{expires_at, paid_through}` for a subscription status; a nil
   # `expires_at` leaves the row's end as it is.
-  defp subscription_access(%Entitlement{} = entitlement, status, period_end) do
-    paid_through =
-      Params.parse_datetime((entitlement.metadata || %{})["paid_through"]) ||
-        entitlement.expires_at
+  defp subscription_access(%Entitlement{} = entitlement, status, {period_start, period_end}) do
+    metadata = entitlement.metadata || %{}
+    paid_through = Params.parse_datetime(metadata["paid_through"]) || entitlement.expires_at
 
     cond do
-      # No status on the object (a bare id) or a plan that pays: Stripe's end.
-      is_nil(status) or status in [StripeStatus.active(), StripeStatus.trialing()] ->
+      # No status on the object (a bare id), or a trial, which is covered to
+      # its end: Stripe's end.
+      is_nil(status) or status == StripeStatus.trialing() ->
         {period_end, period_end || paid_through}
+
+      status == StripeStatus.active() ->
+        was = metadata["stripe_subscription_status"]
+        {period_end, active_paid_through(was, paid_through, period_start, period_end)}
 
       is_nil(paid_through) ->
         {period_end, nil}
@@ -1128,8 +1208,34 @@ defmodule Gamend.Payments.StripeEvents do
     end
   end
 
+  # What an `active` subscription has paid through. Stripe moves a
+  # subscription to its next period, still `active`, about an hour before it
+  # charges for it, so taking that period as paid gave a renewal whose card
+  # then failed the whole period: the grace days counted from the end of a
+  # period nobody paid for (prod, 2026-12-30: a free month that ended on a
+  # declined card kept a year). What is paid for:
+  #
+  #   * the period, where nothing was known before (the first write after a
+  #     paid checkout), or where the subscription comes back from a status
+  #     that owed (`was`: past_due, unpaid, incomplete, paused): Stripe says
+  #     active again only once the latest invoice is paid;
+  #   * otherwise what was paid before, and the period's start at least:
+  #     Stripe would not have gone on to this period, still active, with the
+  #     last one owed. The period itself is paid when its charge says so
+  #     (`settle_invoice/3`).
+  defp active_paid_through(_was, nil, _period_start, period_end), do: period_end
+
+  defp active_paid_through(was, %DateTime{} = paid_through, period_start, period_end) do
+    if was in [nil, StripeStatus.active(), StripeStatus.trialing()],
+      do: latest(paid_through, period_start),
+      else: period_end || paid_through
+  end
+
   defp earlier(nil, other), do: other
   defp earlier(%DateTime{} = one, %DateTime{} = other), do: Enum.min([one, other], DateTime)
+
+  defp latest(%DateTime{} = one, nil), do: one
+  defp latest(%DateTime{} = one, %DateTime{} = other), do: Enum.max([one, other], DateTime)
 
   defp past_due_grace_days do
     case Gamend.Settings.get(Gamend.Payments.Settings, :stripe_past_due_grace_days) do
@@ -1344,4 +1450,14 @@ defmodule Gamend.Payments.StripeEvents do
   end
 
   defp stripe_subscription_item_period_end(_subscription), do: nil
+
+  # Where the period the subscription is in began (its items', the latest).
+  defp stripe_subscription_period_start(%{"items" => %{"data" => items}}) when is_list(items) do
+    items
+    |> Enum.map(&Params.unix_seconds_to_datetime(&1["current_period_start"]))
+    |> Enum.reject(&is_nil/1)
+    |> Enum.max_by(&DateTime.to_unix/1, fn -> nil end)
+  end
+
+  defp stripe_subscription_period_start(_subscription), do: nil
 end

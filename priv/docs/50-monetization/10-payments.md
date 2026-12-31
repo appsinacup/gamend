@@ -145,7 +145,7 @@ Authenticated users can open /store to test browser purchases. Stripe rows start
 
 Stripe subscription entitlements stay active while the subscription auto-renews. The account page shows Renews with Stripe current_period_end when known, Auto-renews when no provider period end is stored yet, and Cancels after cancel_at_period_end is scheduled.
 
-A renewal that fails (`past_due`) keeps the entitlement `GAMEND_PAYMENTS_STRIPE_PAST_DUE_GRACE_DAYS` (7) past the period it paid for while Stripe retries the card; an `unpaid`, `incomplete` or `paused` subscription keeps none. Set Stripe's failed-payment setting to cancel the subscription when the retries run out.
+A renewal that fails (`past_due`) keeps the entitlement `GAMEND_PAYMENTS_STRIPE_PAST_DUE_GRACE_DAYS` (7) past the period it paid for while Stripe retries the card; an `unpaid`, `incomplete` or `paused` subscription keeps none. Stripe moves a subscription to its next period, still `active`, about an hour before it charges for it, so that status is not counted as payment. A period is paid for when its charge succeeds (`charge.succeeded`, traced to the invoice it paid), when the subscription comes back to `active` from a status that owed, or when Stripe goes on to the period after it. Set Stripe's failed-payment setting to cancel the subscription when the retries run out.
 
 Cancel renewal calls Stripe and schedules cancellation at period end; it does not revoke access immediately. If a subscription shows no expiry, configure Stripe subscription webhook events and use Admin > Payments > Reconcile Stripe to backfill period data. duration_seconds is only a fallback for custom/non-Stripe flows.
 

@@ -292,6 +292,8 @@ Only password sign-in and codes are locked. An emailed login link, the confirmat
 
 On the date, the retention sweep deletes the account with `Gamend.Accounts.delete_user/2`, so every cleanup and the `after_user_deleted` hook run as for an immediate deletion. Admin deletions and the retention sweeps of inactive accounts never wait.
 
+Whoever asked, what the account still has open closes within a second of the delete (`GamendWeb.AccountKicks`): its game sockets, which are refused when they reconnect, and its pages on every tab and device, which come back signed out.
+
 The settings page asks why, before **Delete account**: a list of common reasons (`Gamend.Accounts.DeletionReason`), optional and never free text. **Admin → Analytics → Accounts** counts what was said and who deleted, with no account attached:
 
 - `accounts.deletion_requested`, split by `reason`, once per request: a scheduled deletion the player cancels still counts. `DELETE /api/v1/me` takes the same optional `reason`, one of the list's keys (`not_using`, `not_for_me`, `other_app`, `problems`, `privacy`, `other`); any other value is `422 validation_failed` and deletes nothing.

@@ -196,8 +196,8 @@ defmodule GamendWeb.HostSupervision do
       # Load active bans (IP and account) and mirror ban events from other
       # instances
       Gamend.Bans.Sync,
-      # Close a newly banned account's sockets and open pages
-      GamendWeb.AccountBanKicks,
+      # Close a newly banned or deleted account's sockets and open pages
+      GamendWeb.AccountKicks,
       # Load the word blocklist + mutes, mirror moderation events from other
       # instances, and sweep expired mutes
       Gamend.Chat.Moderation.Sync,

@@ -210,24 +210,27 @@ defmodule Gamend.Retention do
   def run_now, do: GenServer.call(__MODULE__, :prune, @run_now_timeout_ms)
 
   @impl true
-  def handle_call(:prune, _from, _state) do
-    state = sweep()
+  def handle_call(:prune, _from, state) do
+    state = full_sweep(state)
     {:reply, state.results, state}
   end
 
   @impl true
-  def handle_info(:prune, _state) do
-    state = sweep()
+  def handle_info(:prune, state) do
+    state = full_sweep(state)
     Process.send_after(self(), :prune, sweep_interval_ms())
     {:noreply, state}
   end
 
   # Not recorded as the last run: `status/0` describes a full sweep, and this
-  # one touches four classes. Each class still emits its own telemetry.
+  # one touches four classes. Each class still emits its own telemetry. What
+  # it released is added up (`released`) and said once, with the next full
+  # sweep: a line a cycle was over half of a small server's log, and pushed
+  # the lines that mattered out of the admin's Logs.
   def handle_info(:prune_live, state) do
-    _ = prune_live()
+    released = Map.merge(Map.get(state, :released, %{}), prune_live(), fn _k, a, b -> a + b end)
     schedule_live()
-    {:noreply, state}
+    {:noreply, Map.put(state, :released, released)}
   end
 
   def handle_info(_msg, state), do: {:noreply, state}
@@ -246,6 +249,17 @@ defmodule Gamend.Retention do
       _off ->
         :ok
     end
+  end
+
+  # A full sweep, after saying what the short cycle released since the last.
+  defp full_sweep(state) do
+    released = Map.get(state, :released, %{})
+
+    if released |> Map.values() |> Enum.sum() > 0 do
+      Logger.info("retention released live state since the last sweep: #{inspect(released)}")
+    end
+
+    sweep()
   end
 
   defp sweep do
@@ -357,14 +371,7 @@ defmodule Gamend.Retention do
   """
   @spec prune_live() :: %{atom() => non_neg_integer()}
   def prune_live do
-    results = Map.new(Map.take(core_classes(), @live_classes), &run_class/1)
-    pruned = results |> Map.values() |> Enum.sum()
-
-    if pruned > 0 do
-      Logger.info("retention released live state: #{inspect(results)}")
-    end
-
-    results
+    Map.new(Map.take(core_classes(), @live_classes), &run_class/1)
   end
 
   # Core's own classes. Separate from `prune_all/0` so a registered class can be

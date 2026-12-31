@@ -1483,7 +1483,6 @@ defmodule GamendWeb.HostLayoutNavigation do
   # the reader; none where no link's pages hold the page.
   defp page_links(scope, current_path) do
     locale = GamendWeb.HostLayouts.current_locale()
-    auth_level = auth_level(Scope.user(scope))
 
     locale
     |> GamendWeb.HostLayouts.navigation()
@@ -1493,11 +1492,7 @@ defmodule GamendWeb.HostLayoutNavigation do
     |> Enum.flat_map(&[&1 | List.wrap(&1["items"])])
     |> Enum.find_value([], fn
       %{"pages" => [_ | _] = pages} ->
-        pages =
-          pages
-          |> GamendWeb.HostLayouts.localize_hrefs(locale)
-          |> Enum.map(&normalize_navigation_entry(&1, auth_level, NavAuth.any(), scope))
-          |> Enum.reject(&is_nil/1)
+        pages = pages |> GamendWeb.HostLayouts.localize_hrefs(locale) |> visible_pages(scope)
 
         if Enum.any?(pages, &link_active?(&1, current_path)), do: pages
 
@@ -1509,6 +1504,15 @@ defmodule GamendWeb.HostLayoutNavigation do
     |> marked_links(current_path)
   end
 
+  # A link's `"pages"` this reader has.
+  defp visible_pages(pages, scope) do
+    auth_level = auth_level(Scope.user(scope))
+
+    pages
+    |> Enum.map(&normalize_navigation_entry(&1, auth_level, NavAuth.any(), scope))
+    |> Enum.reject(&is_nil/1)
+  end
+
   # The navigation's `"tabs"`: a `{Module.fun}` token whose function, given
   # the scope and the current path, answers the links a phone's tab bar
   # draws on this page in place of the primary ones (`tab_nav/1`): a page
@@ -1517,8 +1521,6 @@ defmodule GamendWeb.HostLayoutNavigation do
   # link it, `"icon"`, `"tone"`, `"active"`, `"match"`). Anything but a list
   # of them (nil, on every other page) keeps the primary links.
   defp tab_links(%{"tabs" => "{" <> _ = token}, scope, current_path) do
-    token = token |> String.trim() |> String.trim_leading("{") |> String.trim_trailing("}")
-
     case call_token(token, [scope, current_path]) do
       [_ | _] = entries -> Enum.filter(entries, &valid_link?/1)
       _ -> nil
@@ -1658,6 +1660,20 @@ defmodule GamendWeb.HostLayoutNavigation do
     |> Map.put("count", Enum.sum(Enum.map(items, &Map.get(&1, "count", 0))))
   end
 
+  # A link's `"pages"` (`page_tabs/1`): its count is theirs added, each read
+  # once here, and its href leads to the first with something waiting, its
+  # own where none has. A `"count"` of the link's own is read as any other's.
+  defp resolve_entry_count(%{"pages" => [_ | _] = pages} = entry, scope)
+       when not is_map_key(entry, "count") do
+    pages = pages |> visible_pages(scope) |> Enum.map(&resolve_entry_count(&1, scope))
+    waiting = Enum.find(pages, %{}, &(Map.get(&1, "count", 0) > 0))
+
+    Map.merge(entry, %{
+      "count" => pages |> Enum.map(&Map.get(&1, "count", 0)) |> Enum.sum(),
+      "href" => waiting["href"] || entry["href"]
+    })
+  end
+
   defp resolve_entry_count(%{"count" => token} = entry, scope) when is_binary(token) do
     count =
       case token |> resolve_dynamic_tokens(scope) |> String.trim() |> Integer.parse() do
@@ -1691,10 +1707,7 @@ defmodule GamendWeb.HostLayoutNavigation do
 
   defp resolve_entry_status(%{"status" => "{" <> _ = token} = entry, scope) do
     {icon, label, deadline} =
-      case call_token(
-             token |> String.trim() |> String.trim_leading("{") |> String.trim_trailing("}"),
-             [scope]
-           ) do
+      case call_token(token, [scope]) do
         {icon, label, deadline}
         when is_binary(icon) and is_binary(label) and is_integer(deadline) ->
           {status_icon(icon), translate_label(label), deadline}
@@ -1742,11 +1755,7 @@ defmodule GamendWeb.HostLayoutNavigation do
 
   defp resolve_entry_href(%{"href" => "{" <> _ = token} = entry, scope, current_path, locale) do
     href =
-      case token
-           |> String.trim("{")
-           |> String.trim("}")
-           |> String.trim()
-           |> resolve_token([scope, current_path]) do
+      case resolve_token(token, [scope, current_path]) do
         "" -> "/"
         path -> GamendWeb.HostLayouts.localized_href(path, locale)
       end
@@ -1784,10 +1793,8 @@ defmodule GamendWeb.HostLayoutNavigation do
 
   # A token's component as a function of the variant.
   defp draws(token, scope, current_path, nav_key) do
-    name = token |> String.trim("{") |> String.trim("}") |> String.trim()
-
     fn variant ->
-      render_token(name, %{
+      render_token(token, %{
         scope: scope,
         current_path: current_path,
         variant: variant,
@@ -1799,22 +1806,12 @@ defmodule GamendWeb.HostLayoutNavigation do
   defp marked(%{"mark_fun" => mark}, variant) when is_function(mark, 1), do: mark.(variant)
   defp marked(_link, _variant), do: nil
 
-  defp render_token(name, assigns) do
-    {fun_str, mod_parts} = name |> String.split(".") |> List.pop_at(-1)
-
-    with false <- mod_parts == [],
-         module = Module.concat(mod_parts),
-         true <- Code.ensure_loaded?(module),
-         fun = String.to_atom(fun_str),
-         true <- function_exported?(module, fun, 1) do
-      apply(module, fun, [assigns])
-    else
-      _ -> nil
+  # What a token's component draws; nil with none to call.
+  defp render_token(token, assigns) do
+    case call_token(token, [assigns]) do
+      "" -> nil
+      drawn -> drawn
     end
-  rescue
-    _ -> nil
-  catch
-    _, _ -> nil
   end
 
   defp rendered?(entry), do: is_function(Map.get(entry, "render_fun"), 1)
@@ -1853,10 +1850,7 @@ defmodule GamendWeb.HostLayoutNavigation do
   # its links one by one as a player gets to them). Only `false` hides it;
   # no token, or an answer that is not a boolean, shows it.
   defp shown?(%{"show" => "{" <> _ = token}, scope) do
-    call_token(
-      token |> String.trim() |> String.trim_leading("{") |> String.trim_trailing("}"),
-      [scope]
-    ) != false
+    call_token(token, [scope]) != false
   end
 
   defp shown?(_entry, _scope), do: true
@@ -1878,7 +1872,7 @@ defmodule GamendWeb.HostLayoutNavigation do
 
   defp resolve_dynamic_tokens(label, scope) do
     Regex.replace(~r/\{([^{}]+)\}/, label, fn _match, token ->
-      resolve_token(String.trim(token), [scope])
+      resolve_token(token, [scope])
     end)
   end
 
@@ -1891,10 +1885,17 @@ defmodule GamendWeb.HostLayoutNavigation do
     end
   end
 
-  # The provider's answer as it is (`""` when there is none to call).
+  # The provider's answer as it is (`""` when there is none to call), from
+  # a token with its braces or without.
   defp call_token(token, args) do
-    parts = String.split(token, ".")
-    {fun_str, mod_parts} = List.pop_at(parts, -1)
+    {fun_str, mod_parts} =
+      token
+      |> String.trim()
+      |> String.trim("{")
+      |> String.trim("}")
+      |> String.trim()
+      |> String.split(".")
+      |> List.pop_at(-1)
 
     # Build + load the module rather than String.to_existing_atom: the provider
     # module is named only in trusted config (never referenced as a literal in

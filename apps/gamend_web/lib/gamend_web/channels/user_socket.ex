@@ -121,7 +121,7 @@ defmodule GamendWeb.UserSocket do
   `account_unbanned` on its user channel. Every other channel refuses it at
   join, and the user channel refuses its actions (hook calls, KV
   subscriptions, WebRTC). A ban placed while it is connected closes the
-  socket (`GamendWeb.AccountBanKicks`), so what it had joined is left too.
+  socket (`GamendWeb.AccountKicks`), so what it had joined is left too.
   """
   @spec refuse_banned(Phoenix.Socket.t()) :: :ok | {:error, %{reason: String.t()}}
   def refuse_banned(socket) do

@@ -16,6 +16,30 @@ defmodule Gamend.Accounts.Broadcasts do
 
   require Gamend.Realtime.RealtimeEvent, as: RealtimeEvent
 
+  @deletions_topic "account_deletions"
+
+  @doc "PubSub topic an account's delete is told on, on the node that deleted it."
+  @spec deletions_topic() :: String.t()
+  def deletions_topic, do: @deletions_topic
+
+  @doc """
+  Tells this node `user_id` was deleted, as `{:account_deleted, user_id,
+  sessions}` on `deletions_topic/0`: `GamendWeb.AccountKicks` closes what the
+  account still has open. `sessions` are its browser sessions as they were
+  (`Gamend.Accounts.Sessions.session_tokens/1`), gone with the row. This node
+  only, so no session token leaves it.
+  """
+  @spec broadcast_deleted(Ecto.UUID.t(), [%{token: binary()}]) :: :ok
+  def broadcast_deleted(user_id, sessions) do
+    Gamend.AfterCommit.defer(fn ->
+      Phoenix.PubSub.local_broadcast(
+        Gamend.PubSub,
+        @deletions_topic,
+        {:account_deleted, user_id, sessions}
+      )
+    end)
+  end
+
   @doc """
   Broadcast that the given user has been updated.
 

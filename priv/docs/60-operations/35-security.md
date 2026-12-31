@@ -41,7 +41,7 @@ An account ban (`Gamend.Bans`, kind `:account`) keeps a player out of the game w
 - **Socket**: it connects and joins its own user channel, which carries `account_banned` and `account_unbanned`, and nothing else; the user channel refuses its hook calls, KV subscriptions and WebRTC.
 - **Website**: every LiveView sends it to `/suspended` (until when, why, a way to its settings and to log out), its settings excepted, and so does a controller route that needs a signed-in account (`GamendWeb.UserAuth.require_authenticated_user/2`, a host's own included); a plain page shows a notice leading there.
 
-A ban placed while the account is connected closes its sockets and open pages within a second (`GamendWeb.AccountBanKicks`), and they reconnect into those limits. An admin account cannot be banned, so no admin can lock another out of the console.
+A ban placed while the account is connected closes its sockets and open pages within a second (`GamendWeb.AccountKicks`), and they reconnect into those limits. An admin account cannot be banned, so no admin can lock another out of the console.
 
 A ban with an end schedules a job at that time (`Gamend.Bans.ExpiryWorker`), so a ban running out is told like a lift: `account_unbanned` on the user channel and the `after_ban_lifted` hook. The ban stops counting at its end whether or not the job has run. Plugins hear of every ban through `after_ban_created` and `after_ban_lifted` (see [Server scripting](/docs/server-scripting)).
 

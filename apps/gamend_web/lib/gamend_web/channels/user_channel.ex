@@ -658,7 +658,7 @@ defmodule GamendWeb.UserChannel do
     {:noreply, socket}
   end
 
-  # `Gamend.Bans` tells the account; `GamendWeb.AccountBanKicks` closes the
+  # `Gamend.Bans` tells the account; `GamendWeb.AccountKicks` closes the
   # socket a moment later, once this event is on its way.
   @impl true
   def handle_info({:account_banned, ban}, socket) do

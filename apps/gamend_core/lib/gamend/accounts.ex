@@ -1400,6 +1400,9 @@ defmodule Gamend.Accounts do
     # it, so an account whose delete fails keeps what it pays for.
     subscriptions = DeletedAccountSubscriptions.of_user(user.id)
 
+    # The same: its pages are open under these, and the row takes them.
+    sessions = Sessions.session_tokens(user.id)
+
     # Two deletes racing (an admin and retention): the second finds no row.
     case Repo.rescue_stale(:not_found, fn -> Repo.delete_giving_way(user) end) do
       {:ok, _user} = ok ->
@@ -1434,6 +1437,11 @@ defmodule Gamend.Accounts do
         delete_user_storage(user.id)
 
         _ = Gamend.Hooks.internal_call(:after_user_deleted, [user])
+
+        # A page or a game left open would go on as an account that is gone.
+        best_effort(user, "close connections", fn ->
+          Broadcasts.broadcast_deleted(user.id, sessions)
+        end)
 
         ok
 

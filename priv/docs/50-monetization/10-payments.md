@@ -214,6 +214,7 @@ Google, Apple, and Steam adapters are built in. They store normalized validation
 |---|---|
 | New | `200`, `seen_before: false`: a purchase, fulfilled when the store says it is paid |
 | Already validated by this account (a retry, two sends at once) | `200`, `seen_before: true`: the same purchase. One left `pending` although the store now says it is paid is fulfilled then |
+| For an entitlement with a checkout still open | `200`: the store has charged and the checkout has not, so an open Stripe one is closed and the receipt is granted |
 | Held by another account: the same transaction, or any transaction of the same subscription (its original transaction id) | `409 receipt_already_used` |
 
 A subscription belongs to the first account that validated it, even when two accounts send two of its renewals at the same moment: the check and the insert run under one lock per original transaction, so only one of them gets it. Every renewal its owner validates is a purchase of its own.
@@ -230,7 +231,7 @@ App Review buys in the sandbox against your production server, and a purchase th
 GAMEND_PAYMENTS_SANDBOX_ACCOUNTS=review@example.com,tester@example.com
 ```
 
-Give App Review the first account's email and password in the review notes. Admin > Payments shows how many accounts are named, never their emails.
+An account named after its test purchase was refused gets it when the app validates the receipt again. Give App Review the first account's email and password in the review notes. Admin > Payments shows how many accounts are named, never their emails.
 
 ### Google Play
 

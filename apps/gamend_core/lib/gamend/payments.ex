@@ -671,7 +671,28 @@ defmodule Gamend.Payments do
         ensure_game_allows_purchase(user, product)
       end
     else
-      ensure_checkout_allowed(user, provider_product, validation)
+      with {:error, :purchase_already_in_progress} <-
+             ensure_checkout_allowed(user, provider_product, validation) do
+        ensure_receipt_outranks_checkout(user, provider_product, validation)
+      end
+    end
+  end
+
+  # A checkout still open has taken no money and the store has, so it never
+  # holds a receipt up. A Stripe one is closed first, or the buyer could pay
+  # for the same thing twice; one paid meanwhile is fulfilled as it closes,
+  # and the receipt is then refused as `:already_owned`.
+  defp ensure_receipt_outranks_checkout(
+         user,
+         %ProviderProduct{product: product} = provider_product,
+         validation
+       ) do
+    key = entitlement_key(product, subject(validation["metadata"]))
+    StripeEvents.release_stripe_checkouts(user.id, key)
+
+    with {:error, :purchase_already_in_progress} <-
+           ensure_checkout_allowed(user, provider_product, validation) do
+      ensure_game_allows_purchase(user, product)
     end
   end
 
@@ -2031,10 +2052,12 @@ defmodule Gamend.Payments do
   # A receipt this user validated before. A purchase still pending although
   # the receipt now says it is paid is fulfilled here: its fulfilment failed
   # after the insert (or the store reported it pending then), and answering it
-  # as seen and nothing more left no way for a revalidation to finish it.
-  # `fulfill_purchase/2` locks the row, so a webhook fulfilling it at the same
-  # time does not fulfil it twice.
-  defp seen_receipt(%Purchase{status: PurchaseStatus.pending()} = purchase, validation) do
+  # as seen and nothing more left no way for a revalidation to finish it. So is
+  # a test purchase refused before its account was named in
+  # `GAMEND_PAYMENTS_SANDBOX_ACCOUNTS`. `fulfill_purchase/2` locks the row, so a
+  # webhook fulfilling it at the same time does not fulfil it twice.
+  defp seen_receipt(%Purchase{status: status} = purchase, validation)
+       when status in [PurchaseStatus.pending(), PurchaseStatus.failed()] do
     if validated_status(validation, purchase.user_id) == PurchaseStatus.completed() do
       with {:ok, fulfilled} <- fulfill_purchase(purchase, purchase.raw_provider_payload || %{}) do
         {:ok, %{purchase: fulfilled, seen_before: true}}

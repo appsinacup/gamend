@@ -135,15 +135,20 @@ defmodule Gamend.Payments.StripeEvents do
             Payments.subject(attrs["metadata"])
           )
 
-        user.id
-        |> Payments.purchases_in_progress(key)
-        |> Enum.each(&release_stripe_checkout/1)
-
+        release_stripe_checkouts(user.id, key)
         Payments.ensure_checkout_allowed(user, provider_product, attrs)
 
       result ->
         result
     end
+  end
+
+  @doc false
+  # Every open Stripe checkout of `user_id` for the entitlement `key`, closed.
+  def release_stripe_checkouts(user_id, key) do
+    user_id
+    |> Payments.purchases_in_progress(key)
+    |> Enum.each(&release_stripe_checkout/1)
   end
 
   defp release_stripe_checkout(

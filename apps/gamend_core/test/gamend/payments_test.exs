@@ -359,6 +359,46 @@ defmodule Gamend.PaymentsTest do
                Payments.validate_store_purchase(other_user, "apple", attrs)
     end
 
+    test "a test purchase refused in production is granted once its account is named" do
+      settings = Application.get_env(:gamend_core, Gamend.Payments.Settings)
+      on_exit(fn -> restore_env(Gamend.Payments.Settings, settings) end)
+
+      name_accounts = fn emails ->
+        Application.put_env(:gamend_core, Gamend.Payments.Settings,
+          environment: :production,
+          sandbox_accounts: emails
+        )
+      end
+
+      user = AccountsFixtures.user_fixture()
+      {_product, pass} = create_entitlement_provider_product("apple", "pass")
+      key = Payments.product_entitlement_key(Repo.preload(pass, :product).product)
+
+      attrs = %{
+        "product_id" => pass.external_id,
+        "transaction_id" => "apple_tx_testflight",
+        "environment" => "sandbox"
+      }
+
+      name_accounts.([])
+
+      assert {:ok, %{purchase: %Purchase{status: "failed"} = refused}} =
+               Payments.validate_store_purchase(user, "apple", attrs)
+
+      assert {:ok, %{purchase: %Purchase{status: "failed"}, seen_before: true}} =
+               Payments.validate_store_purchase(user, "apple", attrs)
+
+      refute Payments.has_entitlement?(user.id, key)
+
+      name_accounts.([String.downcase(user.email)])
+
+      assert {:ok, %{purchase: %Purchase{status: "completed"} = granted, seen_before: true}} =
+               Payments.validate_store_purchase(user, "apple", attrs)
+
+      assert granted.id == refused.id
+      assert Payments.has_entitlement?(user.id, key)
+    end
+
     test "validated entitlement receipts reject already-owned entitlement across providers" do
       user = AccountsFixtures.user_fixture()
 

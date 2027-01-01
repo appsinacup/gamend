@@ -67,7 +67,7 @@ defmodule Gamend.Payments.StripeCheckoutTest do
   end
 
   defmodule StoreAdapter do
-    def validate_purchase(_user, _attrs), do: {:error, :not_used}
+    def validate_purchase(_user, attrs), do: {:ok, attrs}
 
     def init_transaction(_purchase, _provider_product, _attrs) do
       send(self(), :steam_init_transaction)
@@ -86,7 +86,12 @@ defmodule Gamend.Payments.StripeCheckoutTest do
     original_hooks = Application.get_env(:gamend_core, :hooks_module)
 
     Application.put_env(:gamend_core, :stripe_adapter, StripeAdapter)
-    Application.put_env(:gamend_core, :payment_provider_adapters, steam: StoreAdapter)
+
+    Application.put_env(:gamend_core, :payment_provider_adapters,
+      steam: StoreAdapter,
+      apple: StoreAdapter
+    )
+
     Application.put_env(:gamend_core, :hooks_module, NoopPaymentHooks)
 
     on_exit(fn ->
@@ -213,6 +218,42 @@ defmodule Gamend.Payments.StripeCheckoutTest do
     assert Repo.get!(Purchase, steam_open.id).status == "cancelled"
   end
 
+  # Apple charged before the receipt reached the server; the checkout did not.
+  test "an app store's receipt closes the open checkout and is granted" do
+    user = AccountsFixtures.user_fixture()
+    key = unique_key()
+    yearly = create_product(key, "entitlement")
+    assert {:ok, %{purchase: open}} = checkout(user, yearly)
+
+    assert {:ok, %{purchase: %Purchase{status: "completed"}, seen_before: false}} =
+             validate_apple(user, yearly)
+
+    open_id = open.provider_transaction_id
+    assert_received {:stripe_expire, ^open_id}
+    assert Repo.get!(Purchase, open.id).status == "cancelled"
+    assert Payments.has_entitlement?(user.id, key)
+  end
+
+  test "a checkout whose payment is still clearing does not hold a receipt up" do
+    user = AccountsFixtures.user_fixture()
+    key = unique_key()
+    yearly = create_product(key, "entitlement")
+    paying = open_purchase(user, yearly, "cs_paying_")
+
+    assert {:ok, %{purchase: %Purchase{status: "completed"}}} = validate_apple(user, yearly)
+    assert Repo.get!(Purchase, paying.id).status == "requires_action"
+    assert Payments.has_entitlement?(user.id, key)
+  end
+
+  test "a checkout paid meanwhile is fulfilled, and the receipt says already owned" do
+    user = AccountsFixtures.user_fixture()
+    yearly = create_product(unique_key(), "entitlement")
+    paid = open_purchase(user, yearly, "cs_paid_")
+
+    assert {:error, :already_owned} = validate_apple(user, yearly)
+    assert Repo.get!(Purchase, paid.id).status == "completed"
+  end
+
   test "Stripe's own expiry still cancels the purchase" do
     user = AccountsFixtures.user_fixture()
     product = create_product(unique_key(), "entitlement")
@@ -277,6 +318,24 @@ defmodule Gamend.Payments.StripeCheckoutTest do
       })
 
     Repo.preload(provider_product, :product)
+  end
+
+  # Apple's receipt for the product `stripe_product` sells through Stripe.
+  defp validate_apple(user, stripe_product) do
+    {:ok, apple_product} =
+      Payments.create_provider_product(%{
+        "product_id" => stripe_product.product.id,
+        "provider" => "apple",
+        "external_id" => "com.example.pro_#{System.unique_integer([:positive])}",
+        "currency" => "USD",
+        "unit_amount" => 999
+      })
+
+    Payments.validate_store_purchase(user, "apple", %{
+      "product_id" => apple_product.external_id,
+      "transaction_id" => "apple_tx_#{System.unique_integer([:positive])}",
+      "environment" => "test"
+    })
   end
 
   defp unique_key, do: "pro_#{System.unique_integer([:positive])}"

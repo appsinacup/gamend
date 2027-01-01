@@ -5,6 +5,7 @@
 - [fixed] The Balaur SDK's log names a row it could not read by its kind alone, never by a code in its key.
 - [fixed] The "Are you sure?" dialog and the report pages show in the player's language.
 - [fixed] The C++ SDK builds on a Mac with an Xcode older than 26.
+- [fixed] An App Store or Google Play purchase is granted even with a website checkout left open, which is closed so nobody pays twice. A test purchase refused before its account was named is granted when it is validated again.
 
 # December 2026
 

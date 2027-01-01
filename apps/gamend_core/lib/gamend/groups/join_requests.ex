@@ -12,10 +12,11 @@ defmodule Gamend.Groups.JoinRequests do
   alias Gamend.Groups.Group
   alias Gamend.Groups.GroupJoinRequest
   alias Gamend.Groups.GroupMember
+  alias Gamend.Groups.Roles
   alias Gamend.Groups.Shared
   alias Gamend.Repo
 
-  require Gamend.Groups.GroupRole, as: GroupRole
+  require Gamend.Groups.GroupPermission, as: GroupPermission
   require Gamend.Groups.GroupType, as: GroupType
   require Gamend.Groups.JoinRequestStatus, as: JoinRequestStatus
   require Gamend.Notifications.NotificationType, as: NotificationType
@@ -90,7 +91,7 @@ defmodule Gamend.Groups.JoinRequests do
           |> case do
             {:ok, request} ->
               Shared.broadcast_group(group_id, {:join_request_created, group_id, user_id})
-              notify_admins_of_join_request(user_id, group_id, group)
+              notify_approvers_of_join_request(user_id, group_id, group)
               {:ok, request}
 
             error ->
@@ -100,21 +101,23 @@ defmodule Gamend.Groups.JoinRequests do
     end
   end
 
-  defp notify_admins_of_join_request(user_id, group_id, group) do
+  defp notify_approvers_of_join_request(user_id, group_id, group) do
     user = Gamend.Accounts.get_user(user_id)
     user_name = Gamend.Accounts.display_name(user)
 
-    admins =
+    approver_ids =
       from(m in GroupMember,
-        where: m.group_id == ^group_id and m.role == ^GroupRole.admin(),
+        where:
+          m.group_id == ^group_id and
+            m.role in ^Roles.with_permission(GroupPermission.approve_requests()),
         select: m.user_id
       )
       |> Repo.all()
 
-    for admin_id <- admins do
+    for approver_id <- approver_ids do
       Gamend.Notifications.admin_create_notification(
         user_id,
-        admin_id,
+        approver_id,
         %{
           "title" => "#{user_name} wants to join #{group.title}",
           "content" => "",
@@ -130,12 +133,12 @@ defmodule Gamend.Groups.JoinRequests do
     end
   end
 
-  @doc "List pending join requests for a group (admin only)."
+  @doc "List pending join requests for a group (takes `approve_requests`)."
   @spec list_join_requests(Ecto.UUID.t(), Ecto.UUID.t(), keyword()) ::
           {:ok, [GroupJoinRequest.t()]} | {:error, atom()}
   def list_join_requests(admin_id, group_id, opts \\ [])
       when is_binary(admin_id) and is_binary(group_id) do
-    if Groups.can_manage_group?(admin_id, group_id) do
+    if may_approve?(admin_id, group_id) do
       page = Keyword.get(opts, :page, 1)
       page_size = Keyword.get(opts, :page_size, 25)
       offset = (page - 1) * page_size
@@ -156,6 +159,9 @@ defmodule Gamend.Groups.JoinRequests do
     end
   end
 
+  defp may_approve?(user_id, group_id),
+    do: Groups.can?(user_id, group_id, GroupPermission.approve_requests())
+
   @spec count_join_requests(Ecto.UUID.t()) :: non_neg_integer()
   def count_join_requests(group_id) when is_binary(group_id) do
     Repo.one(
@@ -166,7 +172,7 @@ defmodule Gamend.Groups.JoinRequests do
     ) || 0
   end
 
-  @doc "Approve a pending join request. Admin only."
+  @doc "Approve a pending join request. Takes the `approve_requests` permission."
   @spec approve_join_request(Ecto.UUID.t(), Ecto.UUID.t()) ::
           {:ok, GroupMember.t()}
           | {:error, atom() | {:hook_rejected, term()} | Ecto.Changeset.t()}
@@ -180,7 +186,7 @@ defmodule Gamend.Groups.JoinRequests do
         {:error, :not_pending}
 
       %GroupJoinRequest{group_id: group_id} = request ->
-        with true <- Groups.can_manage_group?(admin_id, group_id) || {:error, :not_admin},
+        with true <- may_approve?(admin_id, group_id) || {:error, :not_admin},
              %Group{} = group <- Groups.get_group(group_id) || {:error, :not_found} do
           approve_join_request_with_hook(request, group, admin_id, request_id)
         end
@@ -262,11 +268,29 @@ defmodule Gamend.Groups.JoinRequests do
     end
   end
 
+  # The player got in on an invite: their pending request, if any, is accepted
+  # with it. Inside the join's transaction, under the group's lock.
+  @doc false
+  @spec settle(Ecto.UUID.t(), Ecto.UUID.t()) :: :ok
+  def settle(user_id, group_id) do
+    from(r in GroupJoinRequest,
+      where:
+        r.user_id == ^user_id and r.group_id == ^group_id and
+          r.status == ^JoinRequestStatus.pending()
+    )
+    |> Repo.in_lock_order()
+    |> Repo.update_all(
+      set: [status: JoinRequestStatus.accepted(), updated_at: DateTime.utc_now(:second)]
+    )
+
+    :ok
+  end
+
   defp answered_or_gone(id) do
     if Repo.get(GroupJoinRequest, id), do: :not_pending, else: :not_found
   end
 
-  @doc "Reject a pending join request. Admin only."
+  @doc "Reject a pending join request. Takes the `approve_requests` permission."
   @spec reject_join_request(Ecto.UUID.t(), Ecto.UUID.t()) ::
           {:ok, GroupJoinRequest.t()} | {:error, atom()}
   def reject_join_request(admin_id, request_id)
@@ -279,7 +303,7 @@ defmodule Gamend.Groups.JoinRequests do
         {:error, :not_pending}
 
       %GroupJoinRequest{group_id: group_id} = request ->
-        if Groups.can_manage_group?(admin_id, group_id) do
+        if may_approve?(admin_id, group_id) do
           request
           |> answer_request(JoinRequestStatus.rejected())
           |> case do

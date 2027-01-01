@@ -338,6 +338,12 @@ defmodule Gamend.Hooks.Defaults do
       def before_group_leave(_user_id, _group_id), do: :ok
 
       @impl true
+      def before_group_role_change(_actor_id, _target_id, _group_id, _role), do: :ok
+
+      @impl true
+      def after_group_role_changed(_actor_id, _target_id, _group_id, _role), do: :ok
+
+      @impl true
       def before_party_leave(_user, _party), do: :ok
 
       @impl true
@@ -449,6 +455,8 @@ defmodule Gamend.Hooks.Defaults do
                      before_ban_lift: 1,
                      before_friend_block: 2,
                      before_group_leave: 2,
+                     before_group_role_change: 4,
+                     after_group_role_changed: 4,
                      before_party_leave: 2,
                      before_matchmaking_matched: 2
     end

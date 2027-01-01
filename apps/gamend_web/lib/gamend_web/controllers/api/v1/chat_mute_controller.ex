@@ -3,7 +3,7 @@ defmodule GamendWeb.Api.V1.ChatMuteController do
   Scoped chat mutes, applied by a room's own authority.
 
   Authority follows the room and mirrors kick: the **lobby host** mutes in their
-  lobby, a **group admin** in their group, the **party leader** in their party.
+  lobby, a **group admin** (or a member whose role may `mute`) in their group, the **party leader** in their party.
   Like kick, lobby and party actions take no id — the room comes from the
   caller's `lobby_id` / `party_id`.
 
@@ -26,6 +26,7 @@ defmodule GamendWeb.Api.V1.ChatMuteController do
   alias OpenApiSpex.Schema
 
   require Gamend.Chat.ChatType, as: ChatType
+  require Gamend.Groups.GroupPermission, as: GroupPermission
 
   tags(["Chat"])
 
@@ -137,7 +138,8 @@ defmodule GamendWeb.Api.V1.ChatMuteController do
   operation(:mute_group,
     operation_id: "mute_group_member",
     summary: "Mute a player in a group",
-    description: "Silences the player in this group's chat. Group admins only.",
+    description:
+      "Silences the player in this group's chat. Takes the `mute` permission in it, and a rank above the player's when they are a member.",
     security: [%{"authorization" => []}],
     parameters: [
       id: [
@@ -151,12 +153,15 @@ defmodule GamendWeb.Api.V1.ChatMuteController do
     responses: [
       ok: {"Muted", "application/json", ChatMuteRecordResponse},
       bad_request: Schemas.error("Invalid id"),
-      forbidden: Schemas.error("Not a group admin")
+      forbidden:
+        Schemas.error(
+          "No `mute` permission (not_group_admin), or the player ranks as high (outranked)"
+        )
     ]
   )
 
   def mute_group(conn, %{"id" => group_id} = params) do
-    with_group_admin(conn, group_id, fn user, group_id ->
+    with_group_muter(conn, group_id, params, fn user, group_id ->
       do_mute(conn, params, ChatType.group(), group_id, user)
     end)
   end
@@ -177,12 +182,15 @@ defmodule GamendWeb.Api.V1.ChatMuteController do
     responses: [
       ok: {"Unmuted", "application/json", DeletedCountResponse},
       bad_request: Schemas.error("Invalid id"),
-      forbidden: Schemas.error("Not a group admin")
+      forbidden:
+        Schemas.error(
+          "No `mute` permission (not_group_admin), or the player ranks as high (outranked)"
+        )
     ]
   )
 
   def unmute_group(conn, %{"id" => group_id} = params) do
-    with_group_admin(conn, group_id, fn user, group_id ->
+    with_group_muter(conn, group_id, params, fn user, group_id ->
       do_unmute(conn, params, ChatType.group(), group_id, user)
     end)
   end
@@ -207,7 +215,10 @@ defmodule GamendWeb.Api.V1.ChatMuteController do
     ],
     responses: [
       ok: {"Mutes", "application/json", ChatMuteRecordPage},
-      forbidden: Schemas.error("Not a group admin")
+      forbidden:
+        Schemas.error(
+          "No `mute` permission (not_group_admin), or the player ranks as high (outranked)"
+        )
     ]
   )
 
@@ -376,12 +387,33 @@ defmodule GamendWeb.Api.V1.ChatMuteController do
           reply_error(conn, :bad_request, "invalid_id")
 
         group_id ->
-          if Groups.can_manage_group?(user.id, group_id) do
+          if Groups.can?(user.id, group_id, GroupPermission.mute()) do
             fun.(user, group_id)
           else
             reply_error(conn, :forbidden, "not_group_admin")
           end
       end
     end)
+  end
+
+  # Muting, and unmuting, which one muted would otherwise do for themselves:
+  # a player in the group has to rank below. One who left it has no rank.
+  defp with_group_muter(conn, group_id, params, fun) do
+    with_group_admin(conn, group_id, fn user, group_id ->
+      case check_rank(user, group_id, target_id(params)) do
+        :ok -> fun.(user, group_id)
+        {:error, reason} -> reply_reason(conn, reason)
+      end
+    end)
+  end
+
+  # No target is `do_mute/5`'s to refuse.
+  defp check_rank(_user, _group_id, nil), do: :ok
+
+  defp check_rank(user, group_id, target_id) do
+    case Groups.check_can_act_on(user.id, group_id, target_id, GroupPermission.mute()) do
+      {:error, :not_member} -> :ok
+      answer -> answer
+    end
   end
 end

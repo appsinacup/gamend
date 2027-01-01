@@ -7,7 +7,7 @@ defmodule GamendWeb.Api.V1.Admin.GroupController do
   alias Gamend.Groups
   alias Gamend.Groups.GroupType
   alias GamendWeb.Schemas
-  alias GamendWeb.Schemas.{FreeForm, GroupPage, GroupResponse, OkResponse}
+  alias GamendWeb.Schemas.{FreeForm, GroupMemberResponse, GroupPage, GroupResponse, OkResponse}
   alias GamendWeb.Serializers
   alias OpenApiSpex.Schema
 
@@ -107,6 +107,38 @@ defmodule GamendWeb.Api.V1.Admin.GroupController do
     ]
   )
 
+  operation(:set_role,
+    operation_id: "admin_set_group_member_role",
+    summary: "Give a group's member a role (admin)",
+    description:
+      "Gives a member `admin`, `member` or a role this server declares (`GET /groups/roles`), past the " <>
+        "group's own permissions and ranks. The last admin stays one.",
+    security: [%{"authorization" => []}],
+    parameters: [
+      id: [in: :path, schema: %Schema{type: :string, format: :uuid}, required: true]
+    ],
+    request_body: {
+      "Role parameters",
+      "application/json",
+      %Schema{
+        type: :object,
+        required: [:target_user_id, :role],
+        properties: %{
+          target_user_id: %Schema{type: :string, format: :uuid, description: "The member"},
+          role: %Schema{type: :string, description: "A `role` of `GET /groups/roles`"}
+        }
+      }
+    },
+    responses: [
+      ok: {"The member with their role", "application/json", GroupMemberResponse},
+      forbidden: Schemas.error("The last admin (last_admin), or a hook refused (rejected)"),
+      not_found: Schemas.error("No such group, or not a member of it"),
+      conflict: Schemas.error("They have that role (already_has_role)"),
+      unprocessable_entity:
+        Schemas.error("No such role (unknown_role), or a field missing (validation_failed)")
+    ]
+  )
+
   # ---------------------------------------------------------------------------
   # Actions
   # ---------------------------------------------------------------------------
@@ -174,6 +206,13 @@ defmodule GamendWeb.Api.V1.Admin.GroupController do
   defp do_delete(conn, group_id) do
     case Groups.admin_delete_group(group_id) do
       {:ok, _} -> reply_ok(conn)
+      {:error, reason} -> reply_reason(conn, reason)
+    end
+  end
+
+  def set_role(conn, %{"id" => id, "target_user_id" => target_id, "role" => role}) do
+    case Groups.admin_set_member_role(parse_id(id), parse_id(target_id), role) do
+      {:ok, member} -> reply_data(conn, Serializers.serialize_group_member(member))
       {:error, reason} -> reply_reason(conn, reason)
     end
   end

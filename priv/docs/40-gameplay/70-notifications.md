@@ -76,13 +76,14 @@ All system-generated notifications include a type string in metadata for client-
   │ group_invite                │ Invited to join a group                      │
   │ group_invite_accepted       │ Your group invite was accepted               │
   │ group_invite_declined       │ Your group invite was declined               │
-  │ group_join_request          │ Someone requested to join your group (admin) │
+  │ group_join_request          │ Someone asked to join a group you answer for │
   │ group_join_request_approved │ Your group join request was approved         │
   │ group_join_request_rejected │ Your group join request was declined         │
   │ group_kicked                │ You were removed from a group                │
   │ group_deleted               │ A group you were in was deleted by an admin  │
   │ group_promoted              │ You were promoted to admin                   │
   │ group_demoted               │ You were demoted to member                   │
+  │ group_role_changed          │ You were given another role in a group       │
   └─────────────────────────────┴──────────────────────────────────────────────┘
 ```
 

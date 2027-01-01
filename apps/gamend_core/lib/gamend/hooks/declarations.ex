@@ -23,25 +23,49 @@ defmodule Gamend.Hooks.Declarations do
         [%{name: "MYGAME_DIFFICULTY", default: "normal", description: "Global difficulty"}]
       end
 
+      def group_roles do
+        [%{name: "vice_leader", label: "Vice leader", permissions: ~w(approve_requests invite)}]
+      end
+
   `notification_types/0` is **enforced**: `Gamend.Notifications` rejects a
   notification whose `metadata["type"]` is not declared by core or a plugin, so
   a client is never sent a code nobody documented. The other two are
   declarations only — a plugin can always read an env var directly, and events
   are validated at the push site — but they make the admin runtime page tell
   the whole truth instead of only core's half.
+
+  `group_roles/0` is enforced too: the roles between `admin` and `member` a
+  group's members can have, highest first (`Gamend.Groups.Roles`). A host app
+  may declare them as well, from `:hooks_module` or a module of
+  `:host_hook_modules`; its roles rank above a plugin's.
   """
+
+  alias Gamend.Groups.GroupPermission
+  alias Gamend.Groups.GroupRole
+  alias Gamend.Hooks
 
   require Logger
 
   @pt_key {__MODULE__, :declarations}
-  @empty %{notification_types: %{}, realtime_events: %{}, realtime_schemas: %{}, env_vars: []}
+  @empty %{
+    notification_types: %{},
+    realtime_events: %{},
+    realtime_schemas: %{},
+    env_vars: [],
+    group_roles: []
+  }
+
+  @role_name ~r/\A[a-z][a-z0-9_]{0,39}\z/
+
+  @type group_role :: %{name: String.t(), label: String.t(), permissions: [String.t()]}
 
   @doc "The merged plugin declarations."
   @spec all() :: %{
           notification_types: %{String.t() => String.t()},
           realtime_events: %{String.t() => String.t()},
           realtime_schemas: %{String.t() => module()},
-          env_vars: [map()]
+          env_vars: [map()],
+          group_roles: [group_role()]
         }
   def all, do: :persistent_term.get(@pt_key, @empty)
 
@@ -64,6 +88,10 @@ defmodule Gamend.Hooks.Declarations do
   @spec env_vars() :: [map()]
   def env_vars, do: all().env_vars
 
+  @doc "Group roles declared by the host and its plugins, highest first."
+  @spec group_roles() :: [group_role()]
+  def group_roles, do: all().group_roles
+
   @doc "Rebuilds the registry from the loaded plugin list."
   @spec refresh([struct()]) :: :ok
   def refresh(plugins) do
@@ -73,7 +101,8 @@ defmodule Gamend.Hooks.Declarations do
       notification_types: collect_map(loaded, :notification_types),
       realtime_events: collect_map(loaded, :realtime_events),
       realtime_schemas: collect_realtime_schemas(loaded),
-      env_vars: collect_env_vars(loaded)
+      env_vars: collect_env_vars(loaded),
+      group_roles: collect_group_roles(host_modules() ++ loaded)
     }
 
     :persistent_term.put(@pt_key, registry)
@@ -144,6 +173,56 @@ defmodule Gamend.Hooks.Declarations do
     end)
   end
 
+  # The host's own hook modules, in the shape of a loaded plugin.
+  defp host_modules do
+    [Hooks.module() | Application.get_env(:gamend_core, :host_hook_modules, [])]
+    |> Enum.uniq()
+    |> Enum.map(&%{name: inspect(&1), hooks_module: &1})
+  end
+
+  # A name two of them declare keeps the first.
+  defp collect_group_roles(modules) do
+    modules
+    |> Enum.flat_map(fn plugin ->
+      plugin |> call(:group_roles, []) |> List.wrap() |> Enum.flat_map(&group_role(&1, plugin))
+    end)
+    |> Enum.uniq_by(& &1.name)
+  end
+
+  defp group_role(%{name: name} = role, plugin) when is_binary(name) do
+    permissions = Map.get(role, :permissions, [])
+
+    if Regex.match?(@role_name, name) and name not in GroupRole.all() and is_list(permissions) do
+      {known, unknown} = Enum.split_with(permissions, &(&1 in GroupPermission.all()))
+
+      if unknown != [] do
+        Logger.warning(
+          "plugin=#{plugin.name} group_roles: #{name} has unknown permissions #{inspect(unknown)}; ignored"
+        )
+      end
+
+      [%{name: name, label: role_label(role), permissions: Enum.uniq(known)}]
+    else
+      ignore_group_role(role, plugin)
+    end
+  end
+
+  defp group_role(other, plugin), do: ignore_group_role(other, plugin)
+
+  defp ignore_group_role(role, plugin) do
+    Logger.warning(
+      "plugin=#{plugin.name} group_roles: ignoring #{inspect(role)} (needs a snake_case :name " <>
+        "other than admin and member, and a list of :permissions)"
+    )
+
+    []
+  end
+
+  defp role_label(%{label: label}) when is_binary(label) and label != "", do: label
+
+  defp role_label(%{name: name}),
+    do: name |> String.replace("_", " ") |> String.capitalize()
+
   defp call(%{hooks_module: nil}, _callback, default), do: default
 
   defp call(%{hooks_module: mod}, callback, default) do
@@ -184,7 +263,9 @@ defmodule Gamend.Hooks.Declarations do
     false
   end
 
-  defp log(%{notification_types: types, realtime_events: events, env_vars: vars}) do
+  defp log(%{notification_types: types, realtime_events: events, env_vars: vars} = registry) do
+    roles = Enum.map(registry.group_roles, & &1.name)
+    if roles != [], do: Logger.info("group roles: #{inspect(roles)}")
     if types != %{}, do: Logger.info("plugin notification types: #{inspect(Map.keys(types))}")
     if events != %{}, do: Logger.info("plugin realtime events: #{inspect(Map.keys(events))}")
     if vars != [], do: Logger.info("plugin env vars: #{inspect(Enum.map(vars, & &1.name))}")

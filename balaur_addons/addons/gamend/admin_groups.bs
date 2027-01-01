@@ -1,6 +1,7 @@
 // Written by clients/sdkgen (balaur) from the OpenAPI document.
 // Do not edit; edit the generator or the spec and run
 // clients/generate_balaur.sh.
+use addons::gamend::models::group_member_response;
 use addons::gamend::models::group_page;
 use addons::gamend::models::group_response;
 use addons::gamend::models::ok_response;
@@ -42,6 +43,26 @@ pub async fn list_groups(options: any) -> any {
     let reply = await core::rest("GET", "/api/v1/admin/groups{query}");
     if core::response_is(reply, 200) {
         let result = types::decode(group_page::GroupPage, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
+    reply
+}
+
+/// Give a group's member a role (admin)
+/// `POST /api/v1/admin/groups/{id}/role`
+pub async fn set_group_member_role(id: str, params: any, idempotency_key: any) -> any {
+    if id == "" {
+        return core::missing("gamend::admin_groups::set_group_member_role", "id");
+    }
+    if !core::given(params, "target_user_id") {
+        return core::missing("gamend::admin_groups::set_group_member_role", "target_user_id");
+    }
+    if !core::given(params, "role") {
+        return core::missing("gamend::admin_groups::set_group_member_role", "role");
+    }
+    let reply = await core::rest("POST", "/api/v1/admin/groups/{id}/role", params, idempotency_key);
+    if core::response_is(reply, 200) {
+        let result = types::decode(group_member_response::GroupMemberResponse, core::body(reply));
         return core::checked_reply(reply, result.errors);
     }
     reply

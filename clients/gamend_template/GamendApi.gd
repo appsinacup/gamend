@@ -81,6 +81,7 @@ signal group_member_left(payload: Dictionary)
 signal group_member_kicked(payload: Dictionary)
 signal group_member_promoted(payload: Dictionary)
 signal group_member_demoted(payload: Dictionary)
+signal group_member_role_changed(payload: Dictionary)
 signal group_member_online(payload: Dictionary)
 signal group_member_offline(payload: Dictionary)
 signal group_member_updated(payload: Dictionary)
@@ -1017,6 +1018,8 @@ func _handle_group_event(event: String, payload: Dictionary):
 			group_member_promoted.emit(payload)
 		"member_demoted":
 			group_member_demoted.emit(payload)
+		"member_role_changed":
+			group_member_role_changed.emit(payload)
 		"member_online":
 			group_member_online.emit(payload)
 		"member_offline":
@@ -1820,6 +1823,26 @@ func groups_demote_group_member(
 	demoteGroupMemberRequest: GamendDemoteGroupMemberRequest,):
 	return await _call_api(GroupsApi.new(_config), "demote_group_member", [id, demoteGroupMemberRequest])
 
+## Give a member a role
+func groups_set_group_member_role(
+	# id: int   Eg: 56
+	# Group ID
+	id: String,
+	# setGroupMemberRoleRequest: GamendSetGroupMemberRoleRequest
+	# Role parameters
+	setGroupMemberRoleRequest: GamendSetGroupMemberRoleRequest,):
+	return await _call_api(GroupsApi.new(_config), "set_group_member_role", [id, setGroupMemberRoleRequest])
+
+## List the roles groups have
+func groups_list_group_roles(
+	# page: int   Eg: 56
+	# Page number (default: 1)
+	page = null,
+	# pageSize: int   Eg: 56
+	# Items per page (default: 25)
+	pageSize = null,):
+	return await _call_api(GroupsApi.new(_config), "list_group_roles", [page, pageSize])
+
 ## Get group details
 func groups_get_group(
 	# id: int   Eg: 56
@@ -2242,6 +2265,10 @@ func admin_groups_admin_delete_group(id: String) -> GamendResult:
 ## Update a group (admin)
 func admin_groups_admin_update_group(id: String, adminUpdateGroupRequest: GamendAdminUpdateGroupRequest) -> GamendResult:
 	return await _call_api(AdminGroupsApi.new(_config), "admin_update_group", [id, adminUpdateGroupRequest])
+
+## Give a group's member a role (admin)
+func admin_groups_admin_set_group_member_role(id: String, adminSetGroupMemberRoleRequest: GamendAdminSetGroupMemberRoleRequest) -> GamendResult:
+	return await _call_api(AdminGroupsApi.new(_config), "admin_set_group_member_role", [id, adminSetGroupMemberRoleRequest])
 
 ## List all groups (admin)
 func admin_groups_admin_list_groups(

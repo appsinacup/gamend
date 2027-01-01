@@ -112,6 +112,11 @@ msgstr "En rapport, du har indsendt, er gennemgået"
 msgid "Demoted within a group"
 msgstr "Degraderet i en gruppe"
 
+#: lib/gamend_web/i18n/notification_types_catalog.ex:26
+#, elixir-autogen, elixir-format
+msgid "Given another role in a group"
+msgstr "Tildelt en anden rolle i en gruppe"
+
 #: lib/gamend_web/i18n/notification_types_catalog.ex:16
 #, elixir-autogen, elixir-format
 msgid "Invited to a group"

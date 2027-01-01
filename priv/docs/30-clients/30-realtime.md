@@ -205,13 +205,14 @@ A payload is checked against its row before the channel acts on it: a missing ke
 | member_left | Member left | {group_id, user_id, display_name} |
 | member_kicked | Member kicked | {group_id, user_id, display_name} |
 | member_promoted | Member promoted to admin | {group_id, user_id, display_name} |
-| member_demoted | Admin demoted to member | {group_id, user_id, display_name} |
+| member_demoted | An admin lost that role | {group_id, user_id, display_name} |
+| member_role_changed | A member was given another role, a promotion or demotion included | {group_id, user_id, display_name, role} |
 | member_online | A group member came online | {user_id, is_online: true} |
 | member_offline | A group member went offline | {user_id, is_online: false} |
-| join_request_created | Someone asked to join; sent to the group's admins only | {group_id, user_id, display_name} |
-| join_request_cancelled | Someone took their request back; sent to the group's admins only | {group_id, user_id, display_name} |
-| join_request_approved | Join request approved by admin | {group_id, user_id, display_name} |
-| join_request_rejected | Join request rejected by admin | {group_id, user_id, display_name} |
+| join_request_created | Someone asked to join; sent only to those who may answer (`approve_requests`) | {group_id, user_id, display_name} |
+| join_request_cancelled | Someone took their request back; sent only to those who may answer (`approve_requests`) | {group_id, user_id, display_name} |
+| join_request_approved | Join request approved | {group_id, user_id, display_name} |
+| join_request_rejected | Join request rejected | {group_id, user_id, display_name} |
 | member_updated | A group member was updated | {user_id, id, username, display_name, profile_url, metadata, is_online, is_activated, last_seen_at} |
 | chat_message_created | New group chat message | {id, content, metadata, sender_id, sender_name, chat_type, chat_ref_id, inserted_at} |
 | chat_message_updated | Group chat message edited | {id, content, metadata, sender_id, sender_name, chat_type, chat_ref_id, inserted_at} |

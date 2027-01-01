@@ -155,6 +155,7 @@ defmodule GamendWeb.EventCodec do
               RealtimeEvent.member_kicked(),
               RealtimeEvent.member_promoted(),
               RealtimeEvent.member_demoted(),
+              RealtimeEvent.member_role_changed(),
               RealtimeEvent.join_request_created(),
               RealtimeEvent.join_request_cancelled(),
               RealtimeEvent.join_request_approved(),
@@ -458,6 +459,7 @@ defmodule GamendWeb.EventCodec do
       is_activated: get(p, :is_activated),
       last_seen_at_ms: ms(p, :last_seen_at),
       group_id: get(p, :group_id),
+      role: get(p, :role),
       username: get(p, :username)
     }
   end

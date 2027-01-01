@@ -15,7 +15,7 @@ defmodule Gamend.Realtime.RealtimeEvent do
          ready_check_started ready_check_updated ready_check_passed ready_check_failed
          group_created group_updated group_deleted lobby_created lobby_updated lobby_deleted
          lobby_membership_changed member_joined member_left member_kicked member_promoted
-         member_demoted member_online member_offline member_updated join_request_created
+         member_demoted member_role_changed member_online member_offline member_updated join_request_created
          join_request_cancelled join_request_approved join_request_rejected deleted records_changed
          match_resolved tournament_updated tournament_finished tournament_match_ready
          tournament_match_resolved disbanded account_unbanned outgoing_request incoming_request

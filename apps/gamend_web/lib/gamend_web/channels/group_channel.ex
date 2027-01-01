@@ -13,11 +13,14 @@ defmodule GamendWeb.GroupChannel do
   - `"member_kicked"` - A user was kicked. Payload: `%{group_id, user_id}`
   - `"member_promoted"` - A user was promoted to admin. Payload: `%{group_id, user_id}`
   - `"member_demoted"` - A user was demoted to member. Payload: `%{group_id, user_id}`
+  - `"member_role_changed"` - A member has another role, a promotion and a demotion
+    included. Payload: `%{group_id, user_id, role}`
   - `"updated"` - Group settings were updated. Payload: group object
-  - `"join_request_created"` - Someone asked to join. Sent to the group's admins only.
+  - `"join_request_created"` - Someone asked to join. Sent only to those who may
+    answer requests (the `approve_requests` permission).
     Payload: `%{group_id, user_id}`
-  - `"join_request_cancelled"` - Someone took their request back. Sent to the group's
-    admins only. Payload: `%{group_id, user_id}`
+  - `"join_request_cancelled"` - Someone took their request back. Sent to the
+    same. Payload: `%{group_id, user_id}`
   - `"join_request_approved"` - A join request was approved. Payload: `%{group_id, user_id}`
   - `"join_request_rejected"` - A join request was rejected. Payload: `%{group_id, user_id}`
   - `"deleted"` - The group was deleted; the channel closes. Payload: `%{id}`
@@ -36,10 +39,12 @@ defmodule GamendWeb.GroupChannel do
   alias Gamend.Accounts.Scope
   alias Gamend.Chat
   alias Gamend.Groups
+  alias Gamend.Groups.Roles
   alias GamendWeb.ChannelEvents
   alias GamendWeb.ChannelUpdates
   alias GamendWeb.Serializers
 
+  require Gamend.Groups.GroupPermission, as: GroupPermission
   require Gamend.Realtime.RealtimeEvent, as: RealtimeEvent
 
   # A banned account joins no channel but its own user channel.
@@ -88,13 +93,13 @@ defmodule GamendWeb.GroupChannel do
     payload = Serializers.serialize_group(group)
     push_event(socket, RealtimeEvent.updated(), payload)
 
-    # Read here and not at the join: the channel hears of promotions only once
+    # Read here and not at the join: the channel hears of role changes only once
     # it is subscribed, which is after `join/3`.
-    admin? = Groups.can_manage_group?(socket.assigns.current_scope.user_id, group.id)
+    permissions = Groups.permissions(socket.assigns.current_scope.user_id, group.id)
 
     {:noreply,
      socket
-     |> assign(:admin?, admin?)
+     |> assign(:permissions, permissions)
      |> ChannelUpdates.remember(RealtimeEvent.updated(), :group, payload)}
   end
 
@@ -151,7 +156,7 @@ defmodule GamendWeb.GroupChannel do
       display_name: Serializers.display_name(user_id)
     })
 
-    {:noreply, put_own_role(socket, user_id, true)}
+    {:noreply, socket}
   end
 
   @impl true
@@ -162,15 +167,27 @@ defmodule GamendWeb.GroupChannel do
       display_name: Serializers.display_name(user_id)
     })
 
-    {:noreply, put_own_role(socket, user_id, false)}
+    {:noreply, socket}
   end
 
-  # Who is asking to join is the admins' to know, as in
+  @impl true
+  def handle_info({:member_role_changed, group_id, user_id, role}, socket) do
+    push_event(socket, RealtimeEvent.member_role_changed(), %{
+      group_id: group_id,
+      user_id: user_id,
+      display_name: Serializers.display_name(user_id),
+      role: role
+    })
+
+    {:noreply, put_own_role(socket, user_id, role)}
+  end
+
+  # Who is asking to join is for those who answer them to know, as in
   # `GET /groups/:id/join_requests`. A request's answer goes to every member:
   # an approved one is a new member, and it always has.
   @impl true
   def handle_info({:join_request_created, group_id, user_id}, socket) do
-    if socket.assigns.admin? do
+    if GroupPermission.approve_requests() in socket.assigns.permissions do
       push_event(socket, RealtimeEvent.join_request_created(), %{
         group_id: group_id,
         user_id: user_id,
@@ -183,7 +200,7 @@ defmodule GamendWeb.GroupChannel do
 
   @impl true
   def handle_info({:join_request_cancelled, group_id, user_id}, socket) do
-    if socket.assigns.admin? do
+    if GroupPermission.approve_requests() in socket.assigns.permissions do
       push_event(socket, RealtimeEvent.join_request_cancelled(), %{
         group_id: group_id,
         user_id: user_id,
@@ -277,9 +294,9 @@ defmodule GamendWeb.GroupChannel do
     end
   end
 
-  defp put_own_role(socket, user_id, admin?) do
+  defp put_own_role(socket, user_id, role) do
     if user_id == socket.assigns.current_scope.user_id,
-      do: assign(socket, :admin?, admin?),
+      do: assign(socket, :permissions, Roles.get(role).permissions),
       else: socket
   end
 

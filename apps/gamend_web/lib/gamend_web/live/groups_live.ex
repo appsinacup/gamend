@@ -1,6 +1,7 @@
 defmodule GamendWeb.GroupsLive do
   use GamendWeb, :live_view
 
+  import GamendWeb.GroupRoleComponents, only: [role_badge: 1]
   import GamendWeb.PresenceIndicator, only: [presence_dot: 1]
 
   alias Gamend.Accounts.PresenceStatus
@@ -11,7 +12,6 @@ defmodule GamendWeb.GroupsLive do
   alias GamendWeb.OnMount.SeoTitle
   alias GamendWeb.Plugs.FeatureGate
 
-  require Gamend.Groups.GroupRole, as: GroupRole
   require Gamend.Groups.GroupType, as: GroupType
   require GamendWeb.FilterValue, as: FilterValue
   require Gamend.SortKey, as: SortKey
@@ -366,6 +366,9 @@ defmodule GamendWeb.GroupsLive do
      |> load_groups()
      |> maybe_refresh_selected(group_id)}
   end
+
+  def handle_info({:member_role_changed, group_id, _user_id, _role}, socket),
+    do: {:noreply, maybe_refresh_selected(socket, group_id)}
 
   def handle_info({:join_request_created, _group_id, _user_id}, socket) do
     {:noreply, socket}
@@ -786,11 +789,7 @@ defmodule GamendWeb.GroupsLive do
                   </div>
                 </td>
                 <td class="text-end">
-                  <%= if member.role == GroupRole.admin() do %>
-                    <span class="badge badge-primary badge-sm">{gettext("Admin")}</span>
-                  <% else %>
-                    <span class="badge badge-ghost badge-sm">{gettext("Member")}</span>
-                  <% end %>
+                  <.role_badge role={member.role} />
                 </td>
               </tr>
             </tbody>

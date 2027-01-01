@@ -47,6 +47,15 @@ defmodule Gamend.Groups do
       # Admin approves a join request
       {:ok, member} = Groups.approve_join_request(admin_id, request.id)
 
+  ## Roles
+
+  A member is an `admin` (everything), a `member` (nothing), or has a role the
+  host or a plugin declares between them, a name for a set of permissions
+  (`Gamend.Groups.Roles`, `Gamend.Groups.GroupPermission`). What a user may do
+  is asked with `can?/3`, never by comparing a role to `admin`. Anyone but an
+  admin acts only on members ranked below them, and gives only roles ranked
+  below their own. A group always has an admin.
+
   ## PubSub Events
 
   - `"groups"` topic, every group whatever its type, so each event says whether
@@ -61,8 +70,9 @@ defmodule Gamend.Groups do
     - `{:member_joined, group_id, user_id}`
     - `{:member_left, group_id, user_id}`
     - `{:member_kicked, group_id, user_id}`
-    - `{:member_promoted, group_id, user_id}`
-    - `{:member_demoted, group_id, user_id}`
+    - `{:member_role_changed, group_id, user_id, role}`, every change of role
+    - `{:member_promoted, group_id, user_id}`, with it when they became an admin
+    - `{:member_demoted, group_id, user_id}`, with it when they were one
     - `{:group_updated, group}`
     - `{:group_deleted, group_id}`
     - `{:join_request_created, group_id, user_id}`
@@ -89,11 +99,13 @@ defmodule Gamend.Groups do
   alias Gamend.Groups.InviteLinks
   alias Gamend.Groups.Invites
   alias Gamend.Groups.JoinRequests
+  alias Gamend.Groups.Roles
   alias Gamend.Groups.Shared
   alias Gamend.Lock
   alias Gamend.Repo
 
   require Gamend.Chat.ChatType, as: ChatType
+  require Gamend.Groups.GroupPermission, as: GroupPermission
   require Gamend.Groups.GroupRole, as: GroupRole
   require Gamend.Groups.GroupType, as: GroupType
   require Gamend.Notifications.NotificationType, as: NotificationType
@@ -565,6 +577,17 @@ defmodule Gamend.Groups do
     ) || 0
   end
 
+  @doc "A user's role in each of these groups they are in: `%{group_id => role}`."
+  @spec roles_in([Ecto.UUID.t()], Ecto.UUID.t()) :: %{Ecto.UUID.t() => String.t()}
+  def roles_in(group_ids, user_id) when is_list(group_ids) and is_binary(user_id) do
+    from(m in GroupMember,
+      where: m.user_id == ^user_id and m.group_id in ^group_ids,
+      select: {m.group_id, m.role}
+    )
+    |> Repo.all()
+    |> Map.new()
+  end
+
   @doc "Get a specific membership."
   @spec get_membership(Ecto.UUID.t(), Ecto.UUID.t()) :: GroupMember.t() | nil
   def get_membership(group_id, user_id) do
@@ -572,7 +595,9 @@ defmodule Gamend.Groups do
   end
 
   @doc """
-  Whether `user` holds authority over `group` — its admin members, nobody else.
+  Whether `user` holds full authority over `group` — its admin members, nobody
+  else. For one action ask `can?/3`, which a role between admin and member
+  may allow.
 
   Subject first, resource second, like every other `can_*?` predicate (see
   `Gamend.Policy`). Both arguments take a struct or a bare id.
@@ -590,6 +615,66 @@ defmodule Gamend.Groups do
   end
 
   def can_manage_group?(_user, _group), do: false
+
+  @doc """
+  Whether `user` may do one thing in `group`: their role there has the
+  permission (`Gamend.Groups.GroupPermission`). False for anyone not in it.
+
+  Acting on a member takes the rank too: `check_can_act_on/4`.
+  """
+  @spec can?(
+          User.t() | Ecto.UUID.t() | nil,
+          Group.t() | Ecto.UUID.t() | nil,
+          GroupPermission.t()
+        ) :: boolean()
+  def can?(user, group, permission), do: permission in permissions(user, group)
+
+  @doc "What `user` may do in `group`; `[]` for anyone not in it."
+  @spec permissions(User.t() | Ecto.UUID.t() | nil, Group.t() | Ecto.UUID.t() | nil) ::
+          [GroupPermission.t()]
+  def permissions(%User{id: user_id}, group), do: permissions(user_id, group)
+  def permissions(user_id, %Group{id: group_id}), do: permissions(user_id, group_id)
+
+  def permissions(user_id, group_id) when is_binary(user_id) and is_binary(group_id) do
+    case get_membership(group_id, user_id) do
+      %GroupMember{role: role} -> Roles.get(role).permissions
+      nil -> []
+    end
+  end
+
+  def permissions(_user, _group), do: []
+
+  @doc """
+  Checks that a user may do one thing to a member of a group: the permission,
+  and a rank above theirs. `:ok`, or the reason not: `:not_admin` without the
+  permission, `:not_member` for a target who is not in the group, `:outranked`
+  for one ranked as high. Themselves included: an admin is told `:ok`.
+  """
+  @spec check_can_act_on(Ecto.UUID.t(), Ecto.UUID.t(), Ecto.UUID.t(), GroupPermission.t()) ::
+          :ok | {:error, :not_admin | :not_member | :outranked}
+  def check_can_act_on(user_id, group_id, target_id, permission) do
+    check_act_on(
+      get_membership(group_id, user_id),
+      get_membership(group_id, target_id),
+      permission
+    )
+  end
+
+  defp check_act_on(actor, target, permission) do
+    cond do
+      is_nil(actor) or not Roles.can?(actor.role, permission) -> {:error, :not_admin}
+      is_nil(target) -> {:error, :not_member}
+      not Roles.outranks?(actor.role, target.role) -> {:error, :outranked}
+      true -> :ok
+    end
+  end
+
+  @doc """
+  The roles a member of any group can have, highest first: `admin`, the
+  declared ones, `member` (`Gamend.Groups.Roles`).
+  """
+  @spec roles() :: [Roles.role()]
+  def roles, do: Roles.all()
 
   @doc "Check if user is a member (any role) of the group."
   @spec member?(Ecto.UUID.t(), Ecto.UUID.t()) :: boolean()
@@ -732,7 +817,7 @@ defmodule Gamend.Groups do
   # ---------------------------------------------------------------------------
 
   @doc """
-  Update group settings. Only admins can update.
+  Update group settings. Takes the `edit` permission.
   Cannot lower max_members below current member count.
   """
   @spec update_group(Ecto.UUID.t(), Ecto.UUID.t(), map()) ::
@@ -745,7 +830,7 @@ defmodule Gamend.Groups do
              | Ecto.Changeset.t()}
   def update_group(user_id, group_id, attrs)
       when is_binary(user_id) and is_binary(group_id) and is_map(attrs) do
-    with true <- can_manage_group?(user_id, group_id) || {:error, :not_admin},
+    with true <- can?(user_id, group_id, GroupPermission.edit()) || {:error, :not_admin},
          %Group{} = group <- get_group(group_id) || {:error, :not_found} do
       # `icon_url` is dropped: it is set only by `save_icon/3`, after an upload
       # ticket has been confirmed. Leaving it castable here let a group admin
@@ -787,14 +872,14 @@ defmodule Gamend.Groups do
   icons. The URL here does not come from the caller: it is produced by
   `GamendWeb.Uploads.confirm/5` after the stored object has been re-read,
   size-checked and content-sniffed, so this path is the only way an uploaded
-  icon is ever set. Admin rights are still required.
+  icon is ever set. The `edit` permission is still required.
   """
   @spec set_icon_url(String.t(), String.t(), String.t()) ::
           {:ok, Group.t()}
           | {:error, :not_admin | :not_found | {:hook_rejected, term()} | Ecto.Changeset.t()}
   def set_icon_url(user_id, group_id, url)
       when is_binary(user_id) and is_binary(group_id) and is_binary(url) do
-    with true <- can_manage_group?(user_id, group_id) || {:error, :not_admin},
+    with true <- can?(user_id, group_id, GroupPermission.edit()) || {:error, :not_admin},
          %Group{} = group <- get_group(group_id) || {:error, :not_found} do
       do_update_group(group, %{"icon_url" => url})
     end
@@ -890,8 +975,9 @@ defmodule Gamend.Groups do
   end
 
   @doc """
-  Delete a group. Any of its admins can, members or not: everyone in it is
-  removed with it and told, as a kick tells one member.
+  Delete a group. Takes the `delete` permission, and the group may have
+  members: everyone in it is removed with it and told, as a kick tells one
+  member.
   """
   @spec delete_group(Ecto.UUID.t(), Ecto.UUID.t()) ::
           {:ok, Group.t()}
@@ -899,7 +985,7 @@ defmodule Gamend.Groups do
   def delete_group(user_id, group_id)
       when is_binary(user_id) and is_binary(group_id) do
     with %Group{} = group <- get_group(group_id) || {:error, :not_found},
-         true <- can_manage_group?(user_id, group_id) || {:error, :not_admin},
+         true <- can?(user_id, group_id, GroupPermission.delete()) || {:error, :not_admin},
          :ok <- run_before_group_delete(group) do
       do_delete_group(group, user_id)
     end
@@ -1102,12 +1188,11 @@ defmodule Gamend.Groups do
   # Demote and kick had none, so two admins demoting or kicking each other at
   # the same time both read the other as an admin and both writes landed — after
   # which nobody could update, invite, kick, promote or approve join requests,
-  # because `can_manage_group?/2` is admin-membership only. The group could not
-  # be recovered; it could only be emptied until it auto-deleted.
+  # because only an admin could. The group could not be recovered; it could only
+  # be emptied until it auto-deleted.
   #
-  # Asked twice: once without a lock, so the ordinary refusal costs nothing,
-  # and again inside `change_member/4`'s lock, which is what closes the
-  # concurrent case (see AUDIT.md, "Group can be left with zero admins").
+  # Asked inside the group's lock, which is what closes the concurrent case
+  # (see AUDIT.md, "Group can be left with zero admins").
   defp would_orphan_group?(group_id, target_id) do
     case get_membership(group_id, target_id) do
       %GroupMember{role: GroupRole.admin()} -> last_admin?(group_id)
@@ -1135,21 +1220,11 @@ defmodule Gamend.Groups do
       |> Repo.one()
 
     if admin_count <= 1 do
-      # Last admin — try to promote the longest-standing non-admin member
-      next_member =
-        from(m in GroupMember,
-          where:
-            m.group_id == ^group_id and m.user_id != ^user_id and m.role == ^GroupRole.member(),
-          order_by: [asc: m.inserted_at],
-          limit: 1
-        )
-        |> Repo.one()
+      # Last admin — the highest-ranked member left takes over
+      next_member = successor(group_id, user_id)
 
       if next_member do
-        case next_member |> Ecto.Changeset.change(%{role: GroupRole.admin()}) |> Repo.update() do
-          {:ok, _} -> :ok
-          {:error, _} -> :ok
-        end
+        _ = set_role(next_member, GroupRole.admin())
 
         # Transfer creator_id if the leaving user is the group creator
         case Repo.get(Group, group_id) do
@@ -1161,7 +1236,7 @@ defmodule Gamend.Groups do
             :ok
         end
 
-        broadcast_group(group_id, {:member_promoted, group_id, next_member.user_id})
+        broadcast_role_change(group_id, next_member.user_id, next_member.role, GroupRole.admin())
       else
         # No other members — transfer creator_id to nil won't help,
         # the group will be deleted by maybe_delete_empty_group below.
@@ -1194,6 +1269,23 @@ defmodule Gamend.Groups do
 
       do_leave(member, group_id, user_id)
     end
+  end
+
+  # Who becomes admin when the last one leaves: the highest role present, and
+  # the longest-standing of its members. A role nobody declares any more counts
+  # as `member`, so the last look takes anyone left.
+  defp successor(group_id, leaving_id) do
+    others =
+      from(m in GroupMember,
+        where: m.group_id == ^group_id and m.user_id != ^leaving_id,
+        order_by: [asc: m.inserted_at, asc: m.id],
+        limit: 1
+      )
+
+    declared = Roles.names() -- GroupRole.all()
+
+    Enum.find_value(declared, fn role -> Repo.one(from(m in others, where: m.role == ^role)) end) ||
+      Repo.one(others)
   end
 
   defp do_leave(member, group_id, user_id) do
@@ -1245,34 +1337,36 @@ defmodule Gamend.Groups do
     end)
   end
 
-  @doc "Kick a member from the group. Only admins can kick."
+  @doc """
+  Kick a member from the group. Takes the `kick` permission, and a rank above
+  the member's.
+  """
   @spec kick_member(Ecto.UUID.t(), Ecto.UUID.t(), Ecto.UUID.t()) ::
           {:ok, GroupMember.t()}
           | {:error,
              :not_admin
              | :cannot_kick_self
+             | :outranked
              | :last_admin
              | :not_member
              | {:hook_rejected, term()}
              | Ecto.Changeset.t()}
   def kick_member(admin_id, group_id, target_id)
       when is_binary(admin_id) and is_binary(group_id) and is_binary(target_id) do
+    permission = GroupPermission.kick()
+
     cond do
-      not can_manage_group?(admin_id, group_id) ->
+      not can?(admin_id, group_id, permission) ->
         {:error, :not_admin}
 
       admin_id == target_id ->
         {:error, :cannot_kick_self}
 
-      would_orphan_group?(group_id, target_id) ->
-        {:error, :last_admin}
-
-      is_nil(get_membership(group_id, target_id)) ->
-        {:error, :not_member}
-
       true ->
-        with :ok <- run_before_group_kick(admin_id, target_id, group_id),
-             {:ok, deleted} <- change_member(admin_id, group_id, target_id, &remove_member/1) do
+        with :ok <- check_can_act_on(admin_id, group_id, target_id, permission),
+             :ok <- run_before_group_kick(admin_id, target_id, group_id),
+             {:ok, deleted} <-
+               change_member(admin_id, group_id, target_id, permission, &remove_member/2) do
           after_kick(deleted, admin_id, target_id, group_id)
         end
     end
@@ -1285,7 +1379,7 @@ defmodule Gamend.Groups do
     end
   end
 
-  defp remove_member(%GroupMember{group_id: group_id, user_id: target_id} = member) do
+  defp remove_member(_actor, %GroupMember{group_id: group_id, user_id: target_id} = member) do
     if would_orphan_group?(group_id, target_id),
       do: {:error, :last_admin},
       else: Repo.rescue_stale(:not_member, fn -> Repo.delete(member) end)
@@ -1322,85 +1416,157 @@ defmodule Gamend.Groups do
 
   # The checks above read without a lock, so a fast refusal costs nothing.
   # The write happens here, under the group's lock, against rows read again:
-  # an admin kicked or demoted since, a target who left or was removed, and the
-  # last admin are decided as things are now, and two admins demoting or
-  # kicking each other cannot both land and leave the group with none.
-  # `change` gets the target's membership and answers the write.
-  defp change_member(admin_id, group_id, target_id, change) do
+  # an actor kicked or given another role since, a target who left or was
+  # removed, and the last admin are decided as things are now, and two admins
+  # demoting or kicking each other cannot both land and leave the group with
+  # none. `change` gets the target's membership and answers the write.
+  defp change_member(actor_id, group_id, target_id, permission, change) do
     Lock.serialize(:group, group_id, fn ->
+      actor = get_membership(group_id, actor_id)
       member = get_membership(group_id, target_id)
 
-      cond do
-        not can_manage_group?(admin_id, group_id) ->
-          Repo.rollback(:not_admin)
-
-        is_nil(member) ->
-          Repo.rollback(:not_member)
-
-        true ->
-          case change.(member) do
-            {:ok, result} -> result
-            {:error, reason} -> Repo.rollback(reason)
-          end
+      with :ok <- check_act_on(actor, member, permission),
+           {:ok, result} <- change.(actor, member) do
+        result
+      else
+        {:error, reason} -> Repo.rollback(reason)
       end
     end)
   end
 
   # ---------------------------------------------------------------------------
-  # Commands – promote / demote
+  # Commands – roles
   # ---------------------------------------------------------------------------
 
-  @doc "Promote a member to admin. Only admins can promote."
+  @doc """
+  Give a member a role: `admin`, `member`, or one the host or a plugin
+  declares (`roles/0`).
+
+  Takes the `manage_roles` permission. An admin may give anyone else any role;
+  anybody else only a member ranked below them, and only a role ranked below
+  their own. Nobody changes their own, and the last admin stays one.
+  """
+  @spec set_member_role(Ecto.UUID.t(), Ecto.UUID.t(), Ecto.UUID.t(), String.t()) ::
+          {:ok, GroupMember.t()}
+          | {:error,
+             :not_admin
+             | :not_member
+             | :outranked
+             | :unknown_role
+             | :cannot_change_own_role
+             | :already_has_role
+             | :last_admin
+             | {:hook_rejected, term()}
+             | Ecto.Changeset.t()}
+  def set_member_role(actor_id, group_id, target_id, role)
+      when is_binary(actor_id) and is_binary(group_id) and is_binary(target_id) and
+             is_binary(role) do
+    permission = GroupPermission.manage_roles()
+
+    change = fn actor, member -> change_role(actor, member, role) end
+
+    with true <- can?(actor_id, group_id, permission) || {:error, :not_admin},
+         true <- actor_id != target_id || {:error, :cannot_change_own_role},
+         true <- Roles.known?(role) || {:error, :unknown_role},
+         :ok <- check_can_act_on(actor_id, group_id, target_id, permission),
+         :ok <- check_assignable(get_membership(group_id, actor_id), role),
+         :ok <- check_role_free(get_membership(group_id, target_id), role),
+         :ok <- run_before_role_change(actor_id, target_id, group_id, role),
+         {:ok, {updated, old_role}} <-
+           change_member(actor_id, group_id, target_id, permission, change) do
+      after_role_change(updated, old_role, actor_id)
+    end
+  end
+
+  @doc """
+  Give a member a role as the server's operator: no membership or rank is
+  asked. The last admin stays one.
+  """
+  @spec admin_set_member_role(Ecto.UUID.t(), Ecto.UUID.t(), String.t()) ::
+          {:ok, GroupMember.t()}
+          | {:error,
+             :not_member
+             | :unknown_role
+             | :already_has_role
+             | :last_admin
+             | {:hook_rejected, term()}
+             | Ecto.Changeset.t()}
+  def admin_set_member_role(group_id, target_id, role)
+      when is_binary(group_id) and is_binary(target_id) and is_binary(role) do
+    with true <- Roles.known?(role) || {:error, :unknown_role},
+         :ok <- check_role_free(get_membership(group_id, target_id), role),
+         :ok <- run_before_role_change(nil, target_id, group_id, role),
+         {:ok, {updated, old_role}} <- admin_change_role(group_id, target_id, role) do
+      after_role_change(updated, old_role, nil)
+    end
+  end
+
+  defp admin_change_role(group_id, target_id, role) do
+    Lock.serialize(:group, group_id, fn ->
+      case write_role(get_membership(group_id, target_id), role) do
+        {:ok, result} -> result
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
+
+  @doc """
+  Make a member an admin: `set_member_role/4` with `admin`, which only an
+  admin may give.
+  """
   @spec promote_member(Ecto.UUID.t(), Ecto.UUID.t(), Ecto.UUID.t()) ::
-          {:ok, GroupMember.t()} | {:error, atom()}
+          {:ok, GroupMember.t()} | {:error, atom() | {:hook_rejected, term()}}
   def promote_member(admin_id, group_id, target_id)
       when is_binary(admin_id) and is_binary(group_id) and is_binary(target_id) do
-    cond do
-      not can_manage_group?(admin_id, group_id) ->
-        {:error, :not_admin}
-
-      admin_id == target_id ->
-        {:error, :cannot_promote_self}
-
-      true ->
-        with {:ok, updated} <- change_member(admin_id, group_id, target_id, &make_admin/1) do
-          notify_role_change(updated, admin_id, :member_promoted, "group_promoted")
-        end
+    case set_member_role(admin_id, group_id, target_id, GroupRole.admin()) do
+      {:error, :already_has_role} -> {:error, :already_admin}
+      {:error, :cannot_change_own_role} -> {:error, :cannot_promote_self}
+      answer -> answer
     end
   end
 
-  defp make_admin(%GroupMember{role: GroupRole.admin()}), do: {:error, :already_admin}
-  defp make_admin(member), do: set_role(member, GroupRole.admin())
-
-  @doc "Demote an admin to member. Only admins can demote other admins."
+  @doc """
+  Make an admin, or a member with a declared role, a plain member:
+  `set_member_role/4` with `member`.
+  """
   @spec demote_member(Ecto.UUID.t(), Ecto.UUID.t(), Ecto.UUID.t()) ::
-          {:ok, GroupMember.t()} | {:error, atom()}
+          {:ok, GroupMember.t()} | {:error, atom() | {:hook_rejected, term()}}
   def demote_member(admin_id, group_id, target_id)
       when is_binary(admin_id) and is_binary(group_id) and is_binary(target_id) do
-    cond do
-      not can_manage_group?(admin_id, group_id) ->
-        {:error, :not_admin}
-
-      admin_id == target_id ->
-        {:error, :cannot_demote_self}
-
-      would_orphan_group?(group_id, target_id) ->
-        {:error, :last_admin}
-
-      true ->
-        with {:ok, updated} <- change_member(admin_id, group_id, target_id, &make_member/1) do
-          notify_role_change(updated, admin_id, :member_demoted, "group_demoted")
-        end
+    case set_member_role(admin_id, group_id, target_id, GroupRole.member()) do
+      {:error, :already_has_role} -> {:error, :already_member}
+      {:error, :cannot_change_own_role} -> {:error, :cannot_demote_self}
+      answer -> answer
     end
   end
 
-  defp make_member(%GroupMember{role: GroupRole.member()}), do: {:error, :already_member}
-
-  defp make_member(%GroupMember{group_id: group_id, user_id: target_id} = member) do
-    if would_orphan_group?(group_id, target_id),
-      do: {:error, :last_admin},
-      else: set_role(member, GroupRole.member())
+  # race-safe: runs inside `change_member/5`'s lock, on rows read in it.
+  defp change_role(actor, member, role) do
+    with :ok <- check_assignable(actor, role), do: write_role(member, role)
   end
+
+  # race-safe: called under the group's lock, with the row read in it.
+  defp write_role(member, role) do
+    with :ok <- check_role_free(member, role),
+         false <- would_orphan_group?(member.group_id, member.user_id) && {:error, :last_admin},
+         {:ok, updated} <- set_role(member, role) do
+      {:ok, {updated, member.role}}
+    end
+  end
+
+  defp check_assignable(nil, _role), do: {:error, :not_admin}
+
+  defp check_assignable(%GroupMember{role: actor_role}, role) do
+    if Enum.any?(Roles.assignable(actor_role), &(&1.name == role)),
+      do: :ok,
+      else: {:error, :outranked}
+  end
+
+  # On the stored name: a role nobody declares any more counts as `member`, and
+  # making its holder one clears it.
+  defp check_role_free(nil, _role), do: {:error, :not_member}
+  defp check_role_free(%GroupMember{role: role}, role), do: {:error, :already_has_role}
+  defp check_role_free(_member, _role), do: :ok
 
   defp set_role(member, role) do
     Repo.rescue_stale(:not_member, fn ->
@@ -1408,29 +1574,68 @@ defmodule Gamend.Groups do
     end)
   end
 
-  defp notify_role_change(%GroupMember{} = updated, admin_id, event, type) do
+  defp run_before_role_change(actor_id, target_id, group_id, role) do
+    case Gamend.Hooks.gate(:before_group_role_change, [actor_id, target_id, group_id, role]) do
+      {:ok, _} -> :ok
+      refused -> refused
+    end
+  end
+
+  # `:member_promoted` and `:member_demoted` go with it for who becomes an
+  # admin and who was one: what they have always said.
+  defp broadcast_role_change(group_id, user_id, old_role, role) do
+    broadcast_group(group_id, {:member_role_changed, group_id, user_id, role})
+
+    cond do
+      role == GroupRole.admin() ->
+        broadcast_group(group_id, {:member_promoted, group_id, user_id})
+
+      old_role == GroupRole.admin() ->
+        broadcast_group(group_id, {:member_demoted, group_id, user_id})
+
+      true ->
+        :ok
+    end
+  end
+
+  # The operator has no member to send it: the row is the member's own then, as
+  # for a group the operator deletes.
+  defp after_role_change(%GroupMember{role: role} = updated, old_role, actor_id) do
     %GroupMember{group_id: group_id, user_id: target_id} = updated
     _ = invalidate_group_cache(group_id)
-    broadcast_group(group_id, {event, group_id, target_id})
+    broadcast_role_change(group_id, target_id, old_role, role)
 
     group = get_group(group_id)
     group_title = (group && group.title) || ""
+    label = Roles.get(role).label
 
-    title =
-      case event do
-        :member_promoted -> "Promoted to admin in #{group_title}"
-        :member_demoted -> "Demoted to member in #{group_title}"
+    {type, title} =
+      cond do
+        role == GroupRole.admin() ->
+          {NotificationType.group_promoted(), "Promoted to admin in #{group_title}"}
+
+        role == GroupRole.member() ->
+          {NotificationType.group_demoted(), "Demoted to member in #{group_title}"}
+
+        true ->
+          {NotificationType.group_role_changed(), "#{label} in #{group_title}"}
       end
 
-    Gamend.Notifications.admin_create_notification(
-      admin_id,
-      target_id,
-      %{
-        "title" => title,
-        "content" => "",
-        "metadata" => %{"type" => type, "group_id" => group_id, "group_title" => group_title}
+    Gamend.Notifications.admin_create_notification(actor_id || target_id, target_id, %{
+      "title" => title,
+      "content" => "",
+      "metadata" => %{
+        "type" => type,
+        "group_id" => group_id,
+        "group_title" => group_title,
+        "role" => role,
+        "role_label" => label
       }
-    )
+    })
+
+    Gamend.Async.run(fn ->
+      Gamend.Hooks.internal_call(:after_group_role_changed, [actor_id, target_id, group_id, role])
+    end)
 
     {:ok, updated}
   end

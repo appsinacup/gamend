@@ -3,11 +3,15 @@ defmodule GamendWeb.GroupLabels do
   The words the website uses for a group's type: its name (Public, Private,
   Hidden), the options of a type select, limited to the types the host
   allows (`Gamend.Groups.types/0`), and what each one means. Each word is a
-  literal message, so all are extracted and translated.
+  literal message, so all are extracted and translated. And for a member's
+  role (`role/1`).
   """
 
   use Gettext, backend: GamendWeb.Gettext
 
+  alias Gamend.Groups.Roles
+
+  require Gamend.Groups.GroupRole, as: GroupRole
   require Gamend.Groups.GroupType, as: GroupType
 
   @doc "A type's word: Public, Private or Hidden."
@@ -16,6 +20,19 @@ defmodule GamendWeb.GroupLabels do
   def type(GroupType.private()), do: gettext("Private")
   def type(GroupType.hidden()), do: gettext("Hidden")
   def type(type), do: type
+
+  @doc """
+  A role's word: Admin, Member, or the label a host or plugin declares for its
+  own (`Gamend.Groups.Roles`), in the host's words.
+  """
+  @spec role(String.t()) :: String.t()
+  def role(name) do
+    case Roles.get(name) do
+      %{name: GroupRole.admin()} -> gettext("Admin")
+      %{name: GroupRole.member()} -> gettext("Member")
+      %{label: label} -> label
+    end
+  end
 
   @doc """
   A type select's options: the types the host allows (`Gamend.Groups.types/0`),

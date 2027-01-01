@@ -112,6 +112,11 @@ msgstr "Een melding die je hebt ingediend is beoordeeld"
 msgid "Demoted within a group"
 msgstr "Gedegradeerd binnen een groep"
 
+#: lib/gamend_web/i18n/notification_types_catalog.ex:26
+#, elixir-autogen, elixir-format
+msgid "Given another role in a group"
+msgstr "Een andere rol gekregen in een groep"
+
 #: lib/gamend_web/i18n/notification_types_catalog.ex:16
 #, elixir-autogen, elixir-format
 msgid "Invited to a group"

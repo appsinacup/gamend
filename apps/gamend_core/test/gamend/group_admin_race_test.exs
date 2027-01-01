@@ -39,6 +39,47 @@ defmodule Gamend.GroupAdminRaceTest do
     end
   end
 
+  test "two admins giving each other a lower role leave the group with an admin",
+       %{users: [a, b | _]} do
+    Gamend.GroupRolesFixtures.declare_group_roles()
+
+    for _ <- 1..@rounds do
+      group_id = group_with_admins([a, b])
+
+      answers =
+        race(
+          fn -> Groups.set_member_role(a.id, group_id, b.id, "officer") end,
+          fn -> Groups.set_member_role(b.id, group_id, a.id, "officer") end
+        )
+
+      assert [{:ok, _}] = Enum.filter(answers, &match?({:ok, _}, &1))
+      assert admins(group_id) == 1
+      drop(group_id)
+    end
+  end
+
+  test "an officer demoted meanwhile does not act on the rights they had",
+       %{users: [a, b, c]} do
+    Gamend.GroupRolesFixtures.declare_group_roles()
+
+    for _ <- 1..@rounds do
+      group_id = group_with_admins([a])
+      for user <- [b, c], do: {:ok, _} = Groups.join_group(user.id, group_id)
+      {:ok, _} = Groups.set_member_role(a.id, group_id, b.id, "officer")
+
+      [demoted, kicked] =
+        race(
+          fn -> Groups.demote_member(a.id, group_id, b.id) end,
+          fn -> Groups.kick_member(b.id, group_id, c.id) end
+        )
+
+      assert {:ok, _} = demoted
+      assert match?({:ok, _}, kicked) or kicked == {:error, :not_admin}
+      assert Groups.member?(group_id, c.id) == match?({:error, _}, kicked)
+      drop(group_id)
+    end
+  end
+
   test "two admins kicking each other leave the group with an admin", %{users: [a, b, c]} do
     for _ <- 1..@rounds do
       group_id = group_with_admins([a, b])

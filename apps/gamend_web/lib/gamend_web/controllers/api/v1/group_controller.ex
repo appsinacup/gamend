@@ -21,6 +21,7 @@ defmodule GamendWeb.Api.V1.GroupController do
     GroupMemberResponse,
     GroupPage,
     GroupResponse,
+    GroupRolePage,
     OkResponse,
     UploadTicketResponse
   }
@@ -30,6 +31,7 @@ defmodule GamendWeb.Api.V1.GroupController do
   alias GamendWeb.Uploads
   alias OpenApiSpex.Schema
 
+  require Gamend.Groups.GroupPermission, as: GroupPermission
   require Gamend.Groups.GroupType, as: GroupType
   require GamendWeb.UploadName, as: UploadName
   require GamendWeb.UrlParam, as: UrlParam
@@ -191,9 +193,9 @@ defmodule GamendWeb.Api.V1.GroupController do
 
   operation(:update,
     operation_id: "update_group",
-    summary: "Update a group (admin only)",
+    summary: "Update a group",
     description:
-      "Update group settings. Only group admins can update. Cannot reduce max_members below current member count.",
+      "Update group settings. Takes the `edit` permission. Cannot reduce max_members below current member count.",
     security: [%{"authorization" => []}],
     parameters: [
       id: [
@@ -238,7 +240,7 @@ defmodule GamendWeb.Api.V1.GroupController do
     },
     responses: [
       ok: {"Group updated", "application/json", GroupResponse},
-      forbidden: Schemas.error("Not an admin, or a hook refused (rejected)"),
+      forbidden: Schemas.error("No `edit` permission (not_admin), or a hook refused (rejected)"),
       not_found: Schemas.error("Group not found"),
       conflict: Schemas.error("Slug already taken among the creator's groups"),
       unprocessable_entity:
@@ -251,9 +253,9 @@ defmodule GamendWeb.Api.V1.GroupController do
 
   operation(:delete,
     operation_id: "delete_group",
-    summary: "Delete a group (admin only)",
+    summary: "Delete a group",
     description:
-      "Delete a group with everyone in it. Only group admins can. Each other member " <>
+      "Delete a group with everyone in it. Takes the `delete` permission. Each other member " <>
         "gets a `group_deleted` notification, and the groups channel a `group_deleted` event.",
     security: [%{"authorization" => []}],
     parameters: [
@@ -266,7 +268,7 @@ defmodule GamendWeb.Api.V1.GroupController do
     ],
     responses: [
       ok: {"Group deleted", "application/json", OkResponse},
-      forbidden: Schemas.error("Not an admin, or a hook refused"),
+      forbidden: Schemas.error("No `delete` permission (not_admin), or a hook refused"),
       not_found: Schemas.error("Group not found"),
       unauthorized: Schemas.error("Not authenticated")
     ]
@@ -277,7 +279,7 @@ defmodule GamendWeb.Api.V1.GroupController do
     summary: "Join a group",
     description:
       "Join a group. For public groups the user is added immediately. " <>
-        "For private groups a join request is created (an admin must approve it). " <>
+        "For private groups a join request is created (it waits for an answer). " <>
         "Hidden groups require an invite and cannot be joined directly.",
     security: [%{"authorization" => []}],
     parameters: [
@@ -325,8 +327,9 @@ defmodule GamendWeb.Api.V1.GroupController do
 
   operation(:kick,
     operation_id: "kick_group_member",
-    summary: "Kick a member (admin only)",
-    description: "Remove a member from the group. Only group admins can kick.",
+    summary: "Kick a member",
+    description:
+      "Remove a member from the group. Takes the `kick` permission and a rank above theirs.",
     security: [%{"authorization" => []}],
     parameters: [
       id: [
@@ -352,7 +355,7 @@ defmodule GamendWeb.Api.V1.GroupController do
       ok: {"User kicked", "application/json", OkResponse},
       forbidden:
         Schemas.error(
-          "Not admin, cannot kick (cannot_kick_self, last_admin), or a hook refused (rejected)"
+          "No `kick` permission (not_admin), cannot kick (cannot_kick_self, outranked, last_admin), or a hook refused (rejected)"
         ),
       not_found: Schemas.error("The target is not a member (not_member)"),
       unauthorized: Schemas.error("Not authenticated")
@@ -388,7 +391,8 @@ defmodule GamendWeb.Api.V1.GroupController do
   operation(:promote,
     operation_id: "promote_group_member",
     summary: "Promote member to admin",
-    description: "Promote a member to admin role. Only admins can promote.",
+    description:
+      "Make a member an admin, which only an admin may. For another role see `POST /groups/{id}/role`.",
     security: [%{"authorization" => []}],
     parameters: [
       id: [
@@ -411,7 +415,8 @@ defmodule GamendWeb.Api.V1.GroupController do
     },
     responses: [
       ok: {"Member promoted", "application/json", GroupMemberResponse},
-      forbidden: Schemas.error("Not admin"),
+      forbidden:
+        Schemas.error("Not an admin (not_admin, outranked), or a hook refused (rejected)"),
       conflict: Schemas.error("Already an admin"),
       unauthorized: Schemas.error("Not authenticated")
     ]
@@ -420,7 +425,8 @@ defmodule GamendWeb.Api.V1.GroupController do
   operation(:demote,
     operation_id: "demote_group_member",
     summary: "Demote admin to member",
-    description: "Demote an admin to regular member. Only admins can demote.",
+    description:
+      "Make an admin, or anyone with a role, a plain member. Takes the `manage_roles` permission and a rank above theirs.",
     security: [%{"authorization" => []}],
     parameters: [
       id: [
@@ -443,16 +449,81 @@ defmodule GamendWeb.Api.V1.GroupController do
     },
     responses: [
       ok: {"Member demoted", "application/json", GroupMemberResponse},
-      forbidden: Schemas.error("Not admin"),
+      forbidden: Schemas.error("No `manage_roles` permission (not_admin)"),
       conflict: Schemas.error("Already a plain member"),
+      unauthorized: Schemas.error("Not authenticated")
+    ]
+  )
+
+  operation(:set_role,
+    operation_id: "set_group_member_role",
+    summary: "Give a member a role",
+    description:
+      "Gives a member `admin`, `member` or a role this server declares (`GET /groups/roles`). Takes the " <>
+        "`manage_roles` permission. An admin may give anyone else any role; anybody else only a member " <>
+        "ranked below them, and only a role ranked below their own.",
+    security: [%{"authorization" => []}],
+    parameters: [
+      id: [
+        in: :path,
+        schema: %Schema{type: :string, format: :uuid},
+        description: "Group ID",
+        required: true
+      ]
+    ],
+    request_body: {
+      "Role parameters",
+      "application/json",
+      %Schema{
+        type: :object,
+        required: [:target_user_id, :role],
+        properties: %{
+          target_user_id: %Schema{type: :string, format: :uuid, description: "The member"},
+          role: %Schema{type: :string, description: "A `role` of `GET /groups/roles`"}
+        }
+      }
+    },
+    responses: [
+      ok: {"The member with their role", "application/json", GroupMemberResponse},
+      forbidden:
+        Schemas.error(
+          "No `manage_roles` permission (not_admin), the member or the role ranks too high (outranked), " <>
+            "the caller's own role (cannot_change_own_role), the last admin (last_admin), or a hook refused (rejected)"
+        ),
+      not_found: Schemas.error("No such group, or not a member of it"),
+      conflict: Schemas.error("They have that role (already_has_role)"),
+      unprocessable_entity:
+        Schemas.error("No such role (unknown_role), or a field missing (validation_failed)"),
+      unauthorized: Schemas.error("Not authenticated")
+    ]
+  )
+
+  operation(:roles,
+    operation_id: "list_group_roles",
+    summary: "List the roles groups have",
+    description:
+      "The roles a group's members can have on this server, highest first: `admin`, the ones the game " <>
+        "declares, `member`. The same for every group.",
+    security: [%{"authorization" => []}],
+    parameters: [
+      page: [in: :query, schema: %Schema{type: :integer}, description: "Page number (default: 1)"],
+      page_size: [
+        in: :query,
+        schema: %Schema{type: :integer},
+        description: "Items per page (default: 25)"
+      ]
+    ],
+    responses: [
+      ok: {"Roles", "application/json", GroupRolePage},
       unauthorized: Schemas.error("Not authenticated")
     ]
   )
 
   operation(:join_requests,
     operation_id: "list_join_requests",
-    summary: "List pending join requests (admin only)",
-    description: "List pending join requests for a group. Only group admins can view.",
+    summary: "List pending join requests",
+    description:
+      "List pending join requests for a group. Takes the `approve_requests` permission.",
     security: [%{"authorization" => []}],
     parameters: [
       id: [
@@ -466,14 +537,14 @@ defmodule GamendWeb.Api.V1.GroupController do
     ],
     responses: [
       ok: {"Join requests", "application/json", GroupJoinRequestPage},
-      forbidden: Schemas.error("Not admin"),
+      forbidden: Schemas.error("No `approve_requests` permission (not_admin)"),
       unauthorized: Schemas.error("Not authenticated")
     ]
   )
 
   operation(:approve_request,
     operation_id: "approve_join_request",
-    summary: "Approve a join request (admin only)",
+    summary: "Approve a join request",
     description: "Approve a pending join request. The user becomes a member.",
     security: [%{"authorization" => []}],
     parameters: [
@@ -494,7 +565,7 @@ defmodule GamendWeb.Api.V1.GroupController do
       ok: {"Request approved", "application/json", GroupMemberResponse},
       forbidden:
         Schemas.error(
-          "Not admin, group full, the player at their cap on groups (too_many_groups), " <>
+          "No `approve_requests` permission (not_admin), group full, the player at their cap on groups (too_many_groups), " <>
             "the request answered first (not_pending), or a hook refused (rejected)"
         ),
       not_found: Schemas.error("Request not found"),
@@ -505,7 +576,7 @@ defmodule GamendWeb.Api.V1.GroupController do
 
   operation(:reject_request,
     operation_id: "reject_join_request",
-    summary: "Reject a join request (admin only)",
+    summary: "Reject a join request",
     description: "Reject a pending join request.",
     security: [%{"authorization" => []}],
     parameters: [
@@ -524,7 +595,10 @@ defmodule GamendWeb.Api.V1.GroupController do
     ],
     responses: [
       ok: {"Request rejected", "application/json", GroupJoinRequestResponse},
-      forbidden: Schemas.error("Not admin, or the request answered first (not_pending)"),
+      forbidden:
+        Schemas.error(
+          "No `approve_requests` permission (not_admin), or the request answered first (not_pending)"
+        ),
       not_found: Schemas.error("Request not found"),
       unauthorized: Schemas.error("Not authenticated")
     ]
@@ -559,7 +633,7 @@ defmodule GamendWeb.Api.V1.GroupController do
 
   operation(:invite,
     operation_id: "invite_to_group",
-    summary: "Invite a user to a group (admin only)",
+    summary: "Invite a user to a group",
     description:
       "Send an invitation to a user for a group. Creates a GroupInvite record " <>
         "and sends an informational notification. The invite is independent of notifications. " <>
@@ -592,7 +666,7 @@ defmodule GamendWeb.Api.V1.GroupController do
          "application/json", GroupInviteOutcomeResponse},
       forbidden:
         Schemas.error(
-          "Not admin, blocked, not connected (not_connected), the target at their cap on " <>
+          "No `invite` permission (not_admin), blocked, not connected (not_connected), the target at their cap on " <>
             "pending invites (too_many_pending_invites), or, approving the target's pending " <>
             "request instead, a join refusal (full, too_many_groups, rejected)"
         ),
@@ -692,7 +766,7 @@ defmodule GamendWeb.Api.V1.GroupController do
     operation_id: "list_my_join_requests",
     summary: "List my pending join requests",
     description:
-      "The caller's own requests to join private groups that no admin has answered yet, " <>
+      "The caller's own requests to join private groups not answered yet, " <>
         "newest first. `group_id` and `id` are what cancelling one takes.",
     security: [%{"authorization" => []}],
     parameters: [
@@ -734,7 +808,7 @@ defmodule GamendWeb.Api.V1.GroupController do
     summary: "Cancel a pending group invitation",
     description:
       "Cancel (delete) a pending group invitation the authenticated user sent, or any pending " <>
-        "invitation of a group they are an admin of (`GET /api/v1/groups/{id}/invites`).",
+        "invitation of a group they may invite to (`GET /api/v1/groups/{id}/invites`).",
     security: [%{"authorization" => []}],
     parameters: [
       invite_id: [
@@ -746,7 +820,7 @@ defmodule GamendWeb.Api.V1.GroupController do
     ],
     responses: [
       ok: {"Invitation cancelled", "application/json", OkResponse},
-      forbidden: Schemas.error("Neither its sender nor an admin of its group"),
+      forbidden: Schemas.error("Neither its sender nor allowed to invite to its group"),
       not_found: Schemas.error("Invitation not found"),
       unauthorized: Schemas.error("Not authenticated")
     ]
@@ -754,7 +828,7 @@ defmodule GamendWeb.Api.V1.GroupController do
 
   operation(:invite_link,
     operation_id: "get_group_invite_link",
-    summary: "Get a group's invite link (admin only)",
+    summary: "Get a group's invite link",
     description:
       "The group's working invite link: anyone signed in who opens its `url`, or joins with its " <>
         "`token` (`POST /api/v1/groups/invite_links/{token}/join`), becomes a member. " <>
@@ -770,7 +844,7 @@ defmodule GamendWeb.Api.V1.GroupController do
     ],
     responses: [
       ok: {"The link", "application/json", GroupInviteLinkResponse},
-      forbidden: Schemas.error("Not admin"),
+      forbidden: Schemas.error("No `invite` permission (not_admin)"),
       not_found: Schemas.error("Group not found, or no working link"),
       unauthorized: Schemas.error("Not authenticated")
     ]
@@ -778,7 +852,7 @@ defmodule GamendWeb.Api.V1.GroupController do
 
   operation(:create_invite_link,
     operation_id: "create_group_invite_link",
-    summary: "Make a group's invite link (admin only)",
+    summary: "Make a group's invite link",
     description:
       "Make a new invite link for the group, lasting `GAMEND_GROUPS_LINK_DAYS` days; the old one " <>
         "stops working at once. 403 `links_off` when the server has invite links off.",
@@ -793,7 +867,7 @@ defmodule GamendWeb.Api.V1.GroupController do
     ],
     responses: [
       ok: {"The new link", "application/json", GroupInviteLinkResponse},
-      forbidden: Schemas.error("Not admin, or invite links off"),
+      forbidden: Schemas.error("No `invite` permission (not_admin), or invite links off"),
       not_found: Schemas.error("Group not found"),
       unauthorized: Schemas.error("Not authenticated")
     ]
@@ -801,7 +875,7 @@ defmodule GamendWeb.Api.V1.GroupController do
 
   operation(:delete_invite_link,
     operation_id: "delete_group_invite_link",
-    summary: "Turn a group's invite link off (admin only)",
+    summary: "Turn a group's invite link off",
     description: "Turn the group's invite link off: it opens nothing from now on.",
     security: [%{"authorization" => []}],
     parameters: [
@@ -814,7 +888,7 @@ defmodule GamendWeb.Api.V1.GroupController do
     ],
     responses: [
       ok: {"Link turned off", "application/json", OkResponse},
-      forbidden: Schemas.error("Not admin, or invite links off"),
+      forbidden: Schemas.error("No `invite` permission (not_admin), or invite links off"),
       not_found: Schemas.error("Group not found"),
       unauthorized: Schemas.error("Not authenticated")
     ]
@@ -822,9 +896,9 @@ defmodule GamendWeb.Api.V1.GroupController do
 
   operation(:group_invites,
     operation_id: "list_group_invites",
-    summary: "List a group's pending invitations (admin only)",
+    summary: "List a group's pending invitations",
     description:
-      "The group's pending invitations, whoever sent them, newest first. An admin may cancel any " <>
+      "The group's pending invitations, whoever sent them, newest first. Takes the `invite` permission, which cancels any " <>
         "of them (`DELETE /api/v1/groups/sent_invitations/{invite_id}`).",
     security: [%{"authorization" => []}],
     parameters: [
@@ -843,7 +917,7 @@ defmodule GamendWeb.Api.V1.GroupController do
     ],
     responses: [
       ok: {"Pending invitations", "application/json", GroupInvitePage},
-      forbidden: Schemas.error("Not admin"),
+      forbidden: Schemas.error("No `invite` permission (not_admin)"),
       not_found: Schemas.error("Group not found"),
       unauthorized: Schemas.error("Not authenticated")
     ]
@@ -876,7 +950,7 @@ defmodule GamendWeb.Api.V1.GroupController do
     operation_id: "join_group_by_invite_link",
     summary: "Join a group through its invite link",
     description:
-      "Join the group an invite link opens, as a member, whatever its type. The admin who made the " <>
+      "Join the group an invite link opens, as a member, whatever its type. Whoever made the " <>
         "link is told.",
     security: [%{"authorization" => []}],
     parameters: [
@@ -937,7 +1011,7 @@ defmodule GamendWeb.Api.V1.GroupController do
       )
 
     member_counts = Groups.batch_member_counts(Enum.map(groups, & &1.id))
-    serialized = Enum.map(groups, &serialize_group(&1, member_counts))
+    serialized = Enum.map(groups, &serialize_group(&1, member_counts: member_counts))
     total_count = Groups.count_list_groups(filters)
 
     reply_page(conn, serialized, page, page_size, total_count)
@@ -958,8 +1032,11 @@ defmodule GamendWeb.Api.V1.GroupController do
 
   defp reply_visible_group(conn, group) do
     case visible_group(conn, group) do
-      nil -> reply_error(conn, :not_found, "not_found")
-      group -> reply_data(conn, serialize_group(group))
+      nil ->
+        reply_error(conn, :not_found, "not_found")
+
+      group ->
+        reply_data(conn, serialize_group_for(group, Scope.user(conn.assigns[:current_scope])))
     end
   end
 
@@ -982,7 +1059,7 @@ defmodule GamendWeb.Api.V1.GroupController do
   def create(conn, params) do
     with_auth(conn, fn user ->
       case Groups.create_group(user.id, params) do
-        {:ok, group} -> reply_data(conn, :created, serialize_group(group))
+        {:ok, group} -> reply_data(conn, :created, serialize_group_for(group, user))
         {:error, reason} -> reply_reason(conn, reason)
       end
     end)
@@ -996,7 +1073,7 @@ defmodule GamendWeb.Api.V1.GroupController do
 
         group_id ->
           case Groups.update_group(user.id, group_id, params) do
-            {:ok, group} -> reply_data(conn, serialize_group(group))
+            {:ok, group} -> reply_data(conn, serialize_group_for(group, user))
             {:error, reason} -> reply_reason(conn, reason)
           end
       end
@@ -1020,7 +1097,7 @@ defmodule GamendWeb.Api.V1.GroupController do
 
   operation(:icon_upload_url,
     operation_id: "create_group_icon_upload_url",
-    summary: "Request a group icon upload ticket (admin only)",
+    summary: "Request a group icon upload ticket",
     description:
       "Returns a presigned ticket for uploading the group's icon to storage. " <>
         "Upload the file to `upload_url`, then confirm with `POST /groups/{id}/icon` " <>
@@ -1047,7 +1124,7 @@ defmodule GamendWeb.Api.V1.GroupController do
       ok: {"Upload ticket", "application/json", UploadTicketResponse},
       unsupported_media_type:
         Schemas.error("Not an image type the server takes (unsupported_content_type)"),
-      forbidden: Schemas.error("Not a group admin"),
+      forbidden: Schemas.error("No `edit` permission (not_admin)"),
       unauthorized: Schemas.error("Not authenticated"),
       not_found: Schemas.error("Group not found")
     ]
@@ -1055,7 +1132,7 @@ defmodule GamendWeb.Api.V1.GroupController do
 
   def icon_upload_url(conn, %{"id" => id} = params) do
     with_auth(conn, fn user ->
-      with_group_admin(conn, user, id, fn group_id ->
+      with_group_editor(conn, user, id, fn group_id ->
         Uploads.ticket(
           conn,
           "icons/groups",
@@ -1069,7 +1146,7 @@ defmodule GamendWeb.Api.V1.GroupController do
 
   operation(:set_icon,
     operation_id: "set_group_icon",
-    summary: "Confirm an uploaded group icon (admin only)",
+    summary: "Confirm an uploaded group icon",
     description: "Records a previously uploaded object (`key`) as the group's icon.",
     security: [%{"authorization" => []}],
     parameters: [
@@ -1090,7 +1167,7 @@ defmodule GamendWeb.Api.V1.GroupController do
         ok: {"Group with the new icon", "application/json", GroupResponse},
         forbidden:
           Schemas.error(
-            "Not a group admin, the key is not this group's (key_not_owned), or a hook refused (rejected)"
+            "No `edit` permission (not_admin), the key is not this group's (key_not_owned), or a hook refused (rejected)"
           ),
         unprocessable_entity: Schemas.error("Validation failed (validation_failed)"),
         unauthorized: Schemas.error("Not authenticated"),
@@ -1100,7 +1177,7 @@ defmodule GamendWeb.Api.V1.GroupController do
 
   def set_icon(conn, %{"id" => id} = params) do
     with_auth(conn, fn user ->
-      with_group_admin(conn, user, id, fn group_id ->
+      with_group_editor(conn, user, id, fn group_id ->
         Uploads.confirm(conn, "icons/groups", group_id, params["key"], fn url ->
           save_icon(conn, user, group_id, url)
         end)
@@ -1111,16 +1188,16 @@ defmodule GamendWeb.Api.V1.GroupController do
   defp save_icon(conn, user, group_id, url) do
     case Groups.set_icon_url(user.id, group_id, url) do
       {:ok, group} ->
-        reply_data(conn, serialize_group(group))
+        reply_data(conn, serialize_group_for(group, user))
 
       # `:not_found` and `:not_admin` when the group went, or the caller's
-      # rights did, since `with_group_admin/4` read them.
+      # rights did, since `with_group_editor/4` read them.
       {:error, reason} ->
         reply_reason(conn, reason)
     end
   end
 
-  defp with_group_admin(conn, user, raw_id, fun) do
+  defp with_group_editor(conn, user, raw_id, fun) do
     case parse_id(raw_id) do
       nil ->
         reply_error(conn, :not_found, "not_found")
@@ -1130,7 +1207,7 @@ defmodule GamendWeb.Api.V1.GroupController do
           Groups.get_group(group_id) == nil ->
             reply_error(conn, :not_found, "not_found")
 
-          not Groups.can_manage_group?(user.id, group_id) ->
+          not Groups.can?(user.id, group_id, GroupPermission.edit()) ->
             reply_error(conn, :forbidden, "not_admin")
 
           true ->
@@ -1273,6 +1350,30 @@ defmodule GamendWeb.Api.V1.GroupController do
           end
       end
     end)
+  end
+
+  def set_role(conn, %{"id" => id, "target_user_id" => target_id, "role" => role}) do
+    with_auth(conn, fn user ->
+      case Groups.set_member_role(user.id, parse_id(id), parse_id(target_id), role) do
+        {:ok, member} -> reply_data(conn, serialize_member(member))
+        {:error, reason} -> reply_reason(conn, reason)
+      end
+    end)
+  end
+
+  def roles(conn, params) do
+    {page, page_size} = GamendWeb.Pagination.params(params)
+    roles = Groups.roles()
+
+    reply_page(
+      conn,
+      roles
+      |> Enum.slice((page - 1) * page_size, page_size)
+      |> Enum.map(&Serializers.serialize_group_role/1),
+      page,
+      page_size,
+      length(roles)
+    )
   end
 
   def my_join_requests(conn, params) do
@@ -1437,7 +1538,11 @@ defmodule GamendWeb.Api.V1.GroupController do
       {page, page_size} = GamendWeb.Pagination.params(params)
       groups = Groups.list_user_groups(user.id, page: page, page_size: page_size)
       member_counts = Groups.batch_member_counts(Enum.map(groups, & &1.id))
-      serialized = Enum.map(groups, &serialize_group(&1, member_counts))
+      roles = Groups.roles_in(Enum.map(groups, & &1.id), user.id)
+
+      serialized =
+        Enum.map(groups, &serialize_group(&1, member_counts: member_counts, role: roles[&1.id]))
+
       total_count = Groups.count_user_groups(user.id)
 
       reply_page(conn, serialized, page, page_size, total_count)
@@ -1473,7 +1578,7 @@ defmodule GamendWeb.Api.V1.GroupController do
     with_auth(conn, fn user ->
       with group_id when is_binary(group_id) <- parse_id(id),
            %{} <- Groups.get_group(group_id),
-           true <- Groups.can_manage_group?(user.id, group_id) || :not_admin,
+           true <- Groups.can?(user.id, group_id, GroupPermission.invite()) || :not_admin,
            %{} = link <- Groups.get_invite_link(group_id) do
         reply_data(conn, serialize_invite_link(conn, link))
       else
@@ -1576,12 +1681,20 @@ defmodule GamendWeb.Api.V1.GroupController do
     }
   end
 
-  defp serialize_group(group, member_counts \\ %{}) do
-    Serializers.serialize_group(group,
-      member_counts: member_counts,
-      include_slowdown: true,
-      include_timestamps: true
+  defp serialize_group(group, opts) do
+    Serializers.serialize_group(
+      group,
+      Keyword.merge(
+        [member_counts: %{}, include_slowdown: true, include_timestamps: true],
+        opts
+      )
     )
+  end
+
+  # With what the caller is and may do in it.
+  defp serialize_group_for(group, user) do
+    membership = user && Groups.get_membership(group.id, user.id)
+    serialize_group(group, role: membership && membership.role)
   end
 
   # Who reads a member list, for what a row tells them: a member of the group,
@@ -1594,30 +1707,8 @@ defmodule GamendWeb.Api.V1.GroupController do
   # The avatar takes a signed-in reader and presence one in the group, the
   # split `UserController.serialize_user/2` makes: a public group's list is
   # otherwise the easier way to collect what that endpoint leaves out.
-  defp serialize_member(member, reader \\ :member) do
-    user = if Ecto.assoc_loaded?(member.user), do: member.user
-
-    presence =
-      if user != nil and reader == :member,
-        do: %{
-          is_online: user.is_online || false,
-          last_seen_at: User.last_seen_at_or_fallback(user)
-        },
-        else: Serializers.no_presence()
-
-    profile_url = if user != nil and reader != :anonymous, do: User.public_avatar_url(user)
-
-    Map.merge(presence, %{
-      id: member.id,
-      user_id: member.user_id,
-      group_id: member.group_id,
-      role: member.role,
-      username: (user && user.username) || "",
-      display_name: (user && user.display_name) || "",
-      profile_url: profile_url || "",
-      inserted_at: member.inserted_at
-    })
-  end
+  defp serialize_member(member, reader \\ :member),
+    do: Serializers.serialize_group_member(member, reader)
 
   defp serialize_join_request(request) do
     user_loaded? = Ecto.assoc_loaded?(request.user) and request.user != nil

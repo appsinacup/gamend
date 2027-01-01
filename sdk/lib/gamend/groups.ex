@@ -47,6 +47,15 @@ defmodule Gamend.Groups do
       # Admin approves a join request
       {:ok, member} = Groups.approve_join_request(admin_id, request.id)
 
+  ## Roles
+
+  A member is an `admin` (everything), a `member` (nothing), or has a role the
+  host or a plugin declares between them, a name for a set of permissions
+  (`Gamend.Groups.Roles`, `Gamend.Groups.GroupPermission`). What a user may do
+  is asked with `can?/3`, never by comparing a role to `admin`. Anyone but an
+  admin acts only on members ranked below them, and gives only roles ranked
+  below their own. A group always has an admin.
+
   ## PubSub Events
 
   - `"groups"` topic, every group whatever its type, so each event says whether
@@ -61,8 +70,9 @@ defmodule Gamend.Groups do
     - `{:member_joined, group_id, user_id}`
     - `{:member_left, group_id, user_id}`
     - `{:member_kicked, group_id, user_id}`
-    - `{:member_promoted, group_id, user_id}`
-    - `{:member_demoted, group_id, user_id}`
+    - `{:member_role_changed, group_id, user_id, role}`, every change of role
+    - `{:member_promoted, group_id, user_id}`, with it when they became an admin
+    - `{:member_demoted, group_id, user_id}`, with it when they were one
     - `{:group_updated, group}`
     - `{:group_deleted, group_id}`
     - `{:join_request_created, group_id, user_id}`
@@ -116,6 +126,32 @@ defmodule Gamend.Groups do
   end
 
   @doc ~S"""
+    Give a member a role as the server's operator: no membership or rank is
+    asked. The last admin stays one.
+    
+  """
+  @spec admin_set_member_role(Ecto.UUID.t(), Ecto.UUID.t(), String.t()) ::
+          {:ok, Gamend.Groups.GroupMember.t()}
+          | {:error,
+             :not_member
+             | :unknown_role
+             | :already_has_role
+             | :last_admin
+             | {:hook_rejected, term()}
+             | Ecto.Changeset.t()}
+  def admin_set_member_role(_group_id, _target_id, _role) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error),
+          do: {:error, reason},
+          else: {:ok, nil}
+
+      _ ->
+        raise "Gamend.Groups.admin_set_member_role/3 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Admin-level update, bypasses membership checks.
   """
   @spec admin_update_group(Gamend.Groups.Group.t(), map()) ::
@@ -134,7 +170,7 @@ defmodule Gamend.Groups do
   end
 
   @doc ~S"""
-    Approve a pending join request. Admin only.
+    Approve a pending join request. Takes the `approve_requests` permission.
   """
   @spec approve_join_request(Ecto.UUID.t(), Ecto.UUID.t()) ::
           {:ok, Gamend.Groups.GroupMember.t()}
@@ -180,7 +216,31 @@ defmodule Gamend.Groups do
   end
 
   @doc ~S"""
-    Whether `user` holds authority over `group` — its admin members, nobody else.
+    Whether `user` may do one thing in `group`: their role there has the
+    permission (`Gamend.Groups.GroupPermission`). False for anyone not in it.
+    
+    Acting on a member takes the rank too: `check_can_act_on/4`.
+    
+  """
+  @spec can?(
+          Gamend.Accounts.User.t() | Ecto.UUID.t() | nil,
+          Gamend.Groups.Group.t() | Ecto.UUID.t() | nil,
+          Gamend.Groups.GroupPermission.t()
+        ) :: boolean()
+  def can?(_user, _group, _permission) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        :erlang.phash2(make_ref(), 2) == 0
+
+      _ ->
+        raise "Gamend.Groups.can?/3 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    Whether `user` holds full authority over `group` — its admin members, nobody
+    else. For one action ask `can?/3`, which a role between admin and member
+    may allow.
     
     Subject first, resource second, like every other `can_*?` predicate (see
     `Gamend.Policy`). Both arguments take a struct or a bare id.
@@ -202,7 +262,7 @@ defmodule Gamend.Groups do
 
   @doc ~S"""
     Cancel (delete) a pending group invitation: one the current user sent, or
-    any of a group they are an admin of, as its page lists them
+    any of a group they may invite to, as its page lists them
     (`list_group_invites/3`).
     
   """
@@ -261,6 +321,30 @@ defmodule Gamend.Groups do
 
       _ ->
         raise "Gamend.Groups.change_new_group/0 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    Checks that a user may do one thing to a member of a group: the permission,
+    and a rank above theirs. `:ok`, or the reason not: `:not_admin` without the
+    permission, `:not_member` for a target who is not in the group, `:outranked`
+    for one ranked as high. Themselves included: an admin is told `:ok`.
+    
+  """
+  @spec check_can_act_on(
+          Ecto.UUID.t(),
+          Ecto.UUID.t(),
+          Ecto.UUID.t(),
+          Gamend.Groups.GroupPermission.t()
+        ) ::
+          :ok | {:error, :not_admin | :not_member | :outranked}
+  def check_can_act_on(_user_id, _group_id, _target_id, _permission) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error), do: {:error, reason}, else: :ok
+
+      _ ->
+        raise "Gamend.Groups.check_can_act_on/4 is a stub - only available at runtime on Gamend"
     end
   end
 
@@ -486,7 +570,7 @@ defmodule Gamend.Groups do
 
   @doc ~S"""
     Make a group's link, replacing the one it had: a new token, lasting
-    `link_days` from now. Admins only.
+    `link_days` from now. Takes the `invite` permission.
     
   """
   @spec create_invite_link(Ecto.UUID.t(), Ecto.UUID.t()) ::
@@ -522,8 +606,9 @@ defmodule Gamend.Groups do
   end
 
   @doc ~S"""
-    Delete a group. Any of its admins can, members or not: everyone in it is
-    removed with it and told, as a kick tells one member.
+    Delete a group. Takes the `delete` permission, and the group may have
+    members: everyone in it is removed with it and told, as a kick tells one
+    member.
     
   """
   @spec delete_group(Ecto.UUID.t(), Ecto.UUID.t()) ::
@@ -542,7 +627,7 @@ defmodule Gamend.Groups do
   end
 
   @doc ~S"""
-    Turn a group's link off. Admins only.
+    Turn a group's link off. Takes the `invite` permission.
   """
   @spec delete_invite_link(Ecto.UUID.t(), Ecto.UUID.t()) ::
           :ok | {:error, :links_off | :not_found | :not_admin}
@@ -557,10 +642,12 @@ defmodule Gamend.Groups do
   end
 
   @doc ~S"""
-    Demote an admin to member. Only admins can demote other admins.
+    Make an admin, or a member with a declared role, a plain member:
+    `set_member_role/4` with `member`.
+    
   """
   @spec demote_member(Ecto.UUID.t(), Ecto.UUID.t(), Ecto.UUID.t()) ::
-          {:ok, Gamend.Groups.GroupMember.t()} | {:error, atom()}
+          {:ok, Gamend.Groups.GroupMember.t()} | {:error, atom() | {:hook_rejected, term()}}
   def demote_member(_admin_id, _group_id, _target_id) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
@@ -756,8 +843,8 @@ defmodule Gamend.Groups do
   end
 
   @doc ~S"""
-    A group's link, while it works: not expired, links on, its maker still an
-    admin. Nil otherwise. For the group's admins to show and copy.
+    A group's link, while it works: not expired, links on, its maker still
+    allowed to invite. Nil otherwise. For those who may invite to show and copy.
     
   """
   @spec get_invite_link(Ecto.UUID.t()) :: Gamend.Groups.GroupInviteLink.t() | nil
@@ -773,8 +860,8 @@ defmodule Gamend.Groups do
 
   @doc ~S"""
     The working link a token opens, its group preloaded, or nil: an unknown
-    token, an expired or replaced link, and one whose maker is no longer an
-    admin all read the same to whoever holds it.
+    token, an expired or replaced link, and one whose maker may no
+    longer invite all read the same to whoever holds it.
     
   """
   @spec get_invite_link_by_token(String.t()) :: Gamend.Groups.GroupInviteLink.t() | nil
@@ -966,13 +1053,16 @@ defmodule Gamend.Groups do
   end
 
   @doc ~S"""
-    Kick a member from the group. Only admins can kick.
+    Kick a member from the group. Takes the `kick` permission, and a rank above
+    the member's.
+    
   """
   @spec kick_member(Ecto.UUID.t(), Ecto.UUID.t(), Ecto.UUID.t()) ::
           {:ok, Gamend.Groups.GroupMember.t()}
           | {:error,
              :not_admin
              | :cannot_kick_self
+             | :outranked
              | :last_admin
              | :not_member
              | {:hook_rejected, term()}
@@ -1025,9 +1115,9 @@ defmodule Gamend.Groups do
   end
 
   @doc ~S"""
-    A group's pending invitations, newest first, whoever sent them: what its
-    admins see on the group's page, to cancel one that should not stand.
-    Admins only.
+    A group's pending invitations, newest first, whoever sent them: what
+    those who may invite see on the group's page, to cancel one that should not
+    stand. Takes the `invite` permission.
     
   """
   @spec list_group_invites(Ecto.UUID.t(), Ecto.UUID.t(), keyword()) ::
@@ -1094,7 +1184,7 @@ defmodule Gamend.Groups do
   end
 
   @doc ~S"""
-    List pending join requests for a group (admin only).
+    List pending join requests for a group (takes `approve_requests`).
   """
   @spec list_join_requests(Ecto.UUID.t(), Ecto.UUID.t(), keyword()) ::
           {:ok, [Gamend.Groups.GroupJoinRequest.t()]} | {:error, atom()}
@@ -1251,10 +1341,29 @@ defmodule Gamend.Groups do
   end
 
   @doc ~S"""
-    Promote a member to admin. Only admins can promote.
+    What `user` may do in `group`; `[]` for anyone not in it.
+  """
+  @spec permissions(
+          Gamend.Accounts.User.t() | Ecto.UUID.t() | nil,
+          Gamend.Groups.Group.t() | Ecto.UUID.t() | nil
+        ) :: [Gamend.Groups.GroupPermission.t()]
+  def permissions(_user_id, _group) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        []
+
+      _ ->
+        raise "Gamend.Groups.permissions/2 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    Make a member an admin: `set_member_role/4` with `admin`, which only an
+    admin may give.
+    
   """
   @spec promote_member(Ecto.UUID.t(), Ecto.UUID.t(), Ecto.UUID.t()) ::
-          {:ok, Gamend.Groups.GroupMember.t()} | {:error, atom()}
+          {:ok, Gamend.Groups.GroupMember.t()} | {:error, atom() | {:hook_rejected, term()}}
   def promote_member(_admin_id, _group_id, _target_id) do
     case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
       :placeholder ->
@@ -1282,7 +1391,7 @@ defmodule Gamend.Groups do
   end
 
   @doc ~S"""
-    Reject a pending join request. Admin only.
+    Reject a pending join request. Takes the `approve_requests` permission.
   """
   @spec reject_join_request(Ecto.UUID.t(), Ecto.UUID.t()) ::
           {:ok, Gamend.Groups.GroupJoinRequest.t()} | {:error, atom()}
@@ -1317,6 +1426,36 @@ defmodule Gamend.Groups do
   end
 
   @doc ~S"""
+    The roles a member of any group can have, highest first: `admin`, the
+    declared ones, `member` (`Gamend.Groups.Roles`).
+    
+  """
+  @spec roles() :: [Gamend.Groups.Roles.role()]
+  def roles() do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        []
+
+      _ ->
+        raise "Gamend.Groups.roles/0 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    A user's role in each of these groups they are in: `%{group_id => role}`.
+  """
+  @spec roles_in([Ecto.UUID.t()], Ecto.UUID.t()) :: %{required(Ecto.UUID.t()) => String.t()}
+  def roles_in(_group_ids, _user_id) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        %{}
+
+      _ ->
+        raise "Gamend.Groups.roles_in/2 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     The players a group's invite search offers: `Gamend.Accounts.search_users/2`'s
     match and order (a display name or username prefix, or an exact id) with the
     group's members left out by the query. Filtered after the page, a page of members
@@ -1346,7 +1485,7 @@ defmodule Gamend.Groups do
     icons. The URL here does not come from the caller: it is produced by
     `GamendWeb.Uploads.confirm/5` after the stored object has been re-read,
     size-checked and content-sniffed, so this path is the only way an uploaded
-    icon is ever set. Admin rights are still required.
+    icon is ever set. The `edit` permission is still required.
     
   """
   @spec set_icon_url(String.t(), String.t(), String.t()) ::
@@ -1361,6 +1500,39 @@ defmodule Gamend.Groups do
 
       _ ->
         raise "Gamend.Groups.set_icon_url/3 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    Give a member a role: `admin`, `member`, or one the host or a plugin
+    declares (`roles/0`).
+    
+    Takes the `manage_roles` permission. An admin may give anyone else any role;
+    anybody else only a member ranked below them, and only a role ranked below
+    their own. Nobody changes their own, and the last admin stays one.
+    
+  """
+  @spec set_member_role(Ecto.UUID.t(), Ecto.UUID.t(), Ecto.UUID.t(), String.t()) ::
+          {:ok, Gamend.Groups.GroupMember.t()}
+          | {:error,
+             :not_admin
+             | :not_member
+             | :outranked
+             | :unknown_role
+             | :cannot_change_own_role
+             | :already_has_role
+             | :last_admin
+             | {:hook_rejected, term()}
+             | Ecto.Changeset.t()}
+  def set_member_role(_actor_id, _group_id, _target_id, _role) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        if reason = Application.get_env(:gamend_sdk, :stub_error),
+          do: {:error, reason},
+          else: {:ok, nil}
+
+      _ ->
+        raise "Gamend.Groups.set_member_role/4 is a stub - only available at runtime on Gamend"
     end
   end
 
@@ -1438,7 +1610,7 @@ defmodule Gamend.Groups do
   end
 
   @doc ~S"""
-    Update group settings. Only admins can update.
+    Update group settings. Takes the `edit` permission.
     Cannot lower max_members below current member count.
     
   """

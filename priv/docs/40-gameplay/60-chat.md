@@ -333,7 +333,7 @@ the `after_ban_created` / `after_ban_lifted` hooks. The scope decides where it
 applies, and who is allowed to apply it:
 
 - **global** — every chat type, friend DMs included. Server-authoritative: [/admin/bans](/admin/bans), the report queue, the admin API (`POST /api/v1/admin/bans` with `kind: "chat"`), or a plugin calling `Gamend.Chat.mute_user/4`. There is deliberately no public endpoint.
-- **lobby**, **group**, **party** — that one room. Authority follows the room, mirroring kick: the lobby host, a group admin, the party leader.
+- **lobby**, **group**, **party** — that one room. Authority follows the room, mirroring kick: the lobby host, a group admin (or a role with `mute`, over those ranked below it), the party leader.
 
 The scoped endpoints take `{ "target_user_id": …, "expires_at": …, "reason": … }`:
 

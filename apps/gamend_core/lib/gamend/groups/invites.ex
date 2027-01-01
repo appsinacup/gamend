@@ -21,6 +21,7 @@ defmodule Gamend.Groups.Invites do
   alias Gamend.Repo
 
   require Gamend.Groups.GroupInviteStatus, as: GroupInviteStatus
+  require Gamend.Groups.GroupPermission, as: GroupPermission
   require Gamend.Notifications.NotificationType, as: NotificationType
 
   @full "full"
@@ -104,7 +105,7 @@ defmodule Gamend.Groups.Invites do
       is_nil(group) ->
         {:error, :not_found}
 
-      not Groups.can_manage_group?(admin_id, group_id) ->
+      not may_invite?(admin_id, group_id) ->
         {:error, :not_admin}
 
       Groups.member?(group_id, target_user_id) ->
@@ -120,7 +121,8 @@ defmodule Gamend.Groups.Invites do
         import Ecto.Query
 
         # If the target user has a pending join request for this group,
-        # auto-approve it instead of creating a separate invite.
+        # auto-approve it instead of creating a separate invite. An inviter
+        # who may not approve requests sends an ordinary invite.
         pending_request =
           Repo.get_by(GroupJoinRequest,
             group_id: group_id,
@@ -128,7 +130,7 @@ defmodule Gamend.Groups.Invites do
             status: GroupInviteStatus.pending()
           )
 
-        if pending_request do
+        if pending_request && may_approve?(admin_id, group_id) do
           case JoinRequests.approve_join_request(admin_id, pending_request.id) do
             {:ok, _member} -> {:ok, :request_approved}
             error -> error
@@ -138,6 +140,12 @@ defmodule Gamend.Groups.Invites do
         end
     end
   end
+
+  defp may_invite?(user_id, group_id),
+    do: Groups.can?(user_id, group_id, GroupPermission.invite())
+
+  defp may_approve?(user_id, group_id),
+    do: Groups.can?(user_id, group_id, GroupPermission.approve_requests())
 
   defp do_create_invite(admin_id, group_id, target_user_id, group) do
     case insert_invite(admin_id, group_id, target_user_id) do
@@ -274,14 +282,16 @@ defmodule Gamend.Groups.Invites do
 
   # Pending → accepted, or nothing, inside the join's transaction: the
   # transition is what authorises the seat. `:no_invite` when a cancel, a
-  # decline or another accept moved it first.
-  defp claim_invite(%GroupInvite{id: id}) do
+  # decline or another accept moved it first. A join request the player had
+  # waiting is answered by it too: one who may invite but not approve leaves it
+  # pending (`invite_to_group/3`).
+  defp claim_invite(%GroupInvite{id: id} = invite) do
     from(i in GroupInvite, where: i.id == ^id and i.status == ^GroupInviteStatus.pending())
     |> Repo.compare_and_set(
       set: [status: GroupInviteStatus.accepted(), updated_at: DateTime.utc_now(:second)]
     )
     |> case do
-      {:ok, _claimed} -> :ok
+      {:ok, _claimed} -> JoinRequests.settle(invite.recipient_id, invite.group_id)
       {:error, :precondition_failed} -> {:error, :no_invite}
     end
   end
@@ -458,9 +468,9 @@ defmodule Gamend.Groups.Invites do
   end
 
   @doc """
-  A group's pending invitations, newest first, whoever sent them: what its
-  admins see on the group's page, to cancel one that should not stand.
-  Admins only.
+  A group's pending invitations, newest first, whoever sent them: what
+  those who may invite see on the group's page, to cancel one that should not
+  stand. Takes the `invite` permission.
   """
   @spec list_group_invites(Ecto.UUID.t(), Ecto.UUID.t(), keyword()) ::
           {:ok, [map()]} | {:error, :not_admin}
@@ -471,7 +481,7 @@ defmodule Gamend.Groups.Invites do
     page = Keyword.get(opts, :page, 1)
     page_size = Keyword.get(opts, :page_size, 25)
 
-    if Groups.can_manage_group?(admin_id, group_id) do
+    if may_invite?(admin_id, group_id) do
       invites =
         from(i in GroupInvite,
           where: i.group_id == ^group_id and i.status == ^GroupInviteStatus.pending(),
@@ -506,7 +516,7 @@ defmodule Gamend.Groups.Invites do
 
   @doc """
   Cancel (delete) a pending group invitation: one the current user sent, or
-  any of a group they are an admin of, as its page lists them
+  any of a group they may invite to, as its page lists them
   (`list_group_invites/3`).
   """
   @spec cancel_invite(Ecto.UUID.t(), Ecto.UUID.t()) :: :ok | {:error, atom()}
@@ -517,7 +527,7 @@ defmodule Gamend.Groups.Invites do
         {:error, :not_found}
 
       %GroupInvite{status: GroupInviteStatus.pending()} = invite ->
-        if invite.sender_id == user_id or Groups.can_manage_group?(user_id, invite.group_id),
+        if invite.sender_id == user_id or may_invite?(user_id, invite.group_id),
           do: do_cancel_invite(invite),
           else: {:error, :not_owner}
 

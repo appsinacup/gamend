@@ -112,6 +112,11 @@ msgstr "Tvé nahlášení bylo posouzeno"
 msgid "Demoted within a group"
 msgstr "Degradace ve skupině"
 
+#: lib/gamend_web/i18n/notification_types_catalog.ex:26
+#, elixir-autogen, elixir-format
+msgid "Given another role in a group"
+msgstr "Přidělena jiná role ve skupině"
+
 #: lib/gamend_web/i18n/notification_types_catalog.ex:16
 #, elixir-autogen, elixir-format
 msgid "Invited to a group"

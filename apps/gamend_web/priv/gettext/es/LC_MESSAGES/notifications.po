@@ -112,6 +112,11 @@ msgstr "Se revisó un reporte que enviaste"
 msgid "Demoted within a group"
 msgstr "Descenso dentro de un grupo"
 
+#: lib/gamend_web/i18n/notification_types_catalog.ex:26
+#, elixir-autogen, elixir-format
+msgid "Given another role in a group"
+msgstr "Nuevo rol dentro de un grupo"
+
 #: lib/gamend_web/i18n/notification_types_catalog.ex:16
 #, elixir-autogen, elixir-format
 msgid "Invited to a group"

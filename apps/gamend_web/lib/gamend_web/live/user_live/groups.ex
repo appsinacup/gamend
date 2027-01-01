@@ -87,6 +87,10 @@ defmodule GamendWeb.UserLive.Groups do
       when event in [:group_updated, :group_deleted],
       do: {:noreply, GroupsTab.reload_groups(socket)}
 
+  # On the topic of the group that is open.
+  def handle_info({:member_role_changed, group_id, _user_id, _role}, socket),
+    do: {:noreply, GroupsTab.role_changed(socket, group_id)}
+
   def handle_info(_msg, socket), do: {:noreply, socket}
 
   @impl true

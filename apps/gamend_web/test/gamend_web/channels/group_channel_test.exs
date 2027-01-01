@@ -86,6 +86,26 @@ defmodule GamendWeb.GroupChannelTest do
     refute_push "join_request_created", _
   end
 
+  test "a role change is told to the group, and brings its requests with it" do
+    Gamend.GroupRolesFixtures.declare_group_roles()
+    owner = user()
+    group = group(owner, "private")
+    member = add_member(group, owner)
+    member_id = member.id
+    join_as(member, "group:#{group.id}")
+
+    {:ok, _} = Groups.set_member_role(owner.id, group.id, member.id, "vice_leader")
+    assert_push "member_role_changed", %{user_id: ^member_id, role: "vice_leader"}
+    refute_push "member_promoted", _
+
+    {:ok, _} = Groups.request_join(user().id, group.id)
+    assert_push "join_request_created", _
+
+    {:ok, _} = Groups.promote_member(owner.id, group.id, member.id)
+    assert_push "member_promoted", %{user_id: ^member_id}
+    assert_push "member_role_changed", %{user_id: ^member_id, role: "admin"}
+  end
+
   test "deleting the group is told to its members and closes the channel" do
     owner = user()
     group = group(owner, "private")

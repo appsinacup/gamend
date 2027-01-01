@@ -3022,6 +3022,11 @@ class MemberEvent:
 		service.field = __username
 		data[__username.tag] = service
 		
+		__role = PBField.new("role", PB_DATA_TYPE.STRING, PB_RULE.OPTIONAL, 12, true, DEFAULT_VALUES_3[PB_DATA_TYPE.STRING])
+		service = PBServiceField.new()
+		service.field = __role
+		data[__role.tag] = service
+		
 	var data = {}
 	
 	var __user_id: PBField
@@ -3144,6 +3149,17 @@ class MemberEvent:
 		__username.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
 	func set_username(value : String) -> void:
 		__username.value = value
+	
+	var __role: PBField
+	func has_role() -> bool:
+		return data[12].state == PB_SERVICE_STATE.FILLED
+	func get_role() -> String:
+		return __role.value
+	func clear_role() -> void:
+		data[12].state = PB_SERVICE_STATE.UNFILLED
+		__role.value = DEFAULT_VALUES_3[PB_DATA_TYPE.STRING]
+	func set_role(value : String) -> void:
+		__role.value = value
 	
 	func _to_string() -> String:
 		return PBPacker.message_to_string(data)

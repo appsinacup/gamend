@@ -5687,6 +5687,7 @@ export const gamend = $root.gamend = (() => {
                  * @property {string|null} [group_id] MemberEvent group_id
                  * @property {Uint8Array|null} [metadata_pb] MemberEvent metadata_pb
                  * @property {string|null} [username] MemberEvent username
+                 * @property {string|null} [role] MemberEvent role
                  * @property {Array.<Uint8Array>} [$unknowns] Unknown fields preserved while decoding when enabled
                  */
 
@@ -5806,6 +5807,14 @@ export const gamend = $root.gamend = (() => {
                  */
                 MemberEvent.prototype.username = null;
 
+                /**
+                 * MemberEvent role.
+                 * @member {string|null|undefined} role
+                 * @memberof gamend.realtime.v1.MemberEvent
+                 * @instance
+                 */
+                MemberEvent.prototype.role = null;
+
                 // OneOf field names bound to virtual getters and setters
                 let $oneOfFields;
 
@@ -5869,6 +5878,12 @@ export const gamend = $root.gamend = (() => {
                     set: $util.oneOfSetter($oneOfFields)
                 });
 
+                // Virtual OneOf for proto3 optional field
+                $Object.defineProperty(MemberEvent.prototype, "_role", {
+                    get: $util.oneOfGetter($oneOfFields = ["role"]),
+                    set: $util.oneOfSetter($oneOfFields)
+                });
+
                 /**
                  * Encodes the specified MemberEvent message. Does not implicitly {@link gamend.realtime.v1.MemberEvent.verify|verify} messages.
                  * @function encode
@@ -5907,6 +5922,8 @@ export const gamend = $root.gamend = (() => {
                         writer.uint32(/* id 10, wireType 2 =*/82).bytes(message.metadata_pb);
                     if (message.username != null && $Object.hasOwnProperty.call(message, "username"))
                         writer.uint32(/* id 11, wireType 2 =*/90).string(message.username);
+                    if (message.role != null && $Object.hasOwnProperty.call(message, "role"))
+                        writer.uint32(/* id 12, wireType 2 =*/98).string(message.role);
                     if (message.$unknowns != null && $Object.hasOwnProperty.call(message, "$unknowns"))
                         for (let i = 0; i < message.$unknowns.length; ++i)
                             writer.raw(message.$unknowns[i]);
@@ -6030,6 +6047,13 @@ export const gamend = $root.gamend = (() => {
                                 message._username = "username";
                                 continue;
                             }
+                        case 12: {
+                                if (wireType !== 2)
+                                    break;
+                                message.role = reader.stringVerify();
+                                message._role = "role";
+                                continue;
+                            }
                         }
                         reader.skipType(wireType, _depth, tag);
                         if (!reader.discardUnknown) {
@@ -6101,6 +6125,8 @@ export const gamend = $root.gamend = (() => {
                             message.metadata_pb = object.metadata_pb;
                     if (object.username != null)
                         message.username = $String(object.username);
+                    if (object.role != null)
+                        message.role = $String(object.role);
                     return message;
                 };
 
@@ -6150,6 +6176,8 @@ export const gamend = $root.gamend = (() => {
                         object.metadata_pb = options.bytes === $String ? $util.base64.encode(message.metadata_pb, 0, message.metadata_pb.length) : options.bytes === $Array ? $Array.prototype.slice.call(message.metadata_pb) : message.metadata_pb;
                     if (message.username != null && $Object.hasOwnProperty.call(message, "username"))
                         object.username = message.username;
+                    if (message.role != null && $Object.hasOwnProperty.call(message, "role"))
+                        object.role = message.role;
                     return object;
                 };
 

@@ -18,7 +18,7 @@ let reply = await lobbies::quick_join({ "title": "duel", "max_users": 2 });
 if e["kind"].as_str() == lobby::MEMBER_JOINED { }
 ```
 
-308 operations in 45 modules, and 117 realtime events, 16 socket commands.
+311 operations in 45 modules, and 118 realtime events, 16 socket commands.
 
 Beside the generated modules and `events.bs`, written by hand:
 
@@ -38,7 +38,7 @@ Beside the generated modules and `events.bs`, written by hand:
 
 ## Typed REST data
 
-OpenAPI generates 289 value structs under [models/](models/). Generated calls check successful JSON replies against their OpenAPI record. `core::ok(reply)` is false for an invalid reply, and `reply.errors` holds its field diagnostics.
+OpenAPI generates 291 value structs under [models/](models/). Generated calls check successful JSON replies against their OpenAPI record. `core::ok(reply)` is false for an invalid reply, and `reply.errors` holds its field diagnostics.
 
 Use a Balaur build that supports checked decoding. Assign a successful generated reply's body to its model type to read typed fields.
 
@@ -131,6 +131,7 @@ Admin – Groups.
 | --- | --- | --- |
 | `delete_group(id)` | `DELETE /api/v1/admin/groups/{id}` | Delete a group (admin) |
 | `list_groups(options)` | `GET /api/v1/admin/groups` | List all groups (admin) |
+| `set_group_member_role(id, params)` | `POST /api/v1/admin/groups/{id}/role` | Give a group's member a role (admin) |
 | `update_group(id, params)` | `PATCH /api/v1/admin/groups/{id}` | Update a group (admin) |
 
 ## admin_kv
@@ -398,37 +399,39 @@ Groups.
 | Function | Call | What it does |
 | --- | --- | --- |
 | `accept_group_invite(invite_id)` | `POST /api/v1/groups/invitations/{invite_id}/accept` | Accept a group invitation |
-| `approve_join_request(id, request_id)` | `POST /api/v1/groups/{id}/join_requests/{request_id}/approve` | Approve a join request (admin only) |
+| `approve_join_request(id, request_id)` | `POST /api/v1/groups/{id}/join_requests/{request_id}/approve` | Approve a join request |
 | `cancel_group_invite(invite_id)` | `DELETE /api/v1/groups/sent_invitations/{invite_id}` | Cancel a pending group invitation |
 | `cancel_join_request(id, request_id)` | `DELETE /api/v1/groups/{id}/join_requests/{request_id}` | Cancel your own pending join request |
 | `create_group(params)` | `POST /api/v1/groups` | Create a group |
-| `create_group_icon_upload_url(id, params)` | `POST /api/v1/groups/{id}/icon/upload_url` | Request a group icon upload ticket (admin only) |
-| `create_group_invite_link(id)` | `POST /api/v1/groups/{id}/invite_link` | Make a group's invite link (admin only) |
+| `create_group_icon_upload_url(id, params)` | `POST /api/v1/groups/{id}/icon/upload_url` | Request a group icon upload ticket |
+| `create_group_invite_link(id)` | `POST /api/v1/groups/{id}/invite_link` | Make a group's invite link |
 | `decline_group_invite(invite_id)` | `POST /api/v1/groups/invitations/{invite_id}/decline` | Decline a group invitation |
-| `delete_group(id)` | `DELETE /api/v1/groups/{id}` | Delete a group (admin only) |
-| `delete_group_invite_link(id)` | `DELETE /api/v1/groups/{id}/invite_link` | Turn a group's invite link off (admin only) |
+| `delete_group(id)` | `DELETE /api/v1/groups/{id}` | Delete a group |
+| `delete_group_invite_link(id)` | `DELETE /api/v1/groups/{id}/invite_link` | Turn a group's invite link off |
 | `demote_group_member(id, params)` | `POST /api/v1/groups/{id}/demote` | Demote admin to member |
 | `get_group(id)` | `GET /api/v1/groups/{id}` | Get group details |
 | `get_group_by_slug(owner, slug)` | `GET /api/v1/groups/by_slug/{owner}/{slug}` | Get a group by its slug |
-| `get_group_invite_link(id)` | `GET /api/v1/groups/{id}/invite_link` | Get a group's invite link (admin only) |
-| `invite_to_group(id, params)` | `POST /api/v1/groups/{id}/invite` | Invite a user to a group (admin only) |
+| `get_group_invite_link(id)` | `GET /api/v1/groups/{id}/invite_link` | Get a group's invite link |
+| `invite_to_group(id, params)` | `POST /api/v1/groups/{id}/invite` | Invite a user to a group |
 | `join_group(id)` | `POST /api/v1/groups/{id}/join` | Join a group |
 | `join_group_by_invite_link(token)` | `POST /api/v1/groups/invite_links/{token}/join` | Join a group through its invite link |
-| `kick_group_member(id, params)` | `POST /api/v1/groups/{id}/kick` | Kick a member (admin only) |
+| `kick_group_member(id, params)` | `POST /api/v1/groups/{id}/kick` | Kick a member |
 | `leave_group(id)` | `POST /api/v1/groups/{id}/leave` | Leave a group |
 | `list_group_invitations(options)` | `GET /api/v1/groups/invitations` | List my group invitations |
-| `list_group_invites(id, options)` | `GET /api/v1/groups/{id}/invites` | List a group's pending invitations (admin only) |
+| `list_group_invites(id, options)` | `GET /api/v1/groups/{id}/invites` | List a group's pending invitations |
 | `list_group_members(id, options)` | `GET /api/v1/groups/{id}/members` | List group members |
+| `list_group_roles(options)` | `GET /api/v1/groups/roles` | List the roles groups have |
 | `list_groups(options)` | `GET /api/v1/groups` | List groups |
-| `list_join_requests(id, options)` | `GET /api/v1/groups/{id}/join_requests` | List pending join requests (admin only) |
+| `list_join_requests(id, options)` | `GET /api/v1/groups/{id}/join_requests` | List pending join requests |
 | `list_my_groups(options)` | `GET /api/v1/groups/me` | List groups I belong to |
 | `list_my_join_requests(options)` | `GET /api/v1/groups/join_requests/me` | List my pending join requests |
 | `list_sent_invitations(options)` | `GET /api/v1/groups/sent_invitations` | List group invitations I have sent |
 | `preview_group_invite_link(token)` | `GET /api/v1/groups/invite_links/{token}` | See the group an invite link opens |
 | `promote_group_member(id, params)` | `POST /api/v1/groups/{id}/promote` | Promote member to admin |
-| `reject_join_request(id, request_id)` | `POST /api/v1/groups/{id}/join_requests/{request_id}/reject` | Reject a join request (admin only) |
-| `set_group_icon(id, params)` | `POST /api/v1/groups/{id}/icon` | Confirm an uploaded group icon (admin only) |
-| `update_group(id, params)` | `PATCH /api/v1/groups/{id}` | Update a group (admin only) |
+| `reject_join_request(id, request_id)` | `POST /api/v1/groups/{id}/join_requests/{request_id}/reject` | Reject a join request |
+| `set_group_icon(id, params)` | `POST /api/v1/groups/{id}/icon` | Confirm an uploaded group icon |
+| `set_group_member_role(id, params)` | `POST /api/v1/groups/{id}/role` | Give a member a role |
+| `update_group(id, params)` | `PATCH /api/v1/groups/{id}` | Update a group |
 
 ## health
 

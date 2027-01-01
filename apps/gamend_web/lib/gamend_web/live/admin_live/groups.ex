@@ -1,9 +1,12 @@
 defmodule GamendWeb.AdminLive.Groups do
   use GamendWeb, :live_view
 
+  import GamendWeb.GroupRoleComponents
+
   alias GamendWeb.AdminSelection
 
   alias Gamend.Groups
+  alias Gamend.Groups.Roles
   alias GamendWeb.AdminLive.Shared
   alias GamendWeb.LiveHelpers
 
@@ -283,6 +286,31 @@ defmodule GamendWeb.AdminLive.Groups do
             </div>
           </div>
         </div>
+
+        <%!-- What the host and its plugins declare (`group_roles/0`) --%>
+        <div :if={Roles.custom?()} id="group-roles" class="card bg-base-200">
+          <div class="card-body">
+            <h2 class="card-title">Roles</h2>
+            <div class="overflow-x-auto">
+              <table class="table table-zebra w-full">
+                <thead>
+                  <tr>
+                    <th>Role</th>
+                    <th>Name</th>
+                    <th>Permissions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr :for={role <- Roles.all()} id={"group-role-#{role.name}"}>
+                    <td><.role_badge role={role.name} /></td>
+                    <td class="font-mono text-sm">{role.name}</td>
+                    <td class="text-sm">{Enum.join(role.permissions, ", ")}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </div>
     </Layouts.app>
 
@@ -347,7 +375,7 @@ defmodule GamendWeb.AdminLive.Groups do
     <%!-- Members modal --%>
     <%= if @selected_group && @members != [] && @form == nil do %>
       <div class="modal modal-open">
-        <div class="modal-box max-w-2xl">
+        <div class="modal-box max-w-4xl">
           <.pop_head
             title={"Members of \"#{@selected_group.title}\" (#{@members_count})"}
             phx-click="close_members"
@@ -376,18 +404,21 @@ defmodule GamendWeb.AdminLive.Groups do
                     />
                   </td>
                   <td class="text-sm">
-                    <%= if m.role == GroupRole.admin() do %>
-                      <span class="badge badge-primary badge-sm">Admin</span>
-                    <% else %>
-                      <span class="badge badge-ghost badge-sm">Member</span>
-                    <% end %>
+                    <.role_badge role={m.role} />
                   </td>
                   <td class="text-sm">
                     <.timestamp at={m.inserted_at} />
                   </td>
                   <td class="text-sm">
                     <div class="flex flex-wrap gap-1">
-                      <%= if m.role == GroupRole.member() do %>
+                      <.role_form
+                        :if={Roles.custom?()}
+                        id={"member-role-#{m.user_id}"}
+                        member={m}
+                        roles={Roles.all()}
+                        on_save="set_member_role"
+                      />
+                      <%= if not Roles.custom?() and m.role != GroupRole.admin() do %>
                         <button
                           type="button"
                           phx-click="promote_member"
@@ -397,7 +428,8 @@ defmodule GamendWeb.AdminLive.Groups do
                         >
                           <.icon name="hero-arrow-up-solid" class="size-4" /> Promote
                         </button>
-                      <% else %>
+                      <% end %>
+                      <%= if not Roles.custom?() and m.role == GroupRole.admin() do %>
                         <button
                           type="button"
                           phx-click="demote_member"
@@ -636,29 +668,18 @@ defmodule GamendWeb.AdminLive.Groups do
 
   event("promote_member", "group-id": :uuid, "user-id": :uuid)
   @impl true
-  def handle_event("promote_member", %{"group-id" => gid, "user-id" => uid}, socket) do
-    run_member_action(
-      socket,
-      gid,
-      uid,
-      &Groups.promote_member/3,
-      "User promoted to admin",
-      "Promote failed"
-    )
-  end
+  def handle_event("promote_member", %{"group-id" => gid, "user-id" => uid}, socket),
+    do: set_member_role(socket, gid, uid, GroupRole.admin())
 
   event("demote_member", "group-id": :uuid, "user-id": :uuid)
   @impl true
-  def handle_event("demote_member", %{"group-id" => gid, "user-id" => uid}, socket) do
-    run_member_action(
-      socket,
-      gid,
-      uid,
-      &Groups.demote_member/3,
-      "User demoted to member",
-      "Demote failed"
-    )
-  end
+  def handle_event("demote_member", %{"group-id" => gid, "user-id" => uid}, socket),
+    do: set_member_role(socket, gid, uid, GroupRole.member())
+
+  event("set_member_role", group_id: :uuid, user_id: :uuid, role: :string)
+  @impl true
+  def handle_event("set_member_role", %{"group_id" => gid, "user_id" => uid} = params, socket),
+    do: set_member_role(socket, gid, uid, params["role"])
 
   event("kick_member", "group-id": :uuid, "user-id": :uuid)
   @impl true
@@ -820,6 +841,17 @@ defmodule GamendWeb.AdminLive.Groups do
     end)
   end
 
+  defp set_member_role(socket, group_id, user_id, role) do
+    case Groups.admin_set_member_role(group_id, user_id, role) do
+      {:ok, _} ->
+        {:noreply,
+         socket |> load_members() |> put_flash(:info, "Role set to #{Roles.get(role).label}")}
+
+      {:error, reason} ->
+        {:noreply, put_flash(socket, :error, "Role not changed: #{member_error(reason)}")}
+    end
+  end
+
   defp acting_admin_id(group, members, target_id) do
     admins = for %{role: GroupRole.admin(), user_id: id} <- members, id != target_id, do: id
 
@@ -828,8 +860,8 @@ defmodule GamendWeb.AdminLive.Groups do
 
   defp member_error(:last_admin), do: "this is the group's last admin"
   defp member_error(:not_member), do: "the user is not a member of this group"
-  defp member_error(:already_admin), do: "the user is already an admin"
-  defp member_error(:already_member), do: "the user is already a member"
+  defp member_error(:already_has_role), do: "the user has that role"
+  defp member_error(:unknown_role), do: "there is no such role"
   defp member_error({:hook_rejected, reason}), do: "a hook refused: #{member_error(reason)}"
   defp member_error(reason) when is_binary(reason), do: reason
   defp member_error(reason) when is_atom(reason), do: Atom.to_string(reason)

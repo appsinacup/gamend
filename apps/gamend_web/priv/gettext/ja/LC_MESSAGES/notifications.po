@@ -112,6 +112,11 @@ msgstr "送信した報告が確認されました"
 msgid "Demoted within a group"
 msgstr "グループ内で降格しました"
 
+#: lib/gamend_web/i18n/notification_types_catalog.ex:26
+#, elixir-autogen, elixir-format
+msgid "Given another role in a group"
+msgstr "グループ内で別の役割になりました"
+
 #: lib/gamend_web/i18n/notification_types_catalog.ex:16
 #, elixir-autogen, elixir-format
 msgid "Invited to a group"

@@ -523,6 +523,12 @@
   },
   {
     "channel": "group",
+    "event": "member_role_changed",
+    "signal": "group_member_role_changed",
+    "message": "MemberEvent"
+  },
+  {
+    "channel": "group",
     "event": "member_online",
     "signal": "group_member_online",
     "message": "MemberEvent"

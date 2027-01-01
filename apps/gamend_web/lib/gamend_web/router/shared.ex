@@ -644,6 +644,7 @@ defmodule GamendWeb.Router.Shared do
         post "/groups/invitations/:invite_id/accept", GroupController, :accept_invite
         post "/groups/invitations/:invite_id/decline", GroupController, :decline_invite
         get "/groups/me", GroupController, :my_groups
+        get "/groups/roles", GroupController, :roles
         get "/groups/join_requests/me", GroupController, :my_join_requests
         get "/groups/sent_invitations", GroupController, :sent_invitations
         delete "/groups/sent_invitations/:invite_id", GroupController, :cancel_invite
@@ -813,6 +814,7 @@ defmodule GamendWeb.Router.Shared do
         get "/groups/:id/mutes", ChatMuteController, :list_group_mutes
         post "/groups/:id/promote", GroupController, :promote
         post "/groups/:id/demote", GroupController, :demote
+        post "/groups/:id/role", GroupController, :set_role
         get "/groups/:id/join_requests", GroupController, :join_requests
         post "/groups/:id/join_requests/:request_id/approve", GroupController, :approve_request
         post "/groups/:id/join_requests/:request_id/reject", GroupController, :reject_request
@@ -967,6 +969,7 @@ defmodule GamendWeb.Router.Shared do
         delete "/push/tokens/:id", PushController, :delete
         post "/push/send", PushController, :send
         get "/groups", GroupController, :index
+        post "/groups/:id/role", GroupController, :set_role
         patch "/groups/:id", GroupController, :update
         delete "/groups/:id", GroupController, :delete
         get "/sessions", SessionController, :index

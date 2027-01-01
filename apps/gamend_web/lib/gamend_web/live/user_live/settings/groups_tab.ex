@@ -7,8 +7,9 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
   Also a page of its own, `GamendWeb.UserLive.Groups`, which sets
   `groups_path` to its URL. It follows the host's groups settings: only the
   types it allows are offered (`Gamend.Groups.types/0`), a host with no
-  listed type has no Find or request tabs, and an admin shares the group's
-  invite link (`Gamend.Groups.InviteLinks`). A host that fixes every group's
+  listed type has no Find or request tabs, and a member who may invite shares
+  the group's invite link (`Gamend.Groups.InviteLinks`). What a member is
+  offered is what their role may do (`Gamend.Groups.Roles`). A host that fixes every group's
   member cap (`Gamend.Groups.fixed_max_members/0`) is not asked it. A new
   group starts from a random title and icon (`Gamend.Groups.change_new_group/0`),
   and its admins pick one of the site's icons as its `icon_url` (`Gamend.Icons`).
@@ -21,11 +22,13 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
 
   use GamendWeb, :html
   use GamendWeb.LiveEvents
+  import GamendWeb.GroupRoleComponents
   import Phoenix.LiveView
 
   alias Gamend.Friends
   alias Gamend.Groups
   alias Gamend.Groups.Group
+  alias Gamend.Groups.Roles
   alias GamendWeb.GroupIconUpload
   alias GamendWeb.GroupLabels
   alias GamendWeb.GroupLinks
@@ -36,6 +39,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
   require Gamend.Groups.JoinRequestStatus, as: JoinRequestStatus
   require GamendWeb.UserLive.Settings.GroupsListTab, as: GroupsListTab
   require GamendWeb.UserLive.Settings.GroupsPagedList, as: PagedList
+  require Gamend.Groups.GroupPermission, as: GroupPermission
   require Gamend.Groups.GroupRole, as: GroupRole
   require Gamend.Groups.GroupType, as: GroupType
 
@@ -46,7 +50,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
              browse_groups_clear browse_groups_prev browse_groups_next
              group_close_detail group_toggle_edit
              group_validate_edit group_save_edit group_kick group_promote
-             group_demote group_members_prev group_members_next group_invite_search
+             group_demote group_set_role group_members_prev group_members_next group_invite_search
              group_list_prev group_list_next group_invite_user group_link_create group_link_delete group_icon_cancel)
 
   # The lists `group_list_prev` and `group_list_next` page, each on its own.
@@ -124,6 +128,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
     |> assign(:group_detail_ref, nil)
     |> assign(:group_detail_owner, nil)
     |> assign(:group_detail_role, nil)
+    |> assign(:group_can, [])
     |> assign(:group_members, [])
     |> assign(:group_members_page, 1)
     |> assign(:group_members_page_size, 25)
@@ -187,7 +192,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
               <.icon name="hero-plus-solid" class="size-4" />
               {gettext("Create")}
             </button>
-            <%= if @group_editing && @group_detail_role == GroupRole.admin() && !@groups_show_create do %>
+            <%= if @group_editing && GroupPermission.edit() in @group_can && !@groups_show_create do %>
               <button
                 id="group-edit-cancel"
                 type="button"
@@ -279,8 +284,8 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
         <%!-- Group Detail View --%>
         <%= if @group_detail && !@groups_show_create do %>
           <div class="mt-4">
-            <%!-- Edit form (admin only) --%>
-            <%= if @group_editing && @group_detail_role == GroupRole.admin() do %>
+            <%!-- Edit form (`edit`) --%>
+            <%= if @group_editing && GroupPermission.edit() in @group_can do %>
               <.form
                 for={@group_edit_form}
                 id="group-edit-form"
@@ -358,19 +363,11 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
                 <div class="space-y-2 text-sm">
                   <div>
                     <strong>{gettext("Role")}:</strong>
-                    <span class={[
-                      "badge badge-sm",
-                      if(@group_detail_role == GroupRole.admin(),
-                        do: "badge-info",
-                        else: "badge-ghost"
-                      )
-                    ]}>
-                      {group_role_label(@group_detail_role)}
-                    </span>
+                    <.role_badge role={@group_detail_role} />
                   </div>
                   <div class="flex gap-2">
                     <button
-                      :if={@group_detail_role == GroupRole.admin()}
+                      :if={GroupPermission.edit() in @group_can}
                       phx-click="group_toggle_edit"
                       class="btn btn-sm btn-outline btn-info"
                     >
@@ -402,7 +399,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
                       <th>{gettext("Name")}</th>
                       <th>{gettext("Role")}</th>
                       <th>{gettext("Joined")}</th>
-                      <%= if @group_detail_role == GroupRole.admin() do %>
+                      <%= if manages_members?(@group_can) do %>
                         <th>{gettext("Actions")}</th>
                       <% end %>
                     </tr>
@@ -433,41 +430,46 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
                         />
                       </td>
                       <td>
-                        <span class={[
-                          "badge badge-sm",
-                          if(m.role == GroupRole.admin(), do: "badge-info", else: "badge-ghost")
-                        ]}>
-                          {group_role_label(m.role)}
-                        </span>
+                        <.role_badge role={m.role} />
                       </td>
                       <td class="text-sm whitespace-nowrap">
                         <.timestamp at={m.inserted_at} />
                       </td>
-                      <%= if @group_detail_role == GroupRole.admin() do %>
-                        <td class="flex gap-1">
-                          <%= if m.user_id != @user.id do %>
-                            <%= if m.role == GroupRole.member() do %>
-                              <button
-                                phx-click="group_promote"
-                                phx-value-group_id={@group_detail.id}
-                                phx-value-user_id={m.user_id}
-                                class="btn btn-xs btn-outline btn-primary"
-                              >
-                                <.icon name="hero-arrow-up-solid" class="size-4" />
-                                {gettext("Promote")}
-                              </button>
-                            <% else %>
-                              <button
-                                phx-click="group_demote"
-                                phx-value-group_id={@group_detail.id}
-                                phx-value-user_id={m.user_id}
-                                class="btn btn-xs btn-outline btn-warning"
-                              >
-                                <.icon name="hero-arrow-down-solid" class="size-4" />
-                                {gettext("Demote")}
-                              </button>
+                      <%= if manages_members?(@group_can) do %>
+                        <td>
+                          <div :if={m.user_id != @user.id} class="flex items-center gap-1">
+                            <%= cond do %>
+                              <% not acts_on?(@group_detail_role, GroupPermission.manage_roles(), m) -> %>
+                              <% Roles.custom?() -> %>
+                                <.role_form
+                                  id={"group-role-#{m.user_id}"}
+                                  member={m}
+                                  roles={Roles.assignable(@group_detail_role)}
+                                  on_save="group_set_role"
+                                />
+                              <% m.role == GroupRole.admin() -> %>
+                                <button
+                                  phx-click="group_demote"
+                                  phx-value-group_id={@group_detail.id}
+                                  phx-value-user_id={m.user_id}
+                                  class="btn btn-xs btn-outline btn-warning"
+                                >
+                                  <.icon name="hero-arrow-down-solid" class="size-4" />
+                                  {gettext("Demote")}
+                                </button>
+                              <% true -> %>
+                                <button
+                                  phx-click="group_promote"
+                                  phx-value-group_id={@group_detail.id}
+                                  phx-value-user_id={m.user_id}
+                                  class="btn btn-xs btn-outline btn-primary"
+                                >
+                                  <.icon name="hero-arrow-up-solid" class="size-4" />
+                                  {gettext("Promote")}
+                                </button>
                             <% end %>
                             <button
+                              :if={acts_on?(@group_detail_role, GroupPermission.kick(), m)}
                               phx-click="group_kick"
                               phx-value-group_id={@group_detail.id}
                               phx-value-user_id={m.user_id}
@@ -477,7 +479,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
                               <.icon name="hero-user-minus-solid" class="size-4" />
                               {gettext("Kick")}
                             </button>
-                          <% end %>
+                          </div>
                         </td>
                       <% end %>
                     </tr>
@@ -496,9 +498,9 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
               </div>
             </div>
 
-            <%!-- Incoming Join Requests (admin only) --%>
+            <%!-- Incoming Join Requests (`approve_requests`) --%>
             <div
-              :if={@group_detail_role == GroupRole.admin() && @group_join_requests != []}
+              :if={GroupPermission.approve_requests() in @group_can && @group_join_requests != []}
               class="mt-6"
             >
               <h4 class="font-semibold text-base mb-3">
@@ -546,8 +548,8 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
               <.list_pager list={PagedList.join_requests()} pages={@group_lists} />
             </div>
 
-            <%!-- Invite Members (admin only) --%>
-            <div :if={@group_detail_role == GroupRole.admin()} class="mt-6">
+            <%!-- Invite Members (`invite`) --%>
+            <div :if={GroupPermission.invite() in @group_can} class="mt-6">
               <h4 class="font-semibold text-base mb-3">{gettext("Invite")}</h4>
 
               <%!-- Invite link: anyone signed in who opens it joins --%>
@@ -852,12 +854,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
                       </td>
                       <td :if={is_nil(@group_fixed_max)} class="text-sm">{group.max_members}</td>
                       <td>
-                        <span class={[
-                          "badge badge-sm",
-                          if(role == GroupRole.admin(), do: "badge-info", else: "badge-ghost")
-                        ]}>
-                          {group_role_label(role)}
-                        </span>
+                        <.role_badge role={role} />
                       </td>
                     </tr>
                   </tbody>
@@ -1305,6 +1302,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
          |> put_success_flash()
          |> assign(:group_detail, nil)
          |> assign(:group_detail_role, nil)
+         |> assign(:group_can, [])
          |> reload_groups()
          |> patch_groups(group: nil, edit: false)}
 
@@ -1400,7 +1398,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
          socket
          |> put_success_flash()
          |> reload_groups()
-         |> assign_pending_invites(socket.assigns.group_detail_role)}
+         |> assign_pending_invites()}
 
       {:error, reason} ->
         {:noreply, put_failure_flash(socket, reason)}
@@ -1603,6 +1601,24 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
     end
   end
 
+  event("group_set_role", group_id: :uuid, user_id: :uuid, role: :string)
+
+  def handle_event("group_set_role", %{"group_id" => gid, "user_id" => uid} = params, socket) do
+    user = Shared.current_user(socket)
+
+    case Groups.set_member_role(user.id, gid, uid, params["role"]) do
+      {:ok, _} ->
+        {:noreply, socket |> put_success_flash() |> reload_group_members()}
+
+      # Saved as it was.
+      {:error, :already_has_role} ->
+        {:noreply, socket}
+
+      {:error, reason} ->
+        {:noreply, put_failure_flash(socket, reason)}
+    end
+  end
+
   event("group_list_prev", list: {:in, @group_lists})
 
   def handle_event("group_list_prev", %{"list" => list}, socket),
@@ -1674,7 +1690,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
         {:noreply,
          socket
          |> put_flash(:info, gettext("Success."))
-         |> assign_pending_invites(socket.assigns.group_detail_role)}
+         |> assign_pending_invites()}
 
       {:error, reason} ->
         {:noreply,
@@ -1690,7 +1706,7 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
 
     case group && Groups.create_invite_link(user.id, group.id) do
       {:ok, _link} ->
-        {:noreply, assign_invite_link(socket, socket.assigns.group_detail_role)}
+        {:noreply, assign_invite_link(socket)}
 
       {:error, reason} ->
         {:noreply,
@@ -1772,10 +1788,12 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
     """
   end
 
-  defp group_role_label(GroupRole.admin()), do: gettext("Admin")
-  defp group_role_label(GroupRole.member()), do: gettext("Member")
-  defp group_role_label(nil), do: "-"
-  defp group_role_label(role), do: role
+  # Whether the reader has anything to do to members: the Actions column.
+  defp manages_members?(can),
+    do: GroupPermission.kick() in can or GroupPermission.manage_roles() in can
+
+  defp acts_on?(role, permission, member),
+    do: Roles.can?(role, permission) and Roles.outranks?(role, member.role)
 
   defp put_success_flash(socket), do: LiveHelpers.put_success(socket, gettext("Success."))
 
@@ -1806,6 +1824,29 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
     end
   end
 
+  @doc """
+  The open group after someone in it was given another role: its members, and
+  what the reader may do there, which is theirs to lose or gain while they look.
+  """
+  def role_changed(%{assigns: %{group_detail: %{id: group_id}}} = socket, group_id) do
+    case Groups.get_membership(group_id, Shared.current_user(socket).id) do
+      %{role: role} ->
+        socket
+        |> assign(:group_detail_role, role)
+        |> assign(:group_can, Roles.get(role).permissions)
+        |> load_list(PagedList.join_requests())
+        |> assign_invite_link()
+        |> assign_pending_invites()
+        |> reload_group_members()
+        |> apply_edit_param(socket.assigns.group_editing)
+
+      nil ->
+        socket
+    end
+  end
+
+  def role_changed(socket, _group_id), do: socket
+
   defp turn_list(socket, list, step) do
     lists = Map.update!(socket.assigns.group_lists, list, &%{&1 | page: &1.page + step})
     socket |> assign(:group_lists, lists) |> load_list(list)
@@ -1834,12 +1875,17 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
     end)
   end
 
-  # Of the group that is open, for its admins.
-  defp load_list(
-         %{assigns: %{group_detail: %{id: group_id}, group_detail_role: GroupRole.admin()}} =
-           socket,
-         PagedList.join_requests() = list
-       ) do
+  # Of the group that is open, for those who answer them.
+  defp load_list(socket, PagedList.join_requests() = list) do
+    if GroupPermission.approve_requests() in socket.assigns.group_can,
+      do: load_join_requests(socket, list),
+      else: put_slice(socket, list, :group_join_requests, [])
+  end
+
+  defp load_list(socket, PagedList.pending_invites() = list),
+    do: put_slice(socket, list, :shown_pending_invites, socket.assigns.group_pending_invites)
+
+  defp load_join_requests(%{assigns: %{group_detail: %{id: group_id}}} = socket, list) do
     user_id = Shared.current_user(socket).id
     count = Groups.count_join_requests(group_id)
 
@@ -1850,12 +1896,6 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
       end
     end)
   end
-
-  defp load_list(socket, PagedList.join_requests() = list),
-    do: put_slice(socket, list, :group_join_requests, [])
-
-  defp load_list(socket, PagedList.pending_invites() = list),
-    do: put_slice(socket, list, :shown_pending_invites, socket.assigns.group_pending_invites)
 
   defp put_page(socket, list, key, count, read) do
     total_pages = LiveHelpers.total_pages(count, @list_page_size)
@@ -1928,30 +1968,32 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
   defp apply_detail_param(socket, ref, edit?),
     do: socket |> load_group_detail(ref) |> apply_edit_param(edit?)
 
-  defp apply_edit_param(
-         %{assigns: %{group_detail_role: GroupRole.admin(), group_editing: true}} = socket,
-         true
-       ),
-       do: socket
+  defp apply_edit_param(socket, edit?) do
+    %{group_can: can, group_editing: editing?, group_detail: group} = socket.assigns
 
-  defp apply_edit_param(
-         %{assigns: %{group_detail_role: GroupRole.admin(), group_detail: group}} = socket,
-         true
-       ) do
-    assign(socket,
-      group_editing: true,
-      group_edit_form: to_form(Groups.change_group(group), as: :group)
-    )
+    cond do
+      not edit? or GroupPermission.edit() not in can ->
+        close_edit(socket)
+
+      editing? ->
+        socket
+
+      true ->
+        assign(socket,
+          group_editing: true,
+          group_edit_form: to_form(Groups.change_group(group), as: :group)
+        )
+    end
   end
 
   # A file picked on the form goes with it, or the next edit would open with it.
-  defp apply_edit_param(%{assigns: %{group_editing: true}} = socket, _edit?) do
+  defp close_edit(%{assigns: %{group_editing: true}} = socket) do
     socket
     |> GroupIconUpload.cancel_all()
     |> assign(group_editing: false, group_edit_form: nil)
   end
 
-  defp apply_edit_param(socket, _edit?),
+  defp close_edit(socket),
     do: assign(socket, group_editing: false, group_edit_form: nil)
 
   defp patch_groups(socket, changes) do
@@ -1986,11 +2028,14 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
   end
 
   defp close_group_detail(socket) do
+    if group = socket.assigns.group_detail, do: Groups.unsubscribe_group(group.id)
+
     socket
     |> assign(:group_detail, nil)
     |> assign(:group_detail_ref, nil)
     |> assign(:group_detail_owner, nil)
     |> assign(:group_detail_role, nil)
+    |> assign(:group_can, [])
     |> assign(:group_members, [])
     |> assign(:group_members_total, 0)
     |> assign(:group_members_total_pages, 0)
@@ -2019,17 +2064,21 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
 
         ref = Groups.full_slug(group)
 
+        socket = close_group_detail(socket)
+        # For who is given another role while it is open (`role_changed/2`).
+        if connected?(socket), do: Groups.subscribe_group(group.id)
+
         socket
-        |> close_group_detail()
         |> assign(:group_detail, group)
         |> assign(:group_detail_ref, ref)
         |> assign(:group_detail_owner, ref |> String.split("/") |> slug_owner())
         |> assign(:group_detail_role, role)
+        |> assign(:group_can, Roles.get(role).permissions)
         |> assign(:group_members_page, 1)
         |> assign(:invite_friends, friends_not_in_group)
         |> load_list(PagedList.join_requests())
-        |> assign_invite_link(role)
-        |> assign_pending_invites(role)
+        |> assign_invite_link()
+        |> assign_pending_invites()
         |> reload_group_members()
 
       _ ->
@@ -2039,41 +2088,38 @@ defmodule GamendWeb.UserLive.Settings.GroupsTab do
     end
   end
 
-  # The group's invite link, for its admins to copy: the link itself, and
-  # its full URL on this host (`GroupLinks.join_url/2`).
-  defp assign_invite_link(socket, GroupRole.admin()) do
-    link = socket.assigns.group_links? && Groups.get_invite_link(socket.assigns.group_detail.id)
+  # The group's invite link, for those who may invite to copy: the link
+  # itself, and its full URL on this host (`GroupLinks.join_url/2`).
+  defp assign_invite_link(socket) do
+    %{group_can: can, group_links?: links?, group_detail: group} = socket.assigns
+
+    link =
+      if links? and GroupPermission.invite() in can, do: Groups.get_invite_link(group.id)
 
     socket
-    |> assign(:group_invite_link, link || nil)
+    |> assign(:group_invite_link, link)
     |> assign(:group_invite_link_url, link && GroupLinks.join_url(socket, link.token))
   end
 
-  defp assign_invite_link(socket, _role),
-    do: assign(socket, group_invite_link: nil, group_invite_link_url: nil)
-
-  # The group's pending invitations, for its admins: listed under Invite to
-  # cancel, a page at a time, and all of them what marks a search result or
-  # friend Invited rather than offering them again.
-  defp assign_pending_invites(
-         %{assigns: %{group_detail: %{id: group_id}}} = socket,
-         GroupRole.admin()
-       ) do
-    user = Shared.current_user(socket)
-
-    invites =
-      case Groups.list_group_invites(user.id, group_id,
-             page_size: Gamend.Query.unpaginated_limit()
-           ) do
-        {:ok, invites} -> invites
-        {:error, _reason} -> []
-      end
-
-    socket |> assign(:group_pending_invites, invites) |> load_list(PagedList.pending_invites())
+  # The group's pending invitations, for those who may invite: listed under
+  # Invite to cancel, a page at a time, and all of them what marks a search
+  # result or friend Invited rather than offering them again.
+  defp assign_pending_invites(socket) do
+    socket
+    |> assign(:group_pending_invites, pending_invites(socket, socket.assigns.group_detail))
+    |> load_list(PagedList.pending_invites())
   end
 
-  defp assign_pending_invites(socket, _role),
-    do: socket |> assign(:group_pending_invites, []) |> load_list(PagedList.pending_invites())
+  defp pending_invites(_socket, nil), do: []
+
+  defp pending_invites(socket, group) do
+    case Groups.list_group_invites(Shared.current_user(socket).id, group.id,
+           page_size: Gamend.Query.unpaginated_limit()
+         ) do
+      {:ok, invites} -> invites
+      {:error, _reason} -> []
+    end
+  end
 
   defp invited?(invites, user_id), do: Enum.any?(invites, &(&1.recipient_id == user_id))
 

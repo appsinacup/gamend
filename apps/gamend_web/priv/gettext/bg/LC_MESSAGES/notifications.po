@@ -112,6 +112,11 @@ msgstr "Подаденият от теб сигнал е прегледан"
 msgid "Demoted within a group"
 msgstr "Понижен в група"
 
+#: lib/gamend_web/i18n/notification_types_catalog.ex:26
+#, elixir-autogen, elixir-format
+msgid "Given another role in a group"
+msgstr "Получена друга роля в група"
+
 #: lib/gamend_web/i18n/notification_types_catalog.ex:16
 #, elixir-autogen, elixir-format
 msgid "Invited to a group"

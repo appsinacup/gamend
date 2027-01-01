@@ -9,6 +9,7 @@ defmodule GamendWeb.Schemas.Group do
   alias GamendWeb.Schemas.FreeForm
   alias OpenApiSpex.Schema
 
+  require Gamend.Groups.GroupPermission, as: GroupPermission
   require Gamend.Groups.GroupType, as: GroupType
   require Gamend.LocaleCode, as: LocaleCode
 
@@ -40,6 +41,16 @@ defmodule GamendWeb.Schemas.Group do
       creator_name: %Schema{type: :string, description: "Creator's display name, or empty"},
       member_count: %Schema{type: :integer},
       slowdown: %Schema{type: :integer, description: "Chat slowdown in seconds (0 = off)"},
+      my_role: %Schema{
+        type: :string,
+        description:
+          "The caller's role in it, a `role` of `GET /groups/roles`; empty when they are not a member. Not in the public list"
+      },
+      my_permissions: %Schema{
+        type: :array,
+        items: %Schema{type: :string, enum: GroupPermission.all()},
+        description: "What the caller may do in it. Not in the public list"
+      },
       inserted_at: %Schema{type: :string, format: :"date-time"},
       updated_at: %Schema{type: :string, format: :"date-time"}
     },
@@ -85,7 +96,7 @@ defmodule GamendWeb.Schemas.GroupMember do
   left out.
   """
   require OpenApiSpex
-  alias Gamend.Groups.GroupRole
+  alias Gamend.Groups.GroupPermission
   alias OpenApiSpex.Schema
 
   OpenApiSpex.schema(%{
@@ -96,7 +107,16 @@ defmodule GamendWeb.Schemas.GroupMember do
       id: %Schema{type: :string, format: :uuid, description: "The membership row id"},
       user_id: %Schema{type: :string, format: :uuid},
       group_id: %Schema{type: :string, format: :uuid},
-      role: %Schema{type: :string, enum: GroupRole.all()},
+      role: %Schema{
+        type: :string,
+        description:
+          "`admin`, `member`, or a role this server declares between them (`GET /groups/roles`)"
+      },
+      permissions: %Schema{
+        type: :array,
+        items: %Schema{type: :string, enum: GroupPermission.all()},
+        description: "What that role may do in the group"
+      },
       username: %Schema{type: :string},
       display_name: %Schema{type: :string},
       profile_url: %Schema{
@@ -120,6 +140,7 @@ defmodule GamendWeb.Schemas.GroupMember do
       :user_id,
       :group_id,
       :role,
+      :permissions,
       :username,
       :display_name,
       :profile_url,
@@ -231,6 +252,43 @@ end
 defmodule GamendWeb.Schemas.GroupInvitePage do
   @moduledoc "A page of group invitations."
   use GamendWeb.Schemas.Envelope, page: GamendWeb.Schemas.GroupInvite
+end
+
+defmodule GamendWeb.Schemas.GroupRole do
+  @moduledoc "A role a group's members can have (`Gamend.Groups.Roles`)."
+  require OpenApiSpex
+  alias Gamend.Groups.GroupPermission
+  alias OpenApiSpex.Schema
+
+  OpenApiSpex.schema(%{
+    title: "GroupRole",
+    description: "A role a group's members can have, the same in every group of the server",
+    type: :object,
+    properties: %{
+      role: %Schema{type: :string, description: "What `role` is on a member"},
+      title: %Schema{type: :string, description: "Its name to show, in the server's words"},
+      rank: %Schema{
+        type: :integer,
+        description: "0 for `member`, higher above it. A member acts on those ranked below"
+      },
+      permissions: %Schema{
+        type: :array,
+        items: %Schema{type: :string, enum: GroupPermission.all()}
+      }
+    },
+    required: [:role, :title, :rank, :permissions],
+    example: %{
+      role: "vice_leader",
+      title: "Vice leader",
+      rank: 1,
+      permissions: ["approve_requests", "invite"]
+    }
+  })
+end
+
+defmodule GamendWeb.Schemas.GroupRolePage do
+  @moduledoc "A page of group roles."
+  use GamendWeb.Schemas.Envelope, page: GamendWeb.Schemas.GroupRole
 end
 
 defmodule GamendWeb.Schemas.GroupResponse do

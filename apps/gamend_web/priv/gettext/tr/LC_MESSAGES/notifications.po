@@ -112,6 +112,11 @@ msgstr "Gönderdiğin bir rapor incelendi"
 msgid "Demoted within a group"
 msgstr "Bir grupta rütbesi düşürüldü"
 
+#: lib/gamend_web/i18n/notification_types_catalog.ex:26
+#, elixir-autogen, elixir-format
+msgid "Given another role in a group"
+msgstr "Bir grupta başka bir rol verildi"
+
 #: lib/gamend_web/i18n/notification_types_catalog.ex:16
 #, elixir-autogen, elixir-format
 msgid "Invited to a group"

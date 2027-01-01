@@ -232,6 +232,28 @@ defmodule Gamend.Hooks do
   @callback before_group_kick(String.t(), String.t(), String.t()) ::
               hook_result({String.t(), String.t(), String.t()})
 
+  @doc """
+  A member is about to be given another role, by a promotion, a demotion or
+  `Gamend.Groups.set_member_role/4`. `role` is the new one. `actor_id` is nil
+  when the server's operator does it. Return `{:error, reason}` to refuse.
+  """
+  @callback before_group_role_change(
+              actor_id :: String.t() | nil,
+              target_id :: String.t(),
+              group_id :: String.t(),
+              role :: String.t()
+            ) :: veto_result()
+
+  @doc "A member has another role; the arguments of `before_group_role_change/4`."
+  @callback after_group_role_changed(
+              actor_id :: String.t() | nil,
+              target_id :: String.t(),
+              group_id :: String.t(),
+              role :: String.t()
+            ) :: any()
+
+  @optional_callbacks before_group_role_change: 4, after_group_role_changed: 4
+
   # Party lifecycle hooks
   @callback before_party_create(User.t(), map()) :: hook_result(map())
   @callback after_party_create(Party.t()) :: any()
@@ -875,6 +897,8 @@ defmodule Gamend.Hooks do
       :after_group_kick,
       :before_group_delete,
       :before_group_kick,
+      :before_group_role_change,
+      :after_group_role_changed,
       :before_party_create,
       :after_party_create,
       :before_party_update,
@@ -948,11 +972,12 @@ defmodule Gamend.Hooks do
       :before_party_leave,
       :before_matchmaking_matched,
       # Plugin declaration/metadata functions. The host calls these to discover a
-      # plugin's env vars, notification types, realtime events and wire schemas;
+      # plugin's env vars, group roles, notification types, realtime events and wire schemas;
       # they are not a client-facing API, so they must not be RPC-callable (or
       # appear in the RPC list) — a client could otherwise read a plugin's whole
       # config surface via call_hook.
       :env_vars,
+      :group_roles,
       :notification_types,
       :realtime_events,
       :realtime_schemas,
@@ -1049,6 +1074,7 @@ defmodule Gamend.Hooks do
       :before_lobby_kick,
       :before_group_delete,
       :before_group_kick,
+      :before_group_role_change,
       :before_party_join,
       :before_party_kick,
       :before_matchmaking_join,
@@ -1190,7 +1216,8 @@ defmodule Gamend.Hooks do
               :before_ready_check_open,
               :before_kv_delete,
               :before_friend_request,
-              :before_ban_lift
+              :before_ban_lift,
+              :before_group_role_change
             ] and is_list(current_args) do
     {:ok, current_args}
   end

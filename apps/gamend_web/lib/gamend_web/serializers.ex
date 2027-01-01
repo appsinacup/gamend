@@ -15,6 +15,7 @@ defmodule GamendWeb.Serializers do
   alias Gamend.Accounts.User
   alias Gamend.Bans
   alias Gamend.Groups
+  alias Gamend.Groups.Roles
   alias Gamend.Leaderboards
   alias Gamend.Leaderboards.Leaderboard
   alias Gamend.Lobbies
@@ -465,9 +466,62 @@ defmodule GamendWeb.Serializers do
       metadata: group.metadata || %{}
     }
     |> maybe_put(:member_count, member_count(group, opts), include_member_count?(opts))
+    |> Map.merge(group_role(opts))
     |> maybe_put(:slowdown, group.slowdown, Keyword.get(opts, :include_slowdown, false))
     |> maybe_put(:inserted_at, group.inserted_at, Keyword.get(opts, :include_timestamps, false))
     |> maybe_put(:updated_at, group.updated_at, Keyword.get(opts, :include_timestamps, false))
+  end
+
+  # `role:`, the reader's role in it, or nil for one who is not a member.
+  defp group_role(opts) do
+    case Keyword.fetch(opts, :role) do
+      {:ok, nil} ->
+        %{my_role: "", my_permissions: []}
+
+      {:ok, role} ->
+        %{name: name, permissions: permissions} = Roles.get(role)
+        %{my_role: name, my_permissions: permissions}
+
+      :error ->
+        %{}
+    end
+  end
+
+  @doc "A role a group's members can have."
+  @spec serialize_group_role(Roles.role()) :: map()
+  def serialize_group_role(role),
+    do: %{role: role.name, title: role.label, rank: role.rank, permissions: role.permissions}
+
+  @doc """
+  A group's member. `reader` is who it is for: a `:member` of the group sees
+  presence, a `:stranger` does not, and `:anonymous` no avatar either.
+  """
+  @spec serialize_group_member(term(), :member | :stranger | :anonymous) :: map()
+  def serialize_group_member(member, reader \\ :member) do
+    user = loaded_assoc(member, :user)
+    role = Roles.get(member.role)
+
+    presence =
+      if user != nil and reader == :member,
+        do: %{
+          is_online: user.is_online || false,
+          last_seen_at: User.last_seen_at_or_fallback(user)
+        },
+        else: no_presence()
+
+    profile_url = if user != nil and reader != :anonymous, do: User.public_avatar_url(user)
+
+    Map.merge(presence, %{
+      id: member.id,
+      user_id: member.user_id,
+      group_id: member.group_id,
+      role: role.name,
+      permissions: role.permissions,
+      username: (user && user.username) || "",
+      display_name: (user && user.display_name) || "",
+      profile_url: profile_url || "",
+      inserted_at: member.inserted_at
+    })
   end
 
   @spec serialize_party(term(), keyword()) :: map()

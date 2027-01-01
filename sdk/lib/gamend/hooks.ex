@@ -176,6 +176,8 @@ defmodule Gamend.Hooks do
   - `after_group_leave/2` - After a user leaves a group (fire-and-forget), receives `(user_id, group_id)`
   - `after_group_deleted/1` - After a group is deleted (fire-and-forget), receives `(group)`
   - `after_group_kick/3` - After a member is kicked from a group (fire-and-forget), receives `(admin_id, target_id, group_id)`
+  - `before_group_role_change/4` - Before a member is given another role, receives `(actor_id, target_id, group_id, role)`; `actor_id` is nil for the server's operator. Veto-only
+  - `after_group_role_changed/4` - After a member was given another role (fire-and-forget), same arguments
   - `before_party_create/2` - Before party creation, receives `(user, attrs)`. Return `{:ok, attrs}` to allow or `{:error, reason}` to block
   - `after_party_create/1` - After party is created (fire-and-forget)
   - `before_party_update/2` - Before party update, receives `(party, attrs)`. Return `{:ok, attrs}` to allow or `{:error, reason}` to block
@@ -445,6 +447,28 @@ defmodule Gamend.Hooks do
   @callback before_group_delete(group()) :: hook_result(group())
   @callback before_group_kick(String.t(), String.t(), String.t()) ::
               hook_result({String.t(), String.t(), String.t()})
+
+  @doc """
+  A member is about to be given another role, by a promotion, a demotion or
+  `Gamend.Groups.set_member_role/4`. `role` is the new one. `actor_id` is nil
+  when the server's operator does it. Return `{:error, reason}` to refuse.
+  """
+  @callback before_group_role_change(
+              actor_id :: String.t() | nil,
+              target_id :: String.t(),
+              group_id :: String.t(),
+              role :: String.t()
+            ) :: :ok | hook_result(term())
+
+  @doc "A member has another role; the arguments of `before_group_role_change/4`."
+  @callback after_group_role_changed(
+              actor_id :: String.t() | nil,
+              target_id :: String.t(),
+              group_id :: String.t(),
+              role :: String.t()
+            ) :: any()
+
+  @optional_callbacks before_group_role_change: 4, after_group_role_changed: 4
 
   # Party lifecycle callbacks
   @callback before_party_create(user(), map()) :: hook_result(map())

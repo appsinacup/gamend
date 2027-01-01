@@ -1,6 +1,7 @@
 defmodule Gamend.Groups.InviteLinks do
   @moduledoc """
-  A group's invite link: an admin makes one, shares it anywhere, and whoever
+  A group's invite link: an admin, or a member whose role
+  has the `invite` permission, makes one, shares it anywhere, and whoever
   opens it while signed in joins the group as a member, without an invite of
   their own or a request to approve. It works for every group type, hidden
   ones too, and is a pull, like a class code: the person chooses to join,
@@ -8,12 +9,12 @@ defmodule Gamend.Groups.InviteLinks do
 
   One link per group. It lasts `link_days` (`GAMEND_GROUPS_LINK_DAYS`, 7 by
   default, 0 turns links off); making a new one replaces the old, which
-  stops working at once, and an admin may turn it off. It also stops working
-  when the admin who made it is no longer one, so a demoted or departed
-  admin's link does not keep letting people in.
+  stops working at once, and anyone who may invite can turn it off. It also
+  stops working when its maker may no longer invite, so the link of someone
+  demoted or gone does not keep letting people in.
 
   Joining through it takes the same room checks and `before_group_join`
-  hook as any other join (source `"invite_link"`), and tells the admin who
+  hook as any other join (source `"invite_link"`), and tells whoever
   made the link, as an accepted invite does.
 
   Public API is re-exported by `Gamend.Groups`.
@@ -27,6 +28,7 @@ defmodule Gamend.Groups.InviteLinks do
   alias Gamend.Groups.Shared
   alias Gamend.Repo
 
+  require Gamend.Groups.GroupPermission, as: GroupPermission
   require Gamend.Notifications.NotificationType, as: NotificationType
 
   @token_bytes 16
@@ -40,8 +42,8 @@ defmodule Gamend.Groups.InviteLinks do
   def links?, do: link_days() > 0
 
   @doc """
-  A group's link, while it works: not expired, links on, its maker still an
-  admin. Nil otherwise. For the group's admins to show and copy.
+  A group's link, while it works: not expired, links on, its maker still
+  allowed to invite. Nil otherwise. For those who may invite to show and copy.
   """
   @spec get_invite_link(Ecto.UUID.t()) :: GroupInviteLink.t() | nil
   def get_invite_link(group_id) when is_binary(group_id) do
@@ -53,8 +55,8 @@ defmodule Gamend.Groups.InviteLinks do
 
   @doc """
   The working link a token opens, its group preloaded, or nil: an unknown
-  token, an expired or replaced link, and one whose maker is no longer an
-  admin all read the same to whoever holds it.
+  token, an expired or replaced link, and one whose maker may no
+  longer invite all read the same to whoever holds it.
   """
   @spec get_invite_link_by_token(String.t()) :: GroupInviteLink.t() | nil
   def get_invite_link_by_token(token) when is_binary(token) do
@@ -72,18 +74,18 @@ defmodule Gamend.Groups.InviteLinks do
   defp working(%GroupInviteLink{} = link) do
     if links?() and DateTime.after?(link.expires_at, DateTime.utc_now()) and
          is_binary(link.created_by_id) and
-         Groups.can_manage_group?(link.created_by_id, link.group_id),
+         Groups.can?(link.created_by_id, link.group_id, GroupPermission.invite()),
        do: link
   end
 
   @doc """
   Make a group's link, replacing the one it had: a new token, lasting
-  `link_days` from now. Admins only.
+  `link_days` from now. Takes the `invite` permission.
   """
   @spec create_invite_link(Ecto.UUID.t(), Ecto.UUID.t()) ::
           {:ok, GroupInviteLink.t()} | {:error, :links_off | :not_found | :not_admin | term()}
   def create_invite_link(admin_id, group_id) when is_binary(admin_id) and is_binary(group_id) do
-    with :ok <- check_admin(admin_id, group_id) do
+    with :ok <- check_may_invite(admin_id, group_id) do
       now = DateTime.utc_now(:second)
       token = new_token()
       expires_at = DateTime.add(now, link_days(), :day)
@@ -111,21 +113,21 @@ defmodule Gamend.Groups.InviteLinks do
     end
   end
 
-  @doc "Turn a group's link off. Admins only."
+  @doc "Turn a group's link off. Takes the `invite` permission."
   @spec delete_invite_link(Ecto.UUID.t(), Ecto.UUID.t()) ::
           :ok | {:error, :links_off | :not_found | :not_admin}
   def delete_invite_link(admin_id, group_id) when is_binary(admin_id) and is_binary(group_id) do
-    with :ok <- check_admin(admin_id, group_id) do
+    with :ok <- check_may_invite(admin_id, group_id) do
       GroupInviteLink |> where([l], l.group_id == ^group_id) |> Repo.delete_all()
       :ok
     end
   end
 
-  defp check_admin(admin_id, group_id) do
+  defp check_may_invite(admin_id, group_id) do
     cond do
       not links?() -> {:error, :links_off}
       is_nil(Groups.get_group(group_id)) -> {:error, :not_found}
-      not Groups.can_manage_group?(admin_id, group_id) -> {:error, :not_admin}
+      not Groups.can?(admin_id, group_id, GroupPermission.invite()) -> {:error, :not_admin}
       true -> :ok
     end
   end

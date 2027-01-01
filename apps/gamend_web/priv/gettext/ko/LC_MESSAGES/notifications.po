@@ -112,6 +112,11 @@ msgstr "내가 접수한 신고가 검토되었습니다"
 msgid "Demoted within a group"
 msgstr "그룹 내에서 강등됨"
 
+#: lib/gamend_web/i18n/notification_types_catalog.ex:26
+#, elixir-autogen, elixir-format
+msgid "Given another role in a group"
+msgstr "그룹 내 역할이 변경됨"
+
 #: lib/gamend_web/i18n/notification_types_catalog.ex:16
 #, elixir-autogen, elixir-format
 msgid "Invited to a group"

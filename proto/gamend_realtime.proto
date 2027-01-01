@@ -198,7 +198,7 @@ message Party {
 // lobby "user_joined"/"user_left"/"user_kicked"/"member_online"/"member_offline",
 // party "member_joined"/"member_left", and the group member events
 // ("member_joined"/"member_left"/"member_kicked"/"member_promoted"/
-// "member_demoted"/"join_request_created"/"join_request_cancelled"/
+// "member_demoted"/"member_role_changed"/"join_request_created"/"join_request_cancelled"/
 // "join_request_approved"/"join_request_rejected"/"member_online"/
 // "member_offline", which carry group_id).
 // Join events additionally carry the user's brief fields when known.
@@ -214,6 +214,8 @@ message MemberEvent {
   optional string group_id = 9;
   optional bytes metadata_pb = 10;
   optional string username = 11;
+  // The member's new role, on a group's "member_role_changed".
+  optional string role = 12;
 }
 
 // List-feed and deletion events that reference an entity by id:

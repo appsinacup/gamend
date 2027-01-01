@@ -55,6 +55,7 @@ defmodule GamendWeb.ErrorStatus do
     # 403: a refusal. The request is understood and the answer is no.
     account_required: :forbidden,
     blocked: :forbidden,
+    cannot_change_own_role: :forbidden,
     cannot_demote_self: :forbidden,
     cannot_kick_self: :forbidden,
     cannot_promote_self: :forbidden,
@@ -92,6 +93,7 @@ defmodule GamendWeb.ErrorStatus do
     not_pending: :forbidden,
     not_private: :forbidden,
     not_public: :forbidden,
+    outranked: :forbidden,
     party_full: :forbidden,
     party_has_blocked_pair: :forbidden,
     password_required: :forbidden,
@@ -138,6 +140,7 @@ defmodule GamendWeb.ErrorStatus do
     idempotency_key_invalid: :unprocessable_entity,
     idempotency_key_reused: :unprocessable_entity,
     invalid_state: :unprocessable_entity,
+    unknown_role: :unprocessable_entity,
     invalid_time_zone: :unprocessable_entity,
     max_members_too_low: :unprocessable_entity,
     message_not_in_chat: :unprocessable_entity,

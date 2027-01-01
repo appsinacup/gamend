@@ -283,7 +283,7 @@ defmodule GamendWeb.LiveHelpers do
 
   def error_message({:hook_rejected, _reason}), do: gettext("Not allowed")
 
-  def error_message(reason) when reason in [:not_authorized, :forbidden, :disallowed],
+  def error_message(reason) when reason in [:not_authorized, :forbidden, :disallowed, :outranked],
     do: gettext("Not allowed")
 
   def error_message(reason) when reason in [:not_found, :party_not_found],
@@ -297,7 +297,8 @@ defmodule GamendWeb.LiveHelpers do
              :cannot_block_self,
              :cannot_kick_self,
              :cannot_promote_self,
-             :cannot_demote_self
+             :cannot_demote_self,
+             :cannot_change_own_role
            ],
       do: gettext("You cannot do that to yourself.")
 

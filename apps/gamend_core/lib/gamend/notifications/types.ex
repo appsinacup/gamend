@@ -29,6 +29,7 @@ defmodule Gamend.Notifications.Types do
     "group_deleted" => "A group you were in was deleted",
     "group_promoted" => "Promoted within a group",
     "group_demoted" => "Demoted within a group",
+    "group_role_changed" => "Given another role in a group",
     "party_invite" => "Invited to a party",
     "party_invite_accepted" => "A party invite was accepted",
     "party_invite_declined" => "A party invite was declined",

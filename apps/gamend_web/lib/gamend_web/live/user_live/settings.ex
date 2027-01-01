@@ -332,6 +332,10 @@ defmodule GamendWeb.UserLive.Settings do
     {:noreply, reload_soon(socket, SettingsTab.groups())}
   end
 
+  # On the topic of the group that is open (`GroupsTab.role_changed/2`).
+  def handle_info({:member_role_changed, group_id, _user_id, _role}, socket),
+    do: {:noreply, GroupsTab.role_changed(socket, group_id)}
+
   def handle_info({:reload_tab, tab} = message, socket),
     do: {:noreply, socket |> LiveHelpers.reloaded(message) |> reload_if_open(tab)}
 

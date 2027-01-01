@@ -112,6 +112,11 @@ msgstr "Μια αναφορά που υπέβαλες εξετάστηκε"
 msgid "Demoted within a group"
 msgstr "Υποβιβασμός μέσα σε ομάδα"
 
+#: lib/gamend_web/i18n/notification_types_catalog.ex:26
+#, elixir-autogen, elixir-format
+msgid "Given another role in a group"
+msgstr "Ανάθεση άλλου ρόλου σε ομάδα"
+
 #: lib/gamend_web/i18n/notification_types_catalog.ex:16
 #, elixir-autogen, elixir-format
 msgid "Invited to a group"

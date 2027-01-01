@@ -6,15 +6,17 @@ defmodule Gamend.Groups.GroupMember do
 
   ## Roles
 
-  - `"admin"` – can kick members, rename group, change settings, approve
-    join requests, promote/demote members
+  - `"admin"` – has every permission: edit the group, invite, approve join
+    requests, kick, mute, change roles, delete
   - `"member"` – regular participant
+  - any role a host or plugin declares between the two (`Gamend.Groups.Roles`)
   """
   use Gamend.Schema
   import Ecto.Changeset
 
   alias Gamend.Accounts.User
   alias Gamend.Groups.Group
+  alias Gamend.Groups.Roles
 
   require Gamend.Groups.GroupRole, as: GroupRole
 
@@ -47,7 +49,7 @@ defmodule Gamend.Groups.GroupMember do
     member
     |> cast(attrs, @required_fields ++ @optional_fields)
     |> validate_required(@required_fields)
-    |> validate_inclusion(:role, GroupRole.all())
+    |> validate_inclusion(:role, Roles.names())
     |> unique_constraint([:group_id, :user_id])
   end
 end

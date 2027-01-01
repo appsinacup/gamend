@@ -11,6 +11,7 @@ use addons::gamend::models::group_member_page;
 use addons::gamend::models::group_member_response;
 use addons::gamend::models::group_page;
 use addons::gamend::models::group_response;
+use addons::gamend::models::group_role_page;
 use addons::gamend::models::ok_response;
 use addons::gamend::models::upload_ticket_response;
 
@@ -44,7 +45,7 @@ pub async fn accept_group_invite(invite_id: str, idempotency_key: any) -> any {
     reply
 }
 
-/// Approve a join request (admin only)
+/// Approve a join request
 /// `POST /api/v1/groups/{id}/join_requests/{request_id}/approve`
 pub async fn approve_join_request(id: str, request_id: str, idempotency_key: any) -> any {
     if id == "" {
@@ -106,7 +107,7 @@ pub async fn create_group(params: any, idempotency_key: any) -> any {
     reply
 }
 
-/// Request a group icon upload ticket (admin only)
+/// Request a group icon upload ticket
 /// `POST /api/v1/groups/{id}/icon/upload_url`
 pub async fn create_group_icon_upload_url(id: str, params: any, idempotency_key: any) -> any {
     if id == "" {
@@ -123,7 +124,7 @@ pub async fn create_group_icon_upload_url(id: str, params: any, idempotency_key:
     reply
 }
 
-/// Make a group's invite link (admin only)
+/// Make a group's invite link
 /// `POST /api/v1/groups/{id}/invite_link`
 pub async fn create_group_invite_link(id: str, idempotency_key: any) -> any {
     if id == "" {
@@ -151,7 +152,7 @@ pub async fn decline_group_invite(invite_id: str, idempotency_key: any) -> any {
     reply
 }
 
-/// Delete a group (admin only)
+/// Delete a group
 /// `DELETE /api/v1/groups/{id}`
 pub async fn delete_group(id: str, idempotency_key: any) -> any {
     if id == "" {
@@ -165,7 +166,7 @@ pub async fn delete_group(id: str, idempotency_key: any) -> any {
     reply
 }
 
-/// Turn a group's invite link off (admin only)
+/// Turn a group's invite link off
 /// `DELETE /api/v1/groups/{id}/invite_link`
 pub async fn delete_group_invite_link(id: str, idempotency_key: any) -> any {
     if id == "" {
@@ -227,7 +228,7 @@ pub async fn get_group_by_slug(owner: str, slug: str) -> any {
     reply
 }
 
-/// Get a group's invite link (admin only)
+/// Get a group's invite link
 /// `GET /api/v1/groups/{id}/invite_link`
 pub async fn get_group_invite_link(id: str) -> any {
     if id == "" {
@@ -241,7 +242,7 @@ pub async fn get_group_invite_link(id: str) -> any {
     reply
 }
 
-/// Invite a user to a group (admin only)
+/// Invite a user to a group
 /// `POST /api/v1/groups/{id}/invite`
 pub async fn invite_to_group(id: str, params: any, idempotency_key: any) -> any {
     if id == "" {
@@ -290,7 +291,7 @@ pub async fn join_group_by_invite_link(token: str, idempotency_key: any) -> any 
     reply
 }
 
-/// Kick a member (admin only)
+/// Kick a member
 /// `POST /api/v1/groups/{id}/kick`
 pub async fn kick_group_member(id: str, params: any, idempotency_key: any) -> any {
     if id == "" {
@@ -333,7 +334,7 @@ pub async fn list_group_invitations(options: any) -> any {
     reply
 }
 
-/// List a group's pending invitations (admin only)
+/// List a group's pending invitations
 /// `GET /api/v1/groups/{id}/invites`
 pub async fn list_group_invites(id: str, options: any) -> any {
     if id == "" {
@@ -363,6 +364,18 @@ pub async fn list_group_members(id: str, options: any) -> any {
     reply
 }
 
+/// List the roles groups have
+/// `GET /api/v1/groups/roles`
+pub async fn list_group_roles(options: any) -> any {
+    let query = core::query(options, ["page", "page_size"]);
+    let reply = await core::rest("GET", "/api/v1/groups/roles{query}");
+    if core::response_is(reply, 200) {
+        let result = types::decode(group_role_page::GroupRolePage, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
+    reply
+}
+
 /// List groups
 /// `GET /api/v1/groups`
 pub async fn list_groups(options: any) -> any {
@@ -375,7 +388,7 @@ pub async fn list_groups(options: any) -> any {
     reply
 }
 
-/// List pending join requests (admin only)
+/// List pending join requests
 /// `GET /api/v1/groups/{id}/join_requests`
 pub async fn list_join_requests(id: str, options: any) -> any {
     if id == "" {
@@ -457,7 +470,7 @@ pub async fn promote_group_member(id: str, params: any, idempotency_key: any) ->
     reply
 }
 
-/// Reject a join request (admin only)
+/// Reject a join request
 /// `POST /api/v1/groups/{id}/join_requests/{request_id}/reject`
 pub async fn reject_join_request(id: str, request_id: str, idempotency_key: any) -> any {
     if id == "" {
@@ -474,7 +487,7 @@ pub async fn reject_join_request(id: str, request_id: str, idempotency_key: any)
     reply
 }
 
-/// Confirm an uploaded group icon (admin only)
+/// Confirm an uploaded group icon
 /// `POST /api/v1/groups/{id}/icon`
 pub async fn set_group_icon(id: str, params: any, idempotency_key: any) -> any {
     if id == "" {
@@ -491,7 +504,27 @@ pub async fn set_group_icon(id: str, params: any, idempotency_key: any) -> any {
     reply
 }
 
-/// Update a group (admin only)
+/// Give a member a role
+/// `POST /api/v1/groups/{id}/role`
+pub async fn set_group_member_role(id: str, params: any, idempotency_key: any) -> any {
+    if id == "" {
+        return core::missing("gamend::groups::set_group_member_role", "id");
+    }
+    if !core::given(params, "target_user_id") {
+        return core::missing("gamend::groups::set_group_member_role", "target_user_id");
+    }
+    if !core::given(params, "role") {
+        return core::missing("gamend::groups::set_group_member_role", "role");
+    }
+    let reply = await core::rest("POST", "/api/v1/groups/{id}/role", params, idempotency_key);
+    if core::response_is(reply, 200) {
+        let result = types::decode(group_member_response::GroupMemberResponse, core::body(reply));
+        return core::checked_reply(reply, result.errors);
+    }
+    reply
+}
+
+/// Update a group
 /// `PATCH /api/v1/groups/{id}`
 pub async fn update_group(id: str, params: any, idempotency_key: any) -> any {
     if id == "" {

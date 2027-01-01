@@ -117,7 +117,7 @@ To hold a change until a person has looked at it, refuse it and keep what was as
 
 ### Declaring what your plugin contributes
 
-Four optional callbacks tell the server what your game adds, so it shows up in the admin Runtime and Settings pages next to the built-in surface instead of being invisible. Notification codes are enforced: the server never reads a notification's type, so an undeclared code would be delivered and silently ignored by every client. It is rejected at write time instead. Realtime events are enforced at the push site for the same reason. Env vars are declaration only, since a plugin can always read one directly.
+Four optional callbacks tell the server what your game adds, so it shows up in the admin Runtime and Settings pages next to the built-in surface instead of being invisible. Notification codes are enforced: the server never reads a notification's type, so an undeclared code would be delivered and silently ignored by every client. It is rejected at write time instead. Realtime events are enforced at the push site for the same reason. Env vars are declaration only, since a plugin can always read one directly. The roles your groups have are declared the same way, with `group_roles/0`: see [Groups](/docs/groups#roles).
 
 ```elixir
 def notification_types do
@@ -546,7 +546,7 @@ The caller gets `{:error, {:hook_rejected, reason}}`, the API answers 403 `rejec
 
 ## Every hook
 
-103 callbacks, all optional; implement only what you need. A `before_*`
+105 callbacks, all optional; implement only what you need. A `before_*`
 hook returns `{:ok, value}` to continue (optionally rewriting the value) or
 `{:error, reason}` to reject the operation. An `after_*` hook runs once the
 change is committed and its return value is ignored.
@@ -557,7 +557,7 @@ change is committed and its return value is ignored.
 | Users | `before_user_delete` `before_user_register` `before_user_update` | `after_socket_connected` `after_user_deleted` `after_user_logged_in` `after_user_offline` `after_user_online` `after_user_register` `after_user_updated` `merge_user_data` |
 | Lobbies | `before_lobby_create` `before_lobby_delete` `before_lobby_join` `before_lobby_kick` `before_lobby_leave` `before_lobby_state_change` `before_lobby_update` | `after_lobby_create` `after_lobby_deleted` `after_lobby_host_change` `after_lobby_join` `after_lobby_kick` `after_lobby_leave` `after_lobby_state_changed` `after_lobby_updated` |
 | Parties | `before_party_create` `before_party_join` `before_party_kick` `before_party_leave` `before_party_update` | `after_party_create` `after_party_disband` `after_party_join` `after_party_kick` `after_party_leave` `after_party_updated` |
-| Groups | `before_group_create` `before_group_delete` `before_group_join` `before_group_kick` `before_group_leave` `before_group_update` | `after_group_create` `after_group_deleted` `after_group_join` `after_group_kick` `after_group_leave` `after_group_updated` |
+| Groups | `before_group_create` `before_group_delete` `before_group_join` `before_group_kick` `before_group_leave` `before_group_role_change` `before_group_update` | `after_group_create` `after_group_deleted` `after_group_join` `after_group_kick` `after_group_leave` `after_group_role_changed` `after_group_updated` |
 | Chat | `before_chat_message` | `after_chat_message` `after_chat_message_reported` |
 | Reports | `before_report_create` | `after_report_created` `after_report_resolved` |
 | Friends | `before_friend_block` `before_friend_request` | — |

@@ -289,6 +289,7 @@ defmodule Gamend.Realtime.V1.MemberEvent do
   field :group_id, 9, proto3_optional: true, type: :string, json_name: "groupId"
   field :metadata_pb, 10, proto3_optional: true, type: :bytes, json_name: "metadataPb"
   field :username, 11, proto3_optional: true, type: :string
+  field :role, 12, proto3_optional: true, type: :string
 end
 
 defmodule Gamend.Realtime.V1.EntityId do

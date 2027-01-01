@@ -112,6 +112,11 @@ msgstr "Zgłoszenie, które wysłałeś, zostało rozpatrzone"
 msgid "Demoted within a group"
 msgstr "Degradacja w grupie"
 
+#: lib/gamend_web/i18n/notification_types_catalog.ex:26
+#, elixir-autogen, elixir-format
+msgid "Given another role in a group"
+msgstr "Zmiana roli w grupie"
+
 #: lib/gamend_web/i18n/notification_types_catalog.ex:16
 #, elixir-autogen, elixir-format
 msgid "Invited to a group"

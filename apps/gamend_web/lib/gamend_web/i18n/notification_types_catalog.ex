@@ -23,6 +23,7 @@ defmodule GamendWeb.I18n.NotificationTypesCatalog do
       dgettext("notifications", "A group you were in was deleted"),
       dgettext("notifications", "Promoted within a group"),
       dgettext("notifications", "Demoted within a group"),
+      dgettext("notifications", "Given another role in a group"),
       dgettext("notifications", "Invited to a party"),
       dgettext("notifications", "A party invite was accepted"),
       dgettext("notifications", "A party invite was declined"),

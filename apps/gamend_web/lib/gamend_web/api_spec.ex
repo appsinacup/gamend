@@ -105,10 +105,10 @@ defmodule GamendWeb.ApiSpec do
         ## **6. Groups**
         Groups provide persistent community management for players:
 
-        - **Three group types**: `public` (anyone joins directly), `private` (users request to join, admins approve), `hidden` (invite-only, never listed)
-        - **Membership roles**: `admin` and `member`, with promote/demote capabilities
-        - **Join requests**: for private groups, users submit requests that admins approve or reject
-        - **Invitations**: admins can invite users directly (blocked users are rejected)
+        - **Three group types**: `public` (anyone joins directly), `private` (users request to join, and someone who may approves), `hidden` (invite-only, never listed)
+        - **Membership roles**: `admin`, `member` and the ones a game declares between them (`GET /groups/roles`), each a set of permissions; `my_permissions` on a group says what the caller may do there
+        - **Join requests**: for private groups, users submit requests that those with `approve_requests` approve or reject
+        - **Invitations**: members with `invite` can invite users directly (blocked users are rejected)
         - **CRUD operations**: create, update, delete groups with metadata support
         - **Group chat**: integrated via the Chat API with `chat_type: "group"`
 
@@ -135,7 +135,7 @@ defmodule GamendWeb.ApiSpec do
         - **Real-time delivery** via PubSub and WebSocket channels
         - **Moderation is built in**: an admin-managed word filter (`block` / `mask` / `flag`, matched on a normalized form so leetspeak and padding do not slip through) and mutes are enforced before a message is stored or broadcast; the `before_chat_message` pipeline hook stays available for rules of your own
         - **Report a message**: `POST /chat/messages/:id/report` with an optional `reason` — one report per player per message, capped per day; reports the filter files itself have no reporter
-        - **Scoped mutes** mirror kick: `POST /lobbies/mute` + `/lobbies/unmute` (lobby host), `POST /groups/:id/mute` + `/groups/:id/unmute` (group admin), `POST /parties/mute` + `/parties/unmute` (party leader), each with a paginated `.../mutes` listing for the same authority. Body is `{target_user_id, expires_at?, reason?}`; omitting `expires_at` mutes permanently
+        - **Scoped mutes** mirror kick: `POST /lobbies/mute` + `/lobbies/unmute` (lobby host), `POST /groups/:id/mute` + `/groups/:id/unmute` (the group's `mute` permission), `POST /parties/mute` + `/parties/unmute` (party leader), each with a paginated `.../mutes` listing for the same authority. Body is `{target_user_id, expires_at?, reason?}`; omitting `expires_at` mutes permanently
         - **Global mutes and the blocklist are server-authoritative** — no public endpoint; a mute is a chat ban on the admin bans API (`/api/v1/admin/bans`, `kind: "chat"`), the blocklist is on `/api/v1/admin/chat`, and a plugin calls `Gamend.Chat.mute_user/4`
         - **Real-time moderation events**: the muted player receives `chat_muted` / `chat_unmuted` on their user channel
 

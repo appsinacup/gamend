@@ -73,6 +73,10 @@ Not a plan; a living reference.
   module of its own, Unreal's HTTP and WebSocket under it, a subsystem and
   Blueprint nodes over it. Released in beta as `gamend-unreal-plugin.zip`;
   open until it has been built in an engine.
+- [player-restore.md](player-restore.md) — **Player restore.** One account's
+  progress back to an earlier point: wallets and items from the ledgers with no
+  backup, KV, quests and leaderboards read from a backup opened as a second
+  repo. Nobody else's rows change.
 
 ## Resolved — shipped
 

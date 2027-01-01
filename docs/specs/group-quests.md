@@ -176,10 +176,11 @@ so the ledger refuses the second payout. A read before the claim answers
 
 - `GET /api/v1/me/quests`: each entry gains `group_id` (`""` for a global
   quest) and `shared`; `?group_id=` lists one group's.
-- `GET /api/v1/groups/:id/quests`: a member's view of the group's quests.
-- `GET /api/v1/groups/:id/quests/templates`, `PUT` and `DELETE
-  /api/v1/groups/:id/quests/:template_key`: an admin of the group lists what
-  may be published, publishes or changes one, turns one off.
+- New, under `/api/v1`: `GET /groups/:id/quests`, a member's view of the
+  group's quests.
+- New: `GET /groups/:id/quests/templates`, `PUT` and `DELETE
+  /groups/:id/quests/:template_key`: an admin of the group lists what may be
+  published, publishes or changes one, turns one off.
 - Signed-out `GET /api/v1/quests` and a player's public completions list
   global quests only.
 - On `group:<id>`, which only members join: `quests_changed`,

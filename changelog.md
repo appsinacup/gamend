@@ -2,6 +2,7 @@
 
 - [added] A game can give its groups roles between admin and member, a vice leader for one, each with its own permissions: edit, invite, answer join requests, kick, mute, manage roles, delete. Members get them on the group's page, from a client or in Admin → Groups. **Hosts:** declare them with `group_roles/0`; with none, groups work as before.
 - [fixed] The "Are you sure?" dialog and the report pages show in the player's language.
+- [fixed] The C++ SDK builds on a Mac with an Xcode older than 26.
 
 # December 2026
 

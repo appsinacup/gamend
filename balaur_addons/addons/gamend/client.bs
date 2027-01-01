@@ -779,13 +779,16 @@ pub async fn fetch_row_in(key: str, scope: RowScope, force: bool) -> any {
         // server (no status, 0: offline, the server down) or one a starting
         // server put off (503), which the connection's state says.
         // Anything else is one.
+        // The row is named by its kind alone: what follows it in the key can
+        // be a code that opens the row, and a log may leave the device.
+        let kind = key.split(":")[0];
         let status = reply[core::STATUS].as_int();
         if status == 401 {
-            log::info("gamend: {key} not read, the session ended");
+            log::info("gamend: {kind} not read, the session ended");
         } else if status == 0 || status == 503 {
-            log::info("gamend: {key} not read, {core::error_of(reply)}");
+            log::info("gamend: {kind} not read, {core::error_of(reply)}");
         } else {
-            log::warn("gamend: {key} not read, {reply[core::STATUS].text()} {core::error_of(reply)}");
+            log::warn("gamend: {kind} not read, {reply[core::STATUS].text()} {core::error_of(reply)}");
         }
         return nil;
     }

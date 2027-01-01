@@ -14,8 +14,8 @@ defmodule GamendWeb.Plugs.PageMeta do
 
   The provider implements `GamendWeb.PageMeta.Provider`, whose callbacks are
   all optional: `describe/1`, `title/1`, `json_ld/1`, `image/1` (the page's
-  own `og:image`, in place of the theme's banner), `breadcrumbs/1` and
-  `robots/1`.
+  own `og:image`, in place of the theme's banner), `breadcrumbs/1`,
+  `robots/1` and `meta/1` (any other tags of the page's head).
     * `breadcrumbs(path) :: [{String.t(), String.t() | nil}]` — the trail, as
       `{label, path}` pairs ending with the current page (whose path may be
       `nil`). The layout renders it and the provider should build its
@@ -52,6 +52,7 @@ defmodule GamendWeb.Plugs.PageMeta do
     |> maybe_assign(:json_ld, provider_call(:json_ld, path))
     |> maybe_assign(:meta_image, provider_call(:image, path))
     |> maybe_assign(:breadcrumbs, provider_call(:breadcrumbs, path))
+    |> maybe_assign(:head_meta, provider_call(:meta, path))
     # A page can still override this by assigning `:robots` itself — the
     # vocabulary pages do, to mark a filtered view noindex.
     |> then(fn conn ->

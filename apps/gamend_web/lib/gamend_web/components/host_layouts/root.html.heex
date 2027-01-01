@@ -240,6 +240,7 @@ reload — the page painted at the top and glided down to where it had been. --%
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta :for={{name, content} <- assigns[:head_meta] || []} name={name} content={content} />
     <% extra_hook_modules = GamendWeb.HostLayouts.extra_hook_modules() %>
     <%!-- A module script, not only a `modulepreload`: it runs after the
           parse, before `app.js` (deferred, after it here) and before the

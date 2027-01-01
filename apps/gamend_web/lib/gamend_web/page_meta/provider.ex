@@ -47,5 +47,17 @@ defmodule GamendWeb.PageMeta.Provider do
   @doc ~S'The `<meta name="robots">` value for `path` ("noindex, follow"), or `nil`.'
   @callback robots(path :: String.t()) :: String.t() | nil
 
-  @optional_callbacks describe: 1, title: 1, json_ld: 1, image: 1, breadcrumbs: 1, robots: 1
+  @doc """
+  Any other `<meta>` tags for `path`, as `{name, content}` pairs, or `[]` for
+  none: an App Store banner (`apple-itunes-app`), a search console's check.
+  """
+  @callback meta(path :: String.t()) :: [{String.t(), String.t()}]
+
+  @optional_callbacks describe: 1,
+                      title: 1,
+                      json_ld: 1,
+                      image: 1,
+                      breadcrumbs: 1,
+                      robots: 1,
+                      meta: 1
 end

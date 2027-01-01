@@ -70,6 +70,7 @@
 - [security] A provider's unverified email is not stored (Facebook's never is), an account with an unconfirmed email links nothing, and confirming one removes its device sign-in.
 - [security] Who is online shows only to friends and to people in the same lobby, party or group, on the website and in the API. User search sends avatars to signed-in players.
 - [security] The public group list no longer announces the deletion of hidden groups.
+- [security] The signed-out quest list in the API leaves out the quests a host hides, as the website does.
 - [security] Dependencies with known vulnerabilities updated: LiveView, Postgrex, Oban Web and Apple sign-in.
 - [security] Dependencies with advisories updated, and CI fails on an advisory.
 

@@ -190,6 +190,26 @@ if(GAMEND_WITH_IXWEBSOCKET)
       URL_HASH SHA256=55f3a5d3a1a2c5f19d737c24e6aced28d1200f8f5deb45ecd8e5d46f765b5288)
     FetchContent_MakeAvailable(ixwebsocket)
 
+    if(USE_NETWORK_FRAMEWORK)
+      # Before Xcode 26 the headers leave out a function the system has.
+      include(CheckCXXSourceCompiles)
+      set(CMAKE_REQUIRED_LIBRARIES "-framework Security")
+      check_cxx_source_compiles("
+        #include <Security/Security.h>
+        auto create = &SecIdentityCreate;
+        int main() { return create == nullptr; }"
+        GAMEND_SEC_IDENTITY_CREATE_DECLARED)
+      unset(CMAKE_REQUIRED_LIBRARIES)
+      if(NOT GAMEND_SEC_IDENTITY_CREATE_DECLARED)
+        # Only the file that calls it: the header defines BSD, which others of
+        # IXWebSocket's take for FreeBSD.
+        set_source_files_properties(${ixwebsocket_SOURCE_DIR}/ixwebsocket/IXSocketNetwork.cpp
+          TARGET_DIRECTORY ixwebsocket
+          PROPERTIES COMPILE_OPTIONS
+            "-include;${CMAKE_CURRENT_SOURCE_DIR}/cmake/sec_identity_create.h")
+      endif()
+    endif()
+
     if(GAMEND_FETCHED_MBEDTLS)
       # The 3.x API, which IXWebSocket only defines when it found mbedTLS
       # itself. Its headers are a dependency's, not ours.

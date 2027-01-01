@@ -28,6 +28,10 @@ Not a plan; a living reference.
   Pirates' heading bar as one core setting (`"heading_bar"`): one
   `<.page_heading>` component, the bar's CSS and heading fit in core, the …
   menu from the navbar's entries; Polyglot, then Forge and Cloud.
+- [group-quests.md](group-quests.md) — **Group quests.** A quest of one group:
+  members only, each member's progress or one count the group fills, paid
+  through the existing claim, published by the group's admin from the host's
+  templates. Four columns on `quests` and one table (issue #104).
 - [cloud-saves.md](cloud-saves.md) — **Cloud saves.** Versioned save-slots on
   object storage with lock-free optimistic conflict detection.
 - [skill-matchmaking.md](skill-matchmaking.md) — **Skill matchmaking.** Partly

@@ -127,6 +127,7 @@ Gamend.Groups.GroupInviteLink.md
 Gamend.Groups.GroupInviteStatus.md
 Gamend.Groups.GroupJoinRequest.md
 Gamend.Groups.GroupMember.md
+Gamend.Groups.GroupPermission.md
 Gamend.Groups.GroupRole.md
 Gamend.Groups.GroupType.md
 Gamend.Groups.InviteLinks.md
@@ -134,6 +135,7 @@ Gamend.Groups.Invites.md
 Gamend.Groups.JoinOutcome.md
 Gamend.Groups.JoinRequestStatus.md
 Gamend.Groups.JoinRequests.md
+Gamend.Groups.Roles.md
 Gamend.Groups.md
 Gamend.HTTP.md
 Gamend.Hooks.Declarations.md

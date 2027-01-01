@@ -358,6 +358,20 @@ player out.
 @callback after_group_leave(String.t(), String.t()) :: any()
 ```
 
+# `after_group_role_changed`
+*optional* 
+
+```elixir
+@callback after_group_role_changed(
+  actor_id :: String.t() | nil,
+  target_id :: String.t(),
+  group_id :: String.t(),
+  role :: String.t()
+) :: any()
+```
+
+A member has another role; the arguments of `before_group_role_change/4`.
+
 # `after_group_updated`
 *optional* 
 
@@ -402,6 +416,22 @@ player out.
 ```elixir
 @callback before_group_leave(user_id :: String.t(), group_id :: String.t()) :: any()
 ```
+
+# `before_group_role_change`
+*optional* 
+
+```elixir
+@callback before_group_role_change(
+  actor_id :: String.t() | nil,
+  target_id :: String.t(),
+  group_id :: String.t(),
+  role :: String.t()
+) :: veto_result()
+```
+
+A member is about to be given another role, by a promotion, a demotion or
+`Gamend.Groups.set_member_role/4`. `role` is the new one. `actor_id` is nil
+when the server's operator does it. Return `{:error, reason}` to refuse.
 
 # `before_group_update`
 *optional* 

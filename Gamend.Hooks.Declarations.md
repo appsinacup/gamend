@@ -24,12 +24,31 @@ they are picked up at load:
       [%{name: "MYGAME_DIFFICULTY", default: "normal", description: "Global difficulty"}]
     end
 
+    def group_roles do
+      [%{name: "vice_leader", label: "Vice leader", permissions: ~w(approve_requests invite)}]
+    end
+
 `notification_types/0` is **enforced**: `Gamend.Notifications` rejects a
 notification whose `metadata["type"]` is not declared by core or a plugin, so
 a client is never sent a code nobody documented. The other two are
 declarations only — a plugin can always read an env var directly, and events
 are validated at the push site — but they make the admin runtime page tell
 the whole truth instead of only core's half.
+
+`group_roles/0` is enforced too: the roles between `admin` and `member` a
+group's members can have, highest first (`Gamend.Groups.Roles`). A host app
+may declare them as well, from `:hooks_module` or a module of
+`:host_hook_modules`; its roles rank above a plugin's.
+
+# `group_role`
+
+```elixir
+@type group_role() :: %{
+  name: String.t(),
+  label: String.t(),
+  permissions: [String.t()]
+}
+```
 
 # `all`
 
@@ -38,7 +57,8 @@ the whole truth instead of only core's half.
   notification_types: %{required(String.t()) =&gt; String.t()},
   realtime_events: %{required(String.t()) =&gt; String.t()},
   realtime_schemas: %{required(String.t()) =&gt; module()},
-  env_vars: [map()]
+  env_vars: [map()],
+  group_roles: [group_role()]
 }
 ```
 
@@ -52,6 +72,14 @@ The merged plugin declarations.
 
 Env vars declared by plugins, each `%{name:, default:, type:, description:,
 secret:, plugin:}`. `secret` is the plugin's `secret: true`, false otherwise.
+
+# `group_roles`
+
+```elixir
+@spec group_roles() :: [group_role()]
+```
+
+Group roles declared by the host and its plugins, highest first.
 
 # `notification_types`
 

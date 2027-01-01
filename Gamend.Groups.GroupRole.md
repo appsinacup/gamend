@@ -1,7 +1,8 @@
 # `Gamend.Groups.GroupRole`
 [🔗](https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/group_role.ex#L1)
 
-A member's role in a group: `group_members.role`.
+The roles every server has: `group_members.role` is one of these, or one a
+host or plugin declares between them (`Gamend.Groups.Roles`).
 
 # `t`
 

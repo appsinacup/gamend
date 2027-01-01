@@ -25,7 +25,7 @@ Works for all group types (public, private, hidden).
 ```
 
 Cancel (delete) a pending group invitation: one the current user sent, or
-any of a group they are an admin of, as its page lists them
+any of a group they may invite to, as its page lists them
 (`list_group_invites/3`).
 
 # `count_group_invites`
@@ -95,9 +95,9 @@ Returns `{:error, :not_connected}`. A host that sets `Gamend.Groups`'
   {:ok, [map()]} | {:error, :not_admin}
 ```
 
-A group's pending invitations, newest first, whoever sent them: what its
-admins see on the group's page, to cancel one that should not stand.
-Admins only.
+A group's pending invitations, newest first, whoever sent them: what
+those who may invite see on the group's page, to cancel one that should not
+stand. Takes the `invite` permission.
 
 # `list_invitations`
 

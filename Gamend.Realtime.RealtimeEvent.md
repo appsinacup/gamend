@@ -161,6 +161,9 @@ Every value.
 # `member_promoted`
 *macro* 
 
+# `member_role_changed`
+*macro* 
+
 # `member_updated`
 *macro* 
 

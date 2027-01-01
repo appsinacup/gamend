@@ -1,4 +1,4 @@
-# gamend_core v1.1.1704 - API Reference
+# gamend_core v1.1.1705 - API Reference
 
 ## Modules
 
@@ -373,11 +373,14 @@ leaving, kicking, promoting/demoting members, and handling join requests.
 
   - [Gamend.Groups.GroupJoinRequest](Gamend.Groups.GroupJoinRequest.md): Ecto schema for the `group_join_requests` table.
   - [Gamend.Groups.GroupMember](Gamend.Groups.GroupMember.md): Ecto schema for the `group_members` join table.
-  - [Gamend.Groups.GroupRole](Gamend.Groups.GroupRole.md): A member's role in a group: `group_members.role`.
+  - [Gamend.Groups.GroupPermission](Gamend.Groups.GroupPermission.md): What a role lets a member do in their group (`Gamend.Groups.Roles`).
+  - [Gamend.Groups.GroupRole](Gamend.Groups.GroupRole.md): The roles every server has: `group_members.role` is one of these, or one a
+host or plugin declares between them (`Gamend.Groups.Roles`).
 
   - [Gamend.Groups.GroupType](Gamend.Groups.GroupType.md): Who can find and join a group: `groups.type`.
 
-  - [Gamend.Groups.InviteLinks](Gamend.Groups.InviteLinks.md): A group's invite link: an admin makes one, shares it anywhere, and whoever
+  - [Gamend.Groups.InviteLinks](Gamend.Groups.InviteLinks.md): A group's invite link: an admin, or a member whose role
+has the `invite` permission, makes one, shares it anywhere, and whoever
 opens it while signed in joins the group as a member, without an invite of
 their own or a request to approve. It works for every group type, hidden
 ones too, and is a pull, like a class code: the person chooses to join,
@@ -390,6 +393,7 @@ listing/counting pending invites.
 
   - [Gamend.Groups.JoinRequests](Gamend.Groups.JoinRequests.md): Join requests for private groups: requesting, listing, approving,
 rejecting, and cancelling.
+  - [Gamend.Groups.Roles](Gamend.Groups.Roles.md): The roles a group's members can have, highest first.
   - [Gamend.Parties](Gamend.Parties.md): Context module for party management.
   - [Gamend.Parties.Party](Gamend.Parties.Party.md): Ecto schema for the `parties` table.
   - [Gamend.Parties.PartyInvite](Gamend.Parties.PartyInvite.md): Ecto schema for the `party_invites` table.

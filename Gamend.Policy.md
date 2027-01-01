@@ -23,7 +23,8 @@ comes from the context that owns the rule rather than from a copy of it.
     have no hidden state to gate yet.
   * `:manage` — everything an owner does: edit, kick, moderate, and for a
     lobby move its `state`. Gamend does not split these, and this module
-    will not invent a split it cannot enforce.
+    will not invent a split it cannot enforce. A group's is its admins'; a
+    role that may do part of it is asked with `Gamend.Groups.can?/3`.
 
 An unknown action or a resource with no rule is `false`, never an error: a
 policy that raises turns a missing case into a 500 instead of a 403.

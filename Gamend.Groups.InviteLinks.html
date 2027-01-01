@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1704">
+    <meta name="project" content="gamend_core v1.1.1705">
 
 
-    <title>Gamend.Groups.InviteLinks — gamend_core v1.1.1704</title>
+    <title>Gamend.Groups.InviteLinks — gamend_core v1.1.1705</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-74CF2EA5.js"></script>
+    <script defer src="dist/sidebar_items-219F2EAB.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1704
+          v1.1.1705
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Groups.<wbr />InviteLinks</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1704)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1705)</small>
 
     </h1>
 
@@ -114,16 +114,17 @@ gamend_core
 
 
     <section id="moduledoc">
-<p>A group's invite link: an admin makes one, shares it anywhere, and whoever
+<p>A group's invite link: an admin, or a member whose role
+has the <code class="inline">invite</code> permission, makes one, shares it anywhere, and whoever
 opens it while signed in joins the group as a member, without an invite of
 their own or a request to approve. It works for every group type, hidden
 ones too, and is a pull, like a class code: the person chooses to join,
 nobody is added to anything.</p><p>One link per group. It lasts <code class="inline">link_days</code> (<code class="inline">GAMEND_GROUPS_LINK_DAYS</code>, 7 by
 default, 0 turns links off); making a new one replaces the old, which
-stops working at once, and an admin may turn it off. It also stops working
-when the admin who made it is no longer one, so a demoted or departed
-admin's link does not keep letting people in.</p><p>Joining through it takes the same room checks and <code class="inline">before_group_join</code>
-hook as any other join (source <code class="inline">&quot;invite_link&quot;</code>), and tells the admin who
+stops working at once, and anyone who may invite can turn it off. It also
+stops working when its maker may no longer invite, so the link of someone
+demoted or gone does not keep letting people in.</p><p>Joining through it takes the same room checks and <code class="inline">before_group_join</code>
+hook as any other join (source <code class="inline">&quot;invite_link&quot;</code>), and tells whoever
 made the link, as an accepted invite does.</p><p>Public API is re-exported by <a href="Gamend.Groups.html"><code class="inline">Gamend.Groups</code></a>.</p>
     </section>
 
@@ -148,7 +149,7 @@ made the link, as an accepted invite does.</p><p>Public API is re-exported by <a
       </div>
 
         <div class="summary-synopsis"><p>Make a group's link, replacing the one it had: a new token, lasting
-<code class="inline">link_days</code> from now. Admins only.</p></div>
+<code class="inline">link_days</code> from now. Takes the <code class="inline">invite</code> permission.</p></div>
 
     </div>
 
@@ -158,7 +159,7 @@ made the link, as an accepted invite does.</p><p>Public API is re-exported by <a
 
       </div>
 
-        <div class="summary-synopsis"><p>Turn a group's link off. Admins only.</p></div>
+        <div class="summary-synopsis"><p>Turn a group's link off. Takes the <code class="inline">invite</code> permission.</p></div>
 
     </div>
 
@@ -168,8 +169,8 @@ made the link, as an accepted invite does.</p><p>Public API is re-exported by <a
 
       </div>
 
-        <div class="summary-synopsis"><p>A group's link, while it works: not expired, links on, its maker still an
-admin. Nil otherwise. For the group's admins to show and copy.</p></div>
+        <div class="summary-synopsis"><p>A group's link, while it works: not expired, links on, its maker still
+allowed to invite. Nil otherwise. For those who may invite to show and copy.</p></div>
 
     </div>
 
@@ -180,8 +181,8 @@ admin. Nil otherwise. For the group's admins to show and copy.</p></div>
       </div>
 
         <div class="summary-synopsis"><p>The working link a token opens, its group preloaded, or nil: an unknown
-token, an expired or replaced link, and one whose maker is no longer an
-admin all read the same to whoever holds it.</p></div>
+token, an expired or replaced link, and one whose maker may no
+longer invite all read the same to whoever holds it.</p></div>
 
     </div>
 
@@ -243,7 +244,7 @@ hook's veto as <code class="inline">{:hook_rejected, reason}</code>.</p></div>
       <h1 class="signature" translate="no">create_invite_link(admin_id, group_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/invite_links.ex#L85" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/invite_links.ex#L87" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -261,7 +262,7 @@ hook's veto as <code class="inline">{:hook_rejected, reason}</code>.</p></div>
       </div>
 
 <p>Make a group's link, replacing the one it had: a new token, lasting
-<code class="inline">link_days</code> from now. Admins only.</p>
+<code class="inline">link_days</code> from now. Takes the <code class="inline">invite</code> permission.</p>
   </section>
 </section>
 <section class="detail" id="delete_invite_link/2">
@@ -274,7 +275,7 @@ hook's veto as <code class="inline">{:hook_rejected, reason}</code>.</p></div>
       <h1 class="signature" translate="no">delete_invite_link(admin_id, group_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/invite_links.ex#L117" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/invite_links.ex#L119" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -290,7 +291,7 @@ hook's veto as <code class="inline">{:hook_rejected, reason}</code>.</p></div>
 
       </div>
 
-<p>Turn a group's link off. Admins only.</p>
+<p>Turn a group's link off. Takes the <code class="inline">invite</code> permission.</p>
   </section>
 </section>
 <section class="detail" id="get_invite_link/1">
@@ -303,7 +304,7 @@ hook's veto as <code class="inline">{:hook_rejected, reason}</code>.</p></div>
       <h1 class="signature" translate="no">get_invite_link(group_id)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/invite_links.ex#L47" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/invite_links.ex#L49" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -318,8 +319,8 @@ hook's veto as <code class="inline">{:hook_rejected, reason}</code>.</p></div>
 
       </div>
 
-<p>A group's link, while it works: not expired, links on, its maker still an
-admin. Nil otherwise. For the group's admins to show and copy.</p>
+<p>A group's link, while it works: not expired, links on, its maker still
+allowed to invite. Nil otherwise. For those who may invite to show and copy.</p>
   </section>
 </section>
 <section class="detail" id="get_invite_link_by_token/1">
@@ -332,7 +333,7 @@ admin. Nil otherwise. For the group's admins to show and copy.</p>
       <h1 class="signature" translate="no">get_invite_link_by_token(token)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/invite_links.ex#L60" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/invite_links.ex#L62" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -348,8 +349,8 @@ admin. Nil otherwise. For the group's admins to show and copy.</p>
       </div>
 
 <p>The working link a token opens, its group preloaded, or nil: an unknown
-token, an expired or replaced link, and one whose maker is no longer an
-admin all read the same to whoever holds it.</p>
+token, an expired or replaced link, and one whose maker may no
+longer invite all read the same to whoever holds it.</p>
   </section>
 </section>
 <section class="detail" id="join_by_invite_link/2">
@@ -362,7 +363,7 @@ admin all read the same to whoever holds it.</p>
       <h1 class="signature" translate="no">join_by_invite_link(user_id, token)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/invite_links.ex#L143" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/invite_links.ex#L145" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -396,7 +397,7 @@ hook's veto as <code class="inline">{:hook_rejected, reason}</code>.</p>
       <h1 class="signature" translate="no">link_days()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/invite_links.ex#L36" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/invite_links.ex#L38" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -424,7 +425,7 @@ hook's veto as <code class="inline">{:hook_rejected, reason}</code>.</p>
       <h1 class="signature" translate="no">links?()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/invite_links.ex#L40" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/invite_links.ex#L42" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -451,9 +452,9 @@ hook's veto as <code class="inline">{:hook_rejected, reason}</code>.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1704">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1705">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1704">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1705">Hex Preview</a>
 
             </span>
 

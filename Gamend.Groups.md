@@ -48,6 +48,15 @@ of them at random, and forms start a new group from a random title and icon
     # Admin approves a join request
     {:ok, member} = Groups.approve_join_request(admin_id, request.id)
 
+## Roles
+
+A member is an `admin` (everything), a `member` (nothing), or has a role the
+host or a plugin declares between them, a name for a set of permissions
+(`Gamend.Groups.Roles`, `Gamend.Groups.GroupPermission`). What a user may do
+is asked with `can?/3`, never by comparing a role to `admin`. Anyone but an
+admin acts only on members ranked below them, and gives only roles ranked
+below their own. A group always has an admin.
+
 ## PubSub Events
 
 - `"groups"` topic, every group whatever its type, so each event says whether
@@ -62,8 +71,9 @@ of them at random, and forms start a new group from a random title and icon
   - `{:member_joined, group_id, user_id}`
   - `{:member_left, group_id, user_id}`
   - `{:member_kicked, group_id, user_id}`
-  - `{:member_promoted, group_id, user_id}`
-  - `{:member_demoted, group_id, user_id}`
+  - `{:member_role_changed, group_id, user_id, role}`, every change of role
+  - `{:member_promoted, group_id, user_id}`, with it when they became an admin
+  - `{:member_demoted, group_id, user_id}`, with it when they were one
   - `{:group_updated, group}`
   - `{:group_deleted, group_id}`
   - `{:join_request_created, group_id, user_id}`
@@ -91,6 +101,23 @@ Accept a pending group invite by invite id (recipient only).
 ```
 
 Admin-level delete (no membership check, for server admins).
+
+# `admin_set_member_role`
+
+```elixir
+@spec admin_set_member_role(Ecto.UUID.t(), Ecto.UUID.t(), String.t()) ::
+  {:ok, Gamend.Groups.GroupMember.t()}
+  | {:error,
+     :not_member
+     | :unknown_role
+     | :already_has_role
+     | :last_admin
+     | {:hook_rejected, term()}
+     | Ecto.Changeset.t()}
+```
+
+Give a member a role as the server's operator: no membership or rank is
+asked. The last admin stays one.
 
 # `admin_update_group`
 
@@ -130,6 +157,21 @@ Batch count members for a list of group IDs. Returns a map of group_id => count.
 
 Broadcast a presence event (e.g. member_online, member_updated) to a group topic.
 
+# `can?`
+
+```elixir
+@spec can?(
+  Gamend.Accounts.User.t() | Ecto.UUID.t() | nil,
+  Gamend.Groups.Group.t() | Ecto.UUID.t() | nil,
+  Gamend.Groups.GroupPermission.t()
+) :: boolean()
+```
+
+Whether `user` may do one thing in `group`: their role there has the
+permission (`Gamend.Groups.GroupPermission`). False for anyone not in it.
+
+Acting on a member takes the rank too: `check_can_act_on/4`.
+
 # `can_manage_group?`
 
 ```elixir
@@ -139,7 +181,9 @@ Broadcast a presence event (e.g. member_online, member_updated) to a group topic
 ) :: boolean()
 ```
 
-Whether `user` holds authority over `group` — its admin members, nobody else.
+Whether `user` holds full authority over `group` — its admin members, nobody
+else. For one action ask `can?/3`, which a role between admin and member
+may allow.
 
 Subject first, resource second, like every other `can_*?` predicate (see
 `Gamend.Policy`). Both arguments take a struct or a bare id.
@@ -177,6 +221,23 @@ Return a changeset for tracking group changes (admin edit forms).
 
 A new group's form to start from: a random title (`random_title/0`), the
 slug made from it, and a random icon of the site's (`Gamend.Icons.random/0`).
+
+# `check_can_act_on`
+
+```elixir
+@spec check_can_act_on(
+  Ecto.UUID.t(),
+  Ecto.UUID.t(),
+  Ecto.UUID.t(),
+  Gamend.Groups.GroupPermission.t()
+) ::
+  :ok | {:error, :not_admin | :not_member | :outranked}
+```
+
+Checks that a user may do one thing to a member of a group: the permission,
+and a rank above theirs. `:ok`, or the reason not: `:not_admin` without the
+permission, `:not_member` for a target who is not in the group, `:outranked`
+for one ranked as high. Themselves included: an admin is told `:ok`.
 
 # `count_all_groups`
 
@@ -322,8 +383,9 @@ Decline a pending group invite by invite id (recipient only).
      :not_found | :not_admin | {:hook_rejected, term()} | Ecto.Changeset.t()}
 ```
 
-Delete a group. Any of its admins can, members or not: everyone in it is
-removed with it and told, as a kick tells one member.
+Delete a group. Takes the `delete` permission, and the group may have
+members: everyone in it is removed with it and told, as a kick tells one
+member.
 
 # `delete_invite_link`
 
@@ -337,10 +399,12 @@ Turn a group's invite link off. Admins only.
 
 ```elixir
 @spec demote_member(Ecto.UUID.t(), Ecto.UUID.t(), Ecto.UUID.t()) ::
-  {:ok, Gamend.Groups.GroupMember.t()} | {:error, atom()}
+  {:ok, Gamend.Groups.GroupMember.t()}
+  | {:error, atom() | {:hook_rejected, term()}}
 ```
 
-Demote an admin to member. Only admins can demote other admins.
+Make an admin, or a member with a declared role, a plain member:
+`set_member_role/4` with `member`.
 
 # `fixed_max_members`
 
@@ -539,13 +603,15 @@ Join a public group directly. Returns error for private/hidden groups.
   | {:error,
      :not_admin
      | :cannot_kick_self
+     | :outranked
      | :last_admin
      | :not_member
      | {:hook_rejected, term()}
      | Ecto.Changeset.t()}
 ```
 
-Kick a member from the group. Only admins can kick.
+Kick a member from the group. Takes the `kick` permission, and a rank above
+the member's.
 
 # `leave_group`
 
@@ -698,14 +764,27 @@ message.
 
 Returns `{:ok, count}` with the number of notifications sent.
 
+# `permissions`
+
+```elixir
+@spec permissions(
+  Gamend.Accounts.User.t() | Ecto.UUID.t() | nil,
+  Gamend.Groups.Group.t() | Ecto.UUID.t() | nil
+) :: [Gamend.Groups.GroupPermission.t()]
+```
+
+What `user` may do in `group`; `[]` for anyone not in it.
+
 # `promote_member`
 
 ```elixir
 @spec promote_member(Ecto.UUID.t(), Ecto.UUID.t(), Ecto.UUID.t()) ::
-  {:ok, Gamend.Groups.GroupMember.t()} | {:error, atom()}
+  {:ok, Gamend.Groups.GroupMember.t()}
+  | {:error, atom() | {:hook_rejected, term()}}
 ```
 
-Promote a member to admin. Only admins can promote.
+Make a member an admin: `set_member_role/4` with `admin`, which only an
+admin may give.
 
 # `random_title`
 
@@ -733,6 +812,25 @@ Reject a pending join request. Admin only.
 ```
 
 Request to join a private group. Creates a pending join request.
+
+# `roles`
+
+```elixir
+@spec roles() :: [Gamend.Groups.Roles.role()]
+```
+
+The roles a member of any group can have, highest first: `admin`, the
+declared ones, `member` (`Gamend.Groups.Roles`).
+
+# `roles_in`
+
+```elixir
+@spec roles_in([Ecto.UUID.t()], Ecto.UUID.t()) :: %{
+  required(Ecto.UUID.t()) =&gt; String.t()
+}
+```
+
+A user's role in each of these groups they are in: `%{group_id => role}`.
 
 # `search_invitable_users`
 
@@ -769,7 +867,31 @@ Separate from `update_group/3` because that one deliberately drops an
 icons. The URL here does not come from the caller: it is produced by
 `GamendWeb.Uploads.confirm/5` after the stored object has been re-read,
 size-checked and content-sniffed, so this path is the only way an uploaded
-icon is ever set. Admin rights are still required.
+icon is ever set. The `edit` permission is still required.
+
+# `set_member_role`
+
+```elixir
+@spec set_member_role(Ecto.UUID.t(), Ecto.UUID.t(), Ecto.UUID.t(), String.t()) ::
+  {:ok, Gamend.Groups.GroupMember.t()}
+  | {:error,
+     :not_admin
+     | :not_member
+     | :outranked
+     | :unknown_role
+     | :cannot_change_own_role
+     | :already_has_role
+     | :last_admin
+     | {:hook_rejected, term()}
+     | Ecto.Changeset.t()}
+```
+
+Give a member a role: `admin`, `member`, or one the host or a plugin
+declares (`roles/0`).
+
+Takes the `manage_roles` permission. An admin may give anyone else any role;
+anybody else only a member ranked below them, and only a role ranked below
+their own. Nobody changes their own, and the last admin stays one.
 
 # `shared_group_member?`
 
@@ -826,7 +948,7 @@ Unsubscribe from a specific group's events.
      | Ecto.Changeset.t()}
 ```
 
-Update group settings. Only admins can update.
+Update group settings. Takes the `edit` permission.
 Cannot lower max_members below current member count.
 
 # `user_group_ids`

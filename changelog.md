@@ -1,3 +1,7 @@
+# January 2027
+
+- [added] A game can give its groups roles between admin and member, a vice leader for one, each with its own permissions: edit, invite, answer join requests, kick, mute, manage roles, delete. Members get them on the group's page, from a client or in Admin → Groups. **Hosts:** declare them with `group_roles/0`; with none, groups work as before.
+
 # December 2026
 
 - [added] A product can be bought again and again, each purchase its own and refunded alone (`per_subject: "purchase"`), also through the App Store and Google Play.

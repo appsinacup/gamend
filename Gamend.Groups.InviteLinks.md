@@ -1,7 +1,8 @@
 # `Gamend.Groups.InviteLinks`
 [🔗](https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/groups/invite_links.ex#L1)
 
-A group's invite link: an admin makes one, shares it anywhere, and whoever
+A group's invite link: an admin, or a member whose role
+has the `invite` permission, makes one, shares it anywhere, and whoever
 opens it while signed in joins the group as a member, without an invite of
 their own or a request to approve. It works for every group type, hidden
 ones too, and is a pull, like a class code: the person chooses to join,
@@ -9,12 +10,12 @@ nobody is added to anything.
 
 One link per group. It lasts `link_days` (`GAMEND_GROUPS_LINK_DAYS`, 7 by
 default, 0 turns links off); making a new one replaces the old, which
-stops working at once, and an admin may turn it off. It also stops working
-when the admin who made it is no longer one, so a demoted or departed
-admin's link does not keep letting people in.
+stops working at once, and anyone who may invite can turn it off. It also
+stops working when its maker may no longer invite, so the link of someone
+demoted or gone does not keep letting people in.
 
 Joining through it takes the same room checks and `before_group_join`
-hook as any other join (source `"invite_link"`), and tells the admin who
+hook as any other join (source `"invite_link"`), and tells whoever
 made the link, as an accepted invite does.
 
 Public API is re-exported by `Gamend.Groups`.
@@ -28,7 +29,7 @@ Public API is re-exported by `Gamend.Groups`.
 ```
 
 Make a group's link, replacing the one it had: a new token, lasting
-`link_days` from now. Admins only.
+`link_days` from now. Takes the `invite` permission.
 
 # `delete_invite_link`
 
@@ -37,7 +38,7 @@ Make a group's link, replacing the one it had: a new token, lasting
   :ok | {:error, :links_off | :not_found | :not_admin}
 ```
 
-Turn a group's link off. Admins only.
+Turn a group's link off. Takes the `invite` permission.
 
 # `get_invite_link`
 
@@ -45,8 +46,8 @@ Turn a group's link off. Admins only.
 @spec get_invite_link(Ecto.UUID.t()) :: Gamend.Groups.GroupInviteLink.t() | nil
 ```
 
-A group's link, while it works: not expired, links on, its maker still an
-admin. Nil otherwise. For the group's admins to show and copy.
+A group's link, while it works: not expired, links on, its maker still
+allowed to invite. Nil otherwise. For those who may invite to show and copy.
 
 # `get_invite_link_by_token`
 
@@ -55,8 +56,8 @@ admin. Nil otherwise. For the group's admins to show and copy.
 ```
 
 The working link a token opens, its group preloaded, or nil: an unknown
-token, an expired or replaced link, and one whose maker is no longer an
-admin all read the same to whoever holds it.
+token, an expired or replaced link, and one whose maker may no
+longer invite all read the same to whoever holds it.
 
 # `join_by_invite_link`
 

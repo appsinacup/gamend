@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1704">
+    <meta name="project" content="gamend_core v1.1.1705">
 
 
-    <title>API Reference — gamend_core v1.1.1704</title>
+    <title>API Reference — gamend_core v1.1.1705</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-74CF2EA5.js"></script>
+    <script defer src="dist/sidebar_items-219F2EAB.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1704
+          v1.1.1705
         </div>
       </div>
     </div>
@@ -92,7 +92,7 @@ gamend_core
 
 <div id="top-content">
   <div class="heading-with-actions top-heading">
-    <h1>API Reference <small class="app-vsn">gamend_core v#1.1.1704</small></h1>
+    <h1>API Reference <small class="app-vsn">gamend_core v#1.1.1705</small></h1>
 <a href="api-reference.md" title="Copy Markdown (hold Ctrl/Cmd and click it to open as Markdown)" class="copy-markdown icon-action" rel="help">
   <i class="ri-markdown-line" aria-hidden="true"></i>
   <span class="sr-only">Copy Markdown</span>
@@ -1398,11 +1398,21 @@ leaving, kicking, promoting/demoting members, and handling join requests.</p></d
 </div>
 <div class="summary-row">
   <div class="summary-signature">
+    <a href="Gamend.Groups.GroupPermission.html" translate="no">Gamend.<wbr />Groups.<wbr />GroupPermission</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>What a role lets a member do in their group (<a href="Gamend.Groups.Roles.html"><code class="inline">Gamend.Groups.Roles</code></a>).</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
     <a href="Gamend.Groups.GroupRole.html" translate="no">Gamend.<wbr />Groups.<wbr />GroupRole</a>
 
   </div>
 
-    <div class="summary-synopsis"><p>A member's role in a group: <code class="inline">group_members.role</code>.</p></div>
+    <div class="summary-synopsis"><p>The roles every server has: <code class="inline">group_members.role</code> is one of these, or one a
+host or plugin declares between them (<a href="Gamend.Groups.Roles.html"><code class="inline">Gamend.Groups.Roles</code></a>).</p></div>
 
 </div>
 <div class="summary-row">
@@ -1420,7 +1430,8 @@ leaving, kicking, promoting/demoting members, and handling join requests.</p></d
 
   </div>
 
-    <div class="summary-synopsis"><p>A group's invite link: an admin makes one, shares it anywhere, and whoever
+    <div class="summary-synopsis"><p>A group's invite link: an admin, or a member whose role
+has the <code class="inline">invite</code> permission, makes one, shares it anywhere, and whoever
 opens it while signed in joins the group as a member, without an invite of
 their own or a request to approve. It works for every group type, hidden
 ones too, and is a pull, like a class code: the person chooses to join,
@@ -1463,6 +1474,15 @@ listing/counting pending invites.</p></div>
 
     <div class="summary-synopsis"><p>Join requests for private groups: requesting, listing, approving,
 rejecting, and cancelling.</p></div>
+
+</div>
+<div class="summary-row">
+  <div class="summary-signature">
+    <a href="Gamend.Groups.Roles.html" translate="no">Gamend.<wbr />Groups.<wbr />Roles</a>
+
+  </div>
+
+    <div class="summary-synopsis"><p>The roles a group's members can have, highest first.</p></div>
 
 </div>
 <div class="summary-row">
@@ -3957,9 +3977,9 @@ marker that accepts one.</p></div>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1704">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1705">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1704">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1705">Hex Preview</a>
 
             </span>
 

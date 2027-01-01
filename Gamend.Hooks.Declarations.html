@@ -5,14 +5,14 @@
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="generator" content="ExDoc v0.40.5">
-    <meta name="project" content="gamend_core v1.1.1704">
+    <meta name="project" content="gamend_core v1.1.1705">
 
 
-    <title>Gamend.Hooks.Declarations — gamend_core v1.1.1704</title>
+    <title>Gamend.Hooks.Declarations — gamend_core v1.1.1705</title>
 
     <link rel="stylesheet" href="dist/html-elixir-RXHHCTJW.css" />
 
-    <script defer src="dist/sidebar_items-74CF2EA5.js"></script>
+    <script defer src="dist/sidebar_items-219F2EAB.js"></script>
     <script defer src="docs_config.js"></script>
     <script defer src="dist/html-LBCGAQQV.js"></script>
 
@@ -37,7 +37,7 @@
 gamend_core
         </a>
         <div class="sidebar-projectVersion" translate="no">
-          v1.1.1704
+          v1.1.1705
         </div>
       </div>
     </div>
@@ -94,7 +94,7 @@ gamend_core
   <div class="heading-with-actions top-heading">
     <h1>
       <span translate="no">Gamend.<wbr />Hooks.<wbr />Declarations</span> 
-      <small class="app-vsn" translate="no">(gamend_core v1.1.1704)</small>
+      <small class="app-vsn" translate="no">(gamend_core v1.1.1705)</small>
 
     </h1>
 
@@ -131,12 +131,19 @@ they are picked up at load:</p><pre><code class="makeup elixir" translate="no"><
 
 </span><span class="kd">def</span><span class="w"> </span><span class="nf">env_vars</span><span class="w"> </span><span class="k" data-group-id="group-7">do</span><span class="w">
   </span><span class="p" data-group-id="group-8">[</span><span class="p" data-group-id="group-9">%{</span><span class="ss">name</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;MYGAME_DIFFICULTY&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">default</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;normal&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">description</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Global difficulty&quot;</span><span class="p" data-group-id="group-9">}</span><span class="p" data-group-id="group-8">]</span><span class="w">
-</span><span class="k" data-group-id="group-7">end</span></code></pre><p><a href="#notification_types/0"><code class="inline">notification_types/0</code></a> is <strong>enforced</strong>: <a href="Gamend.Notifications.html"><code class="inline">Gamend.Notifications</code></a> rejects a
+</span><span class="k" data-group-id="group-7">end</span><span class="w">
+
+</span><span class="kd">def</span><span class="w"> </span><span class="nf">group_roles</span><span class="w"> </span><span class="k" data-group-id="group-10">do</span><span class="w">
+  </span><span class="p" data-group-id="group-11">[</span><span class="p" data-group-id="group-12">%{</span><span class="ss">name</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;vice_leader&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">label</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Vice leader&quot;</span><span class="p">,</span><span class="w"> </span><span class="ss">permissions</span><span class="p">:</span><span class="w"> </span><span class="sx">~w(approve_requests invite)</span><span class="p" data-group-id="group-12">}</span><span class="p" data-group-id="group-11">]</span><span class="w">
+</span><span class="k" data-group-id="group-10">end</span></code></pre><p><a href="#notification_types/0"><code class="inline">notification_types/0</code></a> is <strong>enforced</strong>: <a href="Gamend.Notifications.html"><code class="inline">Gamend.Notifications</code></a> rejects a
 notification whose <code class="inline">metadata[&quot;type&quot;]</code> is not declared by core or a plugin, so
 a client is never sent a code nobody documented. The other two are
 declarations only — a plugin can always read an env var directly, and events
 are validated at the push site — but they make the admin runtime page tell
-the whole truth instead of only core's half.</p>
+the whole truth instead of only core's half.</p><p><a href="#group_roles/0"><code class="inline">group_roles/0</code></a> is enforced too: the roles between <code class="inline">admin</code> and <code class="inline">member</code> a
+group's members can have, highest first (<a href="Gamend.Groups.Roles.html"><code class="inline">Gamend.Groups.Roles</code></a>). A host app
+may declare them as well, from <code class="inline">:hooks_module</code> or a module of
+<code class="inline">:host_hook_modules</code>; its roles rank above a plugin's.</p>
     </section>
 
 </div>
@@ -148,6 +155,20 @@ the whole truth instead of only core's half.</p>
       </a>
       <span class="text">Summary</span>
     </h2>
+<div class="summary-types summary">
+  <h3>
+    <a href="#types">Types</a>
+  </h3>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#t:group_role/0" data-no-tooltip="" translate="no">group_role()</a>
+
+      </div>
+
+    </div>
+
+</div>
 <div class="summary-functions summary">
   <h3>
     <a href="#functions">Functions</a>
@@ -170,6 +191,16 @@ the whole truth instead of only core's half.</p>
       </div>
 
         <div class="summary-synopsis"><p>Env vars declared by plugins, each <code class="inline">%{name:, default:, type:, description:, secret:, plugin:}</code>. <code class="inline">secret</code> is the plugin's <code class="inline">secret: true</code>, false otherwise.</p></div>
+
+    </div>
+
+    <div class="summary-row">
+      <div class="summary-signature">
+        <a href="#group_roles/0" data-no-tooltip="" translate="no">group_roles()</a>
+
+      </div>
+
+        <div class="summary-synopsis"><p>Group roles declared by the host and its plugins, highest first.</p></div>
 
     </div>
 
@@ -218,6 +249,51 @@ the whole truth instead of only core's half.</p>
   </section>
 
 
+  <section id="types" class="details-list">
+    <h2 class="section-heading">
+      <a class="hover-link" href="#types">
+        <i class="ri-link-m" aria-hidden="true"></i>
+      </a>
+      <span class="text">Types</span>
+    </h2>
+
+    <div class="types-list">
+<section class="detail" id="t:group_role/0">
+
+  <div class="detail-header">
+    <a href="#t:group_role/0" class="detail-link" data-no-tooltip="" aria-label="Link to this type">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">group_role()</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks/declarations.ex#L60" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@type</span> group_role() :: %{
+  name: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
+  label: <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>(),
+  permissions: [<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()]
+}</pre>
+
+      </div>
+
+
+  </section>
+</section>
+
+    </div>
+  </section>
+
   <section id="functions" class="details-list">
     <h2 class="section-heading">
       <a class="hover-link" href="#functions">
@@ -237,7 +313,7 @@ the whole truth instead of only core's half.</p>
       <h1 class="signature" translate="no">all()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks/declarations.ex#L46" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks/declarations.ex#L70" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -252,7 +328,8 @@ the whole truth instead of only core's half.</p>
   notification_types: %{required(<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) =&gt; <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()},
   realtime_events: %{required(<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) =&gt; <a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()},
   realtime_schemas: %{required(<a href="https://elixir.hexdocs.pm/String.html#t:t/0">String.t</a>()) =&gt; <a href="https://elixir.hexdocs.pm/typespecs.html#built-in-types">module</a>()},
-  env_vars: [<a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()]
+  env_vars: [<a href="https://elixir.hexdocs.pm/typespecs.html#basic-types">map</a>()],
+  group_roles: [<a href="#t:group_role/0">group_role</a>()]
 }</pre>
 
       </div>
@@ -270,7 +347,7 @@ the whole truth instead of only core's half.</p>
       <h1 class="signature" translate="no">env_vars()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks/declarations.ex#L65" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks/declarations.ex#L89" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -288,6 +365,34 @@ the whole truth instead of only core's half.</p>
 <p>Env vars declared by plugins, each <code class="inline">%{name:, default:, type:, description:, secret:, plugin:}</code>. <code class="inline">secret</code> is the plugin's <code class="inline">secret: true</code>, false otherwise.</p>
   </section>
 </section>
+<section class="detail" id="group_roles/0">
+
+  <div class="detail-header">
+    <a href="#group_roles/0" class="detail-link" data-no-tooltip="" aria-label="Link to this function">
+      <i class="ri-link-m" aria-hidden="true"></i>
+    </a>
+    <div class="heading-with-actions">
+      <h1 class="signature" translate="no">group_roles()</h1>
+
+
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks/declarations.ex#L93" class="icon-action" rel="help nofollow" aria-label="View Source">
+          <i class="ri-code-s-slash-line" aria-hidden="true"></i>
+        </a>
+
+    </div>
+  </div>
+
+  <section class="docstring">
+
+      <div class="specs">
+
+          <pre translate="no"><span class="attribute">@spec</span> group_roles() :: [<a href="#t:group_role/0">group_role</a>()]</pre>
+
+      </div>
+
+<p>Group roles declared by the host and its plugins, highest first.</p>
+  </section>
+</section>
 <section class="detail" id="notification_types/0">
 
   <div class="detail-header">
@@ -298,7 +403,7 @@ the whole truth instead of only core's half.</p>
       <h1 class="signature" translate="no">notification_types()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks/declarations.ex#L50" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks/declarations.ex#L74" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -326,7 +431,7 @@ the whole truth instead of only core's half.</p>
       <h1 class="signature" translate="no">realtime_events()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks/declarations.ex#L54" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks/declarations.ex#L78" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -354,7 +459,7 @@ the whole truth instead of only core's half.</p>
       <h1 class="signature" translate="no">realtime_schemas()</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks/declarations.ex#L58" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks/declarations.ex#L82" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -382,7 +487,7 @@ the whole truth instead of only core's half.</p>
       <h1 class="signature" translate="no">refresh(plugins)</h1>
 
 
-        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks/declarations.ex#L69" class="icon-action" rel="help nofollow" aria-label="View Source">
+        <a href="https://github.com/appsinacup/gamend/blob/v1.0.7/lib/gamend/hooks/declarations.ex#L97" class="icon-action" rel="help nofollow" aria-label="View Source">
           <i class="ri-code-s-slash-line" aria-hidden="true"></i>
         </a>
 
@@ -409,9 +514,9 @@ the whole truth instead of only core's half.</p>
         <p>
 
             <span class="line">
-              <a href="https://hex.pm/packages/gamend_core/1.1.1704">Hex Package</a>
+              <a href="https://hex.pm/packages/gamend_core/1.1.1705">Hex Package</a>
 
-              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1704">Hex Preview</a>
+              <a href="https://preview.hex.pm/preview/gamend_core/1.1.1705">Hex Preview</a>
 
             </span>
 

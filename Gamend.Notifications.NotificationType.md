@@ -44,6 +44,9 @@ Every value.
 # `group_deleted`
 *macro* 
 
+# `group_demoted`
+*macro* 
+
 # `group_invite`
 *macro* 
 
@@ -54,6 +57,12 @@ Every value.
 *macro* 
 
 # `group_join_request_rejected`
+*macro* 
+
+# `group_promoted`
+*macro* 
+
+# `group_role_changed`
 *macro* 
 
 # `lobby_kicked`

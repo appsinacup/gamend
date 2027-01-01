@@ -14,7 +14,7 @@ Public API is re-exported by `Gamend.Groups`.
   | {:error, atom() | {:hook_rejected, term()} | Ecto.Changeset.t()}
 ```
 
-Approve a pending join request. Admin only.
+Approve a pending join request. Takes the `approve_requests` permission.
 
 # `cancel_join_request`
 
@@ -46,7 +46,7 @@ Count the pending join requests a user has sent.
   {:ok, [Gamend.Groups.GroupJoinRequest.t()]} | {:error, atom()}
 ```
 
-List pending join requests for a group (admin only).
+List pending join requests for a group (takes `approve_requests`).
 
 # `list_user_pending_requests`
 
@@ -67,7 +67,7 @@ to `Gamend.Query.unpaginated_limit/0`.
   {:ok, Gamend.Groups.GroupJoinRequest.t()} | {:error, atom()}
 ```
 
-Reject a pending join request. Admin only.
+Reject a pending join request. Takes the `approve_requests` permission.
 
 # `request_join`
 

@@ -7,9 +7,10 @@ Tracks which users belong to which groups and their role within the group.
 
 ## Roles
 
-- `"admin"` – can kick members, rename group, change settings, approve
-  join requests, promote/demote members
+- `"admin"` – has every permission: edit the group, invite, approve join
+  requests, kick, mute, change roles, delete
 - `"member"` – regular participant
+- any role a host or plugin declares between the two (`Gamend.Groups.Roles`)
 
 # `t`
 

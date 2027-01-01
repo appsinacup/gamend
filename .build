@@ -128,6 +128,7 @@ Gamend.Groups.GroupInviteLink.html
 Gamend.Groups.GroupInviteStatus.html
 Gamend.Groups.GroupJoinRequest.html
 Gamend.Groups.GroupMember.html
+Gamend.Groups.GroupPermission.html
 Gamend.Groups.GroupRole.html
 Gamend.Groups.GroupType.html
 Gamend.Groups.InviteLinks.html
@@ -135,6 +136,7 @@ Gamend.Groups.Invites.html
 Gamend.Groups.JoinOutcome.html
 Gamend.Groups.JoinRequestStatus.html
 Gamend.Groups.JoinRequests.html
+Gamend.Groups.Roles.html
 Gamend.Groups.html
 Gamend.HTTP.html
 Gamend.Hooks.Declarations.html
@@ -403,8 +405,8 @@ dist/lato-latin-700-normal-2XVSBPG4.woff2
 dist/lato-latin-ext-400-normal-N27NCBWW.woff2
 dist/lato-latin-ext-700-normal-Q2L5DVMW.woff2
 dist/remixicon-ZWU5GQ4X.woff2
-dist/search_data-D3792740.js
-dist/sidebar_items-74CF2EA5.js
+dist/search_data-B9E101E3.js
+dist/sidebar_items-219F2EAB.js
 index.html
 readme.html
 search.html

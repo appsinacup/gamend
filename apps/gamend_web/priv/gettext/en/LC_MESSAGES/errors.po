@@ -10,6 +10,8 @@ msgid ""
 msgstr "Language: en\n"
 
 # From Ecto.Changeset.cast/4
+#: lib/gamend_web/live/user_live/login.ex:114
+#, elixir-autogen
 msgid "can't be blank"
 msgstr "can't be blank"
 
@@ -118,22 +120,17 @@ msgstr "does not exist"
 msgid "does not match password"
 msgstr "does not match password"
 
-#: lib/gamend_web/i18n/errors_catalog.ex:22
-#, elixir-autogen, elixir-format
-msgid "must be lowercase alphanumeric with underscores"
-msgstr "must be lowercase alphanumeric with underscores"
-
 #: lib/gamend_web/i18n/errors_catalog.ex:23
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "must look like name@example.com"
 
-#: lib/gamend_web/i18n/errors_catalog.ex
+#: lib/gamend_web/i18n/errors_catalog.ex:22
 #, elixir-autogen, elixir-format
 msgid "lowercase letters and digits, joined by - or _"
 msgstr ""
 
-#: lib/gamend_web/i18n/errors_catalog.ex
+#: lib/gamend_web/i18n/errors_catalog.ex:25
 #, elixir-autogen, elixir-format
 msgid "English letters, digits, spaces and symbols only"
 msgstr "English letters, digits, spaces and symbols only"

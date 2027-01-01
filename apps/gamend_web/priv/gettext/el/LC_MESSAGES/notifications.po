@@ -11,33 +11,33 @@ msgstr ""
 "Language: el\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/gamend_web/live/notifications_live.ex:538
+#: lib/gamend_web/live/notifications_live.ex:605
 #, elixir-autogen, elixir-format
 msgid "New message in party"
 msgstr "Νέο μήνυμα στην παρέα"
 
-#: lib/gamend_web/live/notifications_live.ex:552
-#: lib/gamend_web/live/notifications_live.ex:557
+#: lib/gamend_web/live/notifications_live.ex:619
+#: lib/gamend_web/live/notifications_live.ex:624
 #, elixir-autogen, elixir-format
 msgid "New messages from %{name}"
 msgstr "Νέα μηνύματα από %{name}"
 
-#: lib/gamend_web/live/notifications_live.ex:536
+#: lib/gamend_web/live/notifications_live.ex:603
 #, elixir-autogen, elixir-format
 msgid "New messages from friends"
 msgstr "Νέα μηνύματα από φίλους"
 
-#: lib/gamend_web/live/notifications_live.ex:546
+#: lib/gamend_web/live/notifications_live.ex:613
 #, elixir-autogen, elixir-format
 msgid "Quest completed: %{name}"
 msgstr "Η αποστολή ολοκληρώθηκε: %{name}"
 
-#: lib/gamend_web/live/notifications_live.ex:544
+#: lib/gamend_web/live/notifications_live.ex:611
 #, elixir-autogen, elixir-format
 msgid "Achievement unlocked: %{name}"
 msgstr "Νέο επίτευγμα: %{name}"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:35
+#: lib/gamend_web/i18n/notification_types_catalog.ex:36
 #, elixir-autogen, elixir-format
 msgid "A chat report is waiting for a moderator"
 msgstr "Μια αναφορά συνομιλίας περιμένει συντονιστή"
@@ -77,32 +77,32 @@ msgstr "Ένα αίτημα συμμετοχής σε ομάδα απορρίφ�
 msgid "A group you were in was deleted"
 msgstr "Μια ομάδα στην οποία ήσουν διαγράφηκε"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:37
+#: lib/gamend_web/i18n/notification_types_catalog.ex:38
 #, elixir-autogen, elixir-format
 msgid "A moderator sent a warning"
 msgstr "Ένας συντονιστής έστειλε προειδοποίηση"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:27
+#: lib/gamend_web/i18n/notification_types_catalog.ex:28
 #, elixir-autogen, elixir-format
 msgid "A party invite was accepted"
 msgstr "Μια πρόσκληση σε παρέα έγινε δεκτή"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:28
+#: lib/gamend_web/i18n/notification_types_catalog.ex:29
 #, elixir-autogen, elixir-format
 msgid "A party invite was declined"
 msgstr "Μια πρόσκληση σε παρέα απορρίφθηκε"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:39
+#: lib/gamend_web/i18n/notification_types_catalog.ex:40
 #, elixir-autogen, elixir-format
 msgid "A quest or achievement was completed"
 msgstr "Ολοκληρώθηκε μια αποστολή ή ένα επίτευγμα"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:40
+#: lib/gamend_web/i18n/notification_types_catalog.ex:41
 #, elixir-autogen, elixir-format
 msgid "A report is waiting for review"
 msgstr "Μια αναφορά περιμένει έλεγχο"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:36
+#: lib/gamend_web/i18n/notification_types_catalog.ex:37
 #, elixir-autogen, elixir-format
 msgid "A report you filed was reviewed"
 msgstr "Μια αναφορά που υπέβαλες εξετάστηκε"
@@ -122,42 +122,43 @@ msgstr "Ανάθεση άλλου ρόλου σε ομάδα"
 msgid "Invited to a group"
 msgstr "Πρόσκληση σε ομάδα"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:26
+#: lib/gamend_web/i18n/notification_types_catalog.ex:27
 #, elixir-autogen, elixir-format
 msgid "Invited to a party"
 msgstr "Πρόσκληση σε παρέα"
 
-#: lib/gamend_web/live/notifications_live.ex:83
+#: lib/gamend_web/live/notifications_live.ex:103
 #, elixir-autogen, elixir-format
 msgid "Load more"
 msgstr "Φόρτωση περισσότερων"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:38
+#: lib/gamend_web/i18n/notification_types_catalog.ex:39
 #, elixir-autogen, elixir-format
 msgid "Muted in chat"
 msgstr "Σίγαση στη συνομιλία"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:31
+#: lib/gamend_web/i18n/notification_types_catalog.ex:32
 #, elixir-autogen, elixir-format
 msgid "New direct messages from friends"
 msgstr "Νέα άμεσα μηνύματα από φίλους"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:32
+#: lib/gamend_web/i18n/notification_types_catalog.ex:33
 #, elixir-autogen, elixir-format
 msgid "New messages in a group chat"
 msgstr "Νέα μηνύματα σε συνομιλία ομάδας"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:33
+#: lib/gamend_web/i18n/notification_types_catalog.ex:34
 #, elixir-autogen, elixir-format
 msgid "New messages in your lobby chat"
 msgstr "Νέα μηνύματα στη συνομιλία της αίθουσας αναμονής"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:34
+#: lib/gamend_web/i18n/notification_types_catalog.ex:35
 #, elixir-autogen, elixir-format
 msgid "New messages in your party chat"
 msgstr "Νέα μηνύματα στη συνομιλία της παρέας"
 
-#: lib/gamend_web/live/notifications_live.ex:488
+#: lib/gamend_web/live/notifications_live.ex:566
+#: lib/gamend_web/notification_email.ex:45
 #, elixir-autogen, elixir-format
 msgid "Other"
 msgstr "Άλλα"
@@ -172,12 +173,12 @@ msgstr "Προαγωγή μέσα σε ομάδα"
 msgid "Removed from a group"
 msgstr "Αφαίρεση από ομάδα"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:30
+#: lib/gamend_web/i18n/notification_types_catalog.ex:31
 #, elixir-autogen, elixir-format
 msgid "Removed from a lobby"
 msgstr "Αφαίρεση από αίθουσα αναμονής"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:29
+#: lib/gamend_web/i18n/notification_types_catalog.ex:30
 #, elixir-autogen, elixir-format
 msgid "Removed from a party"
 msgstr "Αφαίρεση από παρέα"
@@ -192,7 +193,7 @@ msgstr "Κάποιος ζήτησε να μπει σε ομάδα που δια�
 msgid "Someone sent a friend request"
 msgstr "Κάποιος έστειλε αίτημα φιλίας"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:41
+#: lib/gamend_web/i18n/notification_types_catalog.ex:42
 #, elixir-autogen, elixir-format
 msgid "An announcement to every player"
 msgstr "Μια ανακοίνωση προς όλους τους παίκτες"

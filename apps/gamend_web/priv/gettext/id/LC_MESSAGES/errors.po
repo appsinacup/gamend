@@ -11,6 +11,8 @@ msgstr ""
 "Language: id\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+#: lib/gamend_web/live/user_live/login.ex:114
+#, elixir-autogen
 msgid "can't be blank"
 msgstr "tidak boleh kosong"
 
@@ -109,22 +111,17 @@ msgstr "tidak ada"
 msgid "does not match password"
 msgstr "tidak cocok dengan kata sandi"
 
-#: lib/gamend_web/i18n/errors_catalog.ex:22
-#, elixir-autogen, elixir-format
-msgid "must be lowercase alphanumeric with underscores"
-msgstr "harus huruf kecil alfanumerik dengan garis bawah"
-
 #: lib/gamend_web/i18n/errors_catalog.ex:23
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "harus berbentuk seperti name@example.com"
 
-#: lib/gamend_web/i18n/errors_catalog.ex
+#: lib/gamend_web/i18n/errors_catalog.ex:22
 #, elixir-autogen, elixir-format
 msgid "lowercase letters and digits, joined by - or _"
 msgstr "huruf kecil dan angka, digabung dengan - atau _"
 
-#: lib/gamend_web/i18n/errors_catalog.ex
+#: lib/gamend_web/i18n/errors_catalog.ex:25
 #, elixir-autogen, elixir-format
 msgid "English letters, digits, spaces and symbols only"
 msgstr "hanya huruf Inggris, angka, spasi, dan simbol"

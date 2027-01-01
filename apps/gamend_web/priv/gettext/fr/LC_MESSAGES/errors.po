@@ -11,6 +11,8 @@ msgstr ""
 "Language: fr\n"
 "Plural-Forms: nplurals=2; plural=(n>1);\n"
 
+#: lib/gamend_web/live/user_live/login.ex:114
+#, elixir-autogen
 msgid "can't be blank"
 msgstr "ne peut pas être vide"
 
@@ -109,22 +111,17 @@ msgstr "n'existe pas"
 msgid "does not match password"
 msgstr "ne correspond pas au mot de passe"
 
-#: lib/gamend_web/i18n/errors_catalog.ex:22
-#, elixir-autogen, elixir-format
-msgid "must be lowercase alphanumeric with underscores"
-msgstr "doit être en minuscules alphanumériques avec des tirets bas"
-
 #: lib/gamend_web/i18n/errors_catalog.ex:23
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "doit avoir la forme name@example.com"
 
-#: lib/gamend_web/i18n/errors_catalog.ex
+#: lib/gamend_web/i18n/errors_catalog.ex:22
 #, elixir-autogen, elixir-format
 msgid "lowercase letters and digits, joined by - or _"
 msgstr "lettres minuscules et chiffres, reliés par - ou _"
 
-#: lib/gamend_web/i18n/errors_catalog.ex
+#: lib/gamend_web/i18n/errors_catalog.ex:25
 #, elixir-autogen, elixir-format
 msgid "English letters, digits, spaces and symbols only"
 msgstr "uniquement des lettres anglaises, des chiffres, des espaces et des symboles"

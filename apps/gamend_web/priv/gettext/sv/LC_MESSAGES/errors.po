@@ -11,6 +11,8 @@ msgstr ""
 "Language: sv\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: lib/gamend_web/live/user_live/login.ex:114
+#, elixir-autogen
 msgid "can't be blank"
 msgstr "får inte vara tomt"
 
@@ -109,22 +111,17 @@ msgstr "finns inte"
 msgid "does not match password"
 msgstr "matchar inte lösenordet"
 
-#: lib/gamend_web/i18n/errors_catalog.ex:22
-#, elixir-autogen, elixir-format
-msgid "must be lowercase alphanumeric with underscores"
-msgstr "får bara innehålla små bokstäver, siffror och understreck"
-
 #: lib/gamend_web/i18n/errors_catalog.ex:23
 #, elixir-autogen, elixir-format
 msgid "must look like name@example.com"
 msgstr "måste se ut som name@example.com"
 
-#: lib/gamend_web/i18n/errors_catalog.ex
+#: lib/gamend_web/i18n/errors_catalog.ex:22
 #, elixir-autogen, elixir-format
 msgid "lowercase letters and digits, joined by - or _"
 msgstr "små bokstäver och siffror, förenade med - eller _"
 
-#: lib/gamend_web/i18n/errors_catalog.ex
+#: lib/gamend_web/i18n/errors_catalog.ex:25
 #, elixir-autogen, elixir-format
 msgid "English letters, digits, spaces and symbols only"
 msgstr "endast engelska bokstäver, siffror, mellanslag och symboler"

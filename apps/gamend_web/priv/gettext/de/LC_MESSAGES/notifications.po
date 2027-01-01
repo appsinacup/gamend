@@ -11,33 +11,33 @@ msgstr ""
 "Language: de\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/gamend_web/live/notifications_live.ex:538
+#: lib/gamend_web/live/notifications_live.ex:605
 #, elixir-autogen, elixir-format
 msgid "New message in party"
 msgstr "Neue Nachricht in der Party"
 
-#: lib/gamend_web/live/notifications_live.ex:552
-#: lib/gamend_web/live/notifications_live.ex:557
+#: lib/gamend_web/live/notifications_live.ex:619
+#: lib/gamend_web/live/notifications_live.ex:624
 #, elixir-autogen, elixir-format
 msgid "New messages from %{name}"
 msgstr "Neue Nachrichten von %{name}"
 
-#: lib/gamend_web/live/notifications_live.ex:536
+#: lib/gamend_web/live/notifications_live.ex:603
 #, elixir-autogen, elixir-format
 msgid "New messages from friends"
 msgstr "Neue Nachrichten von Freunden"
 
-#: lib/gamend_web/live/notifications_live.ex:546
+#: lib/gamend_web/live/notifications_live.ex:613
 #, elixir-autogen, elixir-format
 msgid "Quest completed: %{name}"
 msgstr "Aufgabe abgeschlossen: %{name}"
 
-#: lib/gamend_web/live/notifications_live.ex:544
+#: lib/gamend_web/live/notifications_live.ex:611
 #, elixir-autogen, elixir-format
 msgid "Achievement unlocked: %{name}"
 msgstr "Erfolg freigeschaltet: %{name}"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:35
+#: lib/gamend_web/i18n/notification_types_catalog.ex:36
 #, elixir-autogen, elixir-format
 msgid "A chat report is waiting for a moderator"
 msgstr "Eine Chat-Meldung wartet auf einen Moderator"
@@ -77,32 +77,32 @@ msgstr "Eine Beitrittsanfrage für eine Gruppe wurde abgelehnt"
 msgid "A group you were in was deleted"
 msgstr "Eine Gruppe, in der du warst, wurde gelöscht"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:37
+#: lib/gamend_web/i18n/notification_types_catalog.ex:38
 #, elixir-autogen, elixir-format
 msgid "A moderator sent a warning"
 msgstr "Ein Moderator hat eine Verwarnung gesendet"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:27
+#: lib/gamend_web/i18n/notification_types_catalog.ex:28
 #, elixir-autogen, elixir-format
 msgid "A party invite was accepted"
 msgstr "Eine Party-Einladung wurde angenommen"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:28
+#: lib/gamend_web/i18n/notification_types_catalog.ex:29
 #, elixir-autogen, elixir-format
 msgid "A party invite was declined"
 msgstr "Eine Party-Einladung wurde abgelehnt"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:39
+#: lib/gamend_web/i18n/notification_types_catalog.ex:40
 #, elixir-autogen, elixir-format
 msgid "A quest or achievement was completed"
 msgstr "Eine Aufgabe oder Errungenschaft wurde abgeschlossen"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:40
+#: lib/gamend_web/i18n/notification_types_catalog.ex:41
 #, elixir-autogen, elixir-format
 msgid "A report is waiting for review"
 msgstr "Eine Meldung wartet auf Prüfung"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:36
+#: lib/gamend_web/i18n/notification_types_catalog.ex:37
 #, elixir-autogen, elixir-format
 msgid "A report you filed was reviewed"
 msgstr "Eine von dir eingereichte Meldung wurde geprüft"
@@ -122,42 +122,43 @@ msgstr "In einer Gruppe eine andere Rolle erhalten"
 msgid "Invited to a group"
 msgstr "In eine Gruppe eingeladen"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:26
+#: lib/gamend_web/i18n/notification_types_catalog.ex:27
 #, elixir-autogen, elixir-format
 msgid "Invited to a party"
 msgstr "In eine Party eingeladen"
 
-#: lib/gamend_web/live/notifications_live.ex:83
+#: lib/gamend_web/live/notifications_live.ex:103
 #, elixir-autogen, elixir-format
 msgid "Load more"
 msgstr "Mehr laden"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:38
+#: lib/gamend_web/i18n/notification_types_catalog.ex:39
 #, elixir-autogen, elixir-format
 msgid "Muted in chat"
 msgstr "Im Chat stummgeschaltet"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:31
+#: lib/gamend_web/i18n/notification_types_catalog.ex:32
 #, elixir-autogen, elixir-format
 msgid "New direct messages from friends"
 msgstr "Neue Direktnachrichten von Freunden"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:32
+#: lib/gamend_web/i18n/notification_types_catalog.ex:33
 #, elixir-autogen, elixir-format
 msgid "New messages in a group chat"
 msgstr "Neue Nachrichten in einem Gruppenchat"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:33
+#: lib/gamend_web/i18n/notification_types_catalog.ex:34
 #, elixir-autogen, elixir-format
 msgid "New messages in your lobby chat"
 msgstr "Neue Nachrichten in deinem Lobby-Chat"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:34
+#: lib/gamend_web/i18n/notification_types_catalog.ex:35
 #, elixir-autogen, elixir-format
 msgid "New messages in your party chat"
 msgstr "Neue Nachrichten in deinem Party-Chat"
 
-#: lib/gamend_web/live/notifications_live.ex:488
+#: lib/gamend_web/live/notifications_live.ex:566
+#: lib/gamend_web/notification_email.ex:45
 #, elixir-autogen, elixir-format
 msgid "Other"
 msgstr "Sonstiges"
@@ -172,12 +173,12 @@ msgstr "In einer Gruppe befördert"
 msgid "Removed from a group"
 msgstr "Aus einer Gruppe entfernt"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:30
+#: lib/gamend_web/i18n/notification_types_catalog.ex:31
 #, elixir-autogen, elixir-format
 msgid "Removed from a lobby"
 msgstr "Aus einer Lobby entfernt"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:29
+#: lib/gamend_web/i18n/notification_types_catalog.ex:30
 #, elixir-autogen, elixir-format
 msgid "Removed from a party"
 msgstr "Aus einer Party entfernt"
@@ -192,7 +193,7 @@ msgstr "Jemand möchte einer von dir verwalteten Gruppe beitreten"
 msgid "Someone sent a friend request"
 msgstr "Jemand hat eine Freundschaftsanfrage gesendet"
 
-#: lib/gamend_web/i18n/notification_types_catalog.ex:41
+#: lib/gamend_web/i18n/notification_types_catalog.ex:42
 #, elixir-autogen, elixir-format
 msgid "An announcement to every player"
 msgstr "Eine Ankündigung an alle Spieler"

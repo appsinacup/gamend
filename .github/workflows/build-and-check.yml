@@ -1030,7 +1030,7 @@ jobs:
         include:
           - os: ubuntu-latest
             flags: -DGAMEND_WARNINGS_AS_ERRORS=ON -DGAMEND_WITH_WEBRTC=ON
-          - os: macos-latest
+          - os: macos-15
             flags: -DGAMEND_WARNINGS_AS_ERRORS=ON -DGAMEND_WITH_WEBRTC=ON
           - os: windows-latest
             # libcurl comes from FetchContent over Schannel, and IXWebSocket's

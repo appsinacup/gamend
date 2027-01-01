@@ -98,6 +98,48 @@ defmodule GamendWeb.Api.V1.QuestControllerTest do
     end
   end
 
+  describe "a quest the host hides" do
+    defmodule Members do
+      @moduledoc false
+      def visible(nil, quests), do: Enum.reject(quests, &(&1.key == "members_only"))
+      def visible(_user_id, quests), do: quests
+    end
+
+    setup do
+      original = Application.get_env(:gamend_core, :quest_visibility_filter)
+
+      on_exit(fn ->
+        if original,
+          do: Application.put_env(:gamend_core, :quest_visibility_filter, original),
+          else: Application.delete_env(:gamend_core, :quest_visibility_filter)
+      end)
+
+      Application.put_env(:gamend_core, :quest_visibility_filter, {Members, :visible})
+      # First in the catalogue, so a filter run after paging would leave a hole.
+      create_quest(%{key: "members_only", category: "filtered", sort_order: -1})
+      create_quest(%{key: "for_all", category: "filtered"})
+      :ok
+    end
+
+    test "is left out of a visitor's list, its pages and its count", %{conn: conn} do
+      body =
+        conn |> get("/api/v1/quests?category=filtered&page_size=1") |> json_response(200)
+
+      assert Enum.map(body["data"], & &1["key"]) == ["for_all"]
+      assert body["meta"]["total_count"] == 1
+    end
+
+    test "still lists for a player the host shows it to", %{conn: conn} do
+      body =
+        conn
+        |> auth_conn(AccountsFixtures.user_fixture())
+        |> get("/api/v1/quests?category=filtered")
+        |> json_response(200)
+
+      assert Enum.map(body["data"], & &1["key"]) == ["members_only", "for_all"]
+    end
+  end
+
   describe "POST /api/v1/me/quests/:key/claim" do
     setup do
       quest =

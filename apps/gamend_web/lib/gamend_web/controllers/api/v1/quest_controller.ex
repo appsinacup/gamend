@@ -269,6 +269,7 @@ defmodule GamendWeb.Api.V1.QuestController do
           |> Enum.filter(fn q ->
             within_window?(q, now) and category in [nil, q.category]
           end)
+          |> Quests.host_visible(nil)
 
         entries =
           visible

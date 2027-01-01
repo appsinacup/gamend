@@ -42,6 +42,29 @@ defmodule GamendWeb.HostLayoutNavigationTest do
     assert html =~ "hero-star"
   end
 
+  test "a link of several pages names them wherever it is drawn, for the one open last" do
+    links = [
+      %{
+        "label" => "Rewards",
+        "href" => "/quests",
+        "pages" => [
+          %{"label" => "Quests", "href" => "/quests"},
+          %{"label" => "Leaderboards", "href" => "/leaderboards"}
+        ]
+      },
+      %{"label" => "News", "href" => "/news"}
+    ]
+
+    for nav <- [&HostLayoutNavigation.desktop_nav/1, &HostLayoutNavigation.tab_nav/1] do
+      html = render_component(nav, base_assigns(links))
+
+      assert html =~
+               ~r/<a[^>]*href="\/quests"[^>]*data-pages="\/quests \/leaderboards"[^>]*data-pages-of="Rewards"/
+
+      refute html =~ ~r/<a[^>]*href="\/news"[^>]*data-pages/
+    end
+  end
+
   test "an icon link's label goes when the bar is too narrow, and is its tooltip then" do
     links = [
       %{"label" => "Games", "href" => "/games", "icon" => "hero-puzzle-piece"},

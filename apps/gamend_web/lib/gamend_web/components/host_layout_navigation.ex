@@ -655,6 +655,7 @@ defmodule GamendWeb.HostLayoutNavigation do
       aria-current={if(@active?, do: "page")}
       aria-disabled={if(disabled?(@link), do: "true")}
       data-tone={tone(@link)}
+      {pages_of(@link)}
       class={
         [
           # A tab's edge is drawn inside it: a border's 2 px a tab cut every
@@ -979,6 +980,7 @@ defmodule GamendWeb.HostLayoutNavigation do
           aria-disabled={if(inert?(link), do: "true")}
           data-motion-text={if(readonly?(link), do: "pop")}
           data-tone={tone(link)}
+          {pages_of(link)}
           class={
             cond do
               readonly?(link) ->
@@ -1210,6 +1212,7 @@ defmodule GamendWeb.HostLayoutNavigation do
           aria-disabled={if(inert?(@link), do: "true")}
           data-motion-text={if(readonly?(@link), do: "pop")}
           data-tone={tone(@link)}
+          {pages_of(@link)}
           title={@title}
           class={
             cond do
@@ -1285,6 +1288,7 @@ defmodule GamendWeb.HostLayoutNavigation do
           aria-disabled={if(inert?(@link), do: "true")}
           data-motion-text={if(readonly?(@link), do: "pop")}
           data-tone={tone(@link)}
+          {pages_of(@link)}
           class={
             cond do
               readonly?(@link) ->
@@ -1439,8 +1443,9 @@ defmodule GamendWeb.HostLayoutNavigation do
   them). A link that stands for several pages (a host's Rewards: quests, a
   season's pass, the leaderboards) names them there, and each of those
   pages draws this under its heading: the same row on all of them, the
-  page's own tab lit, each with what waits on it. Nothing on a page under
-  no such link, so a page of core's draws it whatever the host.
+  page's own tab lit, each its icon in its tone, with what waits on it. The
+  link leads to the one the reader was on last (`page_link.js`). Nothing on
+  a page under no such link, so a page of core's draws it whatever the host.
   """
   def page_tabs(assigns) do
     assigns =
@@ -1457,7 +1462,7 @@ defmodule GamendWeb.HostLayoutNavigation do
         aria-current={if active?, do: "page"}
         class={["page-tab", active? && "page-tab-on"]}
       >
-        <.icon :if={tab["icon"]} name={tab["icon"]} class="size-4 shrink-0" />
+        <.icon :if={tab["icon"]} name={tab["icon"]} class="size-5 shrink-0 text-(--nav-tone)" />
         <span class="truncate">{translate_label(tab["label"])}</span>
         <.count_pill count={tab["count"]} />
       </a>
@@ -1490,6 +1495,15 @@ defmodule GamendWeb.HostLayoutNavigation do
     |> Enum.map(&resolve_entry_href(&1, scope, current_path, locale))
     |> marked_links(current_path)
   end
+
+  # A link's `"pages"` for `page_link.js`, which leads it to the one the
+  # reader was on last: their paths, and the link's own name to keep it by.
+  defp pages_of(%{"pages" => [_ | _] = pages, "label" => label}) do
+    paths = for %{"href" => "/" <> _ = href} <- pages, do: href
+    %{"data-pages" => Enum.join(paths, " "), "data-pages-of" => label}
+  end
+
+  defp pages_of(_link), do: %{}
 
   # A link's `"pages"` this reader has.
   defp visible_pages(pages, scope) do
@@ -1633,7 +1647,8 @@ defmodule GamendWeb.HostLayoutNavigation do
 
   # A link's `"pages"` (`page_tabs/1`): its count is theirs added, each read
   # once here, and its href leads to the first with something waiting, its
-  # own where none has. A `"count"` of the link's own is read as any other's.
+  # own where none has (until the reader was on one: `page_link.js`). A
+  # `"count"` of the link's own is read as any other's.
   defp resolve_entry_count(%{"pages" => [_ | _] = pages} = entry, scope)
        when not is_map_key(entry, "count") do
     pages = pages |> visible_pages(scope) |> Enum.map(&resolve_entry_count(&1, scope))

@@ -42,6 +42,7 @@ import {startUnsavedChanges} from "./unsaved_changes"
 import {startAnonymousSession} from "./anonymous_session"
 import {startLiveNav, startPressPrefetch} from "./live_nav"
 import {startBackLink} from "./back_link"
+import {startPageLink} from "./page_link"
 import {startPopoverBackdrop} from "./popover_backdrop"
 import {keepSettled, startPanelSettle} from "./panel_settle"
 import {startFileDrop} from "./file_drop"
@@ -592,6 +593,9 @@ startNavbarFit(document.getElementById("main-navbar"))
 syncNavClocks()
 // The sidebar's Collapse / Expand, on every page.
 startSideNav()
+// A link of several pages leads to the one open last. Before the scripts
+// whose click reads where a link leads.
+startPageLink()
 // `data-confirm` in the page's popup, on every page, and the same popup before
 // leaving a form not saved. Before LiveView and `startLiveNav`, whose click
 // listeners must not see a link the reader has not agreed to follow.

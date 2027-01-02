@@ -73,6 +73,10 @@ pub class Service {
     internal log_policy: any,
     /// Events said (`logs::event`) that the sink has not read yet.
     internal log_events: any,
+    /// Where the sink's reading of the engine's log has come to, and the
+    /// last number it gave a line: a sink made again in the run reads on.
+    internal log_cursor: int,
+    internal log_seq: int,
     /// What the game says about its run (`logs::describe`), and the screen it
     /// shows (`logs::at_screen`).
     internal described: any,

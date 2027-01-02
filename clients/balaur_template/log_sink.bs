@@ -59,6 +59,11 @@ impl LogSink {
         logs::quitting(self.sink);
     }
 
+    /// The node going: what is held is written down for the sink made next.
+    pub fn on_free() {
+        logs::freed(self.sink);
+    }
+
     /// What is held sent now, as the Gamend dock asks (`logs::flush_asked`).
     pub fn flush_now() {
         logs::flush(self.sink, self.node);

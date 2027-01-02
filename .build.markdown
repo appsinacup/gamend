@@ -116,6 +116,7 @@ Gamend.Export.Convert.md
 Gamend.Export.md
 Gamend.Friends.Friendship.md
 Gamend.Friends.FriendshipStatus.md
+Gamend.Friends.Standing.md
 Gamend.Friends.md
 Gamend.GitHub.API.md
 Gamend.GitHub.Installation.md

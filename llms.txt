@@ -1,4 +1,4 @@
-# gamend_core v1.1.1710 - Table of Contents
+# gamend_core v1.1.1712 - Table of Contents
 
 > Core functionality for Gamend, including user management, authentication, friends, matchmaking, and more.
 
@@ -369,6 +369,13 @@ about a chat message.
   - [Gamend.Friends](Gamend.Friends.md): Friends context - handles friend requests and relationships.
   - [Gamend.Friends.Friendship](Gamend.Friends.Friendship.md): Ecto schema representing a friendship/request between two users.
   - [Gamend.Friends.FriendshipStatus](Gamend.Friends.FriendshipStatus.md): The states of a friendship row.
+
+  - [Gamend.Friends.Standing](Gamend.Friends.Standing.md): What another player is to a reader (`Gamend.Friends.standing/2`):
+`blocked`, the reader blocked them; `friend`; `sent`, the reader's friend
+request waits; else `none`, which is also what a player who blocked the
+reader is: they are not told. `all/0` runs from the one that says least
+to the one that says most: where a pair holds a row each way, the later
+stands.
 
   - [Gamend.Groups](Gamend.Groups.md): Context module for group management: creating, updating, listing, joining,
 leaving, kicking, promoting/demoting members, and handling join requests.

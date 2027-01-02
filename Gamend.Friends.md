@@ -124,6 +124,18 @@ Check if either user has blocked the other.
 Returns `true` if a friendship row with status `"blocked"` exists in either
 direction between the two user IDs.
 
+# `blocked_ids`
+
+```elixir
+@spec blocked_ids(user_id() | nil, [user_id() | nil]) :: MapSet.t(user_id())
+```
+
+Which of `ids` `blocker_id` has blocked, as a `MapSet`: the players a list
+draws with no name for its reader (a leaderboard's rows). One direction:
+a player who blocked the reader is not in it, and a visitor (`blocker_id`
+nil) blocked nobody. Every read of a list asks, so the reader's blocks
+are kept until one is made or lifted.
+
 # `blocked_pairs`
 
 ```elixir
@@ -434,6 +446,28 @@ Reject a friend request (only the target may reject). Returns
 Remove a friendship (either direction) - only participating users may call
 this. Only an accepted friendship: `{:error, :not_found}` when there is none,
 a block placed since included.
+
+# `standing`
+
+```elixir
+@spec standing(user_id() | nil, user_id()) :: Gamend.Friends.Standing.t()
+```
+
+What `other_id` is to `user_id` (`Gamend.Friends.Standing`), for a card
+that offers what fits; none to a visitor (`user_id` nil).
+
+# `standings`
+
+```elixir
+@spec standings(user_id() | nil, [user_id() | nil]) :: %{
+  required(user_id()) =&gt; Gamend.Friends.Standing.t()
+}
+```
+
+What each of `ids` is to `user_id` (`Gamend.Friends.Standing`), in one
+query: a list of players drawn for a reader (a search, a leaderboard's
+rows). The reader's own id and nils are left out, and a visitor
+(`user_id` nil) has none.
 
 # `subscribe_user`
 

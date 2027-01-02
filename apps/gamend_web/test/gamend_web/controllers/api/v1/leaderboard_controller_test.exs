@@ -173,6 +173,30 @@ defmodule GamendWeb.Api.V1.LeaderboardControllerTest do
       assert Map.has_key?(first, "display_name")
     end
 
+    test "a player the caller blocked is a row without who it is",
+         %{conn: conn, leaderboard: lb, users: [blocked, reader | _]} do
+      {:ok, _block} = Gamend.Friends.block_user(reader, blocked.id)
+      {:ok, token, _} = Guardian.encode_and_sign(reader)
+
+      rows =
+        conn
+        |> put_req_header("authorization", "Bearer " <> token)
+        |> get("/api/v1/leaderboards/#{lb.id}/records")
+        |> json_response(200)
+        |> Map.fetch!("data")
+
+      assert [row] = Enum.filter(rows, & &1["blocked"])
+      assert row["user_id"] == blocked.id
+      assert row["username"] == ""
+      assert row["display_name"] == ""
+      assert row["avatar_url"] == ""
+      assert row["score"] == 100
+
+      # Nobody else reads it so: a visitor, the blocked player.
+      visitor = conn |> get("/api/v1/leaderboards/#{lb.id}/records") |> json_response(200)
+      refute Enum.any?(visitor["data"], & &1["blocked"])
+    end
+
     test "paginates records", %{conn: conn, leaderboard: lb} do
       conn = get(conn, "/api/v1/leaderboards/#{lb.id}/records", %{page: 1, page_size: 2})
       resp = json_response(conn, 200)

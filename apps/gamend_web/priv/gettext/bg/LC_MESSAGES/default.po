@@ -4226,3 +4226,63 @@ msgstr "Какво съобщиха играчите за страници, съ
 #, elixir-autogen, elixir-format
 msgid "Are you sure?"
 msgstr "Наистина ли?"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Add friend"
+msgstr "Добави приятел"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Request sent"
+msgstr "Заявката е изпратена"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Report"
+msgstr "Докладвай"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Blocked player"
+msgstr "Блокиран играч"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Report %{name}"
+msgstr "Докладвай: %{name}"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Block %{name}?"
+msgstr "Да блокираш ли %{name}?"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You can also block this player."
+msgstr "Можеш и да блокираш този играч."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You will not be matched to play together."
+msgstr "Няма да ви събират в една игра."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "They cannot ask to be your friend."
+msgstr "Не може да ти изпрати покана за приятелство."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Their name and picture are hidden from you."
+msgstr "Името и снимката на играча са скрити от теб."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "They are not told. Undo it any time under Friends."
+msgstr "Играчът не научава за това. Можеш да го отмениш по всяко време в „Приятели“."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You blocked this player."
+msgstr "Този играч е блокиран от теб."

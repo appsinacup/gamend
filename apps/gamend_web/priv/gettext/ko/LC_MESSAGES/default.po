@@ -4186,3 +4186,63 @@ msgstr "플레이어가 페이지, 콘텐츠, 다른 플레이어에 대해 신�
 #, elixir-autogen, elixir-format
 msgid "Are you sure?"
 msgstr "확실한가요?"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Add friend"
+msgstr "친구 추가"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Request sent"
+msgstr "요청 보냄"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Report"
+msgstr "신고"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Blocked player"
+msgstr "차단한 플레이어"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Report %{name}"
+msgstr "%{name} 신고"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Block %{name}?"
+msgstr "%{name} 님을 차단할까요?"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You can also block this player."
+msgstr "이 플레이어를 차단할 수도 있습니다."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You will not be matched to play together."
+msgstr "앞으로 함께 플레이하도록 매칭되지 않습니다."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "They cannot ask to be your friend."
+msgstr "상대는 친구 요청을 보낼 수 없습니다."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Their name and picture are hidden from you."
+msgstr "상대의 이름과 사진이 나에게 표시되지 않습니다."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "They are not told. Undo it any time under Friends."
+msgstr "상대에게는 알리지 않습니다. 친구에서 언제든지 취소할 수 있습니다."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You blocked this player."
+msgstr "이 플레이어를 차단했습니다."

@@ -132,6 +132,13 @@ defmodule GamendWeb.Schemas.LeaderboardRecord do
             "requires an account to be listed): `rank` is where it would stand. " <>
             "Register to be listed."
       },
+      blocked: %Schema{
+        type: :boolean,
+        description:
+          "True on the row of a player the caller blocked: `user_id` is theirs " <>
+            "(to unblock them), and the name, the avatar and the rest of who they " <>
+            "are is empty. Draw it as a blocked player."
+      },
       user_id: %Schema{type: :string, description: "Empty for a label record"},
       username: %Schema{type: :string, description: "Empty for a label record"},
       display_name: %Schema{
@@ -174,6 +181,7 @@ defmodule GamendWeb.Schemas.LeaderboardRecord do
     required: [
       :rank,
       :hidden,
+      :blocked,
       :user_id,
       :username,
       :display_name,
@@ -190,6 +198,7 @@ defmodule GamendWeb.Schemas.LeaderboardRecord do
     example: %{
       rank: 1,
       hidden: false,
+      blocked: false,
       user_id: "0198c0de-0002-7000-8000-000000000002",
       username: "progamer123-4821",
       display_name: "ProGamer123",

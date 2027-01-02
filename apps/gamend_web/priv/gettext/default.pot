@@ -4226,3 +4226,63 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Are you sure?"
 msgstr ""
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Add friend"
+msgstr ""
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Request sent"
+msgstr ""
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Report"
+msgstr ""
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Blocked player"
+msgstr ""
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Report %{name}"
+msgstr ""
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Block %{name}?"
+msgstr ""
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You can also block this player."
+msgstr ""
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You will not be matched to play together."
+msgstr ""
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "They cannot ask to be your friend."
+msgstr ""
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Their name and picture are hidden from you."
+msgstr ""
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "They are not told. Undo it any time under Friends."
+msgstr ""
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You blocked this player."
+msgstr ""

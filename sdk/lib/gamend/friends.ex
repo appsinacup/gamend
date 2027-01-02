@@ -194,6 +194,25 @@ defmodule Gamend.Friends do
   end
 
   @doc ~S"""
+    Which of `ids` `blocker_id` has blocked, as a `MapSet`: the players a list
+    draws with no name for its reader (a leaderboard's rows). One direction:
+    a player who blocked the reader is not in it, and a visitor (`blocker_id`
+    nil) blocked nobody. Every read of a list asks, so the reader's blocks
+    are kept until one is made or lifted.
+    
+  """
+  @spec blocked_ids(user_id() | nil, [user_id() | nil]) :: MapSet.t(user_id())
+  def blocked_ids(_blocker_id, _ids) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        nil
+
+      _ ->
+        raise "Gamend.Friends.blocked_ids/2 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
     Returns the set of blocked pairs among `user_ids`, as a `MapSet` of
     `{lower_id, higher_id}` tuples.
     
@@ -870,6 +889,42 @@ defmodule Gamend.Friends do
 
       _ ->
         raise "Gamend.Friends.remove_friend/2 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    What `other_id` is to `user_id` (`Gamend.Friends.Standing`), for a card
+    that offers what fits; none to a visitor (`user_id` nil).
+    
+  """
+  @spec standing(user_id() | nil, user_id()) :: Gamend.Friends.Standing.t()
+  def standing(_user_id, _other_id) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        nil
+
+      _ ->
+        raise "Gamend.Friends.standing/2 is a stub - only available at runtime on Gamend"
+    end
+  end
+
+  @doc ~S"""
+    What each of `ids` is to `user_id` (`Gamend.Friends.Standing`), in one
+    query: a list of players drawn for a reader (a search, a leaderboard's
+    rows). The reader's own id and nils are left out, and a visitor
+    (`user_id` nil) has none.
+    
+  """
+  @spec standings(user_id() | nil, [user_id() | nil]) :: %{
+          required(user_id()) => Gamend.Friends.Standing.t()
+        }
+  def standings(_user_id, _ids) do
+    case Application.get_env(:gamend_sdk, :stub_mode, :raise) do
+      :placeholder ->
+        %{}
+
+      _ ->
+        raise "Gamend.Friends.standings/2 is a stub - only available at runtime on Gamend"
     end
   end
 

@@ -4186,3 +4186,63 @@ msgstr "Những gì người chơi đã báo cáo về trang, nội dung và ng�
 #, elixir-autogen, elixir-format
 msgid "Are you sure?"
 msgstr "Bạn chắc chứ?"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Add friend"
+msgstr "Kết bạn"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Request sent"
+msgstr "Đã gửi lời mời"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Report"
+msgstr "Báo cáo"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Blocked player"
+msgstr "Người chơi bị chặn"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Report %{name}"
+msgstr "Báo cáo %{name}"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Block %{name}?"
+msgstr "Chặn %{name}?"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You can also block this player."
+msgstr "Bạn cũng có thể chặn người chơi này."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You will not be matched to play together."
+msgstr "Hai bạn sẽ không được ghép để chơi cùng nhau."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "They cannot ask to be your friend."
+msgstr "Người này không thể gửi lời mời kết bạn cho bạn."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Their name and picture are hidden from you."
+msgstr "Tên và ảnh của người này được ẩn với bạn."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "They are not told. Undo it any time under Friends."
+msgstr "Người này không được thông báo. Bạn có thể hoàn tác bất cứ lúc nào trong Bạn bè."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You blocked this player."
+msgstr "Bạn đã chặn người chơi này."

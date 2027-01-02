@@ -4266,3 +4266,63 @@ msgstr "Co hráči nahlásili ke stránkám, obsahu a jiným hráčům, přes /r
 #, elixir-autogen, elixir-format
 msgid "Are you sure?"
 msgstr "Opravdu?"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Add friend"
+msgstr "Přidat přítele"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Request sent"
+msgstr "Žádost odeslána"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Report"
+msgstr "Nahlásit"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Blocked player"
+msgstr "Zablokovaný hráč"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Report %{name}"
+msgstr "Nahlásit: %{name}"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Block %{name}?"
+msgstr "Zablokovat: %{name}?"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You can also block this player."
+msgstr "Tohoto hráče můžeš také zablokovat."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You will not be matched to play together."
+msgstr "Nebudete spolu spojováni do hry."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "They cannot ask to be your friend."
+msgstr "Nemůže tě požádat o přátelství."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Their name and picture are hidden from you."
+msgstr "Jméno a obrázek tohoto hráče se ti nezobrazují."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "They are not told. Undo it any time under Friends."
+msgstr "Hráč se to nedozví. Kdykoli to můžeš vrátit v sekci Přátelé."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You blocked this player."
+msgstr "Tohoto hráče máš zablokovaného."

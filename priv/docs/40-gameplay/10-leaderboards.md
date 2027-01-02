@@ -157,6 +157,15 @@ for a rank, a search or a count at a million records. A new identity column
 on `users` needs those triggers made again (migration
 `LeaderboardRecordsGuest`).
 
+## Blocked players
+
+A signed-in reader's page of records marks the players they blocked
+(`blocked: true`): the row keeps its rank, its score and `user_id`, and the
+name, the avatar and the rest of who they are is empty. Draw it as a blocked
+player and offer Unblock (`POST /api/v1/users/:user_id/unblock`). On
+`/leaderboards` another player's row opens their window: Add friend, Report
+and Block ([Friends](/docs/friends#the-player-window)).
+
 ## The player's metadata on each row
 
 A record's `metadata` is the run's, written with the score: on a `:best`

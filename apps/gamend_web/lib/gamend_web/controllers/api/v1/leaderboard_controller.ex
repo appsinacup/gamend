@@ -3,6 +3,7 @@ defmodule GamendWeb.Api.V1.LeaderboardController do
   use OpenApiSpex.ControllerSpecs
 
   alias Gamend.Accounts.User
+  alias Gamend.Friends
   alias Gamend.Leaderboards
   alias Gamend.Leaderboards.Leaderboard
   alias GamendWeb.ContentText
@@ -301,7 +302,7 @@ defmodule GamendWeb.Api.V1.LeaderboardController do
 
         reply_page(
           conn,
-          Enum.map(records, &serialize_record(&1, leaderboard)),
+          serialize_records(conn, records, leaderboard),
           page,
           page_size,
           total_count
@@ -368,7 +369,7 @@ defmodule GamendWeb.Api.V1.LeaderboardController do
 
         reply_page(
           conn,
-          Enum.map(records, &serialize_record(&1, leaderboard)),
+          serialize_records(conn, records, leaderboard),
           1,
           limit,
           length(records)
@@ -480,7 +481,7 @@ defmodule GamendWeb.Api.V1.LeaderboardController do
 
       reply_page(
         conn,
-        Enum.map(records, &serialize_record(&1, leaderboard)),
+        serialize_records(conn, records, leaderboard),
         1,
         limit,
         length(records)
@@ -576,10 +577,23 @@ defmodule GamendWeb.Api.V1.LeaderboardController do
   defp serialize_leaderboard(lb, reader),
     do: lb |> ContentText.translate() |> Serializers.serialize_leaderboard(reader)
 
+  # A page's rows for the caller: a player they blocked is a row without who
+  # it is (`blocked`), as the page draws it (`GamendWeb.LeaderboardsLive`).
+  defp serialize_records(conn, records, leaderboard) do
+    blocked = Friends.blocked_ids(viewer_id(conn), Enum.map(records, & &1.user_id))
+
+    Enum.map(records, fn record ->
+      if MapSet.member?(blocked, record.user_id),
+        do: %{record | user: nil} |> serialize_record(leaderboard) |> Map.put(:blocked, true),
+        else: serialize_record(record, leaderboard)
+    end)
+  end
+
   defp serialize_record(record, leaderboard) do
     base = %{
       rank: record.rank,
       hidden: record.hidden == true,
+      blocked: false,
       score: record.score,
       metadata: record.metadata || %{},
       user_metadata: Leaderboard.user_metadata(leaderboard, record.user),

@@ -34,6 +34,7 @@ defmodule GamendWeb.Reports.KindUI do
   admin downloads, for a kind whose fixes happen somewhere else (a
   spreadsheet, a translation tool).
   """
+  use Gettext, backend: GamendWeb.Gettext
 
   @typedoc """
   An extra field: `name` is the key under `"data"`; `type` is `:text` or
@@ -146,6 +147,30 @@ defmodule GamendWeb.Reports.KindUI do
   def error_message(ui, reason) do
     if exports?(ui, :error_message, 1), do: ui.error_message(reason), else: nil
   end
+
+  @doc """
+  What to tell a reporter whose report was refused (`reason` is
+  `Gamend.Reports.create/2`'s, or the form's own): the kind's words for it
+  (`c:error_message/1`), else core's, in their language. Every form that
+  files a report says these (`/report`, `GamendWeb.PlayerWindow`).
+  """
+  @spec refusal(module() | nil, term()) :: String.t()
+  def refusal(ui, reason), do: error_message(ui, reason) || generic_error(reason)
+
+  defp generic_error(reason) when reason in [:rate_limited, :daily_limit, :user_daily_limit],
+    do: gettext("You have sent a lot of reports. Try again in an hour.")
+
+  defp generic_error(:already_reported), do: gettext("You already reported this. We have it.")
+  defp generic_error(:description_required), do: gettext("Say what happened.")
+  defp generic_error(:invalid_topic), do: gettext("Pick what is wrong.")
+  defp generic_error(:too_many_attachments), do: gettext("That is too many images.")
+  defp generic_error(:uploading), do: gettext("Wait for the image to finish loading.")
+  defp generic_error(:bad_image), do: gettext("Remove the image that cannot be used.")
+
+  defp generic_error(reason) when reason in [:attachment_too_large, :attachment_type],
+    do: gettext("That image cannot be used. Send a PNG, JPEG or WebP image.")
+
+  defp generic_error(_reason), do: gettext("Check what you entered and try again.")
 
   @doc "`ui.status_label(status)`, or nil for core's label."
   @spec status_label(module() | nil, String.t()) :: String.t() | nil

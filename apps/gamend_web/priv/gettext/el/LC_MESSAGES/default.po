@@ -4226,3 +4226,63 @@ msgstr "Τι ανέφεραν οι παίκτες για σελίδες, περ�
 #, elixir-autogen, elixir-format
 msgid "Are you sure?"
 msgstr "Σίγουρα;"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Add friend"
+msgstr "Προσθήκη φίλου"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Request sent"
+msgstr "Το αίτημα στάλθηκε"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Report"
+msgstr "Αναφορά"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Blocked player"
+msgstr "Αποκλεισμένος παίκτης"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Report %{name}"
+msgstr "Αναφορά: %{name}"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Block %{name}?"
+msgstr "Αποκλεισμός: %{name};"
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You can also block this player."
+msgstr "Μπορείς επίσης να αποκλείσεις αυτόν τον παίκτη."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You will not be matched to play together."
+msgstr "Δεν θα μπαίνετε μαζί στο ίδιο παιχνίδι."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "They cannot ask to be your friend."
+msgstr "Δεν μπορεί να σου στείλει αίτημα φιλίας."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "Their name and picture are hidden from you."
+msgstr "Το όνομα και η εικόνα του παίκτη δεν εμφανίζονται σε εσένα."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "They are not told. Undo it any time under Friends."
+msgstr "Ο παίκτης δεν ενημερώνεται. Μπορείς να το αναιρέσεις όποτε θέλεις στους Φίλους."
+
+#: lib/gamend_web/live/player_window.ex
+#, elixir-autogen, elixir-format
+msgid "You blocked this player."
+msgstr "Έχεις αποκλείσει αυτόν τον παίκτη."

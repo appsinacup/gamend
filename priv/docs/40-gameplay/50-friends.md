@@ -51,6 +51,40 @@ A player can block any user, whether or not a friendship exists between them. Th
 | Parties & invites | Party and group invites between blocked users are refused. |
 | Chat | Direct messages between blocked users are refused. |
 | Friend requests | A new request between blocked users is refused. |
+| Leaderboards | The blocker reads a blocked player's row with no name and no picture: "Blocked player" on `/leaderboards`, `blocked: true` with the player's fields empty in the API. Nobody else does, the blocked player included. |
+
+### The player window
+
+`GamendWeb.PlayerWindow` is the window a player opens on another: who they
+are, Add friend, Report and Block. `/leaderboards` opens it from a row, and a
+host's own page opens it from wherever two players meet:
+
+```heex
+<.live_component
+  module={GamendWeb.PlayerWindow}
+  id="player-window"
+  current_scope={@current_scope}
+/>
+```
+
+```elixir
+GamendWeb.PlayerWindow.open("player-window", user_id)
+GamendWeb.PlayerWindow.open("player-window", user_id, :report)
+GamendWeb.PlayerWindow.open("player-window", user_id, :block)
+```
+
+A client draws the same from the API: `GET /api/v1/users/:id` says what the
+player is to the caller in `friendship` (`none`, `sent`, `friend`,
+`blocked`), so its card offers what fits, and `POST /api/v1/reports` files
+the report ([Reports](/docs/reports#reporting-a-player)).
+
+Block says what it does before it is done, and the blocked player is not
+told. The page hears
+`{GamendWeb.PlayerWindow, id, {:befriended | :blocked | :unblocked, user_id}}`,
+`id` the window's own, and draws what changed: `Gamend.Friends.blocked_ids/2` names the players of
+a list the reader blocked, and `PlayerWindow.blocked_card/1` draws one.
+A game that puts two players together in its own way (a shared room, a
+crew) parts them in `before_friend_block/2`.
 
 ## HTTP API
 

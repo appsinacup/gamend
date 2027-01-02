@@ -48,6 +48,13 @@ defmodule Gamend.AccountsFixtures do
     |> Repo.update!()
   end
 
+  @doc "A user named `display_name` (`user_fixture/1` names nobody)."
+  def named_user_fixture(display_name) do
+    user_fixture()
+    |> Ecto.Changeset.change(display_name: display_name)
+    |> Gamend.Repo.update!()
+  end
+
   def user_scope_fixture do
     user = user_fixture()
     user_scope_fixture(user)

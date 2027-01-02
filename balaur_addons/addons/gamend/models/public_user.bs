@@ -6,6 +6,7 @@ use player_card;
 pub struct PublicUser {
     pub card: player_card::PlayerCard,
     pub display_name: str,
+    pub friendship: str,
     pub id: str,
     pub is_activated: bool,
     pub is_online: bool,

@@ -196,6 +196,46 @@ defmodule Gamend.FriendsTest do
       refute Friends.blocked?(a.id, b.id)
     end
 
+    test "blocked_ids names who a reader blocked, one way only", %{a: a, b: b} do
+      c = AccountsFixtures.user_fixture()
+      {:ok, _} = Friends.block_user(a, b.id)
+
+      assert Friends.blocked_ids(a.id, [b.id, c.id, nil]) == MapSet.new([b.id])
+      assert Friends.blocked_ids(b.id, [a.id, c.id]) == MapSet.new()
+      assert Friends.blocked_ids(a.id, []) == MapSet.new()
+    end
+
+    test "standings reads a list of players at once", %{a: a, b: b} do
+      c = AccountsFixtures.user_fixture()
+      d = AccountsFixtures.user_fixture()
+      {:ok, _} = Friends.create_request(a.id, b.id)
+      {:ok, _} = Friends.block_user(a, c.id)
+      # A request of theirs to the reader is not the reader's.
+      {:ok, _} = Friends.create_request(d.id, a.id)
+
+      assert Friends.standings(a.id, [b.id, c.id, d.id, a.id, nil]) ==
+               %{b.id => "sent", c.id => "blocked", d.id => "none"}
+
+      assert Friends.standings(a.id, []) == %{}
+    end
+
+    test "standing says what another player is to a reader", %{a: a, b: b} do
+      assert Friends.standing(a.id, b.id) == "none"
+
+      {:ok, request} = Friends.create_request(a.id, b.id)
+      assert Friends.standing(a.id, b.id) == "sent"
+      assert Friends.standing(b.id, a.id) == "none"
+
+      {:ok, _} = Friends.accept_friend_request(request.id, b)
+      assert Friends.standing(a.id, b.id) == "friend"
+      assert Friends.standing(b.id, a.id) == "friend"
+
+      {:ok, _} = Friends.block_user(a, b.id)
+      assert Friends.standing(a.id, b.id) == "blocked"
+      # The blocked player is not told.
+      assert Friends.standing(b.id, a.id) == "none"
+    end
+
     test "unblock without a block is not_found", %{a: a, b: b} do
       assert {:error, :not_found} = Friends.unblock_user(a, b.id)
     end

@@ -40,6 +40,7 @@ defmodule Gamend.Friends do
   alias Gamend.Types
 
   require Gamend.Friends.FriendshipStatus, as: FriendshipStatus
+  require Gamend.Friends.Standing, as: Standing
   require Gamend.Notifications.NotificationType, as: NotificationType
 
   @friends_topic "friends"
@@ -439,6 +440,62 @@ defmodule Gamend.Friends do
   end
 
   @doc """
+  What `other_id` is to `user_id` (`Gamend.Friends.Standing`), for a card
+  that offers what fits; none to a visitor (`user_id` nil).
+  """
+  @spec standing(user_id() | nil, user_id()) :: Standing.t()
+  def standing(user_id, other_id) when is_binary(other_id),
+    do: user_id |> standings([other_id]) |> Map.get(other_id, Standing.none())
+
+  @doc """
+  What each of `ids` is to `user_id` (`Gamend.Friends.Standing`), in one
+  query: a list of players drawn for a reader (a search, a leaderboard's
+  rows). The reader's own id and nils are left out, and a visitor
+  (`user_id` nil) has none.
+  """
+  @spec standings(user_id() | nil, [user_id() | nil]) :: %{user_id() => Standing.t()}
+  def standings(nil, ids) when is_list(ids), do: %{}
+
+  def standings(user_id, ids) when is_binary(user_id) and is_list(ids) do
+    case ids |> Enum.filter(&is_binary/1) |> Enum.uniq() |> List.delete(user_id) do
+      [] ->
+        %{}
+
+      ids ->
+        from(f in Friendship,
+          where:
+            (f.requester_id == ^user_id and f.target_id in ^ids) or
+              (f.target_id == ^user_id and f.requester_id in ^ids),
+          select: {f.requester_id, f.target_id, f.status}
+        )
+        |> Repo.all()
+        |> Enum.reduce(Map.new(ids, &{&1, Standing.none()}), fn {requester, target, status},
+                                                                found ->
+          {other, standing} =
+            if requester == user_id,
+              do: {target, standing_of(:mine, status)},
+              else: {requester, standing_of(:theirs, status)}
+
+          Map.update!(found, other, &stronger(&1, standing))
+        end)
+    end
+  end
+
+  # A row of the reader's (`:mine`, they are its requester) or of the other
+  # player's. A block's row runs from the blocked to the blocker
+  # (`block_user/2`), so the reader blocked whoever a blocked row of
+  # `:theirs` names.
+  defp standing_of(:theirs, FriendshipStatus.blocked()), do: Standing.blocked()
+  defp standing_of(_side, FriendshipStatus.accepted()), do: Standing.friend()
+  defp standing_of(:mine, FriendshipStatus.pending()), do: Standing.sent()
+  defp standing_of(_side, _status), do: Standing.none()
+
+  # A pair may hold a row each way: the one that says more stands, in
+  # `Standing`'s order.
+  defp stronger(a, b),
+    do: Enum.max_by([a, b], fn s -> Enum.find_index(Standing.all(), &(&1 == s)) end)
+
+  @doc """
   Check whether two users are friends (accepted friendship in either direction).
   """
   @spec friends?(user_id(), user_id()) :: boolean()
@@ -771,6 +828,37 @@ defmodule Gamend.Friends do
     )
     |> Repo.all()
     |> MapSet.new(fn {a, b} -> pair_key(a, b) end)
+  end
+
+  @doc """
+  Which of `ids` `blocker_id` has blocked, as a `MapSet`: the players a list
+  draws with no name for its reader (a leaderboard's rows). One direction:
+  a player who blocked the reader is not in it, and a visitor (`blocker_id`
+  nil) blocked nobody. Every read of a list asks, so the reader's blocks
+  are kept until one is made or lifted.
+  """
+  @spec blocked_ids(user_id() | nil, [user_id() | nil]) :: MapSet.t(user_id())
+  def blocked_ids(nil, ids) when is_list(ids), do: MapSet.new()
+
+  def blocked_ids(blocker_id, ids) when is_binary(blocker_id) and is_list(ids) do
+    blocked = blocked_by(blocker_id)
+    for id <- ids, MapSet.member?(blocked, id), into: MapSet.new(), do: id
+  end
+
+  # Everyone `blocker_id` blocked: a block's row runs from the blocked to
+  # the blocker (`block_user/2`). Kept by the version a block and an unblock
+  # bump.
+  @decorate cacheable(
+              key: {:friends, :blocked_by, friends_cache_version(blocker_id), blocker_id},
+              opts: [ttl: Gamend.Cache.ttl()]
+            )
+  defp blocked_by(blocker_id) when is_binary(blocker_id) do
+    from(f in Friendship,
+      where: f.target_id == ^blocker_id and f.status == ^FriendshipStatus.blocked(),
+      select: f.requester_id
+    )
+    |> Repo.all()
+    |> MapSet.new()
   end
 
   @doc """

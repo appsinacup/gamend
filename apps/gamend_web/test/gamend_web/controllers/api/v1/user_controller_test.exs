@@ -179,6 +179,39 @@ defmodule GamendWeb.Api.V1.UserControllerTest do
       end
     end
 
+    test "friendship says what the user is to the caller", %{conn: conn, user: user} do
+      reader = user_fixture()
+      {:ok, token, _} = Guardian.encode_and_sign(reader)
+      authed = put_req_header(conn, "authorization", "Bearer " <> token)
+
+      friendship = fn conn ->
+        conn
+        |> get("/api/v1/users/#{user.id}")
+        |> json_response(200)
+        |> get_in(["data", "friendship"])
+      end
+
+      assert friendship.(conn) == "none"
+      assert friendship.(authed) == "none"
+
+      {:ok, _} = Gamend.Friends.create_request(reader.id, user.id)
+      assert friendship.(authed) == "sent"
+      # Theirs alone: a visitor and the other player read nothing of it.
+      assert friendship.(conn) == "none"
+
+      {:ok, _} = Gamend.Friends.block_user(reader, user.id)
+      assert friendship.(authed) == "blocked"
+
+      found =
+        authed
+        |> get("/api/v1/users", %{q: "MetaLeak"})
+        |> json_response(200)
+        |> Map.fetch!("data")
+        |> Enum.find(&(&1["id"] == user.id))
+
+      assert found["friendship"] == "blocked"
+    end
+
     test "presence is blank for a signed-in stranger too", %{conn: conn, user: user} do
       {:ok, _} = Accounts.set_user_online(user.id)
       {:ok, token, _} = Guardian.encode_and_sign(user_fixture())

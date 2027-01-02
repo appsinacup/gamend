@@ -30,6 +30,7 @@ defmodule GamendWeb.ReportLive do
   alias Gamend.Reports.Report
   alias GamendWeb.LiveHelpers
   alias GamendWeb.RateLimit
+  alias GamendWeb.Reports.FormComponents
   alias GamendWeb.Reports.KindUI
 
   @upload_accept ~w(.png .jpg .jpeg .webp)
@@ -189,7 +190,7 @@ defmodule GamendWeb.ReportLive do
         {:noreply, socket}
 
       rate_limited?(socket) ->
-        {:noreply, assign(socket, :error, error_text(socket, :rate_limited))}
+        {:noreply, assign(socket, :error, KindUI.refusal(socket.assigns[:ui], :rate_limited))}
 
       true ->
         submit(socket)
@@ -212,9 +213,9 @@ defmodule GamendWeb.ReportLive do
 
   defp take_form(socket, params) do
     socket
-    |> assign(:topic, valid_topic(socket.assigns.kind, params["topic"]) || socket.assigns.topic)
+    |> assign(:topic, FormComponents.topic(socket.assigns.kind, params, socket.assigns.topic))
     |> assign(:data, data_param(params["data"]))
-    |> assign(:description, String.slice(params["description"] || "", 0, 2_000))
+    |> assign(:description, FormComponents.description(params, ""))
     |> assign(:error, nil)
   end
 
@@ -242,8 +243,11 @@ defmodule GamendWeb.ReportLive do
 
   defp submit(socket) do
     case read_images(socket) do
-      {:ok, images} -> socket |> drop_replaced() |> submit(images)
-      {:error, reason} -> {:noreply, assign(socket, :error, error_text(socket, reason))}
+      {:ok, images} ->
+        socket |> drop_replaced() |> submit(images)
+
+      {:error, reason} ->
+        {:noreply, assign(socket, :error, KindUI.refusal(socket.assigns[:ui], reason))}
     end
   end
 
@@ -285,7 +289,7 @@ defmodule GamendWeb.ReportLive do
         {:noreply, assign(socket, :sent, report)}
 
       {:error, reason} ->
-        {:noreply, assign(socket, :error, error_text(socket, reason))}
+        {:noreply, assign(socket, :error, KindUI.refusal(socket.assigns[:ui], reason))}
     end
   end
 
@@ -324,25 +328,6 @@ defmodule GamendWeb.ReportLive do
   defp blank?(nil), do: true
   defp blank?(value) when is_binary(value), do: String.trim(value) == ""
   defp blank?(_value), do: false
-
-  defp error_text(socket, reason) do
-    KindUI.error_message(socket.assigns[:ui], reason) || generic_error(reason)
-  end
-
-  defp generic_error(reason) when reason in [:rate_limited, :daily_limit, :user_daily_limit],
-    do: gettext("You have sent a lot of reports. Try again in an hour.")
-
-  defp generic_error(:already_reported), do: gettext("You already reported this. We have it.")
-  defp generic_error(:description_required), do: gettext("Say what happened.")
-  defp generic_error(:invalid_topic), do: gettext("Pick what is wrong.")
-  defp generic_error(:too_many_attachments), do: gettext("That is too many images.")
-  defp generic_error(:uploading), do: gettext("Wait for the image to finish loading.")
-  defp generic_error(:bad_image), do: gettext("Remove the image that cannot be used.")
-
-  defp generic_error(reason) when reason in [:attachment_too_large, :attachment_type],
-    do: gettext("That image cannot be used. Send a PNG, JPEG or WebP image.")
-
-  defp generic_error(_reason), do: gettext("Check what you entered and try again.")
 
   # ── render ───────────────────────────────────────────────────────────────
 
@@ -430,29 +415,7 @@ defmodule GamendWeb.ReportLive do
             phx-hook="ReportForm"
             class="space-y-5"
           >
-            <fieldset :if={@kind.topics() != []} class="space-y-2">
-              <legend class="font-semibold">{gettext("What is wrong")}</legend>
-              <div class="flex flex-wrap gap-2">
-                <label
-                  :for={topic <- @kind.topics()}
-                  class={["btn btn-sm", if(@topic == topic, do: "btn-primary", else: "btn-surface")]}
-                >
-                  <input
-                    type="radio"
-                    name="topic"
-                    value={topic}
-                    checked={@topic == topic}
-                    class="sr-only"
-                  />
-                  <.icon
-                    :if={KindUI.topic_icon(@ui, topic)}
-                    name={KindUI.topic_icon(@ui, topic)}
-                    class="size-4"
-                  />
-                  {KindUI.topic_label(@ui, topic)}
-                </label>
-              </div>
-            </fieldset>
+            <FormComponents.topics kind={@kind} ui={@ui} topic={@topic} />
 
             <label :for={field <- KindUI.fields(@ui, @topic)} class="fieldset">
               <span class="fieldset-label font-semibold">{field.label}</span>
@@ -475,20 +438,12 @@ defmodule GamendWeb.ReportLive do
               />
             </label>
 
-            <label class="fieldset">
-              <span class="fieldset-label font-semibold">
-                {if Reports.description_required?(@kind, @topic),
-                  do: gettext("What happened"),
-                  else: gettext("Details (optional)")}
-              </span>
-              <textarea
-                name="description"
-                rows="4"
-                maxlength="2000"
-                class="textarea w-full"
-                placeholder={gettext("What did you see, and what did you expect?")}
-              >{@description}</textarea>
-            </label>
+            <FormComponents.description
+              kind={@kind}
+              topic={@topic}
+              description={@description}
+              placeholder={gettext("What did you see, and what did you expect?")}
+            />
 
             <div :if={@kind.max_attachments() > 0} class="space-y-2">
               <p class="font-semibold">{gettext("Screenshot (optional)")}</p>

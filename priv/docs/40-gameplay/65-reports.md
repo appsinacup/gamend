@@ -55,8 +55,12 @@ and for the reporter's own (`own_account`), and with `409 already_reported`
 while the same player has this topic open from the same reporter.
 
 It is not on `/report`: a player is reported from where they are met, a match
-or a board, so put the button there. A host's own page files it with
-`Reports.create(params, %{user_id: id, source: ReportSource.host()})`.
+or a board, so put the button there. `/leaderboards` has it on a player's row,
+in their window (`GamendWeb.PlayerWindow`, which a host's own page opens too:
+[Friends](/docs/friends#the-player-window)). A page with a form of its own
+files it with
+`Reports.create(params, %{user_id: id, source: ReportSource.host()})`, and
+says a refusal in `GamendWeb.Reports.KindUI.refusal/2`'s words.
 
 The report keeps the names the account had when it was filed. In the queue it
 links to the account and to every report about it, and an admin can:

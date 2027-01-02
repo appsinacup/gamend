@@ -104,6 +104,7 @@ defmodule GamendWeb.Schemas.PublicUser do
   only, and the presence always blank.
   """
   require OpenApiSpex
+  alias Gamend.Friends.Standing
   alias GamendWeb.Schemas.FreeForm
   alias OpenApiSpex.Schema
 
@@ -135,7 +136,15 @@ defmodule GamendWeb.Schemas.PublicUser do
         format: :"date-time",
         description: "Always 1970-01-01T00:00:00Z here, as `is_online` is always false"
       },
-      card: GamendWeb.Schemas.PlayerCard
+      card: GamendWeb.Schemas.PlayerCard,
+      friendship: %Schema{
+        type: :string,
+        enum: Standing.all(),
+        description:
+          "What the user is to the caller: `friend`; `sent`, the caller's friend request waits; " <>
+            "`blocked`, the caller blocked them; else `none`, which is also what a signed-out " <>
+            "caller and a player who blocked the caller read"
+      }
     },
     required: [
       :id,
@@ -146,7 +155,8 @@ defmodule GamendWeb.Schemas.PublicUser do
       :is_online,
       :is_activated,
       :last_seen_at,
-      :card
+      :card,
+      :friendship
     ]
   })
 end

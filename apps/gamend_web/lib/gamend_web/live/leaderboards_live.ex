@@ -19,16 +19,22 @@ defmodule GamendWeb.LeaderboardsLive do
   board with seasons) has two tabs above its season, the season's length
   ("Monthly") and All time (`?period=all`), which reads every season as
   one ranking, the view's tab and filters kept.
+
+  A row of another player opens their window for a signed-in reader
+  (`GamendWeb.PlayerWindow`: Add friend, Report, Block). A player the reader
+  blocked is a row with no name and no picture, and a tap offers Unblock.
   """
   use GamendWeb, :live_view
 
   alias Gamend.Accounts.Scope
+  alias Gamend.Friends
   alias Gamend.Leaderboards
   alias Gamend.Leaderboards.Leaderboard
   alias GamendWeb.ContentText
   alias GamendWeb.LeaderboardViews
   alias GamendWeb.LiveHelpers
   alias GamendWeb.OnMount.SeoTitle
+  alias GamendWeb.PlayerWindow
   alias GamendWeb.Plugs.FeatureGate
 
   # A board's own page reads its records in `handle_params/3`.
@@ -55,6 +61,7 @@ defmodule GamendWeb.LeaderboardsLive do
       |> assign(:current_season_index, 0)
       |> assign(:records_page, 1)
       |> assign(:records_search, "")
+      |> assign(:blocked, MapSet.new())
       |> assign(:user_record, nil)
       |> assign(:board_action, nil)
       |> assign(:view, nil)
@@ -193,7 +200,9 @@ defmodule GamendWeb.LeaderboardsLive do
             view={@view}
             all_time={@all_time}
             period_tabs={@period_tabs}
+            blocked={@blocked}
           />
+          <.live_component module={PlayerWindow} id={player_window()} current_scope={@current_scope} />
         <% else %>
           <.render_group_list
             groups={@groups}
@@ -437,16 +446,12 @@ defmodule GamendWeb.LeaderboardsLive do
                       leave, and a long name is cut there; with none, a phone's
                       table ran past its card and hid the score. --%>
                 <td class="max-w-0">
-                  <%!-- A label-only record (an external scoreboard entry) has
-                        no user behind it: the card draws the person icon, or
-                        the host's mark for it (`row_avatar/2`). --%>
-                  <.player_card
-                    user={record.user}
-                    avatar={LeaderboardViews.row_avatar(@leaderboard, record)}
-                    name={record.label || LiveHelpers.public_user_name(record.user || record.user_id)}
-                    subtitle={row_subtitle(@view, @leaderboard, record)}
-                    you={record.user_id != nil and record.user_id == @current_user_id}
-                    class="max-w-[28ch]"
+                  <.row_player
+                    record={record}
+                    leaderboard={@leaderboard}
+                    view={@view}
+                    current_user_id={@current_user_id}
+                    blocked={@blocked}
                   />
                 </td>
                 <td class="text-end font-mono whitespace-nowrap">
@@ -565,11 +570,30 @@ defmodule GamendWeb.LeaderboardsLive do
   def handle_event("records_next", _, socket),
     do: {:noreply, LiveHelpers.next_page(socket, :records_page)}
 
+  event("player", id: :uuid)
+  # Another player's row: their window (`row_player/1`).
+  def handle_event("player", %{"id" => id}, socket) do
+    PlayerWindow.open(player_window(), id)
+    {:noreply, socket}
+  end
+
   event("search", search: :string)
 
   def handle_event("search", %{"search" => term}, socket) do
     {:noreply, assign(socket, records_search: term, records_page: 1)}
   end
+
+  @impl true
+  # The reader blocked or unblocked a row's player (`PlayerWindow`): their
+  # row is drawn again, the rows as they were read. Nothing else told changes
+  # what is drawn here.
+  def handle_info({PlayerWindow, _window, {:blocked, user_id}}, socket),
+    do: {:noreply, update(socket, :blocked, &MapSet.put(&1, user_id))}
+
+  def handle_info({PlayerWindow, _window, {:unblocked, user_id}}, socket),
+    do: {:noreply, update(socket, :blocked, &MapSet.delete(&1, user_id))}
+
+  def handle_info(_message, socket), do: {:noreply, socket}
 
   # ---------------------------------------------------------------------------
   # Helpers
@@ -612,8 +636,73 @@ defmodule GamendWeb.LeaderboardsLive do
 
     socket
     |> assign(:records, records)
+    |> assign(
+      :blocked,
+      Friends.blocked_ids(
+        Scope.user_id(socket.assigns[:current_scope]),
+        Enum.map(records, & &1.user_id)
+      )
+    )
     |> assign(:records_count, count)
     |> assign(:records_total_pages, total_pages)
+  end
+
+  # The page's one player window.
+  defp player_window, do: "player-window"
+
+  attr :record, :map, required: true
+  attr :leaderboard, :any, required: true
+  attr :view, :any, required: true
+  attr :current_user_id, :any, required: true
+  attr :blocked, :any, required: true, doc: "the rows' players the reader blocked"
+
+  # A row's player. Another player's is a button for a signed-in reader:
+  # their window; one the reader blocked is drawn with no name
+  # (`PlayerWindow.blocked_card/1`).
+  defp row_player(%{record: record, current_user_id: me} = assigns) do
+    other? = is_binary(me) and is_binary(record.user_id) and record.user_id != me
+
+    assigns =
+      assign(assigns,
+        other?: other?,
+        blocked?: other? and MapSet.member?(assigns.blocked, record.user_id)
+      )
+
+    ~H"""
+    <button
+      :if={@other?}
+      type="button"
+      phx-click="player"
+      phx-value-id={@record.user_id}
+      aria-haspopup="dialog"
+      class="-m-1 flex max-w-full min-w-0 cursor-pointer rounded-field p-1 text-start hover:bg-base-content/5"
+    >
+      <PlayerWindow.blocked_card :if={@blocked?} class="max-w-[28ch]" />
+      <.row_card :if={!@blocked?} {assigns} />
+    </button>
+    <.row_card :if={!@other?} {assigns} />
+    """
+  end
+
+  attr :record, :map, required: true
+  attr :leaderboard, :any, required: true
+  attr :view, :any, required: true
+  attr :current_user_id, :any, required: true
+
+  # A label-only record (an external scoreboard entry) has no user behind
+  # it: the card draws the person icon, or the host's mark for it
+  # (`row_avatar/2`).
+  defp row_card(assigns) do
+    ~H"""
+    <.player_card
+      user={@record.user}
+      avatar={LeaderboardViews.row_avatar(@leaderboard, @record)}
+      name={@record.label || LiveHelpers.public_user_name(@record.user || @record.user_id)}
+      subtitle={row_subtitle(@view, @leaderboard, @record)}
+      you={@record.user_id != nil and @record.user_id == @current_user_id}
+      class="max-w-[28ch]"
+    />
+    """
   end
 
   attr :action, :any, required: true, doc: "`Leaderboards.host_action/2`'s `{label, path}`"

@@ -9,13 +9,6 @@ defmodule GamendWeb.PlayerSearchTest do
   alias Gamend.AccountsFixtures
   alias Gamend.Groups
   alias Gamend.Leaderboards
-  alias Gamend.Repo
-
-  defp named_user(display_name) do
-    AccountsFixtures.user_fixture()
-    |> Ecto.Changeset.change(display_name: display_name)
-    |> Repo.update!()
-  end
 
   describe "leaderboard records" do
     setup do
@@ -25,8 +18,8 @@ defmodule GamendWeb.PlayerSearchTest do
           title: "Search Cup"
         })
 
-      ada = named_user("Ada Lovelace")
-      grace = named_user("Grace Hopper")
+      ada = AccountsFixtures.named_user_fixture("Ada Lovelace")
+      grace = AccountsFixtures.named_user_fixture("Grace Hopper")
 
       # Grace outscores Ada, so Grace is rank 1 and Ada rank 2.
       {:ok, _} = Leaderboards.submit_score(leaderboard.id, grace.id, 900)
@@ -81,8 +74,8 @@ defmodule GamendWeb.PlayerSearchTest do
 
   describe "group members" do
     setup do
-      owner = named_user("Ada Lovelace")
-      grace = named_user("Grace Hopper")
+      owner = AccountsFixtures.named_user_fixture("Ada Lovelace")
+      grace = AccountsFixtures.named_user_fixture("Grace Hopper")
 
       {:ok, group} =
         Groups.create_group(owner.id, %{"title" => "Search Guild", "type" => "public"})

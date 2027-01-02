@@ -6,11 +6,14 @@ defmodule GamendWeb.Api.V1.UserController do
 
   alias Gamend.Accounts
   alias Gamend.Accounts.Scope
+  alias Gamend.Friends
   alias GamendWeb.Pagination
   alias GamendWeb.Schemas
   alias GamendWeb.Schemas.{PlayerStatsResponse, PublicUserPage, PublicUserResponse}
   alias GamendWeb.Serializers
   alias OpenApiSpex.Schema
+
+  require Gamend.Friends.Standing, as: Standing
 
   tags(["Users"])
 
@@ -35,7 +38,7 @@ defmodule GamendWeb.Api.V1.UserController do
     security: [%{}, %{"authorization" => []}],
     summary: "Get a user by id",
     description:
-      "Public. `profile_url` is empty without a token, and presence is always blank, as in `GET /users`.",
+      "Public. `profile_url` is empty without a token, and presence is always blank, as in `GET /users`. `friendship` says what the player is to the caller.",
     parameters: [id: [in: :path, schema: %Schema{type: :string, format: :uuid}, required: true]],
     responses: [
       ok: {"User", "application/json", PublicUserResponse},
@@ -77,8 +80,12 @@ defmodule GamendWeb.Api.V1.UserController do
 
     reader = Scope.user(conn.assigns[:current_scope])
 
+    standings = Friends.standings(reader && reader.id, Enum.map(users, & &1.id))
+
     serialized =
-      Serializers.in_reader_locale(reader, fn -> Enum.map(users, &serialize_user(&1, reader)) end)
+      Serializers.in_reader_locale(reader, fn ->
+        Enum.map(users, &serialize_user(&1, reader, standings))
+      end)
 
     total_count = if q == "", do: 0, else: Accounts.count_search_users(q)
 
@@ -103,9 +110,11 @@ defmodule GamendWeb.Api.V1.UserController do
   defp reply_user(conn, user) do
     reader = Scope.user(conn.assigns[:current_scope])
 
+    standings = Friends.standings(reader && reader.id, [user.id])
+
     reply_data(
       conn,
-      Serializers.in_reader_locale(reader, fn -> serialize_user(user, reader) end)
+      Serializers.in_reader_locale(reader, fn -> serialize_user(user, reader, standings) end)
     )
   end
 
@@ -127,10 +136,16 @@ defmodule GamendWeb.Api.V1.UserController do
   # name search was the discovery half of several other problems. Authenticated
   # callers get membership from the lobby, party and channel APIs, which check
   # the caller's relationship to it.
-  defp serialize_user(user, reader) do
+  #
+  # `friendship` is the caller's own tie to the user (`Friends.standings/2`),
+  # so it tells them nothing they did not do or agree to: a player who
+  # blocked the caller reads as "none".
+  defp serialize_user(user, reader, standings) do
     brief = Serializers.stranger_brief(user)
     brief = if reader, do: brief, else: %{brief | profile_url: ""}
 
-    Map.put(brief, :card, Serializers.player_card(user))
+    brief
+    |> Map.put(:card, Serializers.player_card(user))
+    |> Map.put(:friendship, Map.get(standings, user.id, Standing.none()))
   end
 end

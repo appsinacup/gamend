@@ -250,11 +250,17 @@ def write_events(model: Model) -> dict[str, str]:
             + f"// `use addons::gamend::events::{channel};`, then `{channel}::<NAME>`.\n\n"
             + body + "\n"
         )
-    rows = ",\n".join(
-        f'        SocketEvent {{ channel: "{row["channel"]}", name: "{row["event"]}", '
-        f'signal: "{row["signal"]}" }}'
-        for row in model.table
+    by_channel: dict[str, list[str]] = {}
+    for row in model.table:
+        by_channel.setdefault(row["channel"], []).append(
+            f'        SocketEvent {{ channel: "{row["channel"]}", name: "{row["event"]}", '
+            f'signal: "{row["signal"]}" }},'
+        )
+    tables = "".join(
+        f"fn {channel}_names() -> [SocketEvent] {{\n    [\n" + "\n".join(rows) + "\n    ]\n}\n\n"
+        for channel, rows in by_channel.items()
     )
+    parts = ", ".join(f"{channel}_names()" for channel in by_channel)
     out["events.bs"] = (
         BANNER
         + "\n// The realtime events: the table, and the decoder that names a raw socket\n"
@@ -273,7 +279,17 @@ def write_events(model: Model) -> dict[str, str]:
         "    pub event: str,\n"
         "    pub payload: any,\n"
         "}\n\n"
-        f"fn names() -> [SocketEvent] {{\n    [\n{rows},\n    ]\n}}\n\n"
+        + tables
+        + "/// Every channel's rows, in the table's order.\n"
+        "fn names() -> [SocketEvent] {\n"
+        "    let all: [SocketEvent] = [];\n"
+        f"    for rows in [{parts}] {{\n"
+        "        for row in rows {\n"
+        "            all.push(row);\n"
+        "        }\n"
+        "    }\n"
+        "    all\n"
+        "}\n\n"
         "/// Every row of the table: the channel a topic belongs to, the event the\n"
         "/// server sends, and what this client calls it.\n"
         "pub fn table() -> [[str]] {\n"

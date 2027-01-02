@@ -41,6 +41,7 @@ internal const SOCKET: str = "socket";
 const USER_TOPIC: str = "user:";
 internal const AUTHORIZATION: str = "authorization";
 internal const CONTENT_TYPE: str = "content-type";
+const RETRY_AFTER_HEADER: str = "retry-after";
 internal const BODY: str = "body";
 internal const DATA: str = "data";
 internal const POST: str = "POST";
@@ -294,7 +295,7 @@ fn retry_after(reply: any) -> float {
         return 0.0;
     }
     for name in headers.keys() {
-        if name.to_lower() == "retry-after" {
+        if name.to_lower() == RETRY_AFTER_HEADER {
             return headers[name].text().parse_int() as float;
         }
     }
@@ -365,7 +366,7 @@ fn json_reply(reply: any) -> bool {
         return false;
     }
     for name in headers.keys() {
-        if name.to_lower() == CONTENT_TYPE && headers[name].text().contains("json") {
+        if name.to_lower() == CONTENT_TYPE && headers[name].text().contains(JSON) {
             return true;
         }
     }

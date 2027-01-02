@@ -498,7 +498,7 @@ pub fn unpack_hook(name: str, reply: any) -> HookReply {
     if reply[KIND].text() == ERROR {
         return HookReply { ok: false, data: nil, error: reply[ERROR].text() };
     }
-    let response = reply["response"];
+    let response = reply[RESPONSE];
     if response.has(core::ERROR) {
         let message = response[core::ERROR].text();
         log::warn("gamend: hook {name}: {message}");
@@ -773,19 +773,17 @@ pub async fn fetch_row_in(key: str, scope: RowScope, force: bool) -> any {
             keep_row_in(key, scope, {});
             return {};
         }
-        // A 401 that renewing did not heal: the session ended under the
-        // read (a log-out, or a guest's merged into the account it signed
-        // in to), which is no fault; nor is a read that never reached the
-        // server (no status, 0: offline, the server down) or one a starting
-        // server put off (503), which the connection's state says.
-        // Anything else is one.
         // The row is named by its kind alone: what follows it in the key can
         // be a code that opens the row, and a log may leave the device.
         let kind = key.split(":")[0];
         let status = reply[core::STATUS].as_int();
         if status == 401 {
+            // Renewing did not heal it: the session ended under the read (a
+            // log-out, a guest's merged into its account), which is no fault.
             log::info("gamend: {kind} not read, the session ended");
         } else if status == 0 || status == 503 {
+            // Never reached the server, or put off by one starting: no fault
+            // either, and the connection's state says it.
             log::info("gamend: {kind} not read, {core::error_of(reply)}");
         } else {
             log::warn("gamend: {kind} not read, {reply[core::STATUS].text()} {core::error_of(reply)}");

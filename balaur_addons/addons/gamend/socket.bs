@@ -1,8 +1,6 @@
-// One realtime socket: Phoenix Channels V2 over `websocket`, on a node of its
-// own under the one `client::connect` named, which hears it as
-// `on_gamend_event`. A drop comes back by itself and joins its topics again,
-// trying without end until it is closed; it moves the client's connection
-// state (`service::move_link`) as it goes.
+// One realtime socket, Phoenix Channels V2, on a node under the one
+// `client::connect` named, which hears it as `on_gamend_event`. A drop rejoins
+// its topics by itself, without end, moving the link (`service::move_link`).
 
 use activity;
 use core;
@@ -163,7 +161,7 @@ impl Socket {
         self.phase = WAITING;
         self.retry_at = 0.0;
         self.node.set_process("always");
-        events::listen(self.node, "network_changed");
+        events::listen(self.node, service::NETWORK_CHANGED);
         events::listen(self.node, service::CONNECTION_EVENT);
     }
 

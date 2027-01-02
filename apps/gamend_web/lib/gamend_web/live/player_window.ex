@@ -51,28 +51,21 @@ defmodule GamendWeb.PlayerWindow do
     :ok
   end
 
-  attr :class, :any, default: nil, doc: "layout only, `player_card/1`'s"
+  attr :class, :any, default: nil, doc: "layout only (a width cap)"
 
   @doc """
-  A player the reader blocked, as a list names them: no name and no picture.
+  A player the reader blocked, as a list names them: no name and no picture,
+  in a `player_card/1`'s place. The words are the page's own, so they take a
+  second line where one is too short, where a name is cut.
   """
   def blocked_card(assigns) do
     ~H"""
-    <.player_card
-      name={gettext("Blocked player")}
-      avatar={blocked_mark(%{})}
-      subtitle={nil}
-      class={["text-muted", @class]}
-    />
-    """
-  end
-
-  # In the avatar's box, whose font size is the box's (`player_card/1`).
-  defp blocked_mark(assigns) do
-    ~H"""
-    <span class="grid size-full place-items-center rounded-full bg-base-300 text-base">
-      <.icon name="hero-no-symbol-solid" class="size-5" />
-    </span>
+    <div class={["flex min-w-0 items-center gap-2 text-muted", @class]}>
+      <span class="grid size-8 shrink-0 place-items-center rounded-full bg-base-300">
+        <.icon name="hero-no-symbol-solid" class="size-5" />
+      </span>
+      <span class="min-w-0 text-start leading-tight">{gettext("Blocked player")}</span>
+    </div>
     """
   end
 
